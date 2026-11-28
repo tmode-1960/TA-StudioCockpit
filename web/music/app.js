@@ -858,7 +858,9 @@ function resetMasteringDefaults() {
 
 function collectOptions() {
   const sheetOn = !!$("#expSheet")?.checked;
+  const eng = $("#engineSeg button.active")?.dataset?.engine === "minimax" ? "minimax" : "yue2";
   return {
+    engine: (S.status?.plenio_api_v2 && eng === "minimax") ? "minimax" : "yue2",
     cover: $("#optCover").checked, stems: $("#optStems").checked, refine: $("#optRefine").checked,
     voice_swap: (S.applioAvailable && $("#optVoiceSwap")?.checked) || false,
     voice_model: $("#voiceModelSelect")?.value,
@@ -1004,6 +1006,8 @@ function restore(fromStartup = false) {
   if (!parentSyncedLang && saved.lang && I18N[saved.lang]) LANG = saved.lang;
   S.brief = { ...(S.defaults?.brief || {}), ...(saved.brief || {}) };
   const ex = { ...(S.defaults?.export || {}), ...(saved.opts?.export || {}) };
+  const savedEng = saved.opts?.engine === "minimax" ? "minimax" : "yue2";
+  $$("#engineSeg button").forEach((b) => b.classList.toggle("active", b.dataset.engine === savedEng));
   $("#optCover").checked = !!saved.opts?.cover; $("#optStems").checked = !!saved.opts?.stems; $("#optRefine").checked = !!saved.opts?.refine;
   $("#optVoiceSwap").checked = !!saved.opts?.voice_swap;
   $("#voiceSwapOptions").hidden = !$("#optVoiceSwap").checked;
@@ -4087,6 +4091,12 @@ async function init() {
   $("#btnOpenCover")?.addEventListener("click", () => $("#dlgAiCover")?.showModal());
   $("#btnRunEnhance")?.addEventListener("click", runPlenioV2Enhance);
   $("#btnRunCover")?.addEventListener("click", runPlenioV2Cover);
+  $$("#engineSeg button").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      $$("#engineSeg button").forEach((b) => b.classList.toggle("active", b === btn));
+      persist();
+    });
+  });
 
   $("#btnResetBrief")?.addEventListener("click", resetBriefing);
   $("#btnRefillTemplate")?.addEventListener("click", () => {

@@ -135,6 +135,14 @@ class ComfyClient:
     def plenio_v2_get_job(self, job_id: str) -> dict:
         return self._request("/plenio/api/v2/jobs/" + urllib.parse.quote(str(job_id)), timeout=15)
 
+    def plenio_v2_approve_job(self, job_id: str, documents: dict | None = None) -> dict:
+        body = {"documents": documents} if documents else {}
+        return self._request(
+            f"/plenio/api/v2/jobs/{urllib.parse.quote(str(job_id))}/approve",
+            data=body,
+            timeout=30,
+        )
+
     def plenio_v2_cancel_job(self, job_id: str) -> None:
         try:
             self._request("/plenio/api/v2/jobs/" + urllib.parse.quote(str(job_id)), method="DELETE", timeout=10)

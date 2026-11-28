@@ -1,4 +1,4 @@
-# thomo.ART StudioCockpit (v1.94 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v1.95 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -141,6 +141,8 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
 
 ## 📝 Recent Changes (Changelog)
 
+* **v1.95:**
+  * **MusicMaker: MiniMax Music 3 Engine (Plenio 2.0):** Added opt-in **MiniMax Music 3** (`minimax-song` via Plenio Song API v2) support in MusicMaker (`modules/music_maker/comfy_client.py`, `modules/music_maker/music_service.py`) alongside `YuE2-Song.json`, with a **Song Engine (`YuE2` | `MiniMax Music 3`)** selector in `#plenio2Card` (`web/music/index.html`, `web/music/app.js`, `web/music/i18n.js`).
 * **v1.94:**
   * **Opt-In Plato's Keys Support (`TA-FLEXMOD-LLM_v2.93.json`):** Added opt-in `PlatosKeyPatchCLIP` (`ComfyUI-H3-Text-Encoders`) and `plato_keys.Load` / `plato_keys.PatchCLIP` (`ComfyUI-PlatoKeys`) workflow integration (bypassed by default for zero breaking changes, bundled in `StudioCockpit.spec`), ComfyUI V1/V3 `COMBO` key discovery (`GET /api/plato_keys`), pre-flight encoder compatibility checks & dimension-error translation, 1-click optional node installation, Hugging Face `.safetensors` key downloader (`POST /api/plato_keys/download`) with native Windows + WSL + `extra_model_paths.yaml` support, collapsible **🔑 Plato's Key (Opt-in)** UI + Settings manager, DE/EN `?` help, and amber restart banners.
   * **Native Themed Preset Editors:** Replaced the `iframe` Model & Sampler Preset Editors with native theme-aware StudioCockpit modals (`#nativeModelPresetEditor`, `#nativeSamplerPresetEditor`) supporting drag-and-drop reordering, centered themed confirmation dialogs (`#cockpitConfirmModal`), explicit JSON save/restart hints, proper card scrolling, an in-editor **Restart ComfyUI** button in the Model Preset Editor, and persistent tracking of deleted default presets (`deleted_default_model_presets`, `deleted_default_sampler_presets` in `server.py`).

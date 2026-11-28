@@ -2,6 +2,11 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v1.95] – 2026-11-28
+### MusicMaker: MiniMax Music 3 Engine (Plenio 2.0)
+- **MiniMax Music 3 Support (`modules/music_maker/comfy_client.py`, `modules/music_maker/music_service.py`):** Added `plenio_v2_approve_job()` and integrated Plenio 2.0's `minimax-song` template into `start_draft()` and `start_render()` (supporting single review/sheet-edited renders and auto/batch renders, reusing existing RVC voice-swap, `.srt` alignment/translation, and history post-processing) while keeping `YuE2-Song.json` as the default fallback.
+- **Song Engine Selector UI (`web/music/index.html`, `web/music/app.js`, `web/music/i18n.js`):** Added the **Song Engine (`YuE2` | `MiniMax Music 3`)** toggle inside the Plenio 2.0 Studio Tools card (`#plenio2Card`) with persisted selection and DE/EN labels.
+
 ## [v1.94] – 2026-11-28
 ### Opt-In Plato's Keys Support (`TA-FLEXMOD-LLM v2.93`)
 - **Workflow & `.exe` Bundle (`workflows/TA-FLEXMOD-LLM_v2.93.json`, `StudioCockpit.spec`):** Added opt-in `PlatosKeyPatchCLIP` (`ComfyUI-H3-Text-Encoders`) and `plato_keys.Load` / `plato_keys.PatchCLIP` (`ComfyUI-PlatoKeys`) nodes behind `TAModelPreset` (`2079`), bypassed (`MODE_BYPASS`) by default so existing setups experience zero breaking changes.

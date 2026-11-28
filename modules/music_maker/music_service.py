@@ -1457,6 +1457,8 @@ def run_job(job: dict, prompts: list[dict], req: dict, finish) -> None:
 
 
 def start_draft(req: dict) -> dict:
+    if (req.get("options") or {}).get("engine") == "minimax":
+        return _start_minimax_draft(req)
     job = new_job("draft")
     prompt = build_draft_prompt(converter(), req)
 
@@ -1821,16 +1823,176 @@ def start_voice_swap(req: dict) -> dict:
     return job
 
 
-def start_plenio_v2_job(req: dict) -> dict:
-    """Runs an Enhance & Master or YuE2 Cover job via Plenio 2.0 Song API v2."""
-    template = (req.get("template") or "").strip()
-    if template not in ("enhance-master", "yue2-cover"):
-        raise ValueError(f"Unsupported Plenio v2 template: {template}")
+def _require_plenio_v2() -> dict:
     if not client().is_alive() or not client().plenio_v2_info():
         raise ComfyError(_tr(
             "Plenio 2.0 Song API v2 is required for this feature.",
             "Für diese Funktion wird Plenio 2.0 (Song API v2) in ComfyUI benötigt.",
         ))
+    return client().plenio_v2_info() or {}
+
+
+def _build_plenio_v2_song_fields(req: dict) -> dict:
+    """Maps MusicMaker brief + options to Plenio Song API v2 fields for minimax-song."""
+    raw_brief = _coerce_brief(req.get("brief") or {})
+    options = req.get("options") or {}
+    audio_hq = options.get("audio_hq") or {}
+
+    direct_keys = (
+        "template", "description", "genre", "mood", "tempo", "length",
+        "vocals", "melody", "lead_instrument", "key", "meter",
+        "arrangement", "genre_closeness", "lines_under_singing",
+        "creativity", "lyrics_fidelity",
+    )
+    fields: dict[str, Any] = {}
+    for k in direct_keys:
+        val = raw_brief.get(k)
+        if val not in (None, ""):
+            fields[k] = val
+
+    # MusicMaker stores vocal fields with a "vocals." prefix; Plenio v2 uses bare names.
+    for brief_key, v2_key in (
+        ("vocals.language", "language"),
+        ("vocals.voice", "voice"),
+        ("vocals.theme", "theme"),
+        ("vocals.lyrics_from", "lyrics_from"),
+        ("vocals.lyrics", "lyrics"),
+    ):
+        val = raw_brief.get(brief_key)
+        if val not in (None, ""):
+            fields[v2_key] = val
+
+    fields["finish.cover_art"] = bool(options.get("cover", True))
+    fields["finish.hq_mastering"] = bool(audio_hq.get("regen_enabled") or options.get("refine", False))
+    writer_model = options.get("writer_model")
+    if writer_model:
+        fields["writer.model"] = writer_model
+    return fields
+
+
+def _poll_plenio_v2_job(job: dict, v2_id: str, stop_on_review: bool = False) -> dict:
+    """Polls a Plenio v2 job until it succeeds or stops for review, updating MusicMaker job state."""
+    while True:
+        if job.get("cancel"):
+            client().plenio_v2_cancel_job(v2_id)
+            job["status"] = "cancelled"
+            return {"status": "cancelled"}
+        cur = client().plenio_v2_get_job(v2_id)
+        st = cur.get("status")
+        prog = cur.get("progress") or {}
+        if isinstance(prog, dict) and isinstance(prog.get("fraction"), (int, float)):
+            job["progress"] = max(0.05, min(0.95, float(prog["fraction"])))
+        stage = cur.get("stage") or {}
+        if isinstance(stage, dict) and stage.get("label"):
+            job["phase"] = stage["label"]
+        if st == "waiting_for_review":
+            if stop_on_review:
+                return cur
+            client().plenio_v2_approve_job(v2_id)
+        elif st == "succeeded":
+            return cur
+        elif st in ("failed", "cancelled"):
+            err = cur.get("error") or {}
+            msg = err.get("message") if isinstance(err, dict) else str(err)
+            if st == "cancelled":
+                job["status"] = "cancelled"
+                return cur
+            raise ComfyError(msg or _tr(f"Plenio v2 job {st}", f"Plenio v2 Job {st}"))
+        time.sleep(1.5)
+
+
+def _download_plenio_v2_media(v2_id: str, files: list) -> list[dict]:
+    """Downloads result files from a Plenio v2 job into RENDERS_DIR and returns media descriptors."""
+    os.makedirs(RENDERS_DIR, exist_ok=True)
+    media: list[dict] = []
+    ts_tag = int(time.time())
+    for f in files:
+        fname = f.get("name")
+        if not fname:
+            continue
+        data = client().plenio_v2_download_file(v2_id, fname)
+        safe_name = f"v2_{ts_tag}_{os.path.basename(fname)}"
+        out_path = os.path.join(RENDERS_DIR, safe_name)
+        with open(out_path, "wb") as fh:
+            fh.write(data)
+        ext = os.path.splitext(safe_name)[1].lower()
+        kind = "audio" if ext in AUDIO_EXT else ("image" if ext in IMAGE_EXT else ("subtitle" if ext == ".srt" else "other"))
+        if kind in ("audio", "image", "subtitle"):
+            item = {
+                "node": "plenio_v2",
+                "kind": kind,
+                "name": safe_name,
+                "url": f"/api/music/view?filename={urllib.parse.quote(safe_name)}&source=local" + ("&download=1" if kind == "subtitle" else ""),
+                "temp": False,
+            }
+            stem_info = _detect_stem_role_label(safe_name) if kind == "audio" else None
+            if stem_info:
+                item["role"], item["label"] = stem_info
+            media.append(item)
+    return media
+
+
+def _start_minimax_draft(req: dict) -> dict:
+    """Runs the writer stage for MiniMax Music 3 via Plenio Song API v2 review stop."""
+    _require_plenio_v2()
+    job = new_job("draft")
+    fields = _build_plenio_v2_song_fields(req)
+
+    def worker():
+        v2_id = None
+        try:
+            job["status"] = "running"
+            job["phase"] = "phase.writing"
+            job["progress"] = 0.1
+            v2_job = client().plenio_v2_create_job({
+                "template": "minimax-song",
+                "fields": fields,
+                "review": ["text"],
+            })
+            v2_id = v2_job.get("id")
+            if not v2_id:
+                raise ComfyError(_tr(f"Plenio v2 did not return job id: {v2_job}", f"Plenio v2 hat keine Job-ID zurückgegeben: {v2_job}"))
+            cur = _poll_plenio_v2_job(job, v2_id, stop_on_review=True)
+            if cur.get("status") == "cancelled":
+                return
+            docs = cur.get("documents") or {}
+            doc_text = lambda k: (docs.get(k) or {}).get("text") if isinstance(docs.get(k), dict) else (docs.get(k) or "")  # noqa: E731
+            lyrics_text = str(doc_text("lyrics") or "")
+            raw_brief = req.get("brief") or {}
+            if raw_brief.get("vocals.lyrics_from") == "my own, sung as written below" and raw_brief.get("vocals.lyrics"):
+                lyrics_text = raw_brief["vocals.lyrics"].strip()
+            job["draft"] = {
+                "title": str(doc_text("title") or ""),
+                "style": str(doc_text("style") or ""),
+                "lyrics": lyrics_text,
+                "artwork_prompt": str(doc_text("artwork_prompt") or ""),
+            }
+            if not job["draft"]["lyrics"] and raw_brief.get("vocals", "sung") != "instrumental":
+                raise ComfyError(_tr(
+                    "The writer model did not return any lyrics. Please try again.",
+                    "Das Textmodell hat keinen Songtext geliefert. Bitte erneut versuchen.",
+                ))
+            job["progress"] = 1.0
+            job["phase"] = "phase.done"
+            job["status"] = "done"
+        except Exception as err:  # noqa: BLE001
+            traceback.print_exc()
+            job["status"] = "error"
+            job["error"] = str(err)
+        finally:
+            if v2_id:
+                client().plenio_v2_cancel_job(v2_id)
+
+    threading.Thread(target=worker, daemon=True).start()
+    return job
+
+
+def start_plenio_v2_job(req: dict) -> dict:
+    """Runs an Enhance & Master or YuE2 Cover job via Plenio 2.0 Song API v2."""
+    template = (req.get("template") or "").strip()
+    if template not in ("enhance-master", "yue2-cover"):
+        raise ValueError(f"Unsupported Plenio v2 template: {template}")
+    _require_plenio_v2()
     audio_b64 = req.get("audio_b64") or ""
     audio_name = os.path.basename(req.get("audio_name") or "source.mp3")
     if not audio_b64:
@@ -1857,58 +2019,12 @@ def start_plenio_v2_job(req: dict) -> dict:
             if not v2_id:
                 raise ComfyError(_tr(f"Plenio v2 did not return job id: {v2_job}", f"Plenio v2 hat keine Job-ID zurückgegeben: {v2_job}"))
 
-            while True:
-                if job.get("cancel"):
-                    client().plenio_v2_cancel_job(v2_id)
-                    job["status"] = "cancelled"
-                    return
-                cur = client().plenio_v2_get_job(v2_id)
-                st = cur.get("status")
-                prog = cur.get("progress") or {}
-                if isinstance(prog, dict) and isinstance(prog.get("fraction"), (int, float)):
-                    job["progress"] = max(0.05, min(0.95, float(prog["fraction"])))
-                stage = cur.get("stage") or {}
-                if isinstance(stage, dict) and stage.get("label"):
-                    job["phase"] = stage["label"]
-                if st == "succeeded":
-                    break
-                if st in ("failed", "cancelled"):
-                    err = cur.get("error") or {}
-                    msg = err.get("message") if isinstance(err, dict) else str(err)
-                    if st == "cancelled":
-                        job["status"] = "cancelled"
-                        return
-                    raise ComfyError(msg or _tr(f"Plenio v2 job {st}", f"Plenio v2 Job {st}"))
-                time.sleep(1.5)
+            cur = _poll_plenio_v2_job(job, v2_id)
+            if cur.get("status") == "cancelled":
+                return
 
-            os.makedirs(RENDERS_DIR, exist_ok=True)
             files = (cur.get("result") or {}).get("files") or []
-            media = []
-            ts_tag = int(time.time())
-            for f in files:
-                fname = f.get("name")
-                if not fname:
-                    continue
-                data = client().plenio_v2_download_file(v2_id, fname)
-                safe_name = f"v2_{ts_tag}_{os.path.basename(fname)}"
-                out_path = os.path.join(RENDERS_DIR, safe_name)
-                with open(out_path, "wb") as fh:
-                    fh.write(data)
-                ext = os.path.splitext(safe_name)[1].lower()
-                kind = "audio" if ext in AUDIO_EXT else ("image" if ext in IMAGE_EXT else ("subtitle" if ext == ".srt" else "other"))
-                if kind in ("audio", "image", "subtitle"):
-                    item = {
-                        "node": "plenio_v2",
-                        "kind": kind,
-                        "name": safe_name,
-                        "url": f"/api/music/view?filename={urllib.parse.quote(safe_name)}&source=local" + ("&download=1" if kind == "subtitle" else ""),
-                        "temp": False,
-                    }
-                    stem_info = _detect_stem_role_label(safe_name) if kind == "audio" else None
-                    if stem_info:
-                        item["role"], item["label"] = stem_info
-                    media.append(item)
-
+            media = _download_plenio_v2_media(v2_id, files)
             if not any(m["kind"] == "audio" for m in media):
                 raise ComfyError(_tr("No audio returned by Plenio v2.", "Plenio v2 hat keine Audiodatei geliefert."))
 
@@ -1940,116 +2056,188 @@ def start_plenio_v2_job(req: dict) -> dict:
     return job
 
 
+def _postprocess_song_results(j: dict, req: dict, auto: bool) -> None:
+    """Runs voice swap, SRT generation/translation, custom output copy, and history saving."""
+    has_any_audio = any(m.get("kind") == "audio" for res in j["results"] for m in res.get("media", []))
+    if not has_any_audio:
+        raise ComfyError(_tr(
+            "ComfyUI did not produce an audio output. Please check the workflow or ComfyUI logs.",
+            "ComfyUI hat keine Audiodatei erzeugt. Bitte den Workflow oder die ComfyUI-Logs prüfen.",
+        ))
+    history = load_json(HISTORY_PATH, [])
+    options = req.get("options") or {}
+    vswap = options.get("voice_swap")
+    export_opts = options.get("export") or {}
+    want_srt = export_opts.get("lyrics_srt", True)
+    want_srt_en = bool(options.get("srt_en", True))
+    for res in j["results"]:
+        audio = [m for m in res["media"] if m["kind"] == "audio"]
+        tmp_song = None
+        if audio:
+            first_audio = audio[0]
+            song_name = first_audio["name"]
+            if vswap or want_srt:
+                try:
+                    tmp_song = os.path.join(RENDERS_DIR, f"render_{j['id']}_{os.path.basename(song_name)}")
+                    fetch_audio_to_file(first_audio["url"], tmp_song)
+                except Exception as ex:
+                    print("Fetching rendered audio failed:", ex)
+
+        if vswap and audio and tmp_song and os.path.isfile(tmp_song):
+            try:
+                if not IS_FROZEN:
+                    importlib.reload(voice_swap)
+                j["phase"] = "phase.converting_voice"
+                first_audio = audio[0]
+                song_name = first_audio["name"]
+                v_res = voice_swap.voice_swap_pipeline(
+                    song_input_path=tmp_song,
+                    output_dir=RENDERS_DIR,
+                    model_name=options.get("voice_model"),
+                    pitch=int(options.get("voice_pitch", 0)),
+                    index_rate=float(options.get("voice_index_rate", 0.75)),
+                    models_dir=config().get("voice_models_dir"),
+                )
+                final_name = os.path.basename(v_res["final_song"])
+                swapped_media = {
+                    "node": "voice_swap",
+                    "kind": "audio",
+                    "name": f"[{v_res['model']}] {song_name}",
+                    "url": f"/api/music/view?filename={urllib.parse.quote(final_name)}&source=local",
+                    "temp": False,
+                }
+                res["media"].insert(0, swapped_media)
+                audio.insert(0, swapped_media)
+            except Exception as ex:
+                print("Auto voice swap failed:", ex)
+                traceback.print_exc()
+
+        sub_items = []
+        if want_srt and audio:
+            try:
+                j["phase"] = "phase.translating_srt"
+                req_lyrics = (req.get("sheet") or {}).get("lyrics")
+                t_lang = srt_translate.get_auto_translation_target(req_lyrics or "") if want_srt_en else None
+                sub_items = build_subtitles_for_audio(audio[0]["url"], tmp_song, target_lang=t_lang, fallback_lyrics=req_lyrics)
+                res["media"].extend(sub_items)
+            except Exception as ex:
+                print("Auto SRT generation/translation failed:", ex)
+                traceback.print_exc()
+
+        kept_media = (audio[:2] if vswap else audio[:1]) + sub_items
+        custom_music_dir = _get_custom_music_output_dir()
+        if custom_music_dir:
+            for m_item in kept_media:
+                m_url = m_item.get("url") or ""
+                m_qs = urllib.parse.parse_qs(urllib.parse.urlparse(m_url).query)
+                m_fn = os.path.basename((m_qs.get("filename") or [""])[0] or m_item.get("name") or "")
+                if not m_fn:
+                    continue
+                src_file = os.path.join(RENDERS_DIR, m_fn)
+                if os.path.isfile(src_file):
+                    dst_file = os.path.join(custom_music_dir, m_fn)
+                    if os.path.abspath(src_file) != os.path.abspath(dst_file):
+                        try:
+                            shutil.copy2(src_file, dst_file)
+                        except Exception:
+                            pass
+            if tmp_song and os.path.isfile(tmp_song):
+                dst_song = os.path.join(custom_music_dir, os.path.basename(tmp_song))
+                if os.path.abspath(tmp_song) != os.path.abspath(dst_song):
+                    try:
+                        shutil.copy2(tmp_song, dst_song)
+                    except Exception:
+                        pass
+        rec = None
+        if tmp_song and os.path.isfile(tmp_song):
+            try:
+                rec = srt_translate.extract_plenio_record_from_flac(tmp_song)
+            except Exception:
+                pass
+        history.insert(0, {
+            "id": uuid.uuid4().hex[:10], "ts": int(time.time()), "title": req.get("sheet", {}).get("title") if
+            not auto else "", "brief": req.get("brief"), "sheet": req.get("sheet"),
+            "options": req.get("options"), "record": rec, "media": kept_media, "texts": res.get("texts", []), "auto": auto,
+        })
+    save_json(HISTORY_PATH, history[:200])
+
+
+def _start_minimax_render(req: dict, auto: bool, count: int) -> dict:
+    """Renders 1..count songs using MiniMax Music 3 via Plenio Song API v2."""
+    _require_plenio_v2()
+    job = new_job("render", count)
+    fields = _build_plenio_v2_song_fields(req)
+    options = req.get("options") or {}
+    stems = bool(options.get("stems", False))
+    sheet = req.get("sheet") or {}
+    sheet_states = req.get("sheet_states") or {}
+    manual_docs: dict[str, str] = {}
+    if not auto:
+        for kind in ("title", "style", "lyrics", "artwork_prompt"):
+            txt = str(sheet.get(kind) or "").strip()
+            if sheet_states.get(kind) == "manual" or txt:
+                if txt:
+                    manual_docs[kind] = txt
+
+    def worker():
+        try:
+            job["status"] = "running"
+            results = []
+            for idx in range(count):
+                if job.get("cancel"):
+                    job["status"] = "cancelled"
+                    return
+                job["index"] = idx
+                job["phase"] = "phase.preparing"
+                payload: dict[str, Any] = {
+                    "template": "minimax-song",
+                    "fields": fields,
+                    "stems": stems,
+                    "review": ["text"] if manual_docs else [],
+                }
+                v2_job = client().plenio_v2_create_job(payload)
+                v2_id = v2_job.get("id")
+                if not v2_id:
+                    raise ComfyError(_tr(f"Plenio v2 did not return job id: {v2_job}", f"Plenio v2 hat keine Job-ID zurückgegeben: {v2_job}"))
+
+                cur = _poll_plenio_v2_job(job, v2_id, stop_on_review=bool(manual_docs))
+                if cur.get("status") == "cancelled":
+                    return
+                if cur.get("status") == "waiting_for_review":
+                    client().plenio_v2_approve_job(v2_id, documents=manual_docs or None)
+                    cur = _poll_plenio_v2_job(job, v2_id, stop_on_review=False)
+                    if cur.get("status") == "cancelled":
+                        return
+
+                files = (cur.get("result") or {}).get("files") or []
+                media = _download_plenio_v2_media(v2_id, files)
+                results.append({"media": media, "texts": [], "record": None})
+
+            job["results"] = results
+            _postprocess_song_results(job, req, auto)
+            job["progress"] = 1.0
+            job["phase"] = "phase.done"
+            job["status"] = "done"
+        except Exception as err:  # noqa: BLE001
+            traceback.print_exc()
+            job["status"] = "error"
+            job["error"] = str(err)
+
+    threading.Thread(target=worker, daemon=True).start()
+    return job
+
+
 def start_render(req: dict) -> dict:
     auto = req.get("mode") == "auto"
     count = max(1, min(int(req.get("count") or 1), 50)) if auto else 1
+    if (req.get("options") or {}).get("engine") == "minimax":
+        return _start_minimax_render(req, auto, count)
     conv = converter()
     prompts = [build_render_prompt(conv, req, auto) for _ in range(count)]
     job = new_job("render", count)
 
     def finish(j):
-        has_any_audio = any(m.get("kind") == "audio" for res in j["results"] for m in res.get("media", []))
-        if not has_any_audio:
-            raise ComfyError(_tr(
-                "ComfyUI did not produce an audio output. Please check the workflow or ComfyUI logs.",
-                "ComfyUI hat keine Audiodatei erzeugt. Bitte den Workflow oder die ComfyUI-Logs prüfen.",
-            ))
-        history = load_json(HISTORY_PATH, [])
-        options = req.get("options") or {}
-        vswap = options.get("voice_swap")
-        export_opts = options.get("export") or {}
-        want_srt = export_opts.get("lyrics_srt", True)
-        want_srt_en = bool(options.get("srt_en", True))
-        for res in j["results"]:
-            audio = [m for m in res["media"] if m["kind"] == "audio"]
-            tmp_song = None
-            if audio:
-                first_audio = audio[0]
-                song_name = first_audio["name"]
-                if vswap or want_srt:
-                    try:
-                        tmp_song = os.path.join(RENDERS_DIR, f"render_{j['id']}_{os.path.basename(song_name)}")
-                        fetch_audio_to_file(first_audio["url"], tmp_song)
-                    except Exception as ex:
-                        print("Fetching rendered audio failed:", ex)
-
-            if vswap and audio and tmp_song and os.path.isfile(tmp_song):
-                try:
-                    if not IS_FROZEN:
-                        importlib.reload(voice_swap)
-                    j["phase"] = "phase.converting_voice"
-                    first_audio = audio[0]
-                    song_name = first_audio["name"]
-                    v_res = voice_swap.voice_swap_pipeline(
-                        song_input_path=tmp_song,
-                        output_dir=RENDERS_DIR,
-                        model_name=options.get("voice_model"),
-                        pitch=int(options.get("voice_pitch", 0)),
-                        index_rate=float(options.get("voice_index_rate", 0.75)),
-                        models_dir=config().get("voice_models_dir"),
-                    )
-                    final_name = os.path.basename(v_res["final_song"])
-                    swapped_media = {
-                        "node": "voice_swap",
-                        "kind": "audio",
-                        "name": f"[{v_res['model']}] {song_name}",
-                        "url": f"/api/music/view?filename={urllib.parse.quote(final_name)}&source=local",
-                        "temp": False,
-                    }
-                    res["media"].insert(0, swapped_media)
-                    audio.insert(0, swapped_media)
-                except Exception as ex:
-                    print("Auto voice swap failed:", ex)
-                    traceback.print_exc()
-
-            sub_items = []
-            if want_srt and audio:
-                try:
-                    j["phase"] = "phase.translating_srt"
-                    req_lyrics = (req.get("sheet") or {}).get("lyrics")
-                    t_lang = srt_translate.get_auto_translation_target(req_lyrics or "") if want_srt_en else None
-                    sub_items = build_subtitles_for_audio(audio[0]["url"], tmp_song, target_lang=t_lang, fallback_lyrics=req_lyrics)
-                    res["media"].extend(sub_items)
-                except Exception as ex:
-                    print("Auto SRT generation/translation failed:", ex)
-                    traceback.print_exc()
-
-            kept_media = (audio[:2] if vswap else audio[:1]) + sub_items
-            custom_music_dir = _get_custom_music_output_dir()
-            if custom_music_dir:
-                for m_item in kept_media:
-                    m_url = m_item.get("url") or ""
-                    m_qs = urllib.parse.parse_qs(urllib.parse.urlparse(m_url).query)
-                    m_fn = os.path.basename((m_qs.get("filename") or [""])[0] or m_item.get("name") or "")
-                    if not m_fn:
-                        continue
-                    src_file = os.path.join(RENDERS_DIR, m_fn)
-                    if os.path.isfile(src_file):
-                        dst_file = os.path.join(custom_music_dir, m_fn)
-                        if os.path.abspath(src_file) != os.path.abspath(dst_file):
-                            try:
-                                shutil.copy2(src_file, dst_file)
-                            except Exception:
-                                pass
-                if tmp_song and os.path.isfile(tmp_song):
-                    dst_song = os.path.join(custom_music_dir, os.path.basename(tmp_song))
-                    if os.path.abspath(tmp_song) != os.path.abspath(dst_song):
-                        try:
-                            shutil.copy2(tmp_song, dst_song)
-                        except Exception:
-                            pass
-            rec = None
-            if tmp_song and os.path.isfile(tmp_song):
-                try:
-                    rec = srt_translate.extract_plenio_record_from_flac(tmp_song)
-                except Exception:
-                    pass
-            history.insert(0, {
-                "id": uuid.uuid4().hex[:10], "ts": int(time.time()), "title": req.get("sheet", {}).get("title") if
-                not auto else "", "brief": req.get("brief"), "sheet": req.get("sheet"),
-                "options": req.get("options"), "record": rec, "media": kept_media, "texts": res["texts"], "auto": auto,
-            })
-        save_json(HISTORY_PATH, history[:200])
+        _postprocess_song_results(j, req, auto)
 
     threading.Thread(target=run_job, args=(job, prompts, req, finish), daemon=True).start()
     return job
