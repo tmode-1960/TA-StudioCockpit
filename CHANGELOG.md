@@ -2,6 +2,11 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v1.97] – 2026-11-28
+### MusicMaker: Accurate MiniMax Music 3 Folder Check
+- **ComfyUI Model-Folder Verification (`modules/music_maker/comfy_client.py`, `modules/music_maker/music_service.py`):** Replaced the `needs`-based check with direct verification against ComfyUI's `/models/diffusion_models`, `/models/text_encoders`, and `/models/vae` endpoints (`_check_minimax_models()`), since Plenio's `/plenio/api/v2` `needs` lists input fields rather than missing weights.
+- **Check Models Dialog (`_plenio_models()`):** Appended the 3 required `minimax_music3_*` models (`diffusion_models`, `text_encoders`, `vae`) to the **Plenio Model Check** list when Plenio 2.0 is connected.
+
 ## [v1.96] – 2026-11-28
 ### MusicMaker: MiniMax Model Readiness Guard
 - **Plenio v2 `needs` Check (`modules/music_maker/music_service.py`):** `_status()` now inspects the `minimax-song` template's `needs` list from `GET /plenio/api/v2` and exposes `minimax_ready` and `minimax_missing`.

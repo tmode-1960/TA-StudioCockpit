@@ -160,6 +160,13 @@ class ComfyClient:
     def folder_paths(self) -> dict:
         return self._request("/internal/folder_paths", timeout=10)
 
+    def list_models(self, folder: str) -> list[str]:
+        try:
+            res = self._request("/models/" + urllib.parse.quote(folder), timeout=5)
+            return [str(x) for x in res] if isinstance(res, list) else []
+        except ComfyError:
+            return []
+
     def queue_prompt(self, prompt: dict) -> str:
         res = self._request("/prompt", {"prompt": prompt, "client_id": self.client_id}, timeout=30)
         if "prompt_id" not in res:

@@ -2816,6 +2816,33 @@ def _clean_song_base(name: str) -> str:
     return clean
 
 
+_MINIMAX_REQUIRED_MODELS = (
+    ("diffusion_models", "minimax_music3_dit_fp16.safetensors", "dit", 4.9),
+    ("text_encoders", "minimax_music3_text_encoder_pruned_int8_convrot.safetensors", "text_encoder", 9.2),
+    ("vae", "minimax_music3_dav.safetensors", "dav", 0.22),
+)
+
+
+def _check_minimax_models() -> tuple[bool, list[str], list[dict]]:
+    """Checks ComfyUI model folders for required MiniMax Music 3 weights."""
+    missing: list[str] = []
+    entries: list[dict] = []
+    for folder, default_file, token, gb in _MINIMAX_REQUIRED_MODELS:
+        files = [f.lower() for f in client().list_models(folder)]
+        found = any("minimax_music3" in f and token in f for f in files)
+        if not found:
+            missing.append(default_file)
+        entries.append({
+            "id": f"minimax-music3-{token}",
+            "file": default_file,
+            "folder": folder,
+            "bytes": int(gb * 1_000_000_000),
+            "status": "installed" if found else "missing",
+            "templates": ["minimax-song"],
+        })
+    return len(missing) == 0, missing, entries
+
+
 class _MusicHandlerProxy:
     def __init__(self, http_handler, post_body: bytes | None = None):
         self._h = http_handler
@@ -3050,7 +3077,14 @@ class _MusicHandlerProxy:
             return {"supported": False, "reason": "offline", "models": []}
         res = client().plenio_models()
         if isinstance(res, dict) and isinstance(res.get("models"), list):
-            return {"supported": True, "models": res["models"]}
+            models = list(res["models"])
+            if client().plenio_v2_info():
+                _, _, mm_entries = _check_minimax_models()
+                existing_files = {str(m.get("file") or "").lower() for m in models}
+                for entry in mm_entries:
+                    if entry["file"].lower() not in existing_files:
+                        models.append(entry)
+            return {"supported": True, "models": models}
         return {"supported": False, "reason": "unsupported", "models": []}
 
     def _plenio_presets(self) -> dict:
@@ -3090,15 +3124,12 @@ class _MusicHandlerProxy:
                         v2_info = client().plenio_v2_info()
                         if isinstance(v2_info, dict):
                             plenio_api_v2 = True
-                            for tmpl in (v2_info.get("templates") or []):
-                                if isinstance(tmpl, dict) and tmpl.get("id") == "minimax-song":
-                                    needs = tmpl.get("needs") or []
-                                    minimax_missing = [
-                                        str(n.get("name") or n.get("file") or n) if isinstance(n, dict) else str(n)
-                                        for n in needs
-                                    ]
-                                    minimax_ready = len(minimax_missing) == 0
-                                    break
+                            has_mm = any(
+                                isinstance(t, dict) and t.get("id") == "minimax-song"
+                                for t in (v2_info.get("templates") or [])
+                            )
+                            if has_mm:
+                                minimax_ready, minimax_missing, _ = _check_minimax_models()
             except Exception:
                 plenio_api = bool(client().has_plenio_api())
         info = {"version": APP_VERSION, "comfy": alive, "workflow": wf_ok, "workflow_path": workflow_path(), "comfy_url": config()["comfy_url"],
