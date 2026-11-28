@@ -860,7 +860,7 @@ function collectOptions() {
   const sheetOn = !!$("#expSheet")?.checked;
   const eng = $("#engineSeg button.active")?.dataset?.engine === "minimax" ? "minimax" : "yue2";
   return {
-    engine: (S.status?.plenio_api_v2 && eng === "minimax") ? "minimax" : "yue2",
+    engine: (S.status?.plenio_api_v2 && S.status?.minimax_ready && eng === "minimax") ? "minimax" : "yue2",
     cover: $("#optCover").checked, stems: $("#optStems").checked, refine: $("#optRefine").checked,
     voice_swap: (S.applioAvailable && $("#optVoiceSwap")?.checked) || false,
     voice_model: $("#voiceModelSelect")?.value,
@@ -3787,6 +3787,27 @@ async function refreshStatus() {
     }
     updateLaunchButtonState(st.comfy);
     if ($("#plenio2Card")) $("#plenio2Card").hidden = !(st.comfy && st.plenio_api_v2);
+    const btnMinimax = $("#engineSeg button[data-engine='minimax']");
+    const btnYue2 = $("#engineSeg button[data-engine='yue2']");
+    if (btnMinimax) {
+      const mmReady = !!st.minimax_ready;
+      btnMinimax.disabled = !mmReady;
+      btnMinimax.style.opacity = mmReady ? "" : "0.45";
+      btnMinimax.style.cursor = mmReady ? "" : "not-allowed";
+      if (!mmReady) {
+        const missing = Array.isArray(st.minimax_missing) && st.minimax_missing.length
+          ? `${t("minimaxMissingTip")}: ${st.minimax_missing.join(", ")}`
+          : t("minimaxMissingGeneric");
+        btnMinimax.title = missing;
+        if (btnMinimax.classList.contains("active") && btnYue2) {
+          btnMinimax.classList.remove("active");
+          btnYue2.classList.add("active");
+          persist();
+        }
+      } else {
+        btnMinimax.title = "";
+      }
+    }
     if (st.comfy && !S.options._live) {
       S.options = await api("/api/music/options").catch(() => ({}));
       if (Object.keys(S.options).length) {
@@ -4093,6 +4114,7 @@ async function init() {
   $("#btnRunCover")?.addEventListener("click", runPlenioV2Cover);
   $$("#engineSeg button").forEach((btn) => {
     btn.addEventListener("click", () => {
+      if (btn.disabled) return;
       $$("#engineSeg button").forEach((b) => b.classList.toggle("active", b === btn));
       persist();
     });

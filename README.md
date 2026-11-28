@@ -1,4 +1,4 @@
-# thomo.ART StudioCockpit (v1.95 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v1.96 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -141,6 +141,8 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
 
 ## 📝 Recent Changes (Changelog)
 
+* **v1.96:**
+  * **MusicMaker: MiniMax Model Readiness Guard:** Exposed `minimax_ready` / `minimax_missing` from Plenio 2.0's `minimax-song` template `needs` in `_status()` (`modules/music_maker/music_service.py`) and automatically disabled/grayed out the **MiniMax Music 3** button with a localized missing-models tooltip and `YuE2` fallback when required models are not installed (`web/music/app.js`, `web/music/i18n.js`).
 * **v1.95:**
   * **MusicMaker: MiniMax Music 3 Engine (Plenio 2.0):** Added opt-in **MiniMax Music 3** (`minimax-song` via Plenio Song API v2) support in MusicMaker (`modules/music_maker/comfy_client.py`, `modules/music_maker/music_service.py`) alongside `YuE2-Song.json`, with a **Song Engine (`YuE2` | `MiniMax Music 3`)** selector in `#plenio2Card` (`web/music/index.html`, `web/music/app.js`, `web/music/i18n.js`).
 * **v1.94:**

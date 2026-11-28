@@ -3078,6 +3078,8 @@ class _MusicHandlerProxy:
         plenio_api = False
         plenio_api_v2 = False
         plenio_ver = None
+        minimax_ready = False
+        minimax_missing: list[str] = []
         if alive:
             try:
                 p_info = client().plenio_info()
@@ -3085,12 +3087,24 @@ class _MusicHandlerProxy:
                     plenio_api = True
                     plenio_ver = p_info.get("plenio")
                     if plenio_ver and str(plenio_ver).startswith("2."):
-                        plenio_api_v2 = bool(client().plenio_v2_info())
+                        v2_info = client().plenio_v2_info()
+                        if isinstance(v2_info, dict):
+                            plenio_api_v2 = True
+                            for tmpl in (v2_info.get("templates") or []):
+                                if isinstance(tmpl, dict) and tmpl.get("id") == "minimax-song":
+                                    needs = tmpl.get("needs") or []
+                                    minimax_missing = [
+                                        str(n.get("name") or n.get("file") or n) if isinstance(n, dict) else str(n)
+                                        for n in needs
+                                    ]
+                                    minimax_ready = len(minimax_missing) == 0
+                                    break
             except Exception:
                 plenio_api = bool(client().has_plenio_api())
         info = {"version": APP_VERSION, "comfy": alive, "workflow": wf_ok, "workflow_path": workflow_path(), "comfy_url": config()["comfy_url"],
                 "can_start": bool(config().get("comfy_start_command")), "plenio_player": bool(find_plenio_player_bat()),
                 "plenio_api": plenio_api, "plenio_api_v2": plenio_api_v2, "plenio_version": plenio_ver,
+                "minimax_ready": minimax_ready, "minimax_missing": minimax_missing,
                 "ffmpeg": bool(shutil.which("ffmpeg"))}
         if alive:
             try:
