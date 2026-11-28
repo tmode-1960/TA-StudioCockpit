@@ -1,4 +1,4 @@
-# thomo.ART StudioCockpit (v1.97 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v1.98 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -141,6 +141,8 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
 
 ## 📝 Recent Changes (Changelog)
 
+* **v1.98:**
+  * **MusicMaker: `⚙️ Models & Status` Tab & 1-Click Model Downloader:** Moved the Plenio Model Check from Settings into a dedicated `⚙️ Models & Status` tab (`web/music/index.html`, `web/music/app.js`, `web/music/i18n.js`) and added 1-click Hugging Face downloads (`POST /api/music/plenio/download`, `GET /api/music/plenio/download_status` in `modules/music_maker/music_service.py`) with WSL/Windows ComfyUI folder resolution, live progress bar, and automatic MiniMax Music 3 unlock on completion.
 * **v1.97:**
   * **MusicMaker: Accurate MiniMax Music 3 Folder Check:** Verified `minimax_music3_*` weights directly via ComfyUI's `/models/diffusion_models`, `/models/text_encoders`, and `/models/vae` endpoints (`modules/music_maker/comfy_client.py`, `modules/music_maker/music_service.py`) so the **MiniMax Music 3** button is accurately disabled until all 3 files are installed, and included them in **Plenio Model Check**.
 * **v1.96:**

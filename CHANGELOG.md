@@ -2,6 +2,11 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v1.98] – 2026-11-28
+### MusicMaker: `⚙️ Models & Status` Tab & 1-Click Model Downloader
+- **Dedicated `⚙️ Models & Status` Tab (`web/music/index.html`, `web/music/app.js`, `web/music/i18n.js`):** Moved the Plenio Model Check out of the Settings modal into a dedicated `⚙️ Models & Status` tab consistent with VideoMaker, auto-refreshing on tab open.
+- **1-Click Hugging Face Model Downloader (`modules/music_maker/music_service.py`):** Added `POST /api/music/plenio/download` and `GET /api/music/plenio/download_status` with catalog-validated Hugging Face URLs (including all 3 `minimax_music3_*` weights), WSL/Windows destination folder resolution via `_resolve_comfy_model_dir()`, chunked `.part` streaming with live progress bar, and automatic `refreshStatus()` re-check on completion so **MiniMax Music 3** unlocks automatically.
+
 ## [v1.97] – 2026-11-28
 ### MusicMaker: Accurate MiniMax Music 3 Folder Check
 - **ComfyUI Model-Folder Verification (`modules/music_maker/comfy_client.py`, `modules/music_maker/music_service.py`):** Replaced the `needs`-based check with direct verification against ComfyUI's `/models/diffusion_models`, `/models/text_encoders`, and `/models/vae` endpoints (`_check_minimax_models()`), since Plenio's `/plenio/api/v2` `needs` lists input fields rather than missing weights.

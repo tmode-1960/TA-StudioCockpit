@@ -2817,17 +2817,84 @@ def _clean_song_base(name: str) -> str:
 
 
 _MINIMAX_REQUIRED_MODELS = (
-    ("diffusion_models", "minimax_music3_dit_fp16.safetensors", "dit", 4.9),
-    ("text_encoders", "minimax_music3_text_encoder_pruned_int8_convrot.safetensors", "text_encoder", 9.2),
-    ("vae", "minimax_music3_dav.safetensors", "dav", 0.22),
+    (
+        "diffusion_models",
+        "minimax_music3_dit_fp16.safetensors",
+        "dit",
+        4914197682,
+        "https://huggingface.co/Comfy-Org/MiniMax-Music-3/resolve/9e364ccd290a401561091fb441ed19cd7de92550/diffusion_models/minimax_music3_dit_fp16.safetensors",
+        "MiniMax Music 3 diffusion model (fp16)",
+    ),
+    (
+        "text_encoders",
+        "minimax_music3_text_encoder_pruned_int8_convrot.safetensors",
+        "text_encoder",
+        9196611886,
+        "https://huggingface.co/Comfy-Org/MiniMax-Music-3/resolve/9e364ccd290a401561091fb441ed19cd7de92550/text_encoders/minimax_music3_text_encoder_pruned_int8_convrot.safetensors",
+        "MiniMax Music 3 text encoder (pruned, int8)",
+    ),
+    (
+        "vae",
+        "minimax_music3_dav.safetensors",
+        "dav",
+        216696128,
+        "https://huggingface.co/Comfy-Org/MiniMax-Music-3/resolve/9e364ccd290a401561091fb441ed19cd7de92550/vae/minimax_music3_dav.safetensors",
+        "MiniMax Music 3 audio VAE",
+    ),
 )
+
+MODEL_DOWNLOAD_STATE: dict[str, Any] = {
+    "status": "idle",
+    "model_id": "",
+    "file": "",
+    "dest_dir": "",
+    "downloaded": 0,
+    "total": 0,
+    "percent": 0.0,
+    "error": "",
+}
+_MODEL_DOWNLOAD_LOCK = threading.Lock()
+
+
+def _resolve_comfy_model_dir(folder: str) -> str | None:
+    """Resolve a writable local Windows path for a ComfyUI models subfolder."""
+    clean_folder = os.path.basename(str(folder or "").strip())
+    if not clean_folder:
+        return None
+    candidates: list[str] = []
+    try:
+        fp = client().folder_paths()
+        raw_list = fp.get(clean_folder) or []
+        # Prefer exact subfolder name match (e.g. diffusion_models over unet)
+        ordered = sorted(raw_list, key=lambda p: 0 if os.path.basename(str(p).rstrip("/\\")) == clean_folder else 1)
+        candidates.extend(str(p) for p in ordered)
+    except Exception:
+        pass
+    cdir = config().get("comfy_dir")
+    if cdir:
+        candidates.append(os.path.join(cdir, "models", clean_folder))
+    for cand in candidates:
+        win_path = _to_local_windows_path(cand)
+        if not win_path:
+            continue
+        if os.path.isdir(win_path) and os.access(win_path, os.W_OK):
+            return win_path
+    for cand in candidates:
+        win_path = _to_local_windows_path(cand)
+        if win_path:
+            try:
+                os.makedirs(win_path, exist_ok=True)
+                return win_path
+            except OSError:
+                continue
+    return None
 
 
 def _check_minimax_models() -> tuple[bool, list[str], list[dict]]:
     """Checks ComfyUI model folders for required MiniMax Music 3 weights."""
     missing: list[str] = []
     entries: list[dict] = []
-    for folder, default_file, token, gb in _MINIMAX_REQUIRED_MODELS:
+    for folder, default_file, token, size_bytes, url, role in _MINIMAX_REQUIRED_MODELS:
         files = [f.lower() for f in client().list_models(folder)]
         found = any("minimax_music3" in f and token in f for f in files)
         if not found:
@@ -2836,7 +2903,9 @@ def _check_minimax_models() -> tuple[bool, list[str], list[dict]]:
             "id": f"minimax-music3-{token}",
             "file": default_file,
             "folder": folder,
-            "bytes": int(gb * 1_000_000_000),
+            "url": url,
+            "bytes": size_bytes,
+            "role": role,
             "status": "installed" if found else "missing",
             "templates": ["minimax-song"],
         })
@@ -2915,6 +2984,9 @@ class _MusicHandlerProxy:
                 })
             if path == "/api/plenio/models":
                 return self._json(self._plenio_models())
+            if path == "/api/plenio/download_status":
+                with _MODEL_DOWNLOAD_LOCK:
+                    return self._json(dict(MODEL_DOWNLOAD_STATE))
             if path == "/api/plenio/presets":
                 return self._json(self._plenio_presets())
             if path.startswith("/api/job/"):
@@ -2973,6 +3045,8 @@ class _MusicHandlerProxy:
                 return self._json(public_job(start_voice_swap(body)))
             if path == "/api/plenio/v2/job":
                 return self._json(public_job(start_plenio_v2_job(body)))
+            if path == "/api/plenio/download":
+                return self._json(self._start_plenio_download(body))
             if path == "/api/translate_srt":
                 return self._json(self._translate_srt(body))
             if path == "/api/cancel":
@@ -3086,6 +3160,79 @@ class _MusicHandlerProxy:
                         models.append(entry)
             return {"supported": True, "models": models}
         return {"supported": False, "reason": "unsupported", "models": []}
+
+    def _start_plenio_download(self, body: dict) -> dict:
+        model_id = str(body.get("id") or "").strip()
+        catalog = self._plenio_models().get("models") or []
+        target = next((m for m in catalog if m.get("id") == model_id or m.get("file") == model_id), None)
+        if not target:
+            raise ValueError(_tr(f"Unknown model: {model_id}", f"Unbekanntes Modell: {model_id}"))
+        url = str(target.get("url") or "").strip()
+        if not url.startswith("https://huggingface.co/"):
+            raise ValueError(_tr("Model has no valid Hugging Face download URL.", "Modell hat keine gültige Hugging-Face-URL."))
+        folder = str(target.get("folder") or "").strip()
+        fname = os.path.basename(str(target.get("file") or ""))
+        if not fname:
+            raise ValueError(_tr("Invalid model filename.", "Ungültiger Model-Dateiname."))
+        dest_dir = _resolve_comfy_model_dir(folder)
+        if not dest_dir:
+            raise OSError(_tr(
+                f"Could not resolve writable ComfyUI models/{folder} directory.",
+                f"Kein beschreibbarer ComfyUI-Ordner models/{folder} gefunden.",
+            ))
+
+        with _MODEL_DOWNLOAD_LOCK:
+            if MODEL_DOWNLOAD_STATE.get("status") == "downloading":
+                raise ValueError(_tr("Another model download is already in progress.", "Es läuft bereits ein Modell-Download."))
+            MODEL_DOWNLOAD_STATE.update({
+                "status": "downloading",
+                "model_id": target.get("id") or fname,
+                "file": fname,
+                "dest_dir": dest_dir,
+                "downloaded": 0,
+                "total": int(target.get("bytes") or 0),
+                "percent": 0.0,
+                "error": "",
+            })
+
+        def worker():
+            part_path = os.path.join(dest_dir, fname + ".part")
+            final_path = os.path.join(dest_dir, fname)
+            try:
+                req_dl = urllib.request.Request(url, headers={"User-Agent": "tA-Studio-Cockpit/1.0"})
+                with urllib.request.urlopen(req_dl, timeout=60) as resp:
+                    total = int(resp.headers.get("Content-Length") or target.get("bytes") or 0)
+                    downloaded = 0
+                    with _MODEL_DOWNLOAD_LOCK:
+                        MODEL_DOWNLOAD_STATE["total"] = total
+                    with open(part_path, "wb") as out_f:
+                        while True:
+                            chunk = resp.read(1024 * 1024)
+                            if not chunk:
+                                break
+                            out_f.write(chunk)
+                            downloaded += len(chunk)
+                            pct = (downloaded / total * 100.0) if total > 0 else 0.0
+                            with _MODEL_DOWNLOAD_LOCK:
+                                MODEL_DOWNLOAD_STATE["downloaded"] = downloaded
+                                MODEL_DOWNLOAD_STATE["percent"] = round(pct, 1)
+                os.replace(part_path, final_path)
+                with _MODEL_DOWNLOAD_LOCK:
+                    MODEL_DOWNLOAD_STATE["status"] = "done"
+                    MODEL_DOWNLOAD_STATE["percent"] = 100.0
+            except Exception as err:  # noqa: BLE001
+                try:
+                    if os.path.exists(part_path):
+                        os.remove(part_path)
+                except OSError:
+                    pass
+                with _MODEL_DOWNLOAD_LOCK:
+                    MODEL_DOWNLOAD_STATE["status"] = "error"
+                    MODEL_DOWNLOAD_STATE["error"] = str(err)
+
+        threading.Thread(target=worker, daemon=True).start()
+        with _MODEL_DOWNLOAD_LOCK:
+            return dict(MODEL_DOWNLOAD_STATE)
 
     def _plenio_presets(self) -> dict:
         builtin = [

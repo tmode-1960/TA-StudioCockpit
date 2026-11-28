@@ -3725,7 +3725,7 @@ async function ensurePlayerTabLoaded() {
 
 function showTab(name) {
   document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
-  ["sheet", "mastering", "player", "result", "history"].forEach((tab) => {
+  ["sheet", "mastering", "player", "result", "history", "models"].forEach((tab) => {
     const el = $("#tab-" + tab);
     if (el) el.hidden = tab !== name;
   });
@@ -3733,6 +3733,8 @@ function showTab(name) {
     ensurePlayerTabLoaded();
   } else if (name === "history") {
     loadHistory();
+  } else if (name === "models") {
+    checkPlenioModels();
   }
 }
 
@@ -4271,30 +4273,105 @@ async function checkPlenioModels() {
   box.hidden = false;
   box.textContent = t("modelCheckLoading") || "Checking…";
   try {
-    const res = await api("/api/music/plenio/models");
+    const [res, dlState] = await Promise.all([
+      api("/api/music/plenio/models"),
+      api("/api/music/plenio/download_status").catch(() => ({})),
+    ]);
     if (!res?.supported || !Array.isArray(res.models)) {
       box.textContent = t("modelCheckUnsupported") || "Requires ComfyUI with Plenio 1.6+.";
       return;
     }
+    const isDownloading = dlState?.status === "downloading";
+    if (isDownloading) pollPlenioDownload();
     box.innerHTML = "";
     res.models.forEach((m) => {
       const row = el("div", "");
-      row.style.cssText = "display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px solid var(--line)";
+      row.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)";
       const gb = m.bytes ? ` (${(m.bytes / 1e9).toFixed(1)} GB)` : "";
-      const left = el("span", "", `${m.file || m.id}${gb}`);
-      left.title = `${m.role || ""}\nFolder: models/${m.folder || ""}`;
-      left.style.cssText = "overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
+      const infoWrap = el("div", "");
+      infoWrap.style.cssText = "min-width:0;flex:1";
+      const titleEl = el("div", "", `${m.file || m.id}${gb}`);
+      titleEl.style.cssText = "font-weight:600;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
+      titleEl.title = `${m.role || ""}\nFolder: models/${m.folder || ""}`;
+      const subEl = el("div", "", `${m.role ? `${m.role} · ` : ""}models/${m.folder || ""}`);
+      subEl.style.cssText = "font-size:11px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
+      infoWrap.append(titleEl, subEl);
+
+      const right = el("div", "");
+      right.style.cssText = "display:flex;align-items:center;gap:8px;flex-shrink:0";
       const st = m.status === "installed" ? `✅ ${t("modelStatusInstalled") || "Installed"}`
         : m.status === "missing" ? `⚠️ ${t("modelStatusMissing") || "Missing"}`
         : `❌ ${t("modelStatusOther") || m.status}`;
-      const right = el("span", "", st);
-      right.style.cssText = "flex-shrink:0;font-weight:600";
-      row.append(left, right);
+      const badge = el("span", "", st);
+      badge.style.cssText = "font-weight:600";
+      right.append(badge);
+
+      if (m.status !== "installed" && m.url) {
+        const dlBtn = el("button", "mini ghost", t("btnDownloadModel") || "⬇ Download");
+        dlBtn.type = "button";
+        dlBtn.disabled = isDownloading;
+        dlBtn.onclick = () => startPlenioModelDownload(m);
+        right.append(dlBtn);
+      }
+      row.append(infoWrap, right);
       box.append(row);
     });
   } catch (e) {
     box.textContent = e.message || "Error";
   }
+}
+
+let _plenioDlTimer = null;
+async function startPlenioModelDownload(m) {
+  try {
+    await api("/api/music/plenio/download", { id: m.id || m.file });
+    pollPlenioDownload();
+    checkPlenioModels();
+  } catch (e) {
+    toast(e.message || "Download failed", true);
+  }
+}
+
+function pollPlenioDownload() {
+  if (_plenioDlTimer) return;
+  const statusBox = $("#plenioDownloadStatus");
+  const labelEl = $("#plenioDownloadLabel");
+  const pctEl = $("#plenioDownloadPct");
+  const fillEl = $("#plenioDownloadFill");
+  const tick = async () => {
+    try {
+      const st = await api("/api/music/plenio/download_status");
+      if (!st || st.status === "idle") {
+        if (statusBox) statusBox.hidden = true;
+        clearInterval(_plenioDlTimer); _plenioDlTimer = null;
+        return;
+      }
+      if (statusBox) statusBox.hidden = false;
+      const mbDone = ((st.downloaded || 0) / 1e6).toFixed(0);
+      const mbTot = ((st.total || 0) / 1e6).toFixed(0);
+      const pct = Number(st.percent || 0).toFixed(1);
+      if (labelEl) labelEl.textContent = `${t("modelDownloading") || "Downloading"}: ${st.file || ""}` + (st.total ? ` (${mbDone}/${mbTot} MB)` : "");
+      if (pctEl) pctEl.textContent = `${pct}%`;
+      if (fillEl) fillEl.style.width = `${Math.min(100, Math.max(0, Number(st.percent || 0)))}%`;
+
+      if (st.status === "done") {
+        clearInterval(_plenioDlTimer); _plenioDlTimer = null;
+        if (statusBox) statusBox.hidden = true;
+        toast(`${t("modelDownloadDone") || "Installed"}: ${st.file || ""}`);
+        await refreshStatus();
+        await checkPlenioModels();
+      } else if (st.status === "error") {
+        clearInterval(_plenioDlTimer); _plenioDlTimer = null;
+        if (statusBox) statusBox.hidden = true;
+        toast(st.error || "Download failed", true);
+        await checkPlenioModels();
+      }
+    } catch {
+      clearInterval(_plenioDlTimer); _plenioDlTimer = null;
+    }
+  };
+  tick();
+  _plenioDlTimer = setInterval(tick, 1200);
 }
 
 function readFileDataUrl(file) {

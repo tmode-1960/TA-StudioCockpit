@@ -111,6 +111,7 @@
       <button data-tab="player" data-i18n="tabPlayer"></button>
       <button data-tab="result" data-i18n="tabResult"></button>
       <button data-tab="history" data-i18n="tabHistory"></button>
+      <button data-tab="models" data-i18n="tabModels"></button>
       <button type="button" class="embedded-settings-btn" id="btnEmbeddedSettings" data-i18n-title="embeddedSettingsTitle" title="MusicMaker Settings">⚙️</button>
     </nav>
 
@@ -515,6 +516,25 @@
     <div class="tab" id="tab-player" hidden><div id="playerBox"><p class="empty" data-i18n="playerSelectPrompt"></p></div></div>
     <div class="tab" id="tab-result" hidden><div id="resultBox"><p class="empty" data-i18n="noResult"></p></div></div>
     <div class="tab" id="tab-history" hidden><div id="historyBox"></div></div>
+
+    <div class="tab" id="tab-models" hidden>
+      <div class="card">
+        <div class="row between" style="margin-bottom:10px">
+          <h2 style="margin:0" data-i18n="modelCheckTitle"></h2>
+          <button type="button" id="btnCheckPlenioModels" class="mini ghost" data-i18n="btnCheckModels"></button>
+        </div>
+        <div id="plenioDownloadStatus" style="margin-bottom:10px;padding:8px 10px;border-radius:8px;background:var(--panel2);border:1px solid var(--line);font-size:12px" hidden>
+          <div class="row between" style="margin-bottom:6px">
+            <span id="plenioDownloadLabel" style="font-weight:600"></span>
+            <span id="plenioDownloadPct" style="color:var(--mute)">0%</span>
+          </div>
+          <div class="progress-bar" style="height:6px;background:var(--line);border-radius:4px;overflow:hidden">
+            <div id="plenioDownloadFill" style="height:100%;width:0%;background:var(--accent);transition:width .2s"></div>
+          </div>
+        </div>
+        <div id="plenioModelsResult" style="font-size:12px;color:var(--mute);line-height:1.45"></div>
+      </div>
+    </div>
   </section>
 </main>
 
@@ -813,14 +833,6 @@
           </label>
         </div>
       </div>
-    </div>
-
-    <div class="settings-models-box" style="margin-top:14px;padding:12px 14px;background:var(--panel2);border:1px solid var(--line);border-radius:8px">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-        <span style="font-weight:700;font-size:13px;color:var(--text)" data-i18n="modelCheckTitle"></span>
-        <button type="button" id="btnCheckPlenioModels" class="mini ghost" data-i18n="btnCheckModels"></button>
-      </div>
-      <div id="plenioModelsResult" style="margin-top:8px;font-size:12px;color:var(--mute);line-height:1.45" hidden></div>
     </div>
 
     <div class="settings-credits-box" style="margin-top:14px;padding:12px 14px;background:var(--panel2);border:1px solid var(--line);border-radius:8px">
