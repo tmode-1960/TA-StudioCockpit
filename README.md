@@ -1,4 +1,4 @@
-# thomo.ART StudioCockpit (v2.00 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v2.01 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -141,6 +141,8 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
 
 ## 📝 Recent Changes (Changelog)
 
+* **v2.01:**
+  * **MusicMaker: Clean Song-Title Filenames:** Updated Plenio v2 / MiniMax Music 3 downloads (`modules/music_maker/music_service.py`) to use the Song Sheet title (`YYYY-MM-DD <title>.<ext>`) without the `v2_<timestamp>_` prefix.
 * **v2.00:**
   * **MusicMaker: MiniMax Music 3 `review` Fix:** Fixed `The template 'minimax-song' has no review stop 'text'` by always submitting `minimax-song` jobs with `review: []` and forwarding edited Song Sheet lyrics via `lyrics_from` + `lyrics` (`modules/music_maker/music_service.py`).
 * **v1.99:**

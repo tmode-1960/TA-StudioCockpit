@@ -2,6 +2,10 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.01] – 2026-11-28
+### MusicMaker: Clean Song-Title Filenames for Plenio v2 / MiniMax
+- **Title-Based Output Filenames (`modules/music_maker/music_service.py`):** Updated `_download_plenio_v2_media()` and `_start_minimax_render()` to name rendered files using the user's Song Sheet title (`YYYY-MM-DD <title><stem-suffix><ext>`) without the `v2_<timestamp>_` prefix (appending a timestamp suffix only on filename collision).
+
 ## [v2.00] – 2026-11-28
 ### MusicMaker: MiniMax Music 3 `review` Fix
 - **MiniMax Song API v2 Submission (`modules/music_maker/music_service.py`):** Removed unsupported `review: ["text"]` from `minimax-song` requests (which caused `The template 'minimax-song' has no review stop 'text'`). Drafts continue using the fast writer prompt, and manual/edited Song Sheet lyrics are forwarded via `lyrics_from` + `lyrics` with `review: []`.

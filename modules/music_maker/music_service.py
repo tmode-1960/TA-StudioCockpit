@@ -1899,21 +1899,35 @@ def _poll_plenio_v2_job(job: dict, v2_id: str, stop_on_review: bool = False) -> 
         time.sleep(1.5)
 
 
-def _download_plenio_v2_media(v2_id: str, files: list) -> list[dict]:
+def _download_plenio_v2_media(v2_id: str, files: list, title_hint: str = "") -> list[dict]:
     """Downloads result files from a Plenio v2 job into RENDERS_DIR and returns media descriptors."""
     os.makedirs(RENDERS_DIR, exist_ok=True)
     media: list[dict] = []
     ts_tag = int(time.time())
+    clean_title = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "", str(title_hint or "")).strip().rstrip(".")
+    date_prefix = time.strftime("%Y-%m-%d")
     for f in files:
         fname = f.get("name")
         if not fname:
             continue
         data = client().plenio_v2_download_file(v2_id, fname)
-        safe_name = f"v2_{ts_tag}_{os.path.basename(fname)}"
+        orig_base = os.path.basename(fname)
+        stem_part, ext = os.path.splitext(orig_base)
+        if clean_title:
+            stem_info = _detect_stem_role_label(orig_base)
+            suffix = f" ({stem_info[0]})" if stem_info else ""
+            candidate = f"{date_prefix} {clean_title}{suffix}{ext}"
+        else:
+            candidate = orig_base
+        safe_name = candidate
         out_path = os.path.join(RENDERS_DIR, safe_name)
+        if os.path.exists(out_path):
+            c_stem, c_ext = os.path.splitext(candidate)
+            safe_name = f"{c_stem}_{ts_tag}{c_ext}"
+            out_path = os.path.join(RENDERS_DIR, safe_name)
         with open(out_path, "wb") as fh:
             fh.write(data)
-        ext = os.path.splitext(safe_name)[1].lower()
+        ext = ext.lower()
         kind = "audio" if ext in AUDIO_EXT else ("image" if ext in IMAGE_EXT else ("subtitle" if ext == ".srt" else "other"))
         if kind in ("audio", "image", "subtitle"):
             item = {
@@ -2148,7 +2162,8 @@ def _start_minimax_render(req: dict, auto: bool, count: int) -> dict:
                     return
 
                 files = (cur.get("result") or {}).get("files") or []
-                media = _download_plenio_v2_media(v2_id, files)
+                sheet_title = "" if auto else str(sheet.get("title") or "").strip()
+                media = _download_plenio_v2_media(v2_id, files, title_hint=sheet_title)
                 results.append({"media": media, "texts": [], "record": None})
 
             job["results"] = results
