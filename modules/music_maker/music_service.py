@@ -1457,8 +1457,6 @@ def run_job(job: dict, prompts: list[dict], req: dict, finish) -> None:
 
 
 def start_draft(req: dict) -> dict:
-    if (req.get("options") or {}).get("engine") == "minimax":
-        return _start_minimax_draft(req)
     job = new_job("draft")
     prompt = build_draft_prompt(converter(), req)
 
@@ -1932,61 +1930,6 @@ def _download_plenio_v2_media(v2_id: str, files: list) -> list[dict]:
     return media
 
 
-def _start_minimax_draft(req: dict) -> dict:
-    """Runs the writer stage for MiniMax Music 3 via Plenio Song API v2 review stop."""
-    _require_plenio_v2()
-    job = new_job("draft")
-    fields = _build_plenio_v2_song_fields(req)
-
-    def worker():
-        v2_id = None
-        try:
-            job["status"] = "running"
-            job["phase"] = "phase.writing"
-            job["progress"] = 0.1
-            v2_job = client().plenio_v2_create_job({
-                "template": "minimax-song",
-                "fields": fields,
-                "review": ["text"],
-            })
-            v2_id = v2_job.get("id")
-            if not v2_id:
-                raise ComfyError(_tr(f"Plenio v2 did not return job id: {v2_job}", f"Plenio v2 hat keine Job-ID zurückgegeben: {v2_job}"))
-            cur = _poll_plenio_v2_job(job, v2_id, stop_on_review=True)
-            if cur.get("status") == "cancelled":
-                return
-            docs = cur.get("documents") or {}
-            doc_text = lambda k: (docs.get(k) or {}).get("text") if isinstance(docs.get(k), dict) else (docs.get(k) or "")  # noqa: E731
-            lyrics_text = str(doc_text("lyrics") or "")
-            raw_brief = req.get("brief") or {}
-            if raw_brief.get("vocals.lyrics_from") == "my own, sung as written below" and raw_brief.get("vocals.lyrics"):
-                lyrics_text = raw_brief["vocals.lyrics"].strip()
-            job["draft"] = {
-                "title": str(doc_text("title") or ""),
-                "style": str(doc_text("style") or ""),
-                "lyrics": lyrics_text,
-                "artwork_prompt": str(doc_text("artwork_prompt") or ""),
-            }
-            if not job["draft"]["lyrics"] and raw_brief.get("vocals", "sung") != "instrumental":
-                raise ComfyError(_tr(
-                    "The writer model did not return any lyrics. Please try again.",
-                    "Das Textmodell hat keinen Songtext geliefert. Bitte erneut versuchen.",
-                ))
-            job["progress"] = 1.0
-            job["phase"] = "phase.done"
-            job["status"] = "done"
-        except Exception as err:  # noqa: BLE001
-            traceback.print_exc()
-            job["status"] = "error"
-            job["error"] = str(err)
-        finally:
-            if v2_id:
-                client().plenio_v2_cancel_job(v2_id)
-
-    threading.Thread(target=worker, daemon=True).start()
-    return job
-
-
 def start_plenio_v2_job(req: dict) -> dict:
     """Runs an Enhance & Master or YuE2 Cover job via Plenio 2.0 Song API v2."""
     template = (req.get("template") or "").strip()
@@ -2170,14 +2113,14 @@ def _start_minimax_render(req: dict, auto: bool, count: int) -> dict:
     options = req.get("options") or {}
     stems = bool(options.get("stems", False))
     sheet = req.get("sheet") or {}
-    sheet_states = req.get("sheet_states") or {}
-    manual_docs: dict[str, str] = {}
     if not auto:
-        for kind in ("title", "style", "lyrics", "artwork_prompt"):
-            txt = str(sheet.get(kind) or "").strip()
-            if sheet_states.get(kind) == "manual" or txt:
-                if txt:
-                    manual_docs[kind] = txt
+        sheet_lyrics = str(sheet.get("lyrics") or "").strip()
+        if sheet_lyrics:
+            fields["lyrics_from"] = "my own, sung as written below"
+            fields["lyrics"] = sheet_lyrics
+        sheet_style = str(sheet.get("style") or "").strip()
+        if sheet_style and not fields.get("description"):
+            fields["description"] = sheet_style
 
     def worker():
         try:
@@ -2193,21 +2136,16 @@ def _start_minimax_render(req: dict, auto: bool, count: int) -> dict:
                     "template": "minimax-song",
                     "fields": fields,
                     "stems": stems,
-                    "review": ["text"] if manual_docs else [],
+                    "review": [],
                 }
                 v2_job = client().plenio_v2_create_job(payload)
                 v2_id = v2_job.get("id")
                 if not v2_id:
                     raise ComfyError(_tr(f"Plenio v2 did not return job id: {v2_job}", f"Plenio v2 hat keine Job-ID zurückgegeben: {v2_job}"))
 
-                cur = _poll_plenio_v2_job(job, v2_id, stop_on_review=bool(manual_docs))
+                cur = _poll_plenio_v2_job(job, v2_id, stop_on_review=False)
                 if cur.get("status") == "cancelled":
                     return
-                if cur.get("status") == "waiting_for_review":
-                    client().plenio_v2_approve_job(v2_id, documents=manual_docs or None)
-                    cur = _poll_plenio_v2_job(job, v2_id, stop_on_review=False)
-                    if cur.get("status") == "cancelled":
-                        return
 
                 files = (cur.get("result") or {}).get("files") or []
                 media = _download_plenio_v2_media(v2_id, files)
