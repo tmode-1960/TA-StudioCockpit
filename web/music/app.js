@@ -4290,12 +4290,24 @@ async function checkPlenioModels() {
       const gb = m.bytes ? ` (${(m.bytes / 1e9).toFixed(1)} GB)` : "";
       const infoWrap = el("div", "");
       infoWrap.style.cssText = "min-width:0;flex:1";
-      const titleEl = el("div", "", `${m.file || m.id}${gb}`);
+      const titleRow = el("div", "");
+      titleRow.style.cssText = "display:flex;align-items:center;gap:4px;min-width:0";
+      const titleEl = el("span", "", `${m.file || m.id}${gb}`);
       titleEl.style.cssText = "font-weight:600;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
       titleEl.title = `${m.role || ""}\nFolder: models/${m.folder || ""}`;
+      const tipText = (I18N[LANG]?.modelTips && I18N[LANG].modelTips[m.id])
+        || (I18N.en?.modelTips && I18N.en.modelTips[m.id])
+        || m.role
+        || "";
+      titleRow.append(titleEl);
+      if (tipText) {
+        const tipIcon = el("span", "tip-icon", "?");
+        tipIcon.dataset.tip = tipText;
+        titleRow.append(tipIcon);
+      }
       const subEl = el("div", "", `${m.role ? `${m.role} · ` : ""}models/${m.folder || ""}`);
       subEl.style.cssText = "font-size:11px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
-      infoWrap.append(titleEl, subEl);
+      infoWrap.append(titleRow, subEl);
 
       const right = el("div", "");
       right.style.cssText = "display:flex;align-items:center;gap:8px;flex-shrink:0";

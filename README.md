@@ -1,4 +1,4 @@
-# thomo.ART StudioCockpit (v1.98 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v1.99 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -141,6 +141,8 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
 
 ## 📝 Recent Changes (Changelog)
 
+* **v1.99:**
+  * **MusicMaker: Model Info `?` Tooltips:** Added localized DE/EN `?` tooltip icons (`modelTips`) to every model row in **⚙️ Models & Status** (`web/music/app.js`, `web/music/i18n.js`) explaining what each model does and when it is needed.
 * **v1.98:**
   * **MusicMaker: `⚙️ Models & Status` Tab & 1-Click Model Downloader:** Moved the Plenio Model Check from Settings into a dedicated `⚙️ Models & Status` tab (`web/music/index.html`, `web/music/app.js`, `web/music/i18n.js`) and added 1-click Hugging Face downloads (`POST /api/music/plenio/download`, `GET /api/music/plenio/download_status` in `modules/music_maker/music_service.py`) with WSL/Windows ComfyUI folder resolution, live progress bar, and automatic MiniMax Music 3 unlock on completion.
 * **v1.97:**

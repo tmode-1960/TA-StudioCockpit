@@ -2,6 +2,10 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v1.99] – 2026-11-28
+### MusicMaker: Model Info `?` Tooltips
+- **Localized Model Explanations (`web/music/app.js`, `web/music/i18n.js`):** Added `?` info tooltip icons (`modelTips`, DE & EN) next to every model in **⚙️ Models & Status** explaining what each model is used for and whether it is required or optional.
+
 ## [v1.98] – 2026-11-28
 ### MusicMaker: `⚙️ Models & Status` Tab & 1-Click Model Downloader
 - **Dedicated `⚙️ Models & Status` Tab (`web/music/index.html`, `web/music/app.js`, `web/music/i18n.js`):** Moved the Plenio Model Check out of the Settings modal into a dedicated `⚙️ Models & Status` tab consistent with VideoMaker, auto-refreshing on tab open.
