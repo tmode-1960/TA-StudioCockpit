@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>thomo.ART StudioCockpit v2.12 (FLEXMOD Edition)</title>
+  <title>thomo.ART StudioCockpit v2.13 (FLEXMOD Edition)</title>
   <link rel="icon" type="image/png" href="/logo.png?v=1.45">
   <link rel="icon" href="/favicon.ico?v=1.45">
   <script>
@@ -915,6 +915,7 @@
           <div class="prompt-random-group">
             <button type="button" class="btn-action prompt-tb-btn" id="btnRandomPrompt" title="Zufälligen Prompt generieren oder aus Datenbank laden">🎲 Zufall</button>
             <select id="selRandomPromptMode" class="prompt-mode-select" title="Quelle für Zufalls-Prompt">
+              <option value="off">Aus</option>
               <option value="db">Datenbank</option>
               <option value="wildcard">Bausteine</option>
               <option value="llm">KI (LLM)</option>
@@ -3393,7 +3394,7 @@
   <!-- Toast Notification Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="/app.js?v=2.12"></script>
+  <script src="/app.js?v=2.13"></script>
   <script src="/gif_module.js?v=0.79"></script>
   <script src="/gallery_module.js?v=5"></script>
   <script src="/video_module.js?v=1.00"></script>

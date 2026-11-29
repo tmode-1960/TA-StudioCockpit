@@ -4670,6 +4670,9 @@
     const modelAvail = isLLMModelAvailable(selectedModel, status);
     const { label: providerLabel } = getLLMModelProviderInfo(selectedModel);
 
+    window.__taLastLLMStatus = { reachable, modelAvail, selectedModel, status };
+    window.dispatchEvent(new CustomEvent("ta-llm-status", { detail: window.__taLastLLMStatus }));
+
     if (currentLLMMode === "off") {
       if (!reachable) {
         llmModelBadge.textContent = t("badge_llm_offline", "⚠️ Kein LLM aktiv!");

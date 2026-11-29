@@ -7,15 +7,18 @@
   let allPrompts = [];
   let allCategories = [];
   let isGeneratingRandom = false;
+  let isLLMAvailable = true;
 
   const I18N = {
     de: {
       btn_random: "🎲 Zufall",
       btn_random_title: "Zufälligen Prompt generieren oder aus Datenbank laden",
       mode_title: "Quelle für Zufalls-Prompt",
+      mode_off: "Aus",
       mode_db: "Datenbank",
       mode_wildcard: "Bausteine",
       mode_llm: "KI (LLM)",
+      mode_llm_offline: "KI (LLM) (Offline)",
       auto_title: "Bei jedem Klick auf GENERATE IMAGE automatisch einen neuen Zufallsprompt würfeln",
       btn_db: "📚 Datenbank",
       btn_db_title: "Prompt-Datenbank durchsuchen & verwalten",
@@ -75,9 +78,11 @@
       btn_random: "🎲 Random",
       btn_random_title: "Generate a random prompt or pick one from the database",
       mode_title: "Random prompt source",
+      mode_off: "Off",
       mode_db: "Database",
       mode_wildcard: "Wildcards",
       mode_llm: "AI (LLM)",
+      mode_llm_offline: "AI (LLM) (Offline)",
       auto_title: "Automatically roll a new random prompt on every GENERATE IMAGE click",
       btn_db: "📚 Library",
       btn_db_title: "Browse & manage prompt library",
@@ -156,6 +161,42 @@
     return str;
   }
 
+  function syncRandomControlsState() {
+    const mode = $("selRandomPromptMode")?.value || "db";
+    const isOff = mode === "off";
+    const btn = $("btnRandomPrompt");
+    const chk = $("chkAutoRandomPrompt");
+    const lbl = $("lblAutoRandomPrompt");
+    if (btn && !isGeneratingRandom) {
+      btn.disabled = isOff;
+    }
+    if (chk) {
+      chk.disabled = isOff;
+    }
+    if (lbl) {
+      lbl.style.opacity = isOff ? "0.45" : "";
+      lbl.style.pointerEvents = isOff ? "none" : "";
+    }
+  }
+
+  function applyLLMStatusAvailability(detail) {
+    if (!detail) return;
+    isLLMAvailable = Boolean(detail.reachable);
+    const modeSel = $("selRandomPromptMode");
+    if (modeSel) {
+      const llmOpt = [...modeSel.options].find((o) => o.value === "llm");
+      if (llmOpt) {
+        llmOpt.disabled = !isLLMAvailable;
+        llmOpt.textContent = isLLMAvailable ? tr("mode_llm") : tr("mode_llm_offline");
+      }
+      if (!isLLMAvailable && modeSel.value === "llm") {
+        modeSel.value = "db";
+        localStorage.setItem("ta_random_prompt_mode", "db");
+      }
+    }
+    syncRandomControlsState();
+  }
+
   function applyTranslations() {
     const setTxt = (id, key) => {
       const el = $(id);
@@ -176,11 +217,16 @@
     const modeSel = $("selRandomPromptMode");
     if (modeSel) {
       for (const opt of modeSel.options) {
+        if (opt.value === "off") opt.textContent = tr("mode_off");
         if (opt.value === "db") opt.textContent = tr("mode_db");
         if (opt.value === "wildcard") opt.textContent = tr("mode_wildcard");
-        if (opt.value === "llm") opt.textContent = tr("mode_llm");
+        if (opt.value === "llm") {
+          opt.disabled = !isLLMAvailable;
+          opt.textContent = isLLMAvailable ? tr("mode_llm") : tr("mode_llm_offline");
+        }
       }
     }
+    syncRandomControlsState();
     setTxt("btnOpenPromptDb", "btn_db");
     setTitle("lblAutoRandomPrompt", "auto_title");
     setTitle("btnOpenPromptDb", "btn_db_title");
@@ -324,6 +370,7 @@
     if (isGeneratingRandom) return;
     const modeSel = $("selRandomPromptMode");
     const mode = modeSel ? modeSel.value : "db";
+    if (mode === "off") return;
     const btn = $("btnRandomPrompt");
     const category =
       overrideCategory ||
@@ -642,9 +689,12 @@
       const savedMode = localStorage.getItem("ta_random_prompt_mode");
       if (savedMode && [...modeSel.options].some((o) => o.value === savedMode)) {
         modeSel.value = savedMode;
+      } else {
+        modeSel.value = "db";
       }
       modeSel.addEventListener("change", () => {
         localStorage.setItem("ta_random_prompt_mode", modeSel.value);
+        syncRandomControlsState();
       });
     }
 
@@ -657,10 +707,16 @@
     }
 
     window.taMaybeAutoRollPrompt = async () => {
-      if ($("chkAutoRandomPrompt")?.checked) {
+      const m = $("selRandomPromptMode")?.value || "off";
+      if (m !== "off" && $("chkAutoRandomPrompt")?.checked) {
         await triggerRandomPrompt("");
       }
     };
+
+    window.addEventListener("ta-llm-status", (e) => applyLLMStatusAvailability(e.detail));
+    if (window.__taLastLLMStatus) {
+      applyLLMStatusAvailability(window.__taLastLLMStatus);
+    }
 
     $("btnRandomPrompt")?.addEventListener("click", () => triggerRandomPrompt(""));
     $("btnOpenPromptDb")?.addEventListener("click", openPromptDbModal);

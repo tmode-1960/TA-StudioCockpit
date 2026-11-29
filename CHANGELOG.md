@@ -2,6 +2,11 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.13] – 2026-11-29
+### Random Prompt `Off` Option & Offline `AI (LLM)` Guard
+- **`Off` Mode in Random Prompt Selector (`web/index.html`, `web/prompt_library.js`):** Added an explicit `Off` / `Aus` option to `#selRandomPromptMode` that disables `🎲 Random` and the `Auto` checkbox so `GENERATE IMAGE` clearly never modifies the prompt.
+- **Auto-Disable `AI (LLM)` When Offline (`web/app.js`, `web/prompt_library.js`):** Broadcasts `ta-llm-status` from `updateLLMModelBadge()`. When no local LLM backend (LM Studio / Ollama) is running and no Cloud/Gemini provider is configured, `AI (LLM)` is automatically greyed out (`AI (LLM) (Offline)`) and switches back to `Database` if previously selected.
+
 ## [v2.12] – 2026-11-29
 ### Workflow-Parity VRAM & Thinking Handling for `AI (LLM)` Random Prompts
 - **ComfyUI VRAM Unload & Post-LLM Release (`modules/prompt_library.py`):** Before calling a local LLM (LM Studio / Ollama) for `AI (LLM)` random prompts, ComfyUI's `/free` endpoint is now called to unload image models from VRAM first, and LM Studio (`lms unload --all`) / Ollama (`keep_alive: 0`) are released afterward so ComfyUI regains full VRAM.

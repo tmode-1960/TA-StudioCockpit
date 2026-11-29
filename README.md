@@ -1,4 +1,4 @@
-# thomo.ART StudioCockpit (v2.12 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v2.13 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -141,6 +141,8 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
 
 ## 📝 Recent Changes (Changelog)
 
+* **v2.13:**
+  * **Random Prompt `Off` Option & Offline `AI (LLM)` Guard (`web/index.html`, `web/app.js`, `web/prompt_library.js`):** Added an explicit `Off` / `Aus` option to `#selRandomPromptMode` (disabling `🎲 Random` and `Auto`), and automatically greyed out `AI (LLM)` (`AI (LLM) (Offline)`) whenever no local or cloud LLM backend is reachable.
 * **v2.12:**
   * **VRAM & Thinking Handling for `AI (LLM)` (`modules/prompt_library.py`):** `AI (LLM)` random prompt generation now unloads ComfyUI image models via `/free` before calling local LLMs, uses `/no_think` + `<think>` stripping + `120s` timeout for large local models (e.g. 27B), and unloads LM Studio / Ollama models afterward so ComfyUI regains full VRAM.
 * **v2.11:**
