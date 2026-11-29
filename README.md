@@ -1,4 +1,4 @@
-# thomo.ART StudioCockpit (v2.17 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v2.18 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -141,6 +141,8 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
 
 ## 📝 Recent Changes (Changelog)
 
+* **v2.18:**
+  * **Formatted Update Release Notes (`web/index.html`, `web/style.css`, `web/app.js`):** Rendered GitHub release notes in the Update modal as clean, XSS-safe formatted HTML (headings, bullet lists, bold/italic, code pills, blockquotes) instead of raw Markdown text.
 * **v2.17:**
   * **Image Module: Random Prompt Generator & Prompt Library (`modules/prompt_library.py`, `web/prompt_library.js`, `data/prompts_builtin.json`, `data/prompt_packs/community_apache2.json`, `data/prompt_wildcards.json`):** Added a DE/EN-localized toolbar below the Negative Prompt (`🎲 Random` with `Off / Database / Wildcards / AI (LLM)` modes, optional `Auto`-roll on `GENERATE IMAGE`, `📚 Library`, and `💾 Save`), 435+ curated prompts across 8 categories (35 built-in + 400 Apache-2.0 community prompts), offline wildcards, persistent `data/user_prompts.json` + favorites, JSON/CSV/TXT import, JSON export, and an option to preserve existing Additional/Negative prompts.
   * **Smart `AI (LLM)` & Safeguards (`modules/prompt_library.py`, `web/app.js`):** `AI (LLM)` uses the exact model selected in `LLM (LOCAL / CLOUD)` (stripping ` [Vision]` tags, freeing ComfyUI VRAM via `/free` before local calls, `/no_think`, `180s` timeout, and unloading local LLMs afterward), is greyed out when offline, locks `GENERATE IMAGE` immediately on click, and mutually sets workflow `T2I`/`I2I` to `LLM Off` when Randomizer/Library prompts are used (plus updated `?` help in DE & EN).

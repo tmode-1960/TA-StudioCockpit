@@ -9483,6 +9483,53 @@
       }
     }
 
+    function formatReleaseNotesHtml(md) {
+      const esc = (s) => String(s)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+      const inline = (s) => esc(s)
+        .replace(/`([^`]+)`/g, "<code>$1</code>")
+        .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+        .replace(/\*([^*]+)\*/g, "<em>$1</em>");
+
+      const lines = String(md || "").replace(/\r\n/g, "\n").split("\n");
+      const out = [];
+      let inList = false;
+
+      for (const rawLine of lines) {
+        const line = rawLine.trim();
+        if (!line) {
+          if (inList) { out.push("</ul>"); inList = false; }
+          continue;
+        }
+        const hMatch = line.match(/^(#{1,4})\s+(.*)$/);
+        if (hMatch) {
+          if (inList) { out.push("</ul>"); inList = false; }
+          const tag = hMatch[1].length <= 3 ? "h3" : "h4";
+          out.push(`<${tag}>${inline(hMatch[2])}</${tag}>`);
+          continue;
+        }
+        const bqMatch = line.match(/^>\s?(.*)$/);
+        if (bqMatch) {
+          if (inList) { out.push("</ul>"); inList = false; }
+          out.push(`<blockquote>${inline(bqMatch[1])}</blockquote>`);
+          continue;
+        }
+        const liMatch = line.match(/^[-*]\s+(.*)$/);
+        if (liMatch) {
+          if (!inList) { out.push("<ul>"); inList = true; }
+          out.push(`<li>${inline(liMatch[1])}</li>`);
+          continue;
+        }
+        if (inList) { out.push("</ul>"); inList = false; }
+        out.push(`<p>${inline(line)}</p>`);
+      }
+      if (inList) out.push("</ul>");
+      return out.join("");
+    }
+
     function openUpdateModal(info) {
       if (!modal || !info) return;
       latestUpdateInfo = info;
@@ -9491,7 +9538,7 @@
 
       if (elNotesWrap && elNotesText) {
         if (info.release_notes) {
-          elNotesText.textContent = info.release_notes;
+          elNotesText.innerHTML = formatReleaseNotesHtml(info.release_notes);
           elNotesWrap.style.display = "";
         } else {
           elNotesWrap.style.display = "none";

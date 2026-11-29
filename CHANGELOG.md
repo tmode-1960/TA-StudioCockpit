@@ -2,6 +2,10 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.18] – 2026-11-29
+### Formatted Release Notes in Update Modal
+- **Markdown-to-HTML Release Notes (`web/index.html`, `web/style.css`, `web/app.js`):** Replaced the plain `<pre>` release notes box with a styled `<div>` and XSS-safe Markdown formatter (`formatReleaseNotesHtml()`) rendering headings, bullet lists, bold/italic text, inline code pills, and blockquotes cleanly.
+
 ## [v2.17] – 2026-11-29
 ### Image Module: Random Prompt Generator & Prompt Library Database
 - **Prompt-Hub Toolbar & Modals (`web/index.html`, `web/style.css`, `web/prompt_library.js`):** Added a DE/EN-localized toolbar directly below the Negative Prompt (`🎲 Random` with `Off / Database / Wildcards / AI (LLM)` modes, optional `Auto`-roll on `GENERATE IMAGE`, `📚 Library`, and `💾 Save`), searchable/filterable database browser modal (8 categories + *All*, *Favorites*, *Custom*, JSON/CSV/TXT import, JSON export), and an option to preserve existing Additional/Negative prompts when an entry leaves them empty.
