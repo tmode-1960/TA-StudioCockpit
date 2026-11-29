@@ -5734,6 +5734,10 @@
       return;
     }
 
+    if (typeof window.taMaybeAutoRollPrompt === "function") {
+      await window.taMaybeAutoRollPrompt();
+    }
+
     if (currentLLMMode !== "off" && selLLMModel && selLLMModel.value) {
       await checkLLMStatus();
       if (!isLLMModelAvailable(selLLMModel.value, lastLLMStatus)) {

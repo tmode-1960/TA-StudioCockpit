@@ -1,4 +1,4 @@
-# thomo.ART StudioCockpit (v2.08 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v2.09 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -141,6 +141,8 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
 
 ## 📝 Recent Changes (Changelog)
 
+* **v2.09:**
+  * **Auto-Roll Option on `GENERATE IMAGE` (`web/prompt_library.js`, `web/app.js`):** Added a persisted **Auto** checkbox next to `🎲 Random` so each **GENERATE IMAGE** click can automatically roll a fresh prompt from the selected source (`Database`, `Wildcards`, or `AI (LLM)`).
 * **v2.08:**
   * **LM Studio URL Fix (`modules/prompt_library.py`):** Normalized `lms_url` to include `/v1` before `/chat/completions` so `🎲 Random` (`AI (LLM)`) works with LM Studio's default `http://127.0.0.1:1234` config.
 * **v2.07:**

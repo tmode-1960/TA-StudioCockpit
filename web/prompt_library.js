@@ -16,6 +16,7 @@
       mode_db: "Datenbank",
       mode_wildcard: "Bausteine",
       mode_llm: "KI (LLM)",
+      auto_title: "Bei jedem Klick auf GENERATE IMAGE automatisch einen neuen Zufallsprompt würfeln",
       btn_db: "📚 Datenbank",
       btn_db_title: "Prompt-Datenbank durchsuchen & verwalten",
       btn_save: "💾 Speichern",
@@ -77,6 +78,7 @@
       mode_db: "Database",
       mode_wildcard: "Wildcards",
       mode_llm: "AI (LLM)",
+      auto_title: "Automatically roll a new random prompt on every GENERATE IMAGE click",
       btn_db: "📚 Library",
       btn_db_title: "Browse & manage prompt library",
       btn_save: "💾 Save",
@@ -180,6 +182,7 @@
       }
     }
     setTxt("btnOpenPromptDb", "btn_db");
+    setTitle("lblAutoRandomPrompt", "auto_title");
     setTitle("btnOpenPromptDb", "btn_db_title");
     setTxt("btnSavePromptToDb", "btn_save");
     setTitle("btnSavePromptToDb", "btn_save_title");
@@ -644,6 +647,20 @@
         localStorage.setItem("ta_random_prompt_mode", modeSel.value);
       });
     }
+
+    const autoChk = $("chkAutoRandomPrompt");
+    if (autoChk) {
+      autoChk.checked = localStorage.getItem("ta_auto_random_prompt") === "1";
+      autoChk.addEventListener("change", () => {
+        localStorage.setItem("ta_auto_random_prompt", autoChk.checked ? "1" : "0");
+      });
+    }
+
+    window.taMaybeAutoRollPrompt = async () => {
+      if ($("chkAutoRandomPrompt")?.checked) {
+        await triggerRandomPrompt("");
+      }
+    };
 
     $("btnRandomPrompt")?.addEventListener("click", () => triggerRandomPrompt(""));
     $("btnOpenPromptDb")?.addEventListener("click", openPromptDbModal);

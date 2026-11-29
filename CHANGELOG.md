@@ -2,6 +2,10 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.09] – 2026-11-29
+### Auto-Roll Option on `GENERATE IMAGE`
+- **Auto Random Prompt Toggle (`web/index.html`, `web/style.css`, `web/prompt_library.js`, `web/app.js`):** Added a persisted **Auto** checkbox (`#chkAutoRandomPrompt`) next to `🎲 Random` / source selector. When enabled, clicking **GENERATE IMAGE** automatically rolls a fresh prompt using the selected mode (`Database`, `Wildcards`, or `AI (LLM)`) before dispatching the workflow.
+
 ## [v2.08] – 2026-11-29
 ### Fix LM Studio `/v1` URL in Random AI Prompt
 - **LM Studio Endpoint Normalization (`modules/prompt_library.py`):** Normalized `lms_url` (which defaults to `http://127.0.0.1:1234` without `/v1` in `config.json`) to append `/v1` before calling `/chat/completions`, fixing 404 errors when generating random prompts with `AI (LLM)` via LM Studio.
