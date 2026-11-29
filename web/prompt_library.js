@@ -8,6 +8,218 @@
   let allCategories = [];
   let isGeneratingRandom = false;
 
+  const I18N = {
+    de: {
+      btn_random: "🎲 Zufall",
+      btn_random_title: "Zufälligen Prompt generieren oder aus Datenbank laden",
+      mode_title: "Quelle für Zufalls-Prompt",
+      mode_db: "Datenbank",
+      mode_wildcard: "Bausteine",
+      mode_llm: "KI (LLM)",
+      btn_db: "📚 Datenbank",
+      btn_db_title: "Prompt-Datenbank durchsuchen & verwalten",
+      btn_save: "💾 Speichern",
+      btn_save_title: "Aktuellen Prompt in der Datenbank speichern",
+      db_modal_title: "Prompt-Datenbank",
+      search_ph: "Suche nach Titel, Prompt oder Tag...",
+      cat_all: "Alle Kategorien",
+      cat_fav: "⭐ Favoriten",
+      cat_user: "👤 Eigene",
+      btn_db_random_title: "Zufälligen Prompt aus aktuellem Filter ziehen",
+      btn_import: "📥 Import",
+      btn_import_title: "JSON, CSV oder TXT-Wildcards importieren",
+      btn_export: "📤 Export",
+      btn_export_title: "Eigene Prompts als JSON exportieren",
+      keep_empty: "Bestehendes Additional / Negative beibehalten, wenn der gewählte Prompt dort leer ist",
+      import_run: "Importieren",
+      import_ph: "Oder JSON / CSV / zeilenweise Prompts (.txt) direkt hier einfügen...",
+      save_modal_title: "💾 Prompt in Datenbank speichern",
+      lbl_title: "Titel",
+      ph_title: "z. B. Neon Rain Street Portrait",
+      lbl_category: "Kategorie",
+      lbl_tags: "Tags (kommagetrennt, optional)",
+      ph_tags: "z. B. 35mm, moody, portrait",
+      btn_cancel: "Abbrechen",
+      btn_confirm_save: "💾 Speichern",
+      btn_use: "Übernehmen",
+      btn_fav_title: "Favorit umschalten",
+      btn_del_title: "Eigenen Prompt löschen",
+      src_user: "Eigene",
+      src_builtin: "Basis",
+      empty_list: "Keine Prompts für diesen Filter gefunden.",
+      untitled: "Ohne Titel",
+      general: "Allgemein",
+      empty_lbl: "leer",
+      chars: "Zeichen",
+      toast_load_err: "Prompt-Datenbank konnte nicht geladen werden.",
+      toast_llm_fb: "Kein LLM erreichbar – Baustein-Zufallsgenerator genutzt.",
+      toast_llm_ok: "KI-Zufallsprompt erstellt",
+      toast_wc_ok: "Baustein-Prompt",
+      toast_db_ok: "Datenbank-Prompt",
+      toast_random_err: "Fehler beim Zufalls-Prompt",
+      toast_fav_err: "Favorit konnte nicht gespeichert werden.",
+      toast_applied: "Prompt „{title}“ übernommen.",
+      toast_deleted: "Prompt gelöscht.",
+      toast_del_err: "Löschen fehlgeschlagen.",
+      toast_need_pos: "Bitte zuerst einen Positive Prompt eingeben.",
+      toast_save_err: "Speichern fehlgeschlagen.",
+      toast_saved: "Prompt „{title}“ gespeichert!",
+      toast_import_empty: "Bitte zuerst eine Datei wählen oder Prompts einfügen.",
+      toast_import_err: "Import fehlgeschlagen.",
+      toast_import_ok: "Import abgeschlossen: {added} neu, {skipped} übersprungen.",
+      toast_random_pick_err: "Zufallsauswahl fehlgeschlagen.",
+      loading_llm: "⏳ KI...",
+    },
+    en: {
+      btn_random: "🎲 Random",
+      btn_random_title: "Generate a random prompt or pick one from the database",
+      mode_title: "Random prompt source",
+      mode_db: "Database",
+      mode_wildcard: "Wildcards",
+      mode_llm: "AI (LLM)",
+      btn_db: "📚 Library",
+      btn_db_title: "Browse & manage prompt library",
+      btn_save: "💾 Save",
+      btn_save_title: "Save current prompt to library",
+      db_modal_title: "Prompt Library",
+      search_ph: "Search by title, prompt or tag...",
+      cat_all: "All Categories",
+      cat_fav: "⭐ Favorites",
+      cat_user: "👤 Custom",
+      btn_db_random_title: "Pick a random prompt from the current filter",
+      btn_import: "📥 Import",
+      btn_import_title: "Import JSON, CSV or TXT wildcards",
+      btn_export: "📤 Export",
+      btn_export_title: "Export custom prompts as JSON",
+      keep_empty: "Keep existing Additional / Negative prompt when the selected entry leaves them empty",
+      import_run: "Import",
+      import_ph: "Or paste JSON / CSV / line-by-line prompts (.txt) directly here...",
+      save_modal_title: "💾 Save Prompt to Library",
+      lbl_title: "Title",
+      ph_title: "e.g. Neon Rain Street Portrait",
+      lbl_category: "Category",
+      lbl_tags: "Tags (comma-separated, optional)",
+      ph_tags: "e.g. 35mm, moody, portrait",
+      btn_cancel: "Cancel",
+      btn_confirm_save: "💾 Save",
+      btn_use: "Use",
+      btn_fav_title: "Toggle favorite",
+      btn_del_title: "Delete custom prompt",
+      src_user: "Custom",
+      src_builtin: "Built-in",
+      empty_list: "No prompts found for this filter.",
+      untitled: "Untitled",
+      general: "General",
+      empty_lbl: "empty",
+      chars: "chars",
+      toast_load_err: "Failed to load prompt library.",
+      toast_llm_fb: "No LLM reachable – used wildcard generator instead.",
+      toast_llm_ok: "AI random prompt created",
+      toast_wc_ok: "Wildcard prompt",
+      toast_db_ok: "Library prompt",
+      toast_random_err: "Random prompt failed",
+      toast_fav_err: "Could not save favorite.",
+      toast_applied: "Loaded prompt “{title}”.",
+      toast_deleted: "Prompt deleted.",
+      toast_del_err: "Delete failed.",
+      toast_need_pos: "Please enter a Positive Prompt first.",
+      toast_save_err: "Save failed.",
+      toast_saved: "Saved prompt “{title}”!",
+      toast_import_empty: "Please choose a file or paste prompts first.",
+      toast_import_err: "Import failed.",
+      toast_import_ok: "Import complete: {added} added, {skipped} skipped.",
+      toast_random_pick_err: "Random selection failed.",
+      loading_llm: "⏳ AI...",
+    },
+  };
+
+  function getLang() {
+    const htmlLang = (document.documentElement.lang || "").toLowerCase();
+    if (htmlLang === "de" || htmlLang === "en") return htmlLang;
+    try {
+      const stored = localStorage.getItem("tAStudio.language");
+      if (stored === "de" || stored === "en") return stored;
+    } catch (_) {}
+    return "en";
+  }
+
+  function tr(key, vars = null) {
+    const lang = getLang();
+    let str = (I18N[lang] && I18N[lang][key]) || I18N.en[key] || key;
+    if (vars) {
+      for (const [k, v] of Object.entries(vars)) {
+        str = str.replace(`{${k}}`, String(v));
+      }
+    }
+    return str;
+  }
+
+  function applyTranslations() {
+    const setTxt = (id, key) => {
+      const el = $(id);
+      if (el) el.textContent = tr(key);
+    };
+    const setTitle = (id, key) => {
+      const el = $(id);
+      if (el) el.title = tr(key);
+    };
+    const setPh = (id, key) => {
+      const el = $(id);
+      if (el) el.placeholder = tr(key);
+    };
+
+    if (!isGeneratingRandom) setTxt("btnRandomPrompt", "btn_random");
+    setTitle("btnRandomPrompt", "btn_random_title");
+    setTitle("selRandomPromptMode", "mode_title");
+    const modeSel = $("selRandomPromptMode");
+    if (modeSel) {
+      for (const opt of modeSel.options) {
+        if (opt.value === "db") opt.textContent = tr("mode_db");
+        if (opt.value === "wildcard") opt.textContent = tr("mode_wildcard");
+        if (opt.value === "llm") opt.textContent = tr("mode_llm");
+      }
+    }
+    setTxt("btnOpenPromptDb", "btn_db");
+    setTitle("btnOpenPromptDb", "btn_db_title");
+    setTxt("btnSavePromptToDb", "btn_save");
+    setTitle("btnSavePromptToDb", "btn_save_title");
+
+    // DB Modal
+    const dbHeaderTitle = $("promptDbModal")?.querySelector(".modal-header h3 span:nth-child(2)");
+    if (dbHeaderTitle) dbHeaderTitle.textContent = tr("db_modal_title");
+    setPh("txtPromptDbSearch", "search_ph");
+    setTxt("btnPromptDbRandomPick", "btn_random");
+    setTitle("btnPromptDbRandomPick", "btn_db_random_title");
+    setTxt("btnTogglePromptImport", "btn_import");
+    setTitle("btnTogglePromptImport", "btn_import_title");
+    setTxt("btnExportUserPrompts", "btn_export");
+    setTitle("btnExportUserPrompts", "btn_export_title");
+
+    const keepSpan = $("chkPromptKeepEmpty")?.parentElement?.querySelector("span");
+    if (keepSpan) keepSpan.textContent = tr("keep_empty");
+    setTxt("btnRunPromptImport", "import_run");
+    setPh("txtPromptImportContent", "import_ph");
+
+    // Save Modal
+    const saveHeader = $("promptSaveModal")?.querySelector(".modal-header h3");
+    if (saveHeader) saveHeader.textContent = tr("save_modal_title");
+    const saveLabels = $("promptSaveModal")?.querySelectorAll(".field-label span");
+    if (saveLabels && saveLabels.length >= 3) {
+      saveLabels[0].textContent = tr("lbl_title");
+      saveLabels[1].textContent = tr("lbl_category");
+      saveLabels[2].textContent = tr("lbl_tags");
+    }
+    setPh("txtSavePromptTitle", "ph_title");
+    setPh("txtSavePromptTags", "ph_tags");
+    setTxt("btnPromptSaveCancel", "btn_cancel");
+    setTxt("btnPromptSaveConfirm", "btn_confirm_save");
+
+    populateCategorySelects();
+    if ($("promptDbModal")?.style.display !== "none" && allPrompts.length) {
+      renderPromptList();
+    }
+  }
+
   function toast(msg, type = "info", duration = 3500) {
     const container = $("toastContainer");
     if (!container) return;
@@ -54,7 +266,7 @@
 
   async function fetchPromptList() {
     const res = await fetch("/api/prompts/list");
-    if (!res.ok) throw new Error("Prompt-Datenbank konnte nicht geladen werden.");
+    if (!res.ok) throw new Error(tr("toast_load_err"));
     const data = await res.json();
     allPrompts = Array.isArray(data.prompts) ? data.prompts : [];
     allCategories = Array.isArray(data.categories) ? data.categories : [];
@@ -69,10 +281,17 @@
 
     if (filterSel) {
       const prev = filterSel.value || "all";
-      filterSel.innerHTML =
-        '<option value="all">Alle Kategorien</option>' +
-        '<option value="favorites">⭐ Favoriten</option>' +
-        '<option value="user">👤 Eigene</option>';
+      filterSel.innerHTML = "";
+      for (const [val, label] of [
+        ["all", tr("cat_all")],
+        ["favorites", tr("cat_fav")],
+        ["user", tr("cat_user")],
+      ]) {
+        const opt = document.createElement("option");
+        opt.value = val;
+        opt.textContent = label;
+        filterSel.appendChild(opt);
+      }
       for (const cat of allCategories) {
         const opt = document.createElement("option");
         opt.value = cat;
@@ -103,13 +322,16 @@
     const modeSel = $("selRandomPromptMode");
     const mode = modeSel ? modeSel.value : "db";
     const btn = $("btnRandomPrompt");
-    const category = overrideCategory || ($("selPromptDbCategory") && $("promptDbModal")?.style.display !== "none" ? $("selPromptDbCategory").value : "");
+    const category =
+      overrideCategory ||
+      ($("selPromptDbCategory") && $("promptDbModal")?.style.display !== "none"
+        ? $("selPromptDbCategory").value
+        : "");
 
     isGeneratingRandom = true;
-    const origText = btn ? btn.textContent : "🎲 Zufall";
     if (btn) {
       btn.disabled = true;
-      btn.textContent = mode === "llm" ? "⏳ KI..." : "🎲 ...";
+      btn.textContent = mode === "llm" ? tr("loading_llm") : "🎲 ...";
     }
 
     try {
@@ -122,9 +344,9 @@
         });
         data = await res.json();
         if (data.fallback) {
-          toast("Kein LLM erreichbar – Baustein-Zufallsgenerator genutzt.", "info", 3500);
+          toast(tr("toast_llm_fb"), "info", 3500);
         } else {
-          toast(`KI-Zufallsprompt erstellt (${data.model || "LLM"})`, "success", 2800);
+          toast(`${tr("toast_llm_ok")} (${data.model || "LLM"})`, "success", 2800);
         }
       } else {
         const qs = new URLSearchParams({ mode });
@@ -132,9 +354,9 @@
         const res = await fetch(`/api/prompts/random?${qs.toString()}`);
         data = await res.json();
         if (mode === "wildcard") {
-          toast(`Baustein-Prompt: ${data.category || "Zufall"}`, "success", 2200);
+          toast(`${tr("toast_wc_ok")}: ${data.category || ""}`, "success", 2200);
         } else {
-          toast(`Datenbank-Prompt: ${data.title || "Zufall"}`, "success", 2200);
+          toast(`${tr("toast_db_ok")}: ${data.title || ""}`, "success", 2200);
         }
       }
 
@@ -142,12 +364,12 @@
         applyPromptToHub(data);
       }
     } catch (err) {
-      toast(`Fehler beim Zufalls-Prompt: ${err.message}`, "error");
+      toast(`${tr("toast_random_err")}: ${err.message}`, "error");
     } finally {
       isGeneratingRandom = false;
       if (btn) {
         btn.disabled = false;
-        btn.textContent = origText;
+        btn.textContent = tr("btn_random");
       }
     }
   }
@@ -177,7 +399,7 @@
     if (!filtered.length) {
       const empty = document.createElement("div");
       empty.style.cssText = "padding: 28px; text-align: center; color: var(--mute); font-size: 13px;";
-      empty.textContent = "Keine Prompts für diesen Filter gefunden.";
+      empty.textContent = tr("empty_list");
       listEl.appendChild(empty);
       return;
     }
@@ -191,19 +413,20 @@
 
       const title = document.createElement("span");
       title.className = "prompt-db-item-title";
-      title.textContent = item.title || "Ohne Titel";
+      title.textContent = item.title || tr("untitled");
 
       const meta = document.createElement("div");
       meta.className = "prompt-db-item-meta";
 
       const catBadge = document.createElement("span");
       catBadge.className = "prompt-db-badge";
-      catBadge.textContent = item.category || "Allgemein";
+      catBadge.textContent = item.category || tr("general");
       meta.appendChild(catBadge);
 
       const srcBadge = document.createElement("span");
       srcBadge.className = `prompt-db-badge ${item.source === "user" ? "is-user" : ""}`;
-      srcBadge.textContent = item.source === "user" ? "Eigene" : item.source === "builtin" ? "Basis" : item.source;
+      srcBadge.textContent =
+        item.source === "user" ? tr("src_user") : item.source === "builtin" ? tr("src_builtin") : item.source;
       meta.appendChild(srcBadge);
 
       head.append(title, meta);
@@ -234,7 +457,7 @@
       favBtn.type = "button";
       favBtn.className = "btn-action prompt-tb-btn";
       favBtn.textContent = item.is_favorite ? "⭐" : "☆";
-      favBtn.title = "Favorit umschalten";
+      favBtn.title = tr("btn_fav_title");
       favBtn.addEventListener("click", async () => {
         try {
           const res = await fetch("/api/prompts/favorite", {
@@ -248,7 +471,7 @@
             renderPromptList();
           }
         } catch (e) {
-          toast("Favorit konnte nicht gespeichert werden.", "error");
+          toast(tr("toast_fav_err"), "error");
         }
       });
 
@@ -256,11 +479,11 @@
       useBtn.type = "button";
       useBtn.className = "btn-action prompt-tb-btn";
       useBtn.style.cssText = "background:var(--accent); color:#fff; border-color:var(--accent);";
-      useBtn.textContent = "Übernehmen";
+      useBtn.textContent = tr("btn_use");
       useBtn.addEventListener("click", () => {
         applyPromptToHub(item);
         closeModal("promptDbModal");
-        toast(`Prompt „${item.title}“ übernommen.`, "success", 2400);
+        toast(tr("toast_applied", { title: item.title }), "success", 2400);
       });
 
       actions.append(favBtn, useBtn);
@@ -271,7 +494,7 @@
         delBtn.className = "btn-action prompt-tb-btn";
         delBtn.style.color = "var(--danger, #f43f5e)";
         delBtn.textContent = "🗑️";
-        delBtn.title = "Eigenen Prompt löschen";
+        delBtn.title = tr("btn_del_title");
         delBtn.addEventListener("click", async () => {
           try {
             const res = await fetch("/api/prompts/delete", {
@@ -283,10 +506,10 @@
             if (data.ok) {
               await fetchPromptList();
               renderPromptList();
-              toast("Prompt gelöscht.", "info", 2200);
+              toast(tr("toast_deleted"), "info", 2200);
             }
           } catch (e) {
-            toast("Löschen fehlgeschlagen.", "error");
+            toast(tr("toast_del_err"), "error");
           }
         });
         actions.appendChild(delBtn);
@@ -308,6 +531,7 @@
   }
 
   async function openPromptDbModal() {
+    applyTranslations();
     openModal("promptDbModal");
     try {
       await fetchPromptList();
@@ -320,7 +544,7 @@
   async function openSavePromptModal() {
     const positive = ($("txtPrompt")?.value || "").trim();
     if (!positive) {
-      toast("Bitte zuerst einen Positive Prompt eingeben.", "error", 3000);
+      toast(tr("toast_need_pos"), "error", 3000);
       return;
     }
     if (!allCategories.length) {
@@ -328,6 +552,7 @@
         await fetchPromptList();
       } catch (_) {}
     }
+    applyTranslations();
     const additional = ($("txtAdditionalPrompt")?.value || "").trim();
     const negative = ($("txtNegPrompt")?.value || "").trim();
     if ($("txtSavePromptTitle")) {
@@ -335,9 +560,11 @@
     }
     if ($("txtSavePromptTags")) $("txtSavePromptTags").value = "";
     if ($("savePromptPreviewInfo")) {
-      const parts = [`Positive: ${positive.length} Zeichen`];
-      parts.push(additional ? `Additional: ${additional.length} Zeichen` : "Additional: leer");
-      parts.push(negative ? `Negative: ${negative.length} Zeichen` : "Negative: leer");
+      const c = tr("chars");
+      const emp = tr("empty_lbl");
+      const parts = [`Positive: ${positive.length} ${c}`];
+      parts.push(additional ? `Additional: ${additional.length} ${c}` : `Additional: ${emp}`);
+      parts.push(negative ? `Negative: ${negative.length} ${c}` : `Negative: ${emp}`);
       $("savePromptPreviewInfo").textContent = parts.join(" · ");
     }
     openModal("promptSaveModal");
@@ -352,7 +579,7 @@
     const tags = ($("txtSavePromptTags")?.value || "").trim();
 
     if (!positive) {
-      toast("Positive Prompt darf nicht leer sein.", "error");
+      toast(tr("toast_need_pos"), "error");
       return;
     }
 
@@ -364,10 +591,10 @@
       });
       const data = await res.json();
       if (!res.ok || !data.ok) {
-        throw new Error(data.error || "Speichern fehlgeschlagen.");
+        throw new Error(data.error || tr("toast_save_err"));
       }
       closeModal("promptSaveModal");
-      toast(`Prompt „${data.entry.title}“ gespeichert!`, "success");
+      toast(tr("toast_saved", { title: data.entry.title }), "success");
     } catch (err) {
       toast(err.message, "error");
     }
@@ -377,7 +604,7 @@
     const content = ($("txtPromptImportContent")?.value || "").trim();
     const category = $("selPromptImportCategory")?.value || "Cinematic & Street";
     if (!content) {
-      toast("Bitte zuerst eine Datei wählen oder Prompts einfügen.", "error");
+      toast(tr("toast_import_empty"), "error");
       return;
     }
     try {
@@ -388,14 +615,14 @@
       });
       const data = await res.json();
       if (!res.ok || !data.ok) {
-        throw new Error(data.error || "Import fehlgeschlagen.");
+        throw new Error(data.error || tr("toast_import_err"));
       }
       if ($("txtPromptImportContent")) $("txtPromptImportContent").value = "";
       if ($("filePromptImport")) $("filePromptImport").value = "";
       if ($("promptImportPanel")) $("promptImportPanel").style.display = "none";
       await fetchPromptList();
       renderPromptList();
-      toast(`Import abgeschlossen: ${data.added} neu, ${data.skipped} übersprungen.`, "success", 4000);
+      toast(tr("toast_import_ok", { added: data.added, skipped: data.skipped }), "success", 4000);
     } catch (err) {
       toast(err.message, "error");
     }
@@ -434,10 +661,10 @@
         if (data && data.positive) {
           applyPromptToHub(data);
           closeModal("promptDbModal");
-          toast(`Zufalls-Prompt: ${data.title || "Geladen"}`, "success", 2500);
+          toast(`${tr("toast_db_ok")}: ${data.title || ""}`, "success", 2500);
         }
       } catch (e) {
-        toast("Zufallsauswahl fehlgeschlagen.", "error");
+        toast(tr("toast_random_pick_err"), "error");
       }
     });
 
@@ -466,6 +693,11 @@
         if (e.target && e.target.id === modalId) closeModal(modalId);
       });
     }
+
+    // Apply initial language and react immediately when <html lang="..."> changes
+    applyTranslations();
+    const obs = new MutationObserver(() => applyTranslations());
+    obs.observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
   }
 
   if (document.readyState === "loading") {

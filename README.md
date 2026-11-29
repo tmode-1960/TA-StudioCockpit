@@ -1,4 +1,4 @@
-# thomo.ART StudioCockpit (v2.05 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v2.06 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -141,6 +141,8 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
 
 ## 📝 Recent Changes (Changelog)
 
+* **v2.06:**
+  * **Prompt Library DE/EN Localization (`web/prompt_library.js`):** Added full DE/EN localization for the Prompt-Hub randomizer toolbar, Prompt Library modal, Save modal, and notifications, syncing automatically with `<html lang>`.
 * **v2.05:**
   * **Startup Hotfix (`server.py`):** Fixed `NameError` on startup by passing `get_cloud_api_keys` to `prompt_library.init_module()`.
 * **v2.04:**

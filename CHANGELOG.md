@@ -2,6 +2,10 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.06] – 2026-11-29
+### Prompt Library DE/EN Localization
+- **Dynamic DE/EN UI Translation (`web/prompt_library.js`, `web/index.html`):** Added full German and English translations for the Prompt-Hub toolbar (`🎲 Random` / `🎲 Zufall`, `Database` / `Datenbank`, `Wildcards` / `Bausteine`, `AI (LLM)` / `KI (LLM)`, `📚 Library` / `📚 Datenbank`, `💾 Save` / `💾 Speichern`), both modals, category filters, and toast notifications, reacting live to `<html lang>` changes.
+
 ## [v2.05] – 2026-11-29
 ### Startup Hotfix
 - **Prompt Library Init (`server.py`):** Fixed `NameError: name 'get_decrypted_api_keys' is not defined` in `main()` by passing `get_cloud_api_keys` to `prompt_library.init_module()`.
