@@ -2,6 +2,10 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.07] – 2026-11-29
+### AI Random Prompt Uses Selected `cardLLM` Model
+- **Targeted Model Routing (`web/prompt_library.js`, `modules/prompt_library.py`):** When triggering `🎲 Random` in `AI (LLM)` mode, the UI now forwards the currently selected `#selLLMModel` (e.g. `LMStudio/...`, `Ollama/...`, `Gemini/...`, `OpenRouter/...`) to `/api/prompts/random_llm`, which prioritizes that exact provider and model without altering the ComfyUI workflow's `Text2Prompt (T2I)` toggle.
+
 ## [v2.06] – 2026-11-29
 ### Prompt Library DE/EN Localization
 - **Dynamic DE/EN UI Translation (`web/prompt_library.js`, `web/index.html`):** Added full German and English translations for the Prompt-Hub toolbar (`🎲 Random` / `🎲 Zufall`, `Database` / `Datenbank`, `Wildcards` / `Bausteine`, `AI (LLM)` / `KI (LLM)`, `📚 Library` / `📚 Datenbank`, `💾 Save` / `💾 Speichern`), both modals, category filters, and toast notifications, reacting live to `<html lang>` changes.

@@ -337,10 +337,15 @@
     try {
       let data;
       if (mode === "llm") {
+        const selectedModel =
+          ($("selLLMModel")?.value || $("llmModelTriggerLabel")?.textContent || "").trim();
         const res = await fetch("/api/prompts/random_llm", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ category: category === "all" ? "" : category }),
+          body: JSON.stringify({
+            category: category === "all" ? "" : category,
+            selected_model: selectedModel,
+          }),
         });
         data = await res.json();
         if (data.fallback) {

@@ -266,7 +266,7 @@ def _extract_llm_json(text: str) -> dict | None:
     return None
 
 
-def generate_llm_random_prompt(category: str = "", hint: str = "") -> dict:
+def generate_llm_random_prompt(category: str = "", hint: str = "", selected_model: str = "") -> dict:
     cfg = _GET_CONFIG() if callable(_GET_CONFIG) else {}
     cloud_keys = _GET_CLOUD_KEYS() if callable(_GET_CLOUD_KEYS) else {}
 
@@ -375,21 +375,68 @@ def generate_llm_random_prompt(category: str = "", hint: str = "") -> dict:
             txt = cands[0].get("content", {}).get("parts", [{}])[0].get("text", "")
         return _extract_llm_json(txt), f"Gemini ({safe_model})"
 
-    # Order of attempts based on configured provider or auto-detect
+    # Order of attempts: prioritize explicitly selected UI model (e.g. LMStudio/..., Ollama/..., Gemini/..., OpenRouter/...)
     attempts: list[Callable[[], tuple[dict | None, str]]] = []
+    sel = (selected_model or "").strip()
+    if "/" in sel:
+        sel_prefix, sel_name = sel.split("/", 1)
+        sel_low = sel_prefix.strip().lower()
+        sel_name = sel_name.strip()
+        if sel_low in ("lmstudio", "lm studio") and sel_name:
+            attempts.append(lambda m=sel_name: _try_openai_compat(lms_url, m))
+        elif sel_low == "ollama" and sel_name:
+            def _try_selected_ollama(m=sel_name):
+                payload = {
+                    "model": m,
+                    "messages": [
+                        {"role": "system", "content": system_msg},
+                        {"role": "user", "content": user_msg},
+                    ],
+                    "stream": False,
+                    "options": {"temperature": 0.95},
+                }
+                req = urllib.request.Request(
+                    f"{ollama_url}/api/chat",
+                    data=json.dumps(payload).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(req, timeout=25) as resp:
+                    data = json.loads(resp.read().decode("utf-8"))
+                content = (data.get("message") or {}).get("content") or data.get("response") or ""
+                return _extract_llm_json(content), f"Ollama ({m})"
+            attempts.append(_try_selected_ollama)
+        elif sel_low == "gemini" and sel_name and gemini_key:
+            def _try_selected_gemini(m=sel_name):
+                safe_m = re.sub(r"[^a-zA-Z0-9._-]", "", m) or "gemini-2.5-flash"
+                url = f"https://generativelanguage.googleapis.com/v1beta/models/{safe_m}:generateContent?key={urllib.parse.quote(gemini_key)}"
+                payload = {
+                    "contents": [{"parts": [{"text": f"{system_msg}\n\n{user_msg}"}]}],
+                    "generationConfig": {"temperature": 0.95},
+                }
+                req = urllib.request.Request(url, data=json.dumps(payload).encode("utf-8"), headers={"Content-Type": "application/json"}, method="POST")
+                with urllib.request.urlopen(req, timeout=25) as resp:
+                    data = json.loads(resp.read().decode("utf-8"))
+                cands = data.get("candidates") or []
+                txt = cands[0].get("content", {}).get("parts", [{}])[0].get("text", "") if cands else ""
+                return _extract_llm_json(txt), f"Gemini ({safe_m})"
+            attempts.append(_try_selected_gemini)
+        elif sel_low == "openrouter" and sel_name and openrouter_key:
+            attempts.append(lambda m=sel_name: _try_openai_compat("https://openrouter.ai/api/v1", m, openrouter_key))
+
     if provider == "ollama":
-        attempts = [_try_ollama, lambda: _try_openai_compat(lms_url, ""), _try_gemini]
+        attempts.extend([_try_ollama, lambda: _try_openai_compat(lms_url, ""), _try_gemini])
     elif provider == "gemini":
-        attempts = [_try_gemini, lambda: _try_openai_compat(lms_url, ""), _try_ollama]
+        attempts.extend([_try_gemini, lambda: _try_openai_compat(lms_url, ""), _try_ollama])
     elif provider == "openrouter" and openrouter_key:
-        attempts = [lambda: _try_openai_compat("https://openrouter.ai/api/v1", "openrouter/auto", openrouter_key)]
+        attempts.append(lambda: _try_openai_compat("https://openrouter.ai/api/v1", "openrouter/auto", openrouter_key))
     else:
         # Auto: try LM Studio -> Ollama -> Gemini -> OpenRouter
-        attempts = [
+        attempts.extend([
             lambda: _try_openai_compat(lms_url, ""),
             _try_ollama,
             _try_gemini,
-        ]
+        ])
         if openrouter_key:
             attempts.append(lambda: _try_openai_compat("https://openrouter.ai/api/v1", "openrouter/auto", openrouter_key))
 
@@ -486,7 +533,8 @@ def handle_post(handler: Any, path: str, parsed: urllib.parse.ParseResult, post_
     if path == "/api/prompts/random_llm":
         category = str(payload.get("category") or "").strip()
         hint = str(payload.get("hint") or "").strip()
-        result = generate_llm_random_prompt(category=category, hint=hint)
+        selected_model = str(payload.get("selected_model") or "").strip()
+        result = generate_llm_random_prompt(category=category, hint=hint, selected_model=selected_model)
         handler.send_json(result)
         return True
 
