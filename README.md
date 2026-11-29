@@ -105,6 +105,8 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
 
 ## 📋 Requirements & Setup
 
+> **GPU Compatibility:** **NVIDIA RTX GPUs (CUDA)** are recommended for full feature support (including `SageAttention`, `Kitchen INT8`, `SeedVR2`, and **VideoMaker** / **MusicMaker**). **AMD GPUs** are supported via ComfyUI (best under **WSL2 + ROCm**, or Windows ZLUDA/DirectML) — in **Image Studio**, switch **Fine-Tuning & Finish → Attention Engine** to **Standard** and disable **Kitchen INT8**; CUDA-specific optimizations and some Video/Audio nodes may be unavailable or limited.
+
 ### Option A: Standalone Windows Release (`StudioCockpit.exe`)
 1. Download the latest `tA-Studio-Cockpit_vX.XX_win64.zip` from [GitHub Releases](https://github.com/tmode-1960/TA-StudioCockpit/releases) and extract it.
 2. Start **ComfyUI** (`http://127.0.0.1:8188`) — or configure the ComfyUI launcher inside StudioCockpit.
