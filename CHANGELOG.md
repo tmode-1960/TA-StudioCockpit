@@ -2,6 +2,11 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.12] – 2026-11-29
+### Workflow-Parity VRAM & Thinking Handling for `AI (LLM)` Random Prompts
+- **ComfyUI VRAM Unload & Post-LLM Release (`modules/prompt_library.py`):** Before calling a local LLM (LM Studio / Ollama) for `AI (LLM)` random prompts, ComfyUI's `/free` endpoint is now called to unload image models from VRAM first, and LM Studio (`lms unload --all`) / Ollama (`keep_alive: 0`) are released afterward so ComfyUI regains full VRAM.
+- **No-Think & Extended Timeout (`modules/prompt_library.py`):** Added `/no_think` instruction + `<think>...</think>` stripping, increased `max_tokens` to `700`, and raised local LLM request timeout to `120s` so large local models (e.g. 27B Qwen3.8) run reliably alongside ComfyUI.
+
 ## [v2.11] – 2026-11-29
 ### Strip `[Vision]` Tag from Selected LLM Model Name
 - **Model Name Sanitization (`modules/prompt_library.py`):** Stripped trailing UI capability tags such as ` [Vision]` from `selected_model` (e.g. `Gemini/gemini-3-flash-preview [Vision]`) before calling LM Studio, Ollama, Gemini, or OpenRouter APIs, preventing invalid model IDs from triggering the wildcard fallback.

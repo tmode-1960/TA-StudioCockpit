@@ -18,6 +18,8 @@ import json
 import os
 import random
 import re
+import subprocess
+import sys
 import threading
 import time
 import urllib.error
@@ -248,7 +250,8 @@ def generate_wildcard_prompt(category: str = "") -> dict:
 def _extract_llm_json(text: str) -> dict | None:
     if not text:
         return None
-    cleaned = text.strip()
+    # Strip Qwen / DeepSeek <think>...</think> reasoning blocks if present
+    cleaned = re.sub(r"<think>[\s\S]*?</think>", "", text, flags=re.IGNORECASE).strip()
     if cleaned.startswith("```"):
         cleaned = re.sub(r"^```[a-zA-Z]*\s*", "", cleaned)
         cleaned = re.sub(r"\s*```$", "", cleaned)
@@ -266,6 +269,42 @@ def _extract_llm_json(text: str) -> dict | None:
     return None
 
 
+def _free_comfy_vram(comfy_url: str) -> None:
+    """Ask ComfyUI to unload image models from VRAM before running a large local LLM."""
+    base = (comfy_url or "http://127.0.0.1:8188").strip().rstrip("/")
+    try:
+        payload = json.dumps({"unload_models": True, "free_memory": True}).encode("utf-8")
+        req = urllib.request.Request(
+            f"{base}/free",
+            data=payload,
+            method="POST",
+            headers={
+                "Content-Type": "application/json",
+                "User-Agent": "tA-StudioCockpit",
+                "Host": urllib.parse.urlparse(base).netloc,
+            },
+        )
+        with urllib.request.urlopen(req, timeout=8.0):
+            pass
+    except Exception:
+        pass
+
+
+def _unload_lmstudio_models() -> None:
+    """Best-effort unload of LM Studio models after generation so ComfyUI regains full VRAM."""
+    try:
+        flags = 0x08000000 if sys.platform == "win32" else 0
+        subprocess.run(
+            ["lms", "unload", "--all"],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            timeout=6,
+            creationflags=flags,
+        )
+    except Exception:
+        pass
+
+
 def generate_llm_random_prompt(category: str = "", hint: str = "", selected_model: str = "") -> dict:
     cfg = _GET_CONFIG() if callable(_GET_CONFIG) else {}
     cloud_keys = _GET_CLOUD_KEYS() if callable(_GET_CLOUD_KEYS) else {}
@@ -278,6 +317,7 @@ def generate_llm_random_prompt(category: str = "", hint: str = "", selected_mode
     ])
 
     system_msg = (
+        "/no_think\n"
         "You are an expert AI image prompt writer for Flux and Stable Diffusion. "
         "Generate one vivid, original, non-cliche English image prompt. "
         "Return ONLY valid JSON with keys: "
@@ -292,6 +332,7 @@ def generate_llm_random_prompt(category: str = "", hint: str = "", selected_mode
     )
 
     provider = str(cfg.get("llm_provider") or "").lower()
+    comfy_url = str(cfg.get("comfy_url") or "http://127.0.0.1:8188").strip().rstrip("/")
     raw_lms = str(cfg.get("lms_url") or "http://127.0.0.1:1234").strip().rstrip("/")
     lms_url = raw_lms if raw_lms.endswith("/v1") else f"{raw_lms}/v1"
     ollama_url = str(cfg.get("ollama_url") or "http://127.0.0.1:11434").rstrip("/")
@@ -299,8 +340,17 @@ def generate_llm_random_prompt(category: str = "", hint: str = "", selected_mode
     gemini_model = str(cfg.get("gemini_model") or "gemini-2.5-flash").strip()
     gemini_key = cloud_keys.get("GEMINI_API_KEY") or ""
     openrouter_key = cloud_keys.get("OPENROUTER_API_KEY") or ""
+    vram_freed = False
 
-    def _try_openai_compat(base_url: str, model_name: str, api_key: str = "") -> tuple[dict | None, str]:
+    def _ensure_vram_freed() -> None:
+        nonlocal vram_freed
+        if not vram_freed:
+            _free_comfy_vram(comfy_url)
+            vram_freed = True
+
+    def _try_openai_compat(base_url: str, model_name: str, api_key: str = "", is_local: bool = True) -> tuple[dict | None, str]:
+        if is_local:
+            _ensure_vram_freed()
         url = f"{base_url}/chat/completions"
         payload: dict[str, Any] = {
             "messages": [
@@ -308,7 +358,7 @@ def generate_llm_random_prompt(category: str = "", hint: str = "", selected_mode
                 {"role": "user", "content": user_msg},
             ],
             "temperature": 0.95,
-            "max_tokens": 350,
+            "max_tokens": 700,
         }
         if model_name:
             payload["model"] = model_name
@@ -316,14 +366,19 @@ def generate_llm_random_prompt(category: str = "", hint: str = "", selected_mode
         if api_key:
             headers["Authorization"] = f"Bearer {api_key}"
         req = urllib.request.Request(url, data=json.dumps(payload).encode("utf-8"), headers=headers, method="POST")
-        with urllib.request.urlopen(req, timeout=25) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
-        content = data.get("choices", [{}])[0].get("message", {}).get("content", "")
-        parsed = _extract_llm_json(content)
-        return parsed, model_name or "LM Studio"
+        try:
+            with urllib.request.urlopen(req, timeout=180 if is_local else 35) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            content = data.get("choices", [{}])[0].get("message", {}).get("content", "")
+            parsed = _extract_llm_json(content)
+            return parsed, model_name or "LM Studio"
+        finally:
+            if is_local and "127.0.0.1:1234" in base_url or "localhost:1234" in base_url:
+                _unload_lmstudio_models()
 
-    def _try_ollama() -> tuple[dict | None, str]:
-        model = ollama_model
+    def _try_ollama(explicit_model: str = "") -> tuple[dict | None, str]:
+        _ensure_vram_freed()
+        model = explicit_model or ollama_model
         if not model:
             req_tags = urllib.request.Request(f"{ollama_url}/api/tags", method="GET")
             with urllib.request.urlopen(req_tags, timeout=4) as resp:
@@ -340,6 +395,7 @@ def generate_llm_random_prompt(category: str = "", hint: str = "", selected_mode
                 {"role": "user", "content": user_msg},
             ],
             "stream": False,
+            "keep_alive": 0,
             "options": {"temperature": 0.95},
         }
         req = urllib.request.Request(
@@ -348,7 +404,7 @@ def generate_llm_random_prompt(category: str = "", hint: str = "", selected_mode
             headers={"Content-Type": "application/json"},
             method="POST",
         )
-        with urllib.request.urlopen(req, timeout=25) as resp:
+        with urllib.request.urlopen(req, timeout=180) as resp:
             data = json.loads(resp.read().decode("utf-8"))
         content = (data.get("message") or {}).get("content") or data.get("response") or ""
         return _extract_llm_json(content), f"Ollama ({model})"
@@ -386,27 +442,7 @@ def generate_llm_random_prompt(category: str = "", hint: str = "", selected_mode
         if sel_low in ("lmstudio", "lm studio") and sel_name:
             attempts.append(lambda m=sel_name: _try_openai_compat(lms_url, m))
         elif sel_low == "ollama" and sel_name:
-            def _try_selected_ollama(m=sel_name):
-                payload = {
-                    "model": m,
-                    "messages": [
-                        {"role": "system", "content": system_msg},
-                        {"role": "user", "content": user_msg},
-                    ],
-                    "stream": False,
-                    "options": {"temperature": 0.95},
-                }
-                req = urllib.request.Request(
-                    f"{ollama_url}/api/chat",
-                    data=json.dumps(payload).encode("utf-8"),
-                    headers={"Content-Type": "application/json"},
-                    method="POST",
-                )
-                with urllib.request.urlopen(req, timeout=25) as resp:
-                    data = json.loads(resp.read().decode("utf-8"))
-                content = (data.get("message") or {}).get("content") or data.get("response") or ""
-                return _extract_llm_json(content), f"Ollama ({m})"
-            attempts.append(_try_selected_ollama)
+            attempts.append(lambda m=sel_name: _try_ollama(m))
         elif sel_low == "gemini" and sel_name and gemini_key:
             def _try_selected_gemini(m=sel_name):
                 safe_m = re.sub(r"[^a-zA-Z0-9._-]", "", m) or "gemini-2.5-flash"
@@ -416,21 +452,21 @@ def generate_llm_random_prompt(category: str = "", hint: str = "", selected_mode
                     "generationConfig": {"temperature": 0.95},
                 }
                 req = urllib.request.Request(url, data=json.dumps(payload).encode("utf-8"), headers={"Content-Type": "application/json"}, method="POST")
-                with urllib.request.urlopen(req, timeout=25) as resp:
+                with urllib.request.urlopen(req, timeout=35) as resp:
                     data = json.loads(resp.read().decode("utf-8"))
                 cands = data.get("candidates") or []
                 txt = cands[0].get("content", {}).get("parts", [{}])[0].get("text", "") if cands else ""
                 return _extract_llm_json(txt), f"Gemini ({safe_m})"
             attempts.append(_try_selected_gemini)
         elif sel_low == "openrouter" and sel_name and openrouter_key:
-            attempts.append(lambda m=sel_name: _try_openai_compat("https://openrouter.ai/api/v1", m, openrouter_key))
+            attempts.append(lambda m=sel_name: _try_openai_compat("https://openrouter.ai/api/v1", m, openrouter_key, is_local=False))
 
     if provider == "ollama":
         attempts.extend([_try_ollama, lambda: _try_openai_compat(lms_url, ""), _try_gemini])
     elif provider == "gemini":
         attempts.extend([_try_gemini, lambda: _try_openai_compat(lms_url, ""), _try_ollama])
     elif provider == "openrouter" and openrouter_key:
-        attempts.append(lambda: _try_openai_compat("https://openrouter.ai/api/v1", "openrouter/auto", openrouter_key))
+        attempts.append(lambda: _try_openai_compat("https://openrouter.ai/api/v1", "openrouter/auto", openrouter_key, is_local=False))
     else:
         # Auto: try LM Studio -> Ollama -> Gemini -> OpenRouter
         attempts.extend([
@@ -439,7 +475,7 @@ def generate_llm_random_prompt(category: str = "", hint: str = "", selected_mode
             _try_gemini,
         ])
         if openrouter_key:
-            attempts.append(lambda: _try_openai_compat("https://openrouter.ai/api/v1", "openrouter/auto", openrouter_key))
+            attempts.append(lambda: _try_openai_compat("https://openrouter.ai/api/v1", "openrouter/auto", openrouter_key, is_local=False))
 
     for fn in attempts:
         try:
