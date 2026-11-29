@@ -11,8 +11,9 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
 ## 🧩 Integrated Studio Modules
 
 ### 🎨 Image Studio
-* **Model & LoRA Hub:** Select model presets (*ZImage*, *Qwen-Image 2.1*, *Krea2-Turbo*, *FLUX3-Klein*, *MOSS-Image*, *FLUX1-DEV-FP8*, *Minimax H3 Image*, etc.) with quick-access favorite pills, plus an integrated LoRA stack with live strength sliders and automatic trigger-word detection.
+* **Model & LoRA Hub:** Select model presets (*ZImage*, *Qwen-Image 2.1*, *Krea2-Turbo*, *FLUX3-Klein*, *MOSS-Image*, *FLUX1-DEV-FP8*, *Minimax H3 Image*, etc.) with quick-access favorite pills, native themed Model & Sampler Preset Editors with drag-and-drop reordering, plus an integrated LoRA stack with live strength sliders and automatic trigger-word detection.
 * **AI Prompt Engine (3-Way):** Switch between `🚫 Manual`, `✨ T2I Booster`, and `🖼️ I2I Analysis` (Vision-LLM + image upload) across `positive`, `additional`, and `negative` prompt channels using local LLMs (LM Studio, Ollama) or optional cloud providers (Gemini, OpenAI, OpenRouter, Groq).
+* **Prompt Hub (`🎲 Random`, `📚 Library`, `💾 Save`):** Roll prompts from **Database**, offline **Wildcards**, or **AI (LLM)** (with optional `Auto`-roll on generation), browse 435+ curated prompts across 8 categories plus personal favorites & custom entries, and import/export via JSON, CSV, or TXT.
 * **Sampling, Upscaling & Overlays:** 1-click sampler & aspect-ratio presets (`16:9`, `1:1`, `9:16`, `4:3`, `21:9`), AI upscaling, sharpening, background removal, signature/text overlays with auto-contrast font color, and before/after comparison.
 * **Studio Viewer & Session Filmstrip:** Review generations with 1-click actions (*Reuse Seed*, *Apply All Parameters*, *Send to DiscordGIF*, *Send to VideoMaker*).
 
@@ -20,6 +21,7 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
 <summary>Technical details & tabs (Image Studio)</summary>
 
 * **ComfyUI / FLEXMOD Nodes ([TA-ComfyUI-Nodes-Pack](https://github.com/tmode-1960/TA-ComfyUI-Nodes-Pack)):** Powered by `TAModelPreset`, `TASamplerPreset`, `TASmartLLM`, `TAPromptHub`, `TAPromptController`, `TASeedVR2Gate`, and `TAFastLaplacianSharpen`.
+* **Opt-In Plato's Keys:** Supports `PlatosKeyPatchCLIP` (`ComfyUI-H3-Text-Encoders`) and `ComfyUI-PlatoKeys` with ComfyUI key discovery, encoder compatibility checks, and a built-in Hugging Face `.safetensors` key downloader.
 * **Right-Panel Tabs:** Organized into **Sampling** (seed mode, sampler presets, dimensions), **Upscale & FX** (SeedVR2, sharpening & film grain), **Export** (lossless PNG & output options), and **Signature** (signature & text overlays).
 * **Security:** Cloud LLM API keys are stored encrypted via Windows DPAPI (`CryptProtectData`).
 
@@ -70,15 +72,15 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
 </details>
 
 ### 🎵 MusicMaker
-* **AI Song Generation (`YuE2-Song`):** Create full songs from style prompts, **Lyrics & Song Sheet** structures, and Plenio templates, complete with generated cover artwork and a persistent **History** tab.
+* **AI Song Generation (`YuE2-Song` & `MiniMax Music 3`):** Create full songs with selectable `YuE2` or `MiniMax Music 3` (Plenio 2.0) engines from style prompts, **Lyrics & Song Sheet** structures, and Plenio templates, complete with generated cover artwork and a persistent **History** tab.
 * **Mastering, Refine & Voice Swap:** Optional 48 kHz audio refinement (`Refine`) and custom voice conversion (**RVC**) via a local Applio backend with selectable voice models.
 * **Subtitles & Translation:** Automatic `.srt` lyric alignment via `faster-whisper`, bidirectional **EN ↔ DE** `.srt` translation, and DaVinci Resolve-ready subtitle export.
-* **Integrated Player & Results:** Preview tracks with synchronized lyrics in the **Player** tab and download audio, cover artwork, and `.srt` files from **Results**.
+* **Integrated Player, Results & Models:** Preview tracks with synchronized lyrics in the **Player** tab, download audio, cover artwork, and `.srt` files from **Results**, and verify or download weights in **Models & Status**.
 
 <details>
 <summary>Tab structure & audio backends (MusicMaker)</summary>
 
-* **5 Tabs:** **Lyrics & Sheet**, **Mastering & Refine**, **Player**, **Results**, and **History**.
+* **6 Tabs:** **Lyrics & Sheet**, **Mastering & Refine**, **Player**, **Results**, **History**, and **Models & Status** (ComfyUI model readiness check & 1-click Hugging Face downloader).
 * **Optional RVC Setup:** Configure a custom voice models directory (or use the Applio default) in MusicMaker settings; includes a reference voice-recording guide (`Stimmaufnahme-Vorlage-RVC.pdf`).
 * **Antigravity Skills (`.exe` & Repo):** Repo users get both `studio-cockpit` (all 4 modules + cross-module pipelines) and `music-maker` automatically from `.agents/skills/`. Standalone `.exe` / release-ZIP users can copy `antigravity\skills\*` into `%USERPROFILE%\.gemini\config\skills\` (requires Python 3 and a running Studio Cockpit on port `8095`) to control Image Studio, VideoMaker, MusicMaker, and DiscordGIF directly from Antigravity.
 
@@ -89,7 +91,7 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
 ## ⚙️ Platform & Desktop Features
 * **Native Desktop App (`pywebview` / Edge WebView2):** Runs as a standalone Windows app (`StudioCockpit.exe`) or in any browser via `--browser` on port `8095`.
 * **Themes & Localization:** Multiple dark/light studio themes + accent colors, bilingual UI (**Deutsch / English**), and persisted active module across restarts.
-* **Hardware & ComfyUI Control:** Live GPU/VRAM monitoring, ComfyUI launcher & status indicator (port `8188`), and built-in GitHub release updater.
+* **Hardware & ComfyUI Control:** Live GPU/VRAM monitoring, ComfyUI launcher, **Restart ComfyUI** control & status indicator (port `8188`), optional **Extra Models & LoRAs Folder**, and built-in GitHub release updater with formatted HTML release notes.
 
 ---
 
