@@ -1,4 +1,4 @@
-# thomo.ART StudioCockpit (v2.04 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v2.05 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -141,6 +141,8 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
 
 ## 📝 Recent Changes (Changelog)
 
+* **v2.05:**
+  * **Startup Hotfix (`server.py`):** Fixed `NameError` on startup by passing `get_cloud_api_keys` to `prompt_library.init_module()`.
 * **v2.04:**
   * **Image Module: Random Prompt Generator & Prompt Library (`modules/prompt_library.py`, `web/prompt_library.js`, `data/prompts_builtin.json`, `data/prompt_wildcards.json`):** Added a toolbar directly below the Negative Prompt (`🎲 Zufall` with Database / Wildcards / KI LLM modes, `📚 Datenbank`, `💾 Speichern`), a curated 35-prompt starter library across 8 categories, persistent `data/user_prompts.json` + `data/prompt_packs/*.json` support, favorites, JSON/CSV/TXT import, JSON export, and an option to keep existing Additional/Negative prompts when an entry leaves them empty.
 * **v2.03:**

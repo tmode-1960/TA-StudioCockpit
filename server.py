@@ -40,7 +40,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, updater, video_maker
 
-APP_VERSION = "2.04"
+APP_VERSION = "2.05"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -5906,7 +5906,7 @@ def main():
     )
     gallery_indexer.init_module(DATA_ROOT, get_output_dir, extract_image_metadata, load_config)
     music_maker.init_module(DATA_ROOT, BUNDLE_DIR, load_config)
-    prompt_library.init_module(DATA_ROOT, BUNDLE_DIR, load_config, get_decrypted_api_keys)
+    prompt_library.init_module(DATA_ROOT, BUNDLE_DIR, load_config, get_cloud_api_keys)
 
     socketserver.TCPServer.allow_reuse_address = sys.platform != "win32"
     try:

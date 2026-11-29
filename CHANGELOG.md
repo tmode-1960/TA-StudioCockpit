@@ -2,6 +2,10 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.05] – 2026-11-29
+### Startup Hotfix
+- **Prompt Library Init (`server.py`):** Fixed `NameError: name 'get_decrypted_api_keys' is not defined` in `main()` by passing `get_cloud_api_keys` to `prompt_library.init_module()`.
+
 ## [v2.04] – 2026-11-29
 ### Image Module: Random Prompt Generator & Prompt Library Database
 - **Backend Prompt Library & Randomizer (`modules/prompt_library.py`, `server.py`, `StudioCockpit.spec`):** Added `/api/prompts/list`, `/api/prompts/random`, `/api/prompts/random_llm`, `/api/prompts/save`, `/api/prompts/delete`, `/api/prompts/favorite`, `/api/prompts/import`, and `/api/prompts/export`. Combines a bundled starter library (`data/prompts_builtin.json`, 35 curated prompts across 8 categories), offline structured wildcards (`data/prompt_wildcards.json`), persistent user prompts & favorites (`data/user_prompts.json`), custom JSON packs (`data/prompt_packs/*.json`), and optional LLM random prompt generation (LM Studio / Ollama / Gemini / OpenRouter with automatic wildcard fallback).
