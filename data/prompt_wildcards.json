@@ -1,0 +1,158 @@
+{
+  "version": 1,
+  "categories": {
+    "Portrait & People": {
+      "subjects": [
+        "a weathered sea captain with salt-and-pepper beard in a knit sweater",
+        "a young violinist tuning her instrument in warm backstage light",
+        "a fashion model in an oversized wool trench coat on a windswept bridge",
+        "an elderly ceramicist with clay-dusted hands in a sunlit studio",
+        "a street dancer paused mid-motion under a glowing theater marquee",
+        "a botanist examining pressed leaves beside a tall arched window"
+      ],
+      "environments": [
+        "inside a quiet wood-paneled atelier",
+        "on a rain-slicked cobblestone street at dusk",
+        "beside a sheer linen curtain with soft morning light",
+        "on a sunlit rooftop terrace overlooking old rooftops",
+        "in a moody dark studio with textured canvas backdrop"
+      ]
+    },
+    "Cinematic & Street": {
+      "subjects": [
+        "a lone traveler with a worn leather duffel waiting on an empty platform",
+        "a vintage coupe parked under a flickering sodium streetlight",
+        "two silhouettes sharing an umbrella across a reflective crosswalk",
+        "a late-night bookstore clerk arranging paperbacks behind steamed glass",
+        "a motorcyclist stopped at a misty mountain overlook at blue hour"
+      ],
+      "environments": [
+        "in a rain-drenched downtown alley glowing with neon reflections",
+        "at an elevated metro station as a train streaks past",
+        "on a quiet coastal pier shrouded in morning sea fog",
+        "outside a warm-lit retro diner at 2 AM",
+        "along a tree-lined boulevard bathed in golden hour haze"
+      ]
+    },
+    "Landscape & Nature": {
+      "subjects": [
+        "jagged granite mountain peaks piercing a sea of valley clouds",
+        "an ancient twisted pine clinging to a windswept sea cliff",
+        "a mirror-still alpine lake reflecting snow-dusted ridges",
+        "a winding glacial river braiding across black volcanic sand",
+        "towering old-growth redwoods veiled in golden morning mist"
+      ],
+      "environments": [
+        "at first alpenglow sunrise",
+        "under dramatic brooding storm clouds with a break of sunlight",
+        "during tranquil Arctic twilight with faint aurora ribbons",
+        "in crisp autumn foliage with drifting mist",
+        "at golden hour with long dramatic shadows"
+      ]
+    },
+    "Architecture & Interior": {
+      "subjects": [
+        "a sweeping brutalist concrete spiral staircase",
+        "a sunlit Scandinavian timber loft with arched industrial windows",
+        "an overgrown Victorian glass conservatory filled with palms",
+        "a quiet Kyoto wooden pavilion opening onto a moss courtyard",
+        "a minimalist concrete gallery space with a single skylight"
+      ],
+      "environments": [
+        "with sharp diagonal shafts of afternoon sunlight",
+        "during gentle rain with soft diffused overcast light",
+        "at warm golden hour casting long geometric shadows",
+        "at blue hour with warm tungsten interior lamps glowing"
+      ]
+    },
+    "Sci-Fi & Cyberpunk": {
+      "subjects": [
+        "a cyberpunk courier in a matte tactical jacket on a misty skybridge",
+        "a lone astronaut standing before a towering monolith on a dusty moon",
+        "a retro-futuristic robotics workbench with CRT monitors and brass joints",
+        "an orbital ring station arching above a cloud-swirled exoplanet",
+        "a sleek autonomous research rover crossing red desert dunes"
+      ],
+      "environments": [
+        "surrounded by holographic signage and rain-slicked steel",
+        "inside a vast subterranean biodome lit by bioluminescent flora",
+        "under harsh unfiltered starlight and deep space shadows",
+        "in a neon-drenched megacity canyon at midnight"
+      ]
+    },
+    "Fantasy & Mythic": {
+      "subjects": [
+        "an ancient cliffside library with spiraling stone galleries",
+        "a hooded forest ranger perched on a mossy fallen oak",
+        "a weathered stone bridge spanning a misty waterfall chasm",
+        "an obsidian dragon resting atop a jagged volcanic spire",
+        "a candlelit alchemist workshop filled with glowing glass alembics"
+      ],
+      "environments": [
+        "bathed in volumetric sunbeams and drifting dust motes",
+        "under a starry twilight sky with swirling embers",
+        "deep within an enchanted golden autumn woodland",
+        "amidst swirling sea spray and ancient carved runes"
+      ]
+    },
+    "Anime & Illustration": {
+      "subjects": [
+        "a sunlit hillside windmill overlooking a sparkling summer bay",
+        "a cozy rooftop greenhouse studio with a sleeping cat at night",
+        "a lone traveler standing before a giant torii gate in morning mist",
+        "a towering industrial mech undergoing repairs in a cavernous hangar",
+        "a sky-island harbour with moored airships and billowing clouds"
+      ],
+      "environments": [
+        "in lush hand-painted gouache background style",
+        "with crisp graphic-novel ink linework and vibrant cel shading",
+        "in expressive sumi-e ink and watercolor wash",
+        "with nostalgic 90s OVA anime lighting and soft bloom"
+      ]
+    },
+    "Product & Abstract": {
+      "subjects": [
+        "a brushed titanium mechanical chronograph resting on wet dark slate",
+        "a sculptural matte ceramic vase with a single dried eucalyptus branch",
+        "ribbons of translucent iridescent dichroic glass floating in zero gravity",
+        "rich golden-crema espresso pouring into a matte black ceramic cup",
+        "a minimalist geometric monolith of frosted amber glass and brass"
+      ],
+      "environments": [
+        "lit by clean commercial softbox rim lighting",
+        "with dramatic window shadow stripes across a travertine plinth",
+        "against a deep obsidian studio backdrop with subtle caustic reflections",
+        "in warm natural morning light with tactile surface detail"
+      ]
+    }
+  },
+  "camera": [
+    "35mm lens, shallow depth of field",
+    "50mm f/1.4 prime lens, natural bokeh",
+    "85mm portrait lens, crisp subject isolation",
+    "wide-angle 24mm cinematic framing",
+    "low-angle composition with strong foreground depth",
+    "medium format Hasselblad clarity"
+  ],
+  "lighting": [
+    "dramatic directional sunlight with deep shadows",
+    "soft diffused overcast daylight",
+    "warm tungsten glow contrasting cool ambient twilight",
+    "volumetric mist catching golden rim light",
+    "moody chiaroscuro lighting",
+    "cinematic neon and wet-surface reflections"
+  ],
+  "moods": [
+    "atmospheric and contemplative",
+    "gritty yet polished cinematic mood",
+    "serene, quiet, and timeless",
+    "dramatic high-contrast tension",
+    "warm nostalgic analog atmosphere"
+  ],
+  "additional_boosters": [
+    "cinematic color grading, ultra-detailed textures, natural film grain, high resolution",
+    "photorealistic, sharp focus, balanced dynamic range, authentic materials",
+    "rich tonal depth, subtle atmospheric haze, crisp detail",
+    "editorial quality, fine surface detail, clean composition"
+  ]
+}

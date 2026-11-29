@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>thomo.ART StudioCockpit v2.03 (FLEXMOD Edition)</title>
+  <title>thomo.ART StudioCockpit v2.04 (FLEXMOD Edition)</title>
   <link rel="icon" type="image/png" href="/logo.png?v=1.45">
   <link rel="icon" href="/favicon.ico?v=1.45">
   <script>
@@ -908,6 +908,22 @@
             <span class="value-badge" style="font-size: 11px; color: var(--danger);" data-i18n="badge_exclude">Ausschließen</span>
           </div>
           <textarea id="txtNegPrompt" placeholder="Was soll vermieden werden..." data-i18n-placeholder="placeholder_neg_prompt" style="min-height: 48px; font-size: 0.85rem;"></textarea>
+        </div>
+
+        <!-- Prompt Randomizer & Database Toolbar -->
+        <div class="prompt-hub-toolbar" id="promptHubToolbar">
+          <div class="prompt-random-group">
+            <button type="button" class="btn-action prompt-tb-btn" id="btnRandomPrompt" title="Zufälligen Prompt generieren oder aus Datenbank laden">🎲 Zufall</button>
+            <select id="selRandomPromptMode" class="prompt-mode-select" title="Quelle für Zufalls-Prompt">
+              <option value="db">Datenbank</option>
+              <option value="wildcard">Bausteine</option>
+              <option value="llm">KI (LLM)</option>
+            </select>
+          </div>
+          <div class="prompt-db-actions">
+            <button type="button" class="btn-action prompt-tb-btn" id="btnOpenPromptDb" title="Prompt-Datenbank durchsuchen &amp; verwalten">📚 Datenbank</button>
+            <button type="button" class="btn-action prompt-tb-btn" id="btnSavePromptToDb" title="Aktuellen Prompt in der Datenbank speichern">💾 Speichern</button>
+          </div>
         </div>
 
         <!-- Format / Aspect Ratio (Pixaroma Resolution Node Integration) -->
@@ -3297,12 +3313,86 @@
     </div>
   </div>
 
+  <!-- Prompt Database Modal -->
+  <div class="modal-overlay" id="promptDbModal" style="display:none; z-index:1100;">
+    <div class="modal-card modal-large" style="width: 860px; max-width: 94vw;">
+      <div class="modal-header">
+        <h3 style="display:flex; align-items:center; gap:8px;">
+          <span>📚</span>
+          <span>Prompt-Datenbank</span>
+          <span class="value-badge" id="promptDbCountBadge" style="font-size:11px;">0 Prompts</span>
+        </h3>
+        <button type="button" class="modal-close" id="btnPromptDbClose">✕</button>
+      </div>
+      <div class="modal-body" style="display:flex; flex-direction:column; gap:10px; max-height:76vh;">
+        <div class="prompt-db-toolbar">
+          <input type="text" id="txtPromptDbSearch" placeholder="Suche nach Titel, Prompt oder Tag..." style="flex:1; min-width:180px;">
+          <select id="selPromptDbCategory" style="min-width:170px;">
+            <option value="all">Alle Kategorien</option>
+            <option value="favorites">⭐ Favoriten</option>
+            <option value="user">👤 Eigene</option>
+          </select>
+          <button type="button" class="btn-action" id="btnPromptDbRandomPick" title="Zufälligen Prompt aus aktuellem Filter ziehen">🎲 Zufall</button>
+          <button type="button" class="btn-action" id="btnTogglePromptImport" title="JSON, CSV oder TXT-Wildcards importieren">📥 Import</button>
+          <button type="button" class="btn-action" id="btnExportUserPrompts" title="Eigene Prompts als JSON exportieren">📤 Export</button>
+        </div>
+
+        <label class="prompt-keep-empty-row">
+          <input type="checkbox" id="chkPromptKeepEmpty" checked>
+          <span>Bestehendes Additional / Negative beibehalten, wenn der gewählte Prompt dort leer ist</span>
+        </label>
+
+        <!-- Collapsible Import Panel -->
+        <div id="promptImportPanel" class="prompt-import-panel" style="display:none;">
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <input type="file" id="filePromptImport" accept=".json,.csv,.txt" style="font-size:12px;">
+            <select id="selPromptImportCategory" style="min-width:160px;"></select>
+            <button type="button" class="btn-action" id="btnRunPromptImport" style="background:var(--accent); color:#fff; border-color:var(--accent);">Importieren</button>
+          </div>
+          <textarea id="txtPromptImportContent" placeholder="Oder JSON / CSV / zeilenweise Prompts (.txt) direkt hier einfügen..." style="min-height:74px; font-size:12px;"></textarea>
+        </div>
+
+        <div id="promptDbList" class="prompt-db-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Save Prompt Modal -->
+  <div class="modal-overlay" id="promptSaveModal" style="display:none; z-index:1110;">
+    <div class="modal-card" style="width: 480px; max-width: 92vw;">
+      <div class="modal-header">
+        <h3>💾 Prompt in Datenbank speichern</h3>
+        <button type="button" class="modal-close" id="btnPromptSaveClose">✕</button>
+      </div>
+      <div class="modal-body" style="display:flex; flex-direction:column; gap:10px;">
+        <div class="field-group">
+          <div class="field-label"><span>Titel</span></div>
+          <input type="text" id="txtSavePromptTitle" placeholder="z. B. Neon Rain Street Portrait">
+        </div>
+        <div class="field-group">
+          <div class="field-label"><span>Kategorie</span></div>
+          <select id="selSavePromptCategory"></select>
+        </div>
+        <div class="field-group">
+          <div class="field-label"><span>Tags (kommagetrennt, optional)</span></div>
+          <input type="text" id="txtSavePromptTags" placeholder="z. B. 35mm, moody, portrait">
+        </div>
+        <div id="savePromptPreviewInfo" style="font-size:11px; color:var(--text-muted); line-height:1.4;"></div>
+      </div>
+      <div class="modal-footer" style="display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" class="btn-action" id="btnPromptSaveCancel">Abbrechen</button>
+        <button type="button" class="btn-action" id="btnPromptSaveConfirm" style="background:var(--accent); color:#fff; border-color:var(--accent); font-weight:600;">💾 Speichern</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Notification Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="/app.js?v=2.03"></script>
+  <script src="/app.js?v=2.04"></script>
   <script src="/gif_module.js?v=0.79"></script>
   <script src="/gallery_module.js?v=5"></script>
   <script src="/video_module.js?v=1.00"></script>
+  <script src="/prompt_library.js?v=1.00"></script>
 </body>
 </html>

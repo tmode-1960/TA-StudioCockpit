@@ -2,6 +2,11 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.04] – 2026-11-29
+### Image Module: Random Prompt Generator & Prompt Library Database
+- **Backend Prompt Library & Randomizer (`modules/prompt_library.py`, `server.py`, `StudioCockpit.spec`):** Added `/api/prompts/list`, `/api/prompts/random`, `/api/prompts/random_llm`, `/api/prompts/save`, `/api/prompts/delete`, `/api/prompts/favorite`, `/api/prompts/import`, and `/api/prompts/export`. Combines a bundled starter library (`data/prompts_builtin.json`, 35 curated prompts across 8 categories), offline structured wildcards (`data/prompt_wildcards.json`), persistent user prompts & favorites (`data/user_prompts.json`), custom JSON packs (`data/prompt_packs/*.json`), and optional LLM random prompt generation (LM Studio / Ollama / Gemini / OpenRouter with automatic wildcard fallback).
+- **Prompt-Hub Toolbar & Modals (`web/index.html`, `web/style.css`, `web/prompt_library.js`):** Added a compact toolbar directly below `#txtNegPrompt` with **🎲 Zufall** (Database / Wildcards / KI LLM modes), **📚 Datenbank** (searchable/filterable browser modal with favorites, category filters, JSON/CSV/TXT import, JSON export, and an option to preserve existing Additional/Negative prompts when empty), and **💾 Speichern** (save current Positive + optional Additional/Negative prompts).
+
 ## [v2.03] – 2026-11-29
 ### Auto-Updater Progress & Disconnect Handling Fix
 > **Note for existing users (v1.94 – v2.01):** If the 1-click auto-updater hangs at `Installing… 0%`, click **Open on GitHub**, download `tA-Studio-Cockpit_v2.03_win64.zip`, and replace `StudioCockpit.exe` once manually (your `data/` folder and settings remain untouched). From `v2.03` onwards, this fix is active.

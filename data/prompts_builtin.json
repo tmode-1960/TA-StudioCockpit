@@ -1,0 +1,330 @@
+{
+  "version": 1,
+  "categories": [
+    "Portrait & People",
+    "Cinematic & Street",
+    "Landscape & Nature",
+    "Architecture & Interior",
+    "Sci-Fi & Cyberpunk",
+    "Fantasy & Mythic",
+    "Anime & Illustration",
+    "Product & Abstract"
+  ],
+  "prompts": [
+    {
+      "id": "builtin_001",
+      "title": "Sunlit Car Window Portrait (35mm)",
+      "category": "Cinematic & Street",
+      "tags": ["35mm", "portrait", "sunlight", "moody", "car"],
+      "positive": "Candid portrait inside a vintage sedan, woman wearing dark sunglasses looking toward the side window, glimpse of a blurred urban street outside, low-angle framing, harsh directional sunlight creating high contrast and deep shadows, bright highlights on skin and leather headrests, realistic 2000s film aesthetic, moody atmosphere, slate grey and deep black palette with warm sun-kissed skin tones, shallow depth of field, shot on 35mm film",
+      "additional": "cinematic color grading, ultra-detailed skin texture, natural film grain, high resolution",
+      "negative": ""
+    },
+    {
+      "id": "builtin_002",
+      "title": "Rainy Tokyo Alleyway Noir",
+      "category": "Cinematic & Street",
+      "tags": ["rain", "night", "tokyo", "neon", "noir"],
+      "positive": "Narrow rain-slicked Tokyo alleyway at midnight, lone figure with a transparent umbrella walking away, glowing paper lanterns and wet asphalt reflecting warm amber and cool cyan shop signs, rising steam from a street vent, anamorphic lens flare, atmospheric mist, 50mm f/1.4",
+      "additional": "cinematic lighting, volumetric fog, photorealistic, sharp focus",
+      "negative": "cartoon, oversaturated, daylight"
+    },
+    {
+      "id": "builtin_003",
+      "title": "Golden Hour Subway Platform",
+      "category": "Cinematic & Street",
+      "tags": ["subway", "golden hour", "motion blur", "street"],
+      "positive": "Elevated metro platform at golden hour, warm late afternoon sunbeams slicing through steel beams, commuter standing still in crisp focus while a silver train streaks past with natural motion blur, candid street photography, Kodak Portra 400 look",
+      "additional": "natural film grain, rich contrast, authentic candid moment",
+      "negative": ""
+    },
+    {
+      "id": "builtin_004",
+      "title": "Foggy Harbor Dawn",
+      "category": "Cinematic & Street",
+      "tags": ["harbor", "fog", "dawn", "fishing boat"],
+      "positive": "Quiet coastal harbor at blue hour before dawn, weathered wooden fishing boat moored beside wet stone pier, thick sea fog drifting over calm dark water, single warm tungsten dock lamp casting a soft reflection, muted teal and amber palette, contemplative mood",
+      "additional": "35mm documentary photography, subtle grain, high detail",
+      "negative": ""
+    },
+    {
+      "id": "builtin_005",
+      "title": "Late Night Diner Window",
+      "category": "Cinematic & Street",
+      "tags": ["diner", "night", "window", "americana"],
+      "positive": "Exterior shot looking through the rain-speckled glass window of a retro American diner at 2 AM, warm fluorescent interior glow contrasting with deep midnight blue street, solitary patron sipping coffee at the red vinyl counter, Edward Hopper inspired composition",
+      "additional": "cinematic realism, rich shadows, 50mm lens",
+      "negative": ""
+    },
+    {
+      "id": "builtin_006",
+      "title": "Editorial Studio Portrait (Rembrandt)",
+      "category": "Portrait & People",
+      "tags": ["studio", "rembrandt", "editorial", "monochrome"],
+      "positive": "Close-up editorial portrait of a weathered older craftsman with silver beard and piercing eyes, classic Rembrandt studio lighting with soft key light and deep falloff on dark charcoal backdrop, wearing a textured wool turtleneck, medium format Hasselblad portrait",
+      "additional": "hyper-realistic skin pores, natural catchlights, tack-sharp eyes, 85mm f/2.0",
+      "negative": "plastic skin, airbrushed, CGI"
+    },
+    {
+      "id": "builtin_007",
+      "title": "Freckled Natural Light Portrait",
+      "category": "Portrait & People",
+      "tags": ["natural light", "freckles", "window", "soft"],
+      "positive": "Intimate natural light portrait of a young woman with auburn hair and light freckles beside a sheer linen curtain, soft diffused morning window light, relaxed genuine expression, neutral earth-tone linen shirt, shallow depth of field",
+      "additional": "authentic skin texture, warm pastel tones, 85mm prime lens",
+      "negative": "heavy makeup, over-smoothed, artificial lighting"
+    },
+    {
+      "id": "builtin_008",
+      "title": "Jazz Saxophonist Backstage",
+      "category": "Portrait & People",
+      "tags": ["musician", "jazz", "stage", "dramatic"],
+      "positive": "Dramatic portrait of a jazz saxophonist in a dimly lit backstage corridor, brass saxophone catching warm tungsten rim light, beads of sweat, wisps of stage haze in the background, black tailored suit, expressive candid moment",
+      "additional": "high contrast, documentary film look, crisp metallic reflections",
+      "negative": ""
+    },
+    {
+      "id": "builtin_009",
+      "title": "High-Fashion Desert Editorial",
+      "category": "Portrait & People",
+      "tags": ["fashion", "desert", "editorial", "wind"],
+      "positive": "Full-body fashion editorial photograph on windswept white sand dunes under crisp overcast sky, model in a flowing cobalt blue silk trench coat billowing in the breeze, minimalist composition, stark contrast between cobalt fabric and pale sand",
+      "additional": "Vogue editorial aesthetic, medium format clarity, crisp fabric folds",
+      "negative": ""
+    },
+    {
+      "id": "builtin_010",
+      "title": "Cyberpunk Street Samurai",
+      "category": "Sci-Fi & Cyberpunk",
+      "tags": ["cyberpunk", "neon", "katana", "rain"],
+      "positive": "Cyberpunk mercenary standing on a rain-soaked megacity skybridge at night, matte carbon-fiber tactical jacket with subtle glowing circuitry, holo-visor reflecting towering holographic billboards, misty neon haze in magenta and electric cyan, wide cinematic framing",
+      "additional": "photorealistic sci-fi, volumetric lighting, intricate surface wear, 8k detail",
+      "negative": "blurry, lowpoly, cartoon"
+    },
+    {
+      "id": "builtin_011",
+      "title": "Orbital Ring View from Cockpit",
+      "category": "Sci-Fi & Cyberpunk",
+      "tags": ["space", "cockpit", "planet", "scifi"],
+      "positive": "First-person view from the weathered glass cockpit of an orbital shuttle, warm amber instrument displays illuminating the foreground, outside the canopy a massive sunlit ring station arcs above a cloud-swirled blue-green exoplanet, crisp hard vacuum shadows",
+      "additional": "hard sci-fi realism, physically accurate lighting, intricate cockpit switches",
+      "negative": ""
+    },
+    {
+      "id": "builtin_012",
+      "title": "Bioluminescent Terraforming Dome",
+      "category": "Sci-Fi & Cyberpunk",
+      "tags": ["biodome", "botanical", "scifi", "bioluminescent"],
+      "positive": "Interior of a colossal geodesic terraforming dome on a red Martian desert, lush bioluminescent ferns and mist-shrouded waterfalls inside, tiny silhouettes of researchers on suspended walkways, warm golden sunset filtering through hexagonal glass panels",
+      "additional": "epic architectural scale, atmospheric depth, concept art realism",
+      "negative": ""
+    },
+    {
+      "id": "builtin_013",
+      "title": "Retro-Futuristic Cassette Lab",
+      "category": "Sci-Fi & Cyberpunk",
+      "tags": ["retrofuturism", "crt", "analog", "lab"],
+      "positive": "1970s cassette-futurism robotics workshop, beige CRT monitors displaying green phosphor waveforms, brushed aluminum oscilloscopes, coiled cables, prototype android arm resting on a scarred wooden workbench under warm overhead workshop lamps",
+      "additional": "tactile analog textures, Syd Mead inspired, cinematic 35mm",
+      "negative": ""
+    },
+    {
+      "id": "builtin_014",
+      "title": "Android Tea Ceremony",
+      "category": "Sci-Fi & Cyberpunk",
+      "tags": ["android", "zen", "minimalist", "porcelain"],
+      "positive": "Porcelain-plated humanoid android with exposed delicate brass neck actuators kneeling in a sunlit tatami room, pouring steaming matcha into a handmade ceramic bowl, soft shoji screen shadows, serene contrast between ancient craft and synthetic form",
+      "additional": "ultra-detailed porcelain and metal, peaceful atmosphere, soft natural light",
+      "negative": ""
+    },
+    {
+      "id": "builtin_015",
+      "title": "Misty Alpine Ridge Sunrise",
+      "category": "Landscape & Nature",
+      "tags": ["mountains", "sunrise", "fog", "alps"],
+      "positive": "Dramatic jagged alpine mountain peaks emerging above a sea of silver valley clouds at sunrise, first alpenglow turning granite faces warm rose-gold while deep valleys remain cool indigo, crisp foreground wildflowers on a rocky ridge",
+      "additional": "National Geographic landscape photography, wide-angle 16mm, tack-sharp front to back",
+      "negative": "oversaturated HDR, artificial glow"
+    },
+    {
+      "id": "builtin_016",
+      "title": "Icelandic Black Sand & Basalt",
+      "category": "Landscape & Nature",
+      "tags": ["iceland", "beach", "waves", "moody"],
+      "positive": "Long-exposure photograph of a volcanic black sand beach in Iceland, towering hexagonal basalt sea stacks shrouded in sea spray, silky white Atlantic waves receding over glistening wet pebbles, moody slate storm clouds",
+      "additional": "fine art landscape, rich tonal range, tripod long exposure",
+      "negative": ""
+    },
+    {
+      "id": "builtin_017",
+      "title": "Ancient Redwoods Sunbeams",
+      "category": "Landscape & Nature",
+      "tags": ["forest", "redwoods", "godrays", "moss"],
+      "positive": "Cathedral-like grove of towering ancient redwood trees at morning, thick shafts of golden sunlight piercing through coastal mist, lush emerald sword ferns carpeting the mossy forest floor, tiny hiker in red jacket for scale",
+      "additional": "volumetric god rays, natural colors, deep forest atmosphere",
+      "negative": ""
+    },
+    {
+      "id": "builtin_018",
+      "title": "Dewdrops on Spiderweb Macro",
+      "category": "Landscape & Nature",
+      "tags": ["macro", "dew", "spiderweb", "bokeh"],
+      "positive": "Extreme macro photograph of morning dewdrops clinging to a delicate orb-weaver spiderweb in a sunlit meadow, each droplet refracting miniature inverted wildflowers, creamy golden-green bokeh background, razor-sharp focus plane",
+      "additional": "100mm macro lens, natural morning backlight, crystal clear refractions",
+      "negative": ""
+    },
+    {
+      "id": "builtin_019",
+      "title": "Northern Lights over Frozen Fjord",
+      "category": "Landscape & Nature",
+      "tags": ["aurora", "night", "snow", "fjord"],
+      "positive": "Vibrant emerald and violet aurora borealis ribbons dancing across a starry Arctic night sky, mirrored in the glassy dark water of a snow-rimmed Norwegian fjord, small red wooden cabin glowing warmly on the distant shore",
+      "additional": "astrophotography realism, clean high-ISO detail, balanced exposure",
+      "negative": ""
+    },
+    {
+      "id": "builtin_020",
+      "title": "Brutalist Concrete Museum Atrium",
+      "category": "Architecture & Interior",
+      "tags": ["brutalist", "concrete", "minimalist", "shadows"],
+      "positive": "Monumental brutalist concrete museum atrium, sweeping curved raw board-formed concrete staircase, dramatic diagonal shaft of afternoon sunlight cutting across geometric walls, solitary visitor standing in silhouette, minimalist architectural photography",
+      "additional": "tilt-shift lens precision, clean lines, high-end architectural digest style",
+      "negative": ""
+    },
+    {
+      "id": "builtin_021",
+      "title": "Cozy Scandinavian Timber Loft",
+      "category": "Architecture & Interior",
+      "tags": ["interior", "scandinavian", "warm", "loft"],
+      "positive": "Sun-drenched Scandinavian loft apartment, exposed pale oak ceiling beams, floor-to-ceiling arched industrial windows overlooking autumn trees, linen sofa, ceramic vases, warm morning light casting soft shadows across wide-plank floors",
+      "additional": "architectural interior photography, natural daylight, inviting lived-in warmth",
+      "negative": "cluttered, harsh flash, distorted perspective"
+    },
+    {
+      "id": "builtin_022",
+      "title": "Overgrown Victorian Conservatory",
+      "category": "Architecture & Interior",
+      "tags": ["greenhouse", "victorian", "plants", "glass"],
+      "positive": "Abandoned Victorian wrought-iron glass conservatory reclaimed by lush tropical palms, hanging ferns, and blooming orchids, rusted filigree arches, dappled sunlight filtering through dusty glass panes, misty humid air",
+      "additional": "rich botanical detail, atmospheric light, photorealistic textures",
+      "negative": ""
+    },
+    {
+      "id": "builtin_023",
+      "title": "Kyoto Wooden Machiya Courtyard",
+      "category": "Architecture & Interior",
+      "tags": ["kyoto", "zen", "courtyard", "rain"],
+      "positive": "Traditional Kyoto wooden machiya interior opening onto a quiet moss and maple courtyard garden during gentle rain, dark cedar pillars, tatami mats, warm paper lantern glow inside contrasting with cool wet stone stepping path outside",
+      "additional": "serene architectural composition, natural textures, 35mm",
+      "negative": ""
+    },
+    {
+      "id": "builtin_024",
+      "title": "Sunken Cliffside Library",
+      "category": "Fantasy & Mythic",
+      "tags": ["library", "fantasy", "cliff", "ancient"],
+      "positive": "Ancient circular library carved into towering sea cliffs, spiraling weathered stone galleries lined with thousands of leather-bound tomes, arched openings revealing crashing ocean waves below, warm candlelight and drifting dust motes",
+      "additional": "epic fantasy concept art, painterly realism, rich warm-cool contrast",
+      "negative": ""
+    },
+    {
+      "id": "builtin_025",
+      "title": "Elven Ranger in Autumn Woods",
+      "category": "Fantasy & Mythic",
+      "tags": ["elf", "ranger", "forest", "autumn"],
+      "positive": "Seasoned elven ranger crouched on a mossy fallen oak in a misty golden autumn forest, weathered forest-green hooded cloak, intricately carved yew bow, silver leaf clasp, dappled amber sunlight filtering through copper leaves",
+      "additional": "cinematic dark fantasy, realistic leather and fabric textures, sharp focus",
+      "negative": "plastic armor, cartoonish, bright neon"
+    },
+    {
+      "id": "builtin_026",
+      "title": "Obsidian Dragon on Volcanic Spire",
+      "category": "Fantasy & Mythic",
+      "tags": ["dragon", "volcano", "epic", "lava"],
+      "positive": "Colossal obsidian-scaled dragon perched atop a jagged basalt spire above glowing magma rivers, embers swirling through ash-filled twilight sky, faint bioluminescent blue veins pulsing beneath dark armored plates, dramatic low-angle scale",
+      "additional": "epic fantasy matte painting, intricate scale detail, volumetric smoke",
+      "negative": ""
+    },
+    {
+      "id": "builtin_027",
+      "title": "Alchemist's Midnight Attic",
+      "category": "Fantasy & Mythic",
+      "tags": ["alchemist", "potions", "candlelight", "magic"],
+      "positive": "Cluttered attic workshop of a medieval alchemist at midnight, brass astrolabes, hand-blown glass alembics filled with softly glowing amber and emerald elixirs, parchment star charts pinned to oak rafters, warm flickering beeswax candles",
+      "additional": "rich storytelling detail, chiaroscuro lighting, photorealistic fantasy",
+      "negative": ""
+    },
+    {
+      "id": "builtin_028",
+      "title": "Studio Ghibli-Style Windmill Hill",
+      "category": "Anime & Illustration",
+      "tags": ["anime", "windmill", "meadow", "clouds"],
+      "positive": "Hand-painted anime landscape of a sunlit grassy hillside overlooking a sparkling blue bay, rustic stone windmill turning gently in the summer breeze, towering cumulonimbus clouds in a vibrant azure sky, girl in a straw hat sketching on a wooden fence",
+      "additional": "lush gouache background art, warm nostalgic summer mood, crisp linework",
+      "negative": "3d render, photorealistic, dark grim"
+    },
+    {
+      "id": "builtin_029",
+      "title": "Lo-Fi Rainy Rooftop Study",
+      "category": "Anime & Illustration",
+      "tags": ["lofi", "anime", "rain", "night"],
+      "positive": "Atmospheric anime illustration of a cozy rooftop greenhouse studio at night during gentle rain, warm desk lamp illuminating potted succulents, open sketchbook and steaming mug, sleeping calico cat, distant blurred city lights through rain-streaked glass",
+      "additional": "cel-shaded with soft painterly lighting, cozy lo-fi aesthetic",
+      "negative": ""
+    },
+    {
+      "id": "builtin_030",
+      "title": "Ink & Watercolor Samurai Duel",
+      "category": "Anime & Illustration",
+      "tags": ["sumi-e", "watercolor", "samurai", "ink"],
+      "positive": "Dynamic sumi-e ink and watercolor illustration of two ronin facing off in a wind-swept bamboo grove, bold expressive black brush strokes, flying bamboo leaves, subtle crimson sun disk behind mist, generous negative space on textured rice paper",
+      "additional": "traditional Japanese ink wash aesthetic, expressive brushwork",
+      "negative": "3d, glossy, photorealistic"
+    },
+    {
+      "id": "builtin_031",
+      "title": "Comic Book Mech Hangar",
+      "category": "Anime & Illustration",
+      "tags": ["comic", "mecha", "cel-shaded", "hangar"],
+      "positive": "Detailed graphic novel illustration of a towering industrial mecha undergoing maintenance in a cavernous hangar, crisp black ink outlines, bold halftone shadows, sparks cascading from welding torches, tiny engineers on scaffolding",
+      "additional": "Moebius and Katsuhiro Otomo inspired line art, vibrant flat colors",
+      "negative": ""
+    },
+    {
+      "id": "builtin_032",
+      "title": "Luxury Chronograph Watch Macro",
+      "category": "Product & Abstract",
+      "tags": ["watch", "product", "macro", "studio"],
+      "positive": "Commercial studio macro photograph of a brushed titanium chronograph wristwatch resting on dark wet slate, sapphire crystal catching clean softbox rim highlights, intricate sunburst navy dial, crisp water droplets on the stone",
+      "additional": "commercial luxury advertising, razor-sharp focus stacking, clean reflections",
+      "negative": "dust, fingerprints, blurry text"
+    },
+    {
+      "id": "builtin_033",
+      "title": "Artisan Espresso Pour",
+      "category": "Product & Abstract",
+      "tags": ["coffee", "espresso", "food", "macro"],
+      "positive": "High-speed commercial food photograph of rich golden-crema espresso pouring from a naked brass portafilter into a matte black ceramic cup, swirling steam backlit by warm morning sunbeams against dark walnut counter",
+      "additional": "appetizing rich tones, 100mm macro, crisp liquid motion",
+      "negative": ""
+    },
+    {
+      "id": "builtin_034",
+      "title": "Iridescent Liquid Glass Sculpture",
+      "category": "Product & Abstract",
+      "tags": ["abstract", "glass", "3d", "iridescent"],
+      "positive": "Minimalist 3D abstract sculpture of ribbons of translucent dichroic glass twisting in zero gravity over a matte obsidian pedestal, subtle caustic rainbow light refractions on the floor, clean museum studio lighting",
+      "additional": "Octane render look, physically accurate glass dispersion, ultra-clean",
+      "negative": "noisy, cluttered, text"
+    },
+    {
+      "id": "builtin_035",
+      "title": "Matte Ceramic Vase Still Life",
+      "category": "Product & Abstract",
+      "tags": ["still life", "ceramic", "minimalist", "shadow"],
+      "positive": "Minimalist editorial still life of three handmade matte terracotta and bone-white ceramic vessels on a travertine plinth, single dried eucalyptus branch, dramatic late-afternoon window shadow stripes across warm plaster wall",
+      "additional": "Wabi-sabi aesthetic, soft film grain, tactile clay texture",
+      "negative": ""
+    }
+  ]
+}
