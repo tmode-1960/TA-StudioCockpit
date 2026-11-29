@@ -447,6 +447,15 @@ def start_install() -> tuple[int, dict]:
             "error": "No matching release asset (.zip / .exe) found on GitHub.",
         }
 
+    with _INSTALL_LOCK:
+        _INSTALL_STATE.update({
+            "status": "downloading",
+            "progress": 1,
+            "message": "Starting download…",
+            "error": "",
+            "target_version": info.get("latest_version", ""),
+        })
+
     t = threading.Thread(target=_run_install_worker, args=(info,), daemon=True)
     t.start()
     return 200, {"ok": True, "state": get_install_state()}

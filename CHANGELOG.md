@@ -2,6 +2,11 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.03] – 2026-11-29
+### Auto-Updater Progress & Disconnect Handling Fix
+- **Synchronous Initial Download State (`modules/updater.py`):** Updated `start_install()` to set `_INSTALL_STATE` to `downloading` (`1%`, `"Starting download…"`) under `_INSTALL_LOCK` before spawning `_run_install_worker()`, eliminating the race condition where the first `/api/update/status` poll could see `idle` (`0%`) and display `"Installing… 0%"`.
+- **Resilient Status Polling (`web/app.js`):** Updated `pollInstallStatus()` to track consecutive poll errors (`consecutivePollErrors`) and `lastPollStatus` instead of silently swallowing fetch errors: if the server disconnects during `applying`/`restarting` it displays the restarting state (`100%`), and if the connection drops earlier it stops polling, re-enables the modal buttons, and displays a localized connection-lost error (`update_connection_lost`).
+
 ## [v2.01] – 2026-11-29
 ### MusicMaker: MiniMax Music 3 Engine & `⚙️ Models & Status` Tab (Plenio 2.0)
 - **MiniMax Music 3 Support (`modules/music_maker/comfy_client.py`, `modules/music_maker/music_service.py`):** Added `plenio_v2_approve_job()` and integrated Plenio 2.0's `minimax-song` template into `start_render()` (`review: []`, forwarding edited Song Sheet lyrics via `lyrics_from` + `lyrics` and keeping `YuE2-Song.json` as the default fallback), reusing existing RVC voice-swap, `.srt` alignment/translation, and history post-processing.

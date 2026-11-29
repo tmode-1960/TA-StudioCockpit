@@ -1,4 +1,4 @@
-# thomo.ART StudioCockpit (v2.01 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v2.03 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -141,6 +141,8 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
 
 ## 📝 Recent Changes (Changelog)
 
+* **v2.03:**
+  * **Auto-Updater Progress & Disconnect Handling Fix (`modules/updater.py`, `web/app.js`):** Fixed a race condition in `start_install()` that could cause the first `/api/update/status` poll to return `idle` (`0%`), and updated `pollInstallStatus()` to surface server disconnects (`update_connection_lost`) or restart transitions instead of silently hanging at `0%`.
 * **v2.01:**
   * **MusicMaker: MiniMax Music 3 Engine (Plenio 2.0):** Added opt-in **MiniMax Music 3** (`minimax-song` via Plenio Song API v2, `review: []` with Song Sheet `lyrics_from` + `lyrics` forwarding and `YuE2-Song.json` fallback) in MusicMaker (`modules/music_maker/comfy_client.py`, `modules/music_maker/music_service.py`), with a **Song Engine (`YuE2` | `MiniMax Music 3`)** selector in `#plenio2Card` (`web/music/index.html`, `web/music/app.js`, `web/music/i18n.js`).
   * **MusicMaker: `⚙️ Models & Status` Tab & 1-Click Downloader:** Moved the Plenio Model Check from Settings into a dedicated `⚙️ Models & Status` tab with localized DE/EN `?` model tooltips (`modelTips`), direct ComfyUI model-folder readiness verification (`/models/diffusion_models`, `/models/text_encoders`, `/models/vae`) that disables **MiniMax Music 3** until all 3 weights are installed, and 1-click Hugging Face downloads (`POST /api/music/plenio/download`, `GET /api/music/plenio/download_status`) with WSL/Windows path resolution and automatic engine unlock on completion.

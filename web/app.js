@@ -654,6 +654,8 @@
       toast_update_offline: "Konnte nicht nach Updates suchen (offline?).",
       toast_update_failed: "Update fehlgeschlagen.",
       update_start_failed: "Installation konnte nicht gestartet werden.",
+      update_connection_lost: "Verbindung zum Server verloren.",
+      update_restarting: "Update wird installiert – App startet neu…",
       ctx_copy: "📋 Kopieren",
       ctx_cut: "✂️ Ausschneiden",
       ctx_paste: "📥 Einfügen",
@@ -1307,6 +1309,8 @@
       toast_update_offline: "Unable to check for updates (offline?).",
       toast_update_failed: "Update failed.",
       update_start_failed: "Could not start installation.",
+      update_connection_lost: "Lost connection to server.",
+      update_restarting: "Installing update – restarting app…",
       ctx_copy: "📋 Copy",
       ctx_cut: "✂️ Cut",
       ctx_paste: "📥 Paste",
@@ -9417,6 +9421,8 @@
 
     let latestUpdateInfo = null;
     let pollTimer = null;
+    let consecutivePollErrors = 0;
+    let lastPollStatus = "";
 
     function updateUpdateVersionLabels() {
       if (!latestUpdateInfo) return;
@@ -9510,8 +9516,11 @@
     async function pollInstallStatus() {
       try {
         const res = await fetch("/api/update/status");
-        if (!res.ok) return;
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const st = await res.json();
+        consecutivePollErrors = 0;
+        lastPollStatus = String(st.status || "");
+
         const pct = Math.max(0, Math.min(100, Number(st.progress || 0)));
         if (elProgressFill) elProgressFill.style.width = `${pct}%`;
         if (elProgressPct) elProgressPct.textContent = `${pct}%`;
@@ -9524,6 +9533,7 @@
             pollTimer = null;
           }
         } else if (st.status === "error") {
+          window.__studioUpdating = false;
           if (pollTimer) {
             clearInterval(pollTimer);
             pollTimer = null;
@@ -9532,7 +9542,28 @@
           if (btnDismiss) btnDismiss.disabled = false;
           showToast(st.error || t("toast_update_failed", "Update fehlgeschlagen."), "error", 5000);
         }
-      } catch (e) {}
+      } catch (e) {
+        consecutivePollErrors += 1;
+        if (consecutivePollErrors >= 5) {
+          if (pollTimer) {
+            clearInterval(pollTimer);
+            pollTimer = null;
+          }
+          if (lastPollStatus === "applying" || lastPollStatus === "restarting") {
+            window.__studioUpdating = true;
+            if (elProgressFill) elProgressFill.style.width = "100%";
+            if (elProgressPct) elProgressPct.textContent = "100%";
+            if (elProgressText) elProgressText.textContent = t("update_restarting", "Update wird installiert – App startet neu…");
+          } else {
+            window.__studioUpdating = false;
+            if (btnInstall) btnInstall.disabled = false;
+            if (btnDismiss) btnDismiss.disabled = false;
+            const lostMsg = t("update_connection_lost", "Verbindung zum Server verloren.");
+            if (elProgressText) elProgressText.textContent = lostMsg;
+            showToast(lostMsg, "error", 5000);
+          }
+        }
+      }
     }
 
     if (btnBadge) {
@@ -9556,6 +9587,8 @@
     if (btnInstall) {
       btnInstall.addEventListener("click", async () => {
         window.__studioUpdating = true;
+        consecutivePollErrors = 0;
+        lastPollStatus = "";
         btnInstall.disabled = true;
         if (btnDismiss) btnDismiss.disabled = true;
         if (elProgressWrap) elProgressWrap.style.display = "";
