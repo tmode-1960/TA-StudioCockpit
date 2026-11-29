@@ -4,8 +4,6 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
 
 > **💬 Feedback & Community:** Have an idea, question, or bug report? Join **[GitHub Discussions](https://github.com/tmode-1960/TA-StudioCockpit/discussions)** or open an **[Issue](https://github.com/tmode-1960/TA-StudioCockpit/issues/new/choose)** — StudioCockpit is actively developed and early user feedback directly shapes new features!
 
-![thomo.ART StudioCockpit](assets/screenshot.jpg)
-
 ---
 
 ## 🧩 Integrated Studio Modules
@@ -16,6 +14,8 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
 * **Prompt Hub (`🎲 Random`, `📚 Library`, `💾 Save`):** Roll prompts from **Database**, offline **Wildcards**, or **AI (LLM)** (with optional `Auto`-roll on generation), browse 435+ curated prompts across 8 categories plus personal favorites & custom entries, and import/export via JSON, CSV, or TXT.
 * **Sampling, Upscaling & Overlays:** 1-click sampler & aspect-ratio presets (`16:9`, `1:1`, `9:16`, `4:3`, `21:9`), AI upscaling, sharpening, background removal, signature/text overlays with auto-contrast font color, and before/after comparison.
 * **Studio Viewer & Session Filmstrip:** Review generations with 1-click actions (*Reuse Seed*, *Apply All Parameters*, *Send to DiscordGIF*, *Send to VideoMaker*).
+
+![Image Studio — Model Presets, Prompt Hub & Live Preview](assets/Modul-Image-1.jpg)
 
 <details>
 <summary>Technical details & tabs (Image Studio)</summary>
@@ -33,6 +33,8 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
 * **Lightbox Inspector & 1-Click Reuse:** Inspect zoomable media with a bottom filmstrip, personal notes, and embedded generation metadata — and jump straight back into **Image Studio** via **Reload Parameters**, **Prompt to T2I**, or **Use as I2I**, or hand off directly to **DiscordGIF** / **VideoMaker**.
 * **Batch Actions & Safe Delete:** Multi-select items to move, copy, stage in **Purgatory** (with 1-click rescue), or permanently delete (with themed confirmation modal) plus a built-in keyboard shortcuts modal.
 
+![Gallery — Multi-Root Media Indexer & Layout Controls](assets/Modul-Gallery-1.jpg)
+
 <details>
 <summary>Metadata & workflow details (Gallery)</summary>
 
@@ -45,6 +47,8 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
 * **Local Library & Tenor Search:** Manage your local animated GIF collection, browse category pills, organize favorites, and search/download GIFs directly from Tenor.
 * **AI Image-to-GIF:** Animate any uploaded image — or an image sent directly from **Image Studio** or **Gallery** — using ComfyUI animation workflows.
 * **Discord Quick-Paste (`Alt+G`):** Send or copy GIFs straight into Discord via Win32 clipboard/file-drop integration with optional auto-paste and a configurable global hotkey.
+
+![DiscordGIF — Local GIF Collection & Discord Quick-Paste](assets/Modul-DiscordGIF-1.jpg)
 
 <details>
 <summary>Workflow & configuration details (DiscordGIF)</summary>
@@ -63,6 +67,8 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
   * **Models:** Pre-flight checkpoint verification, disk-space checks, and a resumable multi-part downloader.
 * **Project & Cross-Module Handoff:** Save/load entire video projects and send images straight from **Image Studio** or **Gallery** into VideoMaker.
 
+![VideoMaker — Storyboard Director, Quick Clip & Lipsync Studio](assets/Modul-VideoMaker-1.png)
+
 <details>
 <summary>Hardware & setup details (VideoMaker)</summary>
 
@@ -76,6 +82,8 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
 * **Mastering, Refine & Voice Swap:** Optional 48 kHz audio refinement (`Refine`) and custom voice conversion (**RVC**) via a local Applio backend with selectable voice models.
 * **Subtitles & Translation:** Automatic `.srt` lyric alignment via `faster-whisper`, bidirectional **EN ↔ DE** `.srt` translation, and DaVinci Resolve-ready subtitle export.
 * **Integrated Player, Results & Models:** Preview tracks with synchronized lyrics in the **Player** tab, download audio, cover artwork, and `.srt` files from **Results**, and verify or download weights in **Models & Status**.
+
+![MusicMaker — AI Song Generation, Lyrics & Song Sheet](assets/Modul-MusicMaker-1.png)
 
 <details>
 <summary>Tab structure & audio backends (MusicMaker)</summary>
