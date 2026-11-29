@@ -1,4 +1,4 @@
-# thomo.ART StudioCockpit (v2.10 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v2.11 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -141,6 +141,8 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
 
 ## 📝 Recent Changes (Changelog)
 
+* **v2.11:**
+  * **LLM `[Vision]` Tag Fix (`modules/prompt_library.py`):** Stripped trailing UI tags like ` [Vision]` from the selected model name before calling Gemini / LM Studio / Ollama / OpenRouter in `AI (LLM)` random prompt mode.
 * **v2.10:**
   * **Immediate `GENERATE IMAGE` Lock & Feedback (`web/app.js`):** Clicking **GENERATE IMAGE** now locks the button immediately and displays `🎲 Rolling prompt...` / `⏳ Checking LLM...` during pre-flight steps instead of remaining clickable until ComfyUI dispatch.
 * **v2.09:**

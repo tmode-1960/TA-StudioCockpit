@@ -2,6 +2,10 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.11] – 2026-11-29
+### Strip `[Vision]` Tag from Selected LLM Model Name
+- **Model Name Sanitization (`modules/prompt_library.py`):** Stripped trailing UI capability tags such as ` [Vision]` from `selected_model` (e.g. `Gemini/gemini-3-flash-preview [Vision]`) before calling LM Studio, Ollama, Gemini, or OpenRouter APIs, preventing invalid model IDs from triggering the wildcard fallback.
+
 ## [v2.10] – 2026-11-29
 ### Immediate `GENERATE IMAGE` Button Lock & Feedback
 - **Instant Generating State (`web/app.js`):** Moved `isGenerating = true`, `btnGenerate.disabled = true`, and `.generating` visual feedback to the very start of `startGeneration()` (before async `taMaybeAutoRollPrompt()` and `checkLLMStatus()` pre-flight steps), showing `🎲 Rolling prompt...` / `⏳ Checking LLM...` immediately and preventing accidental double-clicks.

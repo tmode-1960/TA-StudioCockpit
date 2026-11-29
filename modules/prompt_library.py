@@ -382,7 +382,7 @@ def generate_llm_random_prompt(category: str = "", hint: str = "", selected_mode
     if "/" in sel:
         sel_prefix, sel_name = sel.split("/", 1)
         sel_low = sel_prefix.strip().lower()
-        sel_name = sel_name.strip()
+        sel_name = re.sub(r"\s*\[[^\]]+\]\s*$", "", sel_name).strip()
         if sel_low in ("lmstudio", "lm studio") and sel_name:
             attempts.append(lambda m=sel_name: _try_openai_compat(lms_url, m))
         elif sel_low == "ollama" and sel_name:
