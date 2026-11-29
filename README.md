@@ -1,4 +1,4 @@
-# thomo.ART StudioCockpit (v2.14 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v2.15 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -141,6 +141,8 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
 
 ## 📝 Recent Changes (Changelog)
 
+* **v2.15:**
+  * **Full-Detail Community Prompts (`data/prompt_packs/community_apache2.json`):** Updated the 400-prompt Apache-2.0 community pack to use the full detailed prompts (110–550 chars) instead of 1-sentence summaries, with concise titles and stricter content filtering.
 * **v2.14:**
   * **Curated 400-Prompt Community Pack (`data/prompt_packs/community_apache2.json`):** Added 400 curated, categorized prompts (Apache-2.0) bundled via `StudioCockpit.spec` and loaded from both `BUNDLE_DIR` and `DATA_ROOT` (435 prompts total out of the box).
 * **v2.13:**

@@ -2,6 +2,10 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.15] – 2026-11-29
+### Full-Detail Prompts in Community Pack
+- **Community Pack Upgrade (`data/prompt_packs/community_apache2.json`):** Replaced the short summary column (`x`) with the full, detailed prompt column (`y`, 110–550 chars, cleaned spacing/punctuation) while using the concise summary (`x`) as each entry's title and tightening content filtering.
+
 ## [v2.14] – 2026-11-29
 ### Curated 400-Prompt Community Pack (Apache-2.0)
 - **Bundled Community Prompt Pack (`data/prompt_packs/community_apache2.json`, `modules/prompt_library.py`, `StudioCockpit.spec`):** Added 400 curated, auto-categorized prompts from `groloch/stable_diffusion_prompts_instruct` (Apache-2.0) and updated `load_all_prompts()` + `StudioCockpit.spec` to load `data/prompt_packs/*.json` from both `BUNDLE_DIR` and `DATA_ROOT` (bringing the out-of-the-box library from 35 to 435 prompts).
