@@ -2,37 +2,12 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
-## [v2.01] – 2026-11-28
-### MusicMaker: Clean Song-Title Filenames for Plenio v2 / MiniMax
-- **Title-Based Output Filenames (`modules/music_maker/music_service.py`):** Updated `_download_plenio_v2_media()` and `_start_minimax_render()` to name rendered files using the user's Song Sheet title (`YYYY-MM-DD <title><stem-suffix><ext>`) without the `v2_<timestamp>_` prefix (appending a timestamp suffix only on filename collision).
-
-## [v2.00] – 2026-11-28
-### MusicMaker: MiniMax Music 3 `review` Fix
-- **MiniMax Song API v2 Submission (`modules/music_maker/music_service.py`):** Removed unsupported `review: ["text"]` from `minimax-song` requests (which caused `The template 'minimax-song' has no review stop 'text'`). Drafts continue using the fast writer prompt, and manual/edited Song Sheet lyrics are forwarded via `lyrics_from` + `lyrics` with `review: []`.
-
-## [v1.99] – 2026-11-28
-### MusicMaker: Model Info `?` Tooltips
-- **Localized Model Explanations (`web/music/app.js`, `web/music/i18n.js`):** Added `?` info tooltip icons (`modelTips`, DE & EN) next to every model in **⚙️ Models & Status** explaining what each model is used for and whether it is required or optional.
-
-## [v1.98] – 2026-11-28
-### MusicMaker: `⚙️ Models & Status` Tab & 1-Click Model Downloader
-- **Dedicated `⚙️ Models & Status` Tab (`web/music/index.html`, `web/music/app.js`, `web/music/i18n.js`):** Moved the Plenio Model Check out of the Settings modal into a dedicated `⚙️ Models & Status` tab consistent with VideoMaker, auto-refreshing on tab open.
-- **1-Click Hugging Face Model Downloader (`modules/music_maker/music_service.py`):** Added `POST /api/music/plenio/download` and `GET /api/music/plenio/download_status` with catalog-validated Hugging Face URLs (including all 3 `minimax_music3_*` weights), WSL/Windows destination folder resolution via `_resolve_comfy_model_dir()`, chunked `.part` streaming with live progress bar, and automatic `refreshStatus()` re-check on completion so **MiniMax Music 3** unlocks automatically.
-
-## [v1.97] – 2026-11-28
-### MusicMaker: Accurate MiniMax Music 3 Folder Check
-- **ComfyUI Model-Folder Verification (`modules/music_maker/comfy_client.py`, `modules/music_maker/music_service.py`):** Replaced the `needs`-based check with direct verification against ComfyUI's `/models/diffusion_models`, `/models/text_encoders`, and `/models/vae` endpoints (`_check_minimax_models()`), since Plenio's `/plenio/api/v2` `needs` lists input fields rather than missing weights.
-- **Check Models Dialog (`_plenio_models()`):** Appended the 3 required `minimax_music3_*` models (`diffusion_models`, `text_encoders`, `vae`) to the **Plenio Model Check** list when Plenio 2.0 is connected.
-
-## [v1.96] – 2026-11-28
-### MusicMaker: MiniMax Model Readiness Guard
-- **Plenio v2 `needs` Check (`modules/music_maker/music_service.py`):** `_status()` now inspects the `minimax-song` template's `needs` list from `GET /plenio/api/v2` and exposes `minimax_ready` and `minimax_missing`.
-- **Disabled Engine State & Tooltip (`web/music/app.js`, `web/music/i18n.js`):** Automatically disables/grays out the **MiniMax Music 3** engine button when required models are missing, shows the missing model list in a localized DE/EN tooltip, and falls back to `YuE2` if `minimax` was previously selected.
-
-## [v1.95] – 2026-11-28
-### MusicMaker: MiniMax Music 3 Engine (Plenio 2.0)
-- **MiniMax Music 3 Support (`modules/music_maker/comfy_client.py`, `modules/music_maker/music_service.py`):** Added `plenio_v2_approve_job()` and integrated Plenio 2.0's `minimax-song` template into `start_draft()` and `start_render()` (supporting single review/sheet-edited renders and auto/batch renders, reusing existing RVC voice-swap, `.srt` alignment/translation, and history post-processing) while keeping `YuE2-Song.json` as the default fallback.
-- **Song Engine Selector UI (`web/music/index.html`, `web/music/app.js`, `web/music/i18n.js`):** Added the **Song Engine (`YuE2` | `MiniMax Music 3`)** toggle inside the Plenio 2.0 Studio Tools card (`#plenio2Card`) with persisted selection and DE/EN labels.
+## [v2.01] – 2026-11-29
+### MusicMaker: MiniMax Music 3 Engine & `⚙️ Models & Status` Tab (Plenio 2.0)
+- **MiniMax Music 3 Support (`modules/music_maker/comfy_client.py`, `modules/music_maker/music_service.py`):** Added `plenio_v2_approve_job()` and integrated Plenio 2.0's `minimax-song` template into `start_render()` (`review: []`, forwarding edited Song Sheet lyrics via `lyrics_from` + `lyrics` and keeping `YuE2-Song.json` as the default fallback), reusing existing RVC voice-swap, `.srt` alignment/translation, and history post-processing.
+- **Song Engine Selector & Readiness Guard (`web/music/index.html`, `web/music/app.js`, `web/music/i18n.js`):** Added the **Song Engine (`YuE2` | `MiniMax Music 3`)** toggle inside the Plenio 2.0 Studio Tools card (`#plenio2Card`) with persisted selection, DE/EN labels, direct ComfyUI model-folder verification (`_check_minimax_models()` against `/models/diffusion_models`, `/models/text_encoders`, `/models/vae`), and automatic disabling + missing-models tooltip + `YuE2` fallback until all 3 required `minimax_music3_*` weights are installed.
+- **Dedicated `⚙️ Models & Status` Tab & 1-Click Downloader (`web/music/index.html`, `web/music/app.js`, `modules/music_maker/music_service.py`):** Moved the Plenio Model Check from Settings into a dedicated `⚙️ Models & Status` tab consistent with VideoMaker (with localized DE/EN `?` info tooltips via `modelTips`), added `POST /api/music/plenio/download` and `GET /api/music/plenio/download_status` with catalog-validated Hugging Face URLs, WSL/Windows ComfyUI destination resolution (`_resolve_comfy_model_dir()`), live progress bar, and automatic MiniMax Music 3 unlock on completion.
+- **Clean Song-Title Output Filenames (`modules/music_maker/music_service.py`):** Updated `_download_plenio_v2_media()` to name rendered files using the Song Sheet title (`YYYY-MM-DD <title><stem-suffix><ext>`) without the `v2_<timestamp>_` prefix.
 
 ## [v1.94] – 2026-11-28
 ### Opt-In Plato's Keys Support (`TA-FLEXMOD-LLM v2.93`)
