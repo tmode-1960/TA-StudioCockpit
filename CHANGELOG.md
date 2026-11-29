@@ -2,6 +2,10 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.08] – 2026-11-29
+### Fix LM Studio `/v1` URL in Random AI Prompt
+- **LM Studio Endpoint Normalization (`modules/prompt_library.py`):** Normalized `lms_url` (which defaults to `http://127.0.0.1:1234` without `/v1` in `config.json`) to append `/v1` before calling `/chat/completions`, fixing 404 errors when generating random prompts with `AI (LLM)` via LM Studio.
+
 ## [v2.07] – 2026-11-29
 ### AI Random Prompt Uses Selected `cardLLM` Model
 - **Targeted Model Routing (`web/prompt_library.js`, `modules/prompt_library.py`):** When triggering `🎲 Random` in `AI (LLM)` mode, the UI now forwards the currently selected `#selLLMModel` (e.g. `LMStudio/...`, `Ollama/...`, `Gemini/...`, `OpenRouter/...`) to `/api/prompts/random_llm`, which prioritizes that exact provider and model without altering the ComfyUI workflow's `Text2Prompt (T2I)` toggle.

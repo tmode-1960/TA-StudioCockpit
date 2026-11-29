@@ -292,7 +292,8 @@ def generate_llm_random_prompt(category: str = "", hint: str = "", selected_mode
     )
 
     provider = str(cfg.get("llm_provider") or "").lower()
-    lms_url = str(cfg.get("lms_url") or "http://127.0.0.1:1234/v1").rstrip("/")
+    raw_lms = str(cfg.get("lms_url") or "http://127.0.0.1:1234").strip().rstrip("/")
+    lms_url = raw_lms if raw_lms.endswith("/v1") else f"{raw_lms}/v1"
     ollama_url = str(cfg.get("ollama_url") or "http://127.0.0.1:11434").rstrip("/")
     ollama_model = str(cfg.get("ollama_model") or "").strip()
     gemini_model = str(cfg.get("gemini_model") or "gemini-2.5-flash").strip()
