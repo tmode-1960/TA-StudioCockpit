@@ -210,7 +210,7 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
 
 </details>
 
-👉 Full history: [CHANGELOG.md](CHANGELOG.md)
+👉 Detailed release notes: [CHANGELOG.md](CHANGELOG.md)
 
 ---
 
