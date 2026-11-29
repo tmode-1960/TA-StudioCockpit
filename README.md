@@ -164,6 +164,10 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
 * **v1.72:** Replaced the native Windows close confirmation dialog with a themed in-app modal (`#confirmAppCloseModal` in `web/index.html`, `web/app.js`, `POST /api/app/confirm_close` in `server.py`) matching the active Cockpit theme and DE/EN UI language.
 * **v1.71:** Made the **Prompt Controller** **Delimiter** field collapsible via the standard header chevron (`▾`, collapsed by default while keeping **Controller Mode** visible) in `web/index.html`, `web/style.css`, and `web/app.js`.
 * **v1.70:** Stacked the Gallery Lightbox **Filmstrip** and **Full View** buttons vertically and anchored `.gal-lb-hud-right` with `margin-left: auto` (`web/style.css`) so **`✕ Vollbild schließen` / `✕ Exit Full View`** stays consistently at the top-right in Pure View.
+
+<details>
+<summary>Older releases (v1.21 – v1.69)</summary>
+
 * **v1.69:** Added labeled DE/EN **Filmstrip** and **Full View / Pure View** buttons in the Gallery Lightbox with a clearly visible **`✕ Vollbild schließen` / `✕ Exit Full View`** state (`web/index.html`, `web/style.css`, `web/gallery_module.js`), plus a configurable **Close Confirmation** dialog (`confirm_close`, enabled by default) in Settings and `server.py` (`on_closing`).
 * **v1.68:** Fixed the Gallery Lightbox left navigation button (`.gal-lb-prev`) hit area in `web/style.css` by adding `z-index: 6` to `.gal-lb-nav` so `.gal-lb-canvas` no longer overlaps it.
 * **v1.67:** Suppressed transient `Failed to fetch` / disconnect error toasts during the auto-updater restart (`web/app.js`, `web/video_module.js`), keeping the progress/restarting state visible while `window.__studioUpdating` is active.
@@ -182,9 +186,6 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
 * **v1.51:** Fixed `.frame-box-label` wrapping for VideoMaker's Start Frame label (`web/style.css`) and wired Gallery's **DiscordGIF** button (`web/gallery_module.js`, `web/gif_module.js`) to open the **AI GIF** tab with the selected image loaded.
 * **v1.50:** `sendImageToVideoMaker` (`web/video_module.js`) now populates both the **Quick Clip** and **Long Clip** first-frame slots simultaneously when sending an image to VideoMaker.
 * **v1.49:** Fixed `sendImageToVideoMaker` not switching to the **Quick Clip** tab (`#vm_tabs button[data-tab="quick"]`) and updated `/api/video/adopt_studio_image` + Gallery Lightbox (`web/gallery_module.js`, `modules/video_maker.py`) to resolve `/api/gallery/media?root=...&path=...` and relative gallery paths.
-
-<details>
-<summary>Older releases (v1.21 – v1.48)</summary>
 
 * **v1.48:** Fixed `sendImageToVideoMaker` in `web/video_module.js` so images sent from Gallery, Image Studio, or DiscordGIF render immediately in the **Quick Clip** first-frame (and **Lipsync** portrait) dropzone.
 * **v1.47:** Switched `app.ico`, `web/favicon.ico`, `web/logo.png`, and `assets/branding/logo_tA.png` to the original connected 3D glassmorphic **`tA` squircle logo**.
