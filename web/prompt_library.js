@@ -72,6 +72,7 @@
       toast_import_err: "Import fehlgeschlagen.",
       toast_import_ok: "Import abgeschlossen: {added} neu, {skipped} übersprungen.",
       toast_random_pick_err: "Zufallsauswahl fehlgeschlagen.",
+      toast_wf_llm_off: "Workflow-LLM (T2I/I2I) auf Aus gesetzt, damit dein Prompt 1:1 verwendet wird.",
       loading_llm: "⏳ KI...",
     },
     en: {
@@ -136,6 +137,7 @@
       toast_import_err: "Import failed.",
       toast_import_ok: "Import complete: {added} added, {skipped} skipped.",
       toast_random_pick_err: "Random selection failed.",
+      toast_wf_llm_off: "Switched workflow LLM (T2I/I2I) to Off so your selected prompt is used as-is.",
       loading_llm: "⏳ AI...",
     },
   };
@@ -288,12 +290,22 @@
     }, duration);
   }
 
+  function ensureWorkflowLLMOff() {
+    if (typeof window.taDisableWorkflowLLM === "function") {
+      const changed = window.taDisableWorkflowLLM();
+      if (changed) {
+        toast(tr("toast_wf_llm_off"), "info", 3200);
+      }
+    }
+  }
+
   function applyPromptToHub(entry) {
     const txtPos = $("txtPrompt");
     const txtAdd = $("txtAdditionalPrompt");
     const txtNeg = $("txtNegPrompt");
     if (!txtPos) return;
 
+    ensureWorkflowLLMOff();
     const keepEmpty = $("chkPromptKeepEmpty") ? $("chkPromptKeepEmpty").checked : true;
 
     txtPos.value = entry.positive || "";
@@ -695,8 +707,19 @@
       modeSel.addEventListener("change", () => {
         localStorage.setItem("ta_random_prompt_mode", modeSel.value);
         syncRandomControlsState();
+        if (modeSel.value !== "off") {
+          ensureWorkflowLLMOff();
+        }
       });
     }
+
+    window.taOnWorkflowLLMEnabled = () => {
+      if (modeSel && modeSel.value !== "off") {
+        modeSel.value = "off";
+        localStorage.setItem("ta_random_prompt_mode", "off");
+        syncRandomControlsState();
+      }
+    };
 
     const autoChk = $("chkAutoRandomPrompt");
     if (autoChk) {

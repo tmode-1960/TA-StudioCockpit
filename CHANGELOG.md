@@ -2,6 +2,11 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.16] – 2026-11-29
+### Mutual Safeguard Between Prompt Hub Randomizer/Library & Workflow LLM
+- **Auto-Disable Workflow LLM (`web/app.js`, `web/prompt_library.js`):** Switching `#selRandomPromptMode` away from `Off` or applying any prompt via `🎲 Random` / `Library` (`Use`) now automatically switches `LLM (LOCAL / CLOUD)` (`T2I`/`I2I`) to `LLM Off` and resets `Prompt Controller` from `Generated Only` to `Manual Only` (with an info toast), preventing leftover `Image2Prompt` or `Text2Prompt` modes from overriding the selected prompt.
+- **Auto-Off on Manual Workflow LLM Selection (`web/app.js`, `web/prompt_library.js`):** Conversely, explicitly clicking `Text2Prompt (T2I)` or `Image2Prompt (I2I)` switches the Prompt Hub randomizer selector to `Off`.
+
 ## [v2.15] – 2026-11-29
 ### Full-Detail Prompts in Community Pack
 - **Community Pack Upgrade (`data/prompt_packs/community_apache2.json`):** Replaced the short summary column (`x`) with the full, detailed prompt column (`y`, 110–550 chars, cleaned spacing/punctuation) while using the concise summary (`x`) as each entry's title and tightening content filtering.

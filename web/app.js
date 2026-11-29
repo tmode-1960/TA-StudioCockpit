@@ -4801,8 +4801,25 @@
       if (!btn || btn.disabled) return;
       const mode = btn.getAttribute("data-llmmode") || "off";
       setLLMMode(mode);
+      if ((mode === "t2i" || mode === "i2i") && typeof window.taOnWorkflowLLMEnabled === "function") {
+        window.taOnWorkflowLLMEnabled(mode);
+      }
     });
   }
+
+  window.taDisableWorkflowLLM = () => {
+    let changed = false;
+    if (currentLLMMode !== "off") {
+      setLLMMode("off");
+      changed = true;
+    }
+    if (selPromptControllerMode && selPromptControllerMode.value === "Generated Only") {
+      selPromptControllerMode.value = "Manual Only";
+      selPromptControllerMode.dispatchEvent(new Event("change", { bubbles: true }));
+      changed = true;
+    }
+    return changed;
+  };
 
   function setI2IStatusState(state) {
     if (!lblI2IStatus) return;
