@@ -2,6 +2,10 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.14] – 2026-11-29
+### Curated 400-Prompt Community Pack (Apache-2.0)
+- **Bundled Community Prompt Pack (`data/prompt_packs/community_apache2.json`, `modules/prompt_library.py`, `StudioCockpit.spec`):** Added 400 curated, auto-categorized prompts from `groloch/stable_diffusion_prompts_instruct` (Apache-2.0) and updated `load_all_prompts()` + `StudioCockpit.spec` to load `data/prompt_packs/*.json` from both `BUNDLE_DIR` and `DATA_ROOT` (bringing the out-of-the-box library from 35 to 435 prompts).
+
 ## [v2.13] – 2026-11-29
 ### Random Prompt `Off` Option & Offline `AI (LLM)` Guard
 - **`Off` Mode in Random Prompt Selector (`web/index.html`, `web/prompt_library.js`):** Added an explicit `Off` / `Aus` option to `#selRandomPromptMode` that disables `🎲 Random` and the `Auto` checkbox so `GENERATE IMAGE` clearly never modifies the prompt.

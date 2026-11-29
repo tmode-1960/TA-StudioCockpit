@@ -179,8 +179,13 @@ def load_all_prompts() -> dict:
     user_entries.sort(key=lambda x: x.get("created_at") or 0, reverse=True)
     entries.extend(user_entries)
 
-    # 2. Custom packs in data/prompt_packs/*.json
-    for pack_file in sorted(glob.glob(os.path.join(_packs_dir(), "*.json"))):
+    # 2. Custom packs in data/prompt_packs/*.json (user DATA_ROOT + bundled BUNDLE_DIR)
+    pack_files: list[str] = sorted(glob.glob(os.path.join(_packs_dir(), "*.json")))
+    bundle_packs_dir = os.path.join(BUNDLE_DIR or ".", "data", "prompt_packs")
+    if os.path.abspath(bundle_packs_dir) != os.path.abspath(_packs_dir()):
+        pack_files.extend(sorted(glob.glob(os.path.join(bundle_packs_dir, "*.json"))))
+
+    for pack_file in pack_files:
         pack_name = os.path.splitext(os.path.basename(pack_file))[0]
         pack_data = _read_json_safe(pack_file, [])
         pack_list = pack_data.get("prompts", []) if isinstance(pack_data, dict) else (pack_data if isinstance(pack_data, list) else [])
