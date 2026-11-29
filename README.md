@@ -167,14 +167,15 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
   * **Opt-In Plato's Keys Support (`TA-FLEXMOD-LLM_v2.93.json`):** Added opt-in `PlatosKeyPatchCLIP` (`ComfyUI-H3-Text-Encoders`) and `plato_keys.Load` / `plato_keys.PatchCLIP` (`ComfyUI-PlatoKeys`) workflow integration (bypassed by default for zero breaking changes, bundled in `StudioCockpit.spec`), ComfyUI V1/V3 `COMBO` key discovery (`GET /api/plato_keys`), pre-flight encoder compatibility checks & dimension-error translation, 1-click optional node installation, Hugging Face `.safetensors` key downloader (`POST /api/plato_keys/download`) with native Windows + WSL + `extra_model_paths.yaml` support, collapsible **🔑 Plato's Key (Opt-in)** UI + Settings manager, DE/EN `?` help, and amber restart banners.
   * **Native Themed Preset Editors:** Replaced the `iframe` Model & Sampler Preset Editors with native theme-aware StudioCockpit modals (`#nativeModelPresetEditor`, `#nativeSamplerPresetEditor`) supporting drag-and-drop reordering, centered themed confirmation dialogs (`#cockpitConfirmModal`), explicit JSON save/restart hints, proper card scrolling, an in-editor **Restart ComfyUI** button in the Model Preset Editor, and persistent tracking of deleted default presets (`deleted_default_model_presets`, `deleted_default_sampler_presets` in `server.py`).
   * **ComfyUI Restart & UI Polish:** Added a **Restart ComfyUI** toolbar button (`#btnRestartComfy`, `POST /api/restart_comfy`) and `POST /api/comfy/restart` preferring ComfyUI-Manager's `/api/manager/reboot` with graceful `SIGTERM`/`taskkill` + relaunch fallback (Windows & WSL), exact-first model quick-pill highlighting, and unified downward `▾` collapsible arrows (`web/style.css`).
+
+<details>
+<summary>Older releases (v1.21 – v1.74)</summary>
+
 * **v1.74:** Fixed a WinForms/WebView2 UI thread deadlock in `on_closing()` (`server.py`) by dispatching `window.__requestCloseConfirm()` asynchronously via `threading.Timer` so the themed close confirmation modal remains fully clickable.
 * **v1.73:** Moved the collapse/expand arrow (`▾`) from the Prompt Controller card header directly onto the **Delimiter** label (`.field-collapsible` in `web/index.html`, `web/style.css`, `web/app.js`), collapsed by default.
 * **v1.72:** Replaced the native Windows close confirmation dialog with a themed in-app modal (`#confirmAppCloseModal` in `web/index.html`, `web/app.js`, `POST /api/app/confirm_close` in `server.py`) matching the active Cockpit theme and DE/EN UI language.
 * **v1.71:** Made the **Prompt Controller** **Delimiter** field collapsible via the standard header chevron (`▾`, collapsed by default while keeping **Controller Mode** visible) in `web/index.html`, `web/style.css`, and `web/app.js`.
 * **v1.70:** Stacked the Gallery Lightbox **Filmstrip** and **Full View** buttons vertically and anchored `.gal-lb-hud-right` with `margin-left: auto` (`web/style.css`) so **`✕ Vollbild schließen` / `✕ Exit Full View`** stays consistently at the top-right in Pure View.
-
-<details>
-<summary>Older releases (v1.21 – v1.69)</summary>
 
 * **v1.69:** Added labeled DE/EN **Filmstrip** and **Full View / Pure View** buttons in the Gallery Lightbox with a clearly visible **`✕ Vollbild schließen` / `✕ Exit Full View`** state (`web/index.html`, `web/style.css`, `web/gallery_module.js`), plus a configurable **Close Confirmation** dialog (`confirm_close`, enabled by default) in Settings and `server.py` (`on_closing`).
 * **v1.68:** Fixed the Gallery Lightbox left navigation button (`.gal-lb-prev`) hit area in `web/style.css` by adding `z-index: 6` to `.gal-lb-nav` so `.gal-lb-canvas` no longer overlaps it.
