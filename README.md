@@ -1,4 +1,4 @@
-# thomo.ART StudioCockpit (v2.16 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v2.17 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -141,6 +141,8 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
 
 ## 📝 Recent Changes (Changelog)
 
+* **v2.17:**
+  * **Updated Prompt Hub `?` Help (`web/app.js`):** Updated `help_prompthub_html` (DE & EN) to explain `🎲 Random`, `Off / Database / Wildcards / AI (LLM)`, `Auto`, `📚 Library`, `💾 Save`, and the workflow-LLM safeguard.
 * **v2.16:**
   * **Mutual Safeguard: Prompt Hub vs. Workflow LLM (`web/app.js`, `web/prompt_library.js`):** Selecting a non-`Off` randomizer mode or applying a prompt from `Library` / `🎲 Random` automatically sets `LLM (LOCAL / CLOUD)` to `LLM Off` (and `Generated Only` -> `Manual Only`) so the chosen prompt is used 1:1; conversely, clicking `Text2Prompt (T2I)` or `Image2Prompt (I2I)` sets the randomizer selector to `Off`.
 * **v2.15:**

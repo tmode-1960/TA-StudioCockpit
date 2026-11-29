@@ -2,6 +2,10 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.17] – 2026-11-29
+### Updated Prompt Hub `?` Help Info
+- **Localized Help Documentation (`web/app.js`):** Updated `help_prompthub_html` (DE & EN) to document `🎲 Random`, the `Off / Database / Wildcards / AI (LLM)` modes, `Auto`-roll on `GENERATE IMAGE`, `📚 Library` (435+ prompts, JSON/CSV/TXT import), `💾 Save`, and the automatic workflow-LLM safeguard.
+
 ## [v2.16] – 2026-11-29
 ### Mutual Safeguard Between Prompt Hub Randomizer/Library & Workflow LLM
 - **Auto-Disable Workflow LLM (`web/app.js`, `web/prompt_library.js`):** Switching `#selRandomPromptMode` away from `Off` or applying any prompt via `🎲 Random` / `Library` (`Use`) now automatically switches `LLM (LOCAL / CLOUD)` (`T2I`/`I2I`) to `LLM Off` and resets `Prompt Controller` from `Generated Only` to `Manual Only` (with an info toast), preventing leftover `Image2Prompt` or `Text2Prompt` modes from overriding the selected prompt.
