@@ -400,6 +400,8 @@
       // Generate & Cancel
       btn_generate: "BILD GENERIEREN",
       btn_generate_sending: "Sende an ComfyUI...",
+      btn_generate_rolling_prompt: "🎲 Würfle Prompt...",
+      btn_generate_checking_llm: "⏳ Prüfe LLM...",
       btn_generate_computing: "ComfyUI rechnet...",
       btn_generate_step: "Generiere... Step",
       btn_generate_running: "Generiere...",
@@ -1055,6 +1057,8 @@
       // Generate & Cancel
       btn_generate: "GENERATE IMAGE",
       btn_generate_sending: "Sending to ComfyUI...",
+      btn_generate_rolling_prompt: "🎲 Rolling prompt...",
+      btn_generate_checking_llm: "⏳ Checking LLM...",
       btn_generate_computing: "ComfyUI processing...",
       btn_generate_step: "Generating... Step",
       btn_generate_running: "Generating...",
@@ -5734,32 +5738,50 @@
       return;
     }
 
-    if (typeof window.taMaybeAutoRollPrompt === "function") {
-      await window.taMaybeAutoRollPrompt();
-    }
-
-    if (currentLLMMode !== "off" && selLLMModel && selLLMModel.value) {
-      await checkLLMStatus();
-      if (!isLLMModelAvailable(selLLMModel.value, lastLLMStatus)) {
-        const { label: providerLabel } = getLLMModelProviderInfo(selLLMModel.value);
-        showToast(
-          t(
-            "toast_llm_provider_offline",
-            "Der gewählte LLM-Provider ({provider}) ist offline. Bitte Server starten, ein verfügbares Modell wählen oder LLM auf Aus stellen."
-          ).replace("{provider}", providerLabel),
-          "error",
-          5000
-        );
-        return;
-      }
-    }
-
     isGenerating = true;
+    btnGenerate.disabled = true;
+    btnGenerate.classList.add("generating");
+    btnProgressFill.style.width = "5%";
+    const autoRollEnabled = Boolean(document.getElementById("chkAutoRandomPrompt")?.checked);
+    if (autoRollEnabled) {
+      btnGenerateText.textContent = t("btn_generate_rolling_prompt", "🎲 Würfle Prompt...");
+    } else if (currentLLMMode !== "off") {
+      btnGenerateText.textContent = t("btn_generate_checking_llm", "⏳ Prüfe LLM...");
+    } else {
+      btnGenerateText.textContent = t("btn_generate_sending", "Sende an ComfyUI...");
+    }
+
+    try {
+      if (typeof window.taMaybeAutoRollPrompt === "function") {
+        await window.taMaybeAutoRollPrompt();
+      }
+
+      if (currentLLMMode !== "off" && selLLMModel && selLLMModel.value) {
+        await checkLLMStatus();
+        if (!isLLMModelAvailable(selLLMModel.value, lastLLMStatus)) {
+          const { label: providerLabel } = getLLMModelProviderInfo(selLLMModel.value);
+          showToast(
+            t(
+              "toast_llm_provider_offline",
+              "Der gewählte LLM-Provider ({provider}) ist offline. Bitte Server starten, ein verfügbares Modell wählen oder LLM auf Aus stellen."
+            ).replace("{provider}", providerLabel),
+            "error",
+            5000
+          );
+          finishGeneration();
+          return;
+        }
+      }
+    } catch (preErr) {
+      showToast(t("toast_network_error", "Netzwerkfehler: ") + preErr.message, "error", 5000);
+      finishGeneration();
+      return;
+    }
+
     peakVramPct = 0;
     peakVramGb = 0;
     syncHwMonitorPolling();
     saveState();
-    btnGenerate.classList.add("generating");
     btnGenerateText.textContent = t("btn_generate_sending", "Sende an ComfyUI...");
     btnProgressFill.style.width = "10%";
 
@@ -5931,6 +5953,7 @@
 
   function finishGeneration() {
     isGenerating = false;
+    btnGenerate.disabled = false;
     fetchHwMonitor();
     syncHwMonitorPolling();
     btnGenerate.classList.remove("generating");

@@ -2,6 +2,10 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.10] – 2026-11-29
+### Immediate `GENERATE IMAGE` Button Lock & Feedback
+- **Instant Generating State (`web/app.js`):** Moved `isGenerating = true`, `btnGenerate.disabled = true`, and `.generating` visual feedback to the very start of `startGeneration()` (before async `taMaybeAutoRollPrompt()` and `checkLLMStatus()` pre-flight steps), showing `🎲 Rolling prompt...` / `⏳ Checking LLM...` immediately and preventing accidental double-clicks.
+
 ## [v2.09] – 2026-11-29
 ### Auto-Roll Option on `GENERATE IMAGE`
 - **Auto Random Prompt Toggle (`web/index.html`, `web/style.css`, `web/prompt_library.js`, `web/app.js`):** Added a persisted **Auto** checkbox (`#chkAutoRandomPrompt`) next to `🎲 Random` / source selector. When enabled, clicking **GENERATE IMAGE** automatically rolls a fresh prompt using the selected mode (`Database`, `Wildcards`, or `AI (LLM)`) before dispatching the workflow.

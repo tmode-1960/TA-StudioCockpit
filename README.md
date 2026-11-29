@@ -1,4 +1,4 @@
-# thomo.ART StudioCockpit (v2.09 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v2.10 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -141,6 +141,8 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
 
 ## 📝 Recent Changes (Changelog)
 
+* **v2.10:**
+  * **Immediate `GENERATE IMAGE` Lock & Feedback (`web/app.js`):** Clicking **GENERATE IMAGE** now locks the button immediately and displays `🎲 Rolling prompt...` / `⏳ Checking LLM...` during pre-flight steps instead of remaining clickable until ComfyUI dispatch.
 * **v2.09:**
   * **Auto-Roll Option on `GENERATE IMAGE` (`web/prompt_library.js`, `web/app.js`):** Added a persisted **Auto** checkbox next to `🎲 Random` so each **GENERATE IMAGE** click can automatically roll a fresh prompt from the selected source (`Database`, `Wildcards`, or `AI (LLM)`).
 * **v2.08:**
