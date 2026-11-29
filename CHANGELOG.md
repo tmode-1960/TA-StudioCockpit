@@ -4,6 +4,7 @@ All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
 ## [v2.03] – 2026-11-29
 ### Auto-Updater Progress & Disconnect Handling Fix
+> **Note for existing users (v1.94 – v2.01):** If the 1-click auto-updater hangs at `Installing… 0%`, click **Open on GitHub**, download `tA-Studio-Cockpit_v2.03_win64.zip`, and replace `StudioCockpit.exe` once manually (your `data/` folder and settings remain untouched). From `v2.03` onwards, this fix is active.
 - **Synchronous Initial Download State (`modules/updater.py`):** Updated `start_install()` to set `_INSTALL_STATE` to `downloading` (`1%`, `"Starting download…"`) under `_INSTALL_LOCK` before spawning `_run_install_worker()`, eliminating the race condition where the first `/api/update/status` poll could see `idle` (`0%`) and display `"Installing… 0%"`.
 - **Resilient Status Polling (`web/app.js`):** Updated `pollInstallStatus()` to track consecutive poll errors (`consecutivePollErrors`) and `lastPollStatus` instead of silently swallowing fetch errors: if the server disconnects during `applying`/`restarting` it displays the restarting state (`100%`), and if the connection drops earlier it stops polling, re-enables the modal buttons, and displays a localized connection-lost error (`update_connection_lost`).
 
