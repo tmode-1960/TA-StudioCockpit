@@ -3,64 +3,11 @@
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
 ## [v2.17] – 2026-11-29
-### Updated Prompt Hub `?` Help Info
-- **Localized Help Documentation (`web/app.js`):** Updated `help_prompthub_html` (DE & EN) to document `🎲 Random`, the `Off / Database / Wildcards / AI (LLM)` modes, `Auto`-roll on `GENERATE IMAGE`, `📚 Library` (435+ prompts, JSON/CSV/TXT import), `💾 Save`, and the automatic workflow-LLM safeguard.
-
-## [v2.16] – 2026-11-29
-### Mutual Safeguard Between Prompt Hub Randomizer/Library & Workflow LLM
-- **Auto-Disable Workflow LLM (`web/app.js`, `web/prompt_library.js`):** Switching `#selRandomPromptMode` away from `Off` or applying any prompt via `🎲 Random` / `Library` (`Use`) now automatically switches `LLM (LOCAL / CLOUD)` (`T2I`/`I2I`) to `LLM Off` and resets `Prompt Controller` from `Generated Only` to `Manual Only` (with an info toast), preventing leftover `Image2Prompt` or `Text2Prompt` modes from overriding the selected prompt.
-- **Auto-Off on Manual Workflow LLM Selection (`web/app.js`, `web/prompt_library.js`):** Conversely, explicitly clicking `Text2Prompt (T2I)` or `Image2Prompt (I2I)` switches the Prompt Hub randomizer selector to `Off`.
-
-## [v2.15] – 2026-11-29
-### Full-Detail Prompts in Community Pack
-- **Community Pack Upgrade (`data/prompt_packs/community_apache2.json`):** Replaced the short summary column (`x`) with the full, detailed prompt column (`y`, 110–550 chars, cleaned spacing/punctuation) while using the concise summary (`x`) as each entry's title and tightening content filtering.
-
-## [v2.14] – 2026-11-29
-### Curated 400-Prompt Community Pack (Apache-2.0)
-- **Bundled Community Prompt Pack (`data/prompt_packs/community_apache2.json`, `modules/prompt_library.py`, `StudioCockpit.spec`):** Added 400 curated, auto-categorized prompts from `groloch/stable_diffusion_prompts_instruct` (Apache-2.0) and updated `load_all_prompts()` + `StudioCockpit.spec` to load `data/prompt_packs/*.json` from both `BUNDLE_DIR` and `DATA_ROOT` (bringing the out-of-the-box library from 35 to 435 prompts).
-
-## [v2.13] – 2026-11-29
-### Random Prompt `Off` Option & Offline `AI (LLM)` Guard
-- **`Off` Mode in Random Prompt Selector (`web/index.html`, `web/prompt_library.js`):** Added an explicit `Off` / `Aus` option to `#selRandomPromptMode` that disables `🎲 Random` and the `Auto` checkbox so `GENERATE IMAGE` clearly never modifies the prompt.
-- **Auto-Disable `AI (LLM)` When Offline (`web/app.js`, `web/prompt_library.js`):** Broadcasts `ta-llm-status` from `updateLLMModelBadge()`. When no local LLM backend (LM Studio / Ollama) is running and no Cloud/Gemini provider is configured, `AI (LLM)` is automatically greyed out (`AI (LLM) (Offline)`) and switches back to `Database` if previously selected.
-
-## [v2.12] – 2026-11-29
-### Workflow-Parity VRAM & Thinking Handling for `AI (LLM)` Random Prompts
-- **ComfyUI VRAM Unload & Post-LLM Release (`modules/prompt_library.py`):** Before calling a local LLM (LM Studio / Ollama) for `AI (LLM)` random prompts, ComfyUI's `/free` endpoint is now called to unload image models from VRAM first, and LM Studio (`lms unload --all`) / Ollama (`keep_alive: 0`) are released afterward so ComfyUI regains full VRAM.
-- **No-Think & Extended Timeout (`modules/prompt_library.py`):** Added `/no_think` instruction + `<think>...</think>` stripping, increased `max_tokens` to `700`, and raised local LLM request timeout to `120s` so large local models (e.g. 27B Qwen3.8) run reliably alongside ComfyUI.
-
-## [v2.11] – 2026-11-29
-### Strip `[Vision]` Tag from Selected LLM Model Name
-- **Model Name Sanitization (`modules/prompt_library.py`):** Stripped trailing UI capability tags such as ` [Vision]` from `selected_model` (e.g. `Gemini/gemini-3-flash-preview [Vision]`) before calling LM Studio, Ollama, Gemini, or OpenRouter APIs, preventing invalid model IDs from triggering the wildcard fallback.
-
-## [v2.10] – 2026-11-29
-### Immediate `GENERATE IMAGE` Button Lock & Feedback
-- **Instant Generating State (`web/app.js`):** Moved `isGenerating = true`, `btnGenerate.disabled = true`, and `.generating` visual feedback to the very start of `startGeneration()` (before async `taMaybeAutoRollPrompt()` and `checkLLMStatus()` pre-flight steps), showing `🎲 Rolling prompt...` / `⏳ Checking LLM...` immediately and preventing accidental double-clicks.
-
-## [v2.09] – 2026-11-29
-### Auto-Roll Option on `GENERATE IMAGE`
-- **Auto Random Prompt Toggle (`web/index.html`, `web/style.css`, `web/prompt_library.js`, `web/app.js`):** Added a persisted **Auto** checkbox (`#chkAutoRandomPrompt`) next to `🎲 Random` / source selector. When enabled, clicking **GENERATE IMAGE** automatically rolls a fresh prompt using the selected mode (`Database`, `Wildcards`, or `AI (LLM)`) before dispatching the workflow.
-
-## [v2.08] – 2026-11-29
-### Fix LM Studio `/v1` URL in Random AI Prompt
-- **LM Studio Endpoint Normalization (`modules/prompt_library.py`):** Normalized `lms_url` (which defaults to `http://127.0.0.1:1234` without `/v1` in `config.json`) to append `/v1` before calling `/chat/completions`, fixing 404 errors when generating random prompts with `AI (LLM)` via LM Studio.
-
-## [v2.07] – 2026-11-29
-### AI Random Prompt Uses Selected `cardLLM` Model
-- **Targeted Model Routing (`web/prompt_library.js`, `modules/prompt_library.py`):** When triggering `🎲 Random` in `AI (LLM)` mode, the UI now forwards the currently selected `#selLLMModel` (e.g. `LMStudio/...`, `Ollama/...`, `Gemini/...`, `OpenRouter/...`) to `/api/prompts/random_llm`, which prioritizes that exact provider and model without altering the ComfyUI workflow's `Text2Prompt (T2I)` toggle.
-
-## [v2.06] – 2026-11-29
-### Prompt Library DE/EN Localization
-- **Dynamic DE/EN UI Translation (`web/prompt_library.js`, `web/index.html`):** Added full German and English translations for the Prompt-Hub toolbar (`🎲 Random` / `🎲 Zufall`, `Database` / `Datenbank`, `Wildcards` / `Bausteine`, `AI (LLM)` / `KI (LLM)`, `📚 Library` / `📚 Datenbank`, `💾 Save` / `💾 Speichern`), both modals, category filters, and toast notifications, reacting live to `<html lang>` changes.
-
-## [v2.05] – 2026-11-29
-### Startup Hotfix
-- **Prompt Library Init (`server.py`):** Fixed `NameError: name 'get_decrypted_api_keys' is not defined` in `main()` by passing `get_cloud_api_keys` to `prompt_library.init_module()`.
-
-## [v2.04] – 2026-11-29
 ### Image Module: Random Prompt Generator & Prompt Library Database
-- **Backend Prompt Library & Randomizer (`modules/prompt_library.py`, `server.py`, `StudioCockpit.spec`):** Added `/api/prompts/list`, `/api/prompts/random`, `/api/prompts/random_llm`, `/api/prompts/save`, `/api/prompts/delete`, `/api/prompts/favorite`, `/api/prompts/import`, and `/api/prompts/export`. Combines a bundled starter library (`data/prompts_builtin.json`, 35 curated prompts across 8 categories), offline structured wildcards (`data/prompt_wildcards.json`), persistent user prompts & favorites (`data/user_prompts.json`), custom JSON packs (`data/prompt_packs/*.json`), and optional LLM random prompt generation (LM Studio / Ollama / Gemini / OpenRouter with automatic wildcard fallback).
-- **Prompt-Hub Toolbar & Modals (`web/index.html`, `web/style.css`, `web/prompt_library.js`):** Added a compact toolbar directly below `#txtNegPrompt` with **🎲 Zufall** (Database / Wildcards / KI LLM modes), **📚 Datenbank** (searchable/filterable browser modal with favorites, category filters, JSON/CSV/TXT import, JSON export, and an option to preserve existing Additional/Negative prompts when empty), and **💾 Speichern** (save current Positive + optional Additional/Negative prompts).
+- **Prompt-Hub Toolbar & Modals (`web/index.html`, `web/style.css`, `web/prompt_library.js`):** Added a DE/EN-localized toolbar directly below the Negative Prompt (`🎲 Random` with `Off / Database / Wildcards / AI (LLM)` modes, optional `Auto`-roll on `GENERATE IMAGE`, `📚 Library`, and `💾 Save`), searchable/filterable database browser modal (8 categories + *All*, *Favorites*, *Custom*, JSON/CSV/TXT import, JSON export), and an option to preserve existing Additional/Negative prompts when an entry leaves them empty.
+- **435+ Curated Prompts & Wildcards (`data/prompts_builtin.json`, `data/prompt_packs/community_apache2.json`, `data/prompt_wildcards.json`, `modules/prompt_library.py`, `StudioCockpit.spec`):** Bundled 35 curated starter prompts plus 400 detailed Apache-2.0 community prompts (auto-categorized, cleaned, and content-filtered) alongside structured offline wildcard lists, persistent user prompts & favorites (`data/user_prompts.json`), and custom JSON pack loading (`data/prompt_packs/*.json`).
+- **Smart `AI (LLM)` Integration & Workflow Safeguards (`modules/prompt_library.py`, `web/app.js`):** Automatically uses the exact model selected in `LLM (LOCAL / CLOUD)` (stripping UI tags like ` [Vision]` and normalizing LM Studio `/v1` URLs), unloads ComfyUI VRAM via `/free` before large local LLM calls (with `/no_think`, `<think>` stripping, `180s` timeout, and post-call LLM unload), greys out `AI (LLM)` when no backend is reachable, locks `GENERATE IMAGE` immediately during pre-flight steps, and mutually switches workflow `T2I`/`I2I` to `LLM Off` whenever Randomizer/Library prompts are used (and vice versa).
+- **Updated Prompt Hub `?` Help (`web/app.js`):** Documented all new Random, Auto, Library, Save, and safeguard behaviors in both German and English.
 
 ## [v2.03] – 2026-11-29
 ### Auto-Updater Progress & Disconnect Handling Fix

@@ -142,33 +142,8 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
 ## 📝 Recent Changes (Changelog)
 
 * **v2.17:**
-  * **Updated Prompt Hub `?` Help (`web/app.js`):** Updated `help_prompthub_html` (DE & EN) to explain `🎲 Random`, `Off / Database / Wildcards / AI (LLM)`, `Auto`, `📚 Library`, `💾 Save`, and the workflow-LLM safeguard.
-* **v2.16:**
-  * **Mutual Safeguard: Prompt Hub vs. Workflow LLM (`web/app.js`, `web/prompt_library.js`):** Selecting a non-`Off` randomizer mode or applying a prompt from `Library` / `🎲 Random` automatically sets `LLM (LOCAL / CLOUD)` to `LLM Off` (and `Generated Only` -> `Manual Only`) so the chosen prompt is used 1:1; conversely, clicking `Text2Prompt (T2I)` or `Image2Prompt (I2I)` sets the randomizer selector to `Off`.
-* **v2.15:**
-  * **Full-Detail Community Prompts (`data/prompt_packs/community_apache2.json`):** Updated the 400-prompt Apache-2.0 community pack to use the full detailed prompts (110–550 chars) instead of 1-sentence summaries, with concise titles and stricter content filtering.
-* **v2.14:**
-  * **Curated 400-Prompt Community Pack (`data/prompt_packs/community_apache2.json`):** Added 400 curated, categorized prompts (Apache-2.0) bundled via `StudioCockpit.spec` and loaded from both `BUNDLE_DIR` and `DATA_ROOT` (435 prompts total out of the box).
-* **v2.13:**
-  * **Random Prompt `Off` Option & Offline `AI (LLM)` Guard (`web/index.html`, `web/app.js`, `web/prompt_library.js`):** Added an explicit `Off` / `Aus` option to `#selRandomPromptMode` (disabling `🎲 Random` and `Auto`), and automatically greyed out `AI (LLM)` (`AI (LLM) (Offline)`) whenever no local or cloud LLM backend is reachable.
-* **v2.12:**
-  * **VRAM & Thinking Handling for `AI (LLM)` (`modules/prompt_library.py`):** `AI (LLM)` random prompt generation now unloads ComfyUI image models via `/free` before calling local LLMs, uses `/no_think` + `<think>` stripping + `120s` timeout for large local models (e.g. 27B), and unloads LM Studio / Ollama models afterward so ComfyUI regains full VRAM.
-* **v2.11:**
-  * **LLM `[Vision]` Tag Fix (`modules/prompt_library.py`):** Stripped trailing UI tags like ` [Vision]` from the selected model name before calling Gemini / LM Studio / Ollama / OpenRouter in `AI (LLM)` random prompt mode.
-* **v2.10:**
-  * **Immediate `GENERATE IMAGE` Lock & Feedback (`web/app.js`):** Clicking **GENERATE IMAGE** now locks the button immediately and displays `🎲 Rolling prompt...` / `⏳ Checking LLM...` during pre-flight steps instead of remaining clickable until ComfyUI dispatch.
-* **v2.09:**
-  * **Auto-Roll Option on `GENERATE IMAGE` (`web/prompt_library.js`, `web/app.js`):** Added a persisted **Auto** checkbox next to `🎲 Random` so each **GENERATE IMAGE** click can automatically roll a fresh prompt from the selected source (`Database`, `Wildcards`, or `AI (LLM)`).
-* **v2.08:**
-  * **LM Studio URL Fix (`modules/prompt_library.py`):** Normalized `lms_url` to include `/v1` before `/chat/completions` so `🎲 Random` (`AI (LLM)`) works with LM Studio's default `http://127.0.0.1:1234` config.
-* **v2.07:**
-  * **AI Random Prompt Model Sync (`web/prompt_library.js`, `modules/prompt_library.py`):** `🎲 Random` in `AI (LLM)` mode now automatically uses the exact model selected in `LLM (LOCAL / CLOUD)` (`LMStudio/...`, `Ollama/...`, `Gemini/...`, `OpenRouter/...`) without modifying the ComfyUI workflow's `Text2Prompt (T2I)` state.
-* **v2.06:**
-  * **Prompt Library DE/EN Localization (`web/prompt_library.js`):** Added full DE/EN localization for the Prompt-Hub randomizer toolbar, Prompt Library modal, Save modal, and notifications, syncing automatically with `<html lang>`.
-* **v2.05:**
-  * **Startup Hotfix (`server.py`):** Fixed `NameError` on startup by passing `get_cloud_api_keys` to `prompt_library.init_module()`.
-* **v2.04:**
-  * **Image Module: Random Prompt Generator & Prompt Library (`modules/prompt_library.py`, `web/prompt_library.js`, `data/prompts_builtin.json`, `data/prompt_wildcards.json`):** Added a toolbar directly below the Negative Prompt (`🎲 Zufall` with Database / Wildcards / KI LLM modes, `📚 Datenbank`, `💾 Speichern`), a curated 35-prompt starter library across 8 categories, persistent `data/user_prompts.json` + `data/prompt_packs/*.json` support, favorites, JSON/CSV/TXT import, JSON export, and an option to keep existing Additional/Negative prompts when an entry leaves them empty.
+  * **Image Module: Random Prompt Generator & Prompt Library (`modules/prompt_library.py`, `web/prompt_library.js`, `data/prompts_builtin.json`, `data/prompt_packs/community_apache2.json`, `data/prompt_wildcards.json`):** Added a DE/EN-localized toolbar below the Negative Prompt (`🎲 Random` with `Off / Database / Wildcards / AI (LLM)` modes, optional `Auto`-roll on `GENERATE IMAGE`, `📚 Library`, and `💾 Save`), 435+ curated prompts across 8 categories (35 built-in + 400 Apache-2.0 community prompts), offline wildcards, persistent `data/user_prompts.json` + favorites, JSON/CSV/TXT import, JSON export, and an option to preserve existing Additional/Negative prompts.
+  * **Smart `AI (LLM)` & Safeguards (`modules/prompt_library.py`, `web/app.js`):** `AI (LLM)` uses the exact model selected in `LLM (LOCAL / CLOUD)` (stripping ` [Vision]` tags, freeing ComfyUI VRAM via `/free` before local calls, `/no_think`, `180s` timeout, and unloading local LLMs afterward), is greyed out when offline, locks `GENERATE IMAGE` immediately on click, and mutually sets workflow `T2I`/`I2I` to `LLM Off` when Randomizer/Library prompts are used (plus updated `?` help in DE & EN).
 * **v2.03:**
   * **Auto-Updater Progress & Disconnect Handling Fix (`modules/updater.py`, `web/app.js`):** Fixed a race condition in `start_install()` that could cause the first `/api/update/status` poll to return `idle` (`0%`), and updated `pollInstallStatus()` to surface server disconnects (`update_connection_lost`) or restart transitions instead of silently hanging at `0%`.
   * **Note for existing users (v1.94 – v2.01):** If the 1-click auto-updater hangs at `Installing… 0%`, click **Open on GitHub**, download `tA-Studio-Cockpit_v2.03_win64.zip`, and replace `StudioCockpit.exe` once manually (`data/` and settings are preserved).
