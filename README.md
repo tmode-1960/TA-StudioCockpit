@@ -1,4 +1,4 @@
-# thomo.ART StudioCockpit (v2.22 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v2.23 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -153,6 +153,8 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
 
 ## 📝 Recent Changes (Changelog)
 
+* **v2.23:**
+  * **SeedVarianceEnhancer Auto-Preset Default (`web/app.js`):** Enabling `SeedVarianceEnhancer` now automatically enables `Auto-preset per model (recommended)` by default (while still allowing manual override afterward), and removed unused `assets/Modul-Image-1.jpg`.
 * **v2.22:**
   * **Style Randomizer & Fooocus Style Library (`modules/style_library.py`, `web/style_library.js`, `data/styles_builtin.json`, `THIRD_PARTY_NOTICES.md`):** Added 274 built-in styles derived from `lllyasviel/Fooocus` (`sdxl_styles/*.json`, GNU GPL-3.0) with full attribution, persistent `data/user_styles.json`, and Fooocus JSON / A1111 CSV / TXT import.
   * **Grid-Aligned `🎲 Prompts` & `🎨 Styles` Toolbars (`web/index.html`, `web/style.css`, `web/prompt_library.js`, `web/style_library.js`, `web/app.js`):** Stacked both single-line toolbars below `#txtNegPrompt` using a shared 5-column CSS Grid (`🎲 Prompts` + `📚 Library` and `🎨 Styles` + `🎨 Library` + `💾 Save`, each with optional `Auto`-roll), updated the DE/EN `?` help box, and refreshed `README.md` (`assets/Modul-Image-2.jpg`).

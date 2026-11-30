@@ -2,6 +2,11 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.23] – 2026-11-30
+### SeedVarianceEnhancer Auto-Preset Default & Asset Cleanup
+- **Auto-Preset on SeedVarianceEnhancer Activation (`web/app.js`):** Enabling `SeedVarianceEnhancer` (`#chkSVE`) now automatically enables `Auto-preset per model (recommended)` (`#chkSVEAuto`) by default to prevent broken/artifacted generations when switching it on (manual override remains possible afterward).
+- **Asset Cleanup (`assets/`):** Removed unused `assets/Modul-Image-1.jpg` (replaced by `assets/Modul-Image-2.jpg` in `README.md`).
+
 ## [v2.22] – 2026-11-30
 ### Style Randomizer & Fooocus Style Library (274+ Styles, GPL-3.0) + UI Polish
 - **Fooocus Style Library & Backend (`data/styles_builtin.json`, `modules/style_library.py`, `server.py`, `StudioCockpit.spec`, `THIRD_PARTY_NOTICES.md`):** Bundled 274 style definitions derived from `lllyasviel/Fooocus` (`sdxl_styles/*.json`, GNU GPL-3.0) across 6 categories (`Fooocus Core`, `SAI (Stability AI)`, `MRE Cinematic`, `Diva Aesthetics`, `Marc K3nt3l`, `Art & Photography`) with full GPL-3.0 attribution, `/api/styles/*` endpoints, persistent `data/user_styles.json` & `data/style_packs/*.json`, and Fooocus JSON / A1111 `styles.csv` / TXT import & JSON export.

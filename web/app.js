@@ -2897,7 +2897,11 @@
       }
     }
   }
-  if (chkSVE) chkSVE.addEventListener("change", () => { updateSVEUI(); saveStateDebounced(); });
+  if (chkSVE) chkSVE.addEventListener("change", () => {
+    if (chkSVE.checked && chkSVEAuto) chkSVEAuto.checked = true;
+    updateSVEUI();
+    saveStateDebounced();
+  });
   if (chkSVEAuto) chkSVEAuto.addEventListener("change", () => { updateSVEUI(); saveStateDebounced(); });
   [inpSVEStrength, inpSVERandPct, inpSVESwitchPct, selSVENoiseInsert, selSVEMaskStart, inpSVEMaskPct].forEach(el => {
     if (el) el.addEventListener("input", () => { updateSVEUI(); saveStateDebounced(); });
