@@ -10,7 +10,7 @@
 
   const I18N = {
     de: {
-      btn_random: "🎨 Zufall",
+      btn_random: "🎨 Style",
       btn_random_title: "Zufälligen Stil in Additional Prompt laden (Haupt-Prompt bleibt unverändert)",
       mode_title: "Stil-Kategorie oder Aus",
       mode_off: "Aus",
@@ -62,7 +62,7 @@
       toast_import_ok: "Import abgeschlossen: {added} neu, {skipped} übersprungen.",
     },
     en: {
-      btn_random: "🎨 Random",
+      btn_random: "🎨 Style",
       btn_random_title: "Roll a random style into Additional Prompt (keeps Main Prompt untouched)",
       mode_title: "Style category or Off",
       mode_off: "Off",

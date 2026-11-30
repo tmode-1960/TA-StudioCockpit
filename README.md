@@ -1,4 +1,4 @@
-# thomo.ART StudioCockpit (v2.19 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v2.20 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -153,6 +153,8 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
 
 ## 📝 Recent Changes (Changelog)
 
+* **v2.20:**
+  * **Single-Line Stacked `🎲 Prompt` & `🎨 Style` Toolbars (`web/index.html`, `web/style.css`, `web/prompt_library.js`, `web/style_library.js`):** Positioned the Style toolbar directly below the Prompt toolbar on a single line each and clearly labeled the buttons **`🎲 Prompt`** and **`🎨 Style`**.
 * **v2.19:**
   * **Style Randomizer & Fooocus Style Library (`modules/style_library.py`, `web/style_library.js`, `data/styles_builtin.json`, `THIRD_PARTY_NOTICES.md`):** Added 274 built-in styles derived from `lllyasviel/Fooocus` (`sdxl_styles/*.json`, GNU GPL-3.0) with full attribution, a DE/EN toolbar below `#txtAdditionalPrompt` (`🎨 Random` with `Off`/category selector, `Auto`-roll on `GENERATE IMAGE`, `🎨 Styles` browser, `💾 Save`), persistent `data/user_styles.json`, and Fooocus JSON / A1111 CSV / TXT import.
 * **v2.18:**

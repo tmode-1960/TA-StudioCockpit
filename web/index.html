@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>thomo.ART StudioCockpit v2.19 (FLEXMOD Edition)</title>
+  <title>thomo.ART StudioCockpit v2.20 (FLEXMOD Edition)</title>
   <link rel="icon" type="image/png" href="/logo.png?v=1.45">
   <link rel="icon" href="/favicon.ico?v=1.45">
   <script>
@@ -899,25 +899,6 @@
             <span class="value-badge" style="font-size: 11px;" data-i18n="badge_quality_style">Qualität & Stil</span>
           </div>
           <textarea id="txtAdditionalPrompt" placeholder="Zusätzliche Stilanweisungen / Qualität..." data-i18n-placeholder="placeholder_additional_prompt" style="min-height: 44px; font-size: 0.85rem;"></textarea>
-
-          <!-- Style Randomizer & Fooocus Styles Toolbar -->
-          <div class="prompt-hub-toolbar" id="styleHubToolbar" style="margin-top:6px;">
-            <div class="prompt-random-group">
-              <button type="button" class="btn-action prompt-tb-btn" id="btnRandomStyle" title="Zufälligen Stil in Additional Prompt laden">🎨 Zufall</button>
-              <select id="selRandomStyleCategory" class="prompt-mode-select" title="Stil-Kategorie oder Aus">
-                <option value="off">Aus</option>
-                <option value="all">Alle Styles</option>
-              </select>
-              <label class="prompt-auto-toggle" id="lblAutoRandomStyle" title="Bei jedem Klick auf GENERATE IMAGE automatisch einen neuen Stil würfeln">
-                <input type="checkbox" id="chkAutoRandomStyle">
-                <span>Auto</span>
-              </label>
-            </div>
-            <div class="prompt-db-actions">
-              <button type="button" class="btn-action prompt-tb-btn" id="btnOpenStyleDb" title="Fooocus &amp; eigene Styles durchsuchen">🎨 Styles</button>
-              <button type="button" class="btn-action prompt-tb-btn" id="btnSaveStyleToDb" title="Aktuellen Additional Prompt als Style speichern">💾 Speichern</button>
-            </div>
-          </div>
         </div>
 
         <!-- Negative Prompt -->
@@ -932,7 +913,7 @@
         <!-- Prompt Randomizer & Database Toolbar -->
         <div class="prompt-hub-toolbar" id="promptHubToolbar">
           <div class="prompt-random-group">
-            <button type="button" class="btn-action prompt-tb-btn" id="btnRandomPrompt" title="Zufälligen Prompt generieren oder aus Datenbank laden">🎲 Zufall</button>
+            <button type="button" class="btn-action prompt-tb-btn" id="btnRandomPrompt" title="Zufälligen Prompt generieren oder aus Datenbank laden">🎲 Prompt</button>
             <select id="selRandomPromptMode" class="prompt-mode-select" title="Quelle für Zufalls-Prompt">
               <option value="off">Aus</option>
               <option value="db">Datenbank</option>
@@ -945,8 +926,27 @@
             </label>
           </div>
           <div class="prompt-db-actions">
-            <button type="button" class="btn-action prompt-tb-btn" id="btnOpenPromptDb" title="Prompt-Datenbank durchsuchen &amp; verwalten">📚 Datenbank</button>
-            <button type="button" class="btn-action prompt-tb-btn" id="btnSavePromptToDb" title="Aktuellen Prompt in der Datenbank speichern">💾 Speichern</button>
+            <button type="button" class="btn-action prompt-tb-btn" id="btnOpenPromptDb" title="Prompt-Datenbank durchsuchen &amp; verwalten">📚 Library</button>
+            <button type="button" class="btn-action prompt-tb-btn" id="btnSavePromptToDb" title="Aktuellen Prompt in der Datenbank speichern">💾 Save</button>
+          </div>
+        </div>
+
+        <!-- Style Randomizer & Fooocus Styles Toolbar -->
+        <div class="prompt-hub-toolbar" id="styleHubToolbar" style="margin-top:6px;">
+          <div class="prompt-random-group">
+            <button type="button" class="btn-action prompt-tb-btn" id="btnRandomStyle" title="Zufälligen Stil in Additional Prompt laden">🎨 Style</button>
+            <select id="selRandomStyleCategory" class="prompt-mode-select" title="Stil-Kategorie oder Aus">
+              <option value="off">Aus</option>
+              <option value="all">Alle Styles</option>
+            </select>
+            <label class="prompt-auto-toggle" id="lblAutoRandomStyle" title="Bei jedem Klick auf GENERATE IMAGE automatisch einen neuen Stil würfeln">
+              <input type="checkbox" id="chkAutoRandomStyle">
+              <span>Auto</span>
+            </label>
+          </div>
+          <div class="prompt-db-actions">
+            <button type="button" class="btn-action prompt-tb-btn" id="btnOpenStyleDb" title="Fooocus &amp; eigene Styles durchsuchen">🎨 Styles</button>
+            <button type="button" class="btn-action prompt-tb-btn" id="btnSaveStyleToDb" title="Aktuellen Additional Prompt als Style speichern">💾 Save</button>
           </div>
         </div>
 
@@ -3489,7 +3489,7 @@
   <!-- Toast Notification Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="/app.js?v=2.19"></script>
+  <script src="/app.js?v=2.20"></script>
   <script src="/gif_module.js?v=0.79"></script>
   <script src="/gallery_module.js?v=5"></script>
   <script src="/video_module.js?v=1.00"></script>

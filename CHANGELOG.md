@@ -2,6 +2,10 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.20] – 2026-11-30
+### Single-Line Stacked `🎲 Prompt` & `🎨 Style` Toolbars
+- **Unified Toolbar Layout (`web/index.html`, `web/style.css`, `web/prompt_library.js`, `web/style_library.js`):** Moved the Style Randomizer toolbar directly beneath the Prompt Randomizer toolbar (below `#txtNegPrompt`), constrained dropdown width (`max-width: 118px`) with `flex-wrap: nowrap` so both rows stay cleanly on one line, and relabeled the action buttons to **`🎲 Prompt`** and **`🎨 Style`** for instant visual clarity.
+
 ## [v2.19] – 2026-11-30
 ### Style Randomizer & Fooocus Style Library (274+ Styles, GPL-3.0)
 - **Fooocus Styles Integration (`data/styles_builtin.json`, `THIRD_PARTY_NOTICES.md`):** Bundled 274 style definitions derived from `lllyasviel/Fooocus` (`sdxl_styles/*.json`, GNU GPL-3.0) across 6 categories (`Fooocus Core`, `SAI (Stability AI)`, `MRE Cinematic`, `Diva Aesthetics`, `Marc K3nt3l`, `Art & Photography`) with full GPL-3.0 attribution in `THIRD_PARTY_NOTICES.md`, `data/styles_builtin.json`, and the Style Library modal footer.
