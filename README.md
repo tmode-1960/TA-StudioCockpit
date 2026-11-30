@@ -11,7 +11,7 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
 ### 🎨 Image Studio
 * **Model & LoRA Hub:** Select model presets (*ZImage*, *Qwen-Image 2.1*, *Krea2-Turbo*, *FLUX3-Klein*, *MOSS-Image*, *FLUX1-DEV-FP8*, *Minimax H3 Image*, etc.) with quick-access favorite pills, native themed Model & Sampler Preset Editors with drag-and-drop reordering, plus an integrated LoRA stack with live strength sliders and automatic trigger-word detection.
 * **AI Prompt Engine (3-Way):** Switch between `🚫 Manual`, `✨ T2I Booster`, and `🖼️ I2I Analysis` (Vision-LLM + image upload) across `positive`, `additional`, and `negative` prompt channels using local LLMs (LM Studio, Ollama) or optional cloud providers (Gemini, OpenAI, OpenRouter, Groq).
-* **Prompt Hub (`🎲 Prompts` & `🎨 Styles` Randomizers, `📚 Library`, `🎨 Library`, `💾 Save`):** Roll subjects from **Database** (435+ curated prompts), offline **Wildcards**, or **AI (LLM)**, and independently roll visual styles into *Additional Prompt* from 274 built-in **Fooocus Styles** (GPL-3.0, see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)) — each with optional `Auto`-roll on generation, favorites, custom JSON packs, and JSON/CSV/TXT import & export.
+* **Prompt Hub (`🎲 Prompts` & `🎨 Styles` Randomizers, `📚 Library`, `🎨 Library`, `💾 Save`, `↺ Default`):** Roll subjects from **Database** (435+ curated prompts), offline **Wildcards**, or **AI (LLM)**, and independently roll visual styles into *Additional Prompt* from 274 built-in **Fooocus Styles** (GPL-3.0, see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)) — each with optional `Auto`-roll on generation, 1-click `↺ Default` reset for *Additional Prompt*, favorites, custom JSON packs, and JSON/CSV/TXT import & export.
 * **Sampling, Upscaling & Overlays:** 1-click sampler & aspect-ratio presets (`16:9`, `1:1`, `9:16`, `4:3`, `21:9`), AI upscaling, sharpening, background removal, signature/text overlays with auto-contrast font color, and before/after comparison.
 * **Studio Viewer & Session Filmstrip:** Review generations with 1-click actions (*Reuse Seed*, *Apply All Parameters*, *Send to DiscordGIF*, *Send to VideoMaker*).
 
@@ -154,19 +154,9 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
 ## 📝 Recent Changes (Changelog)
 
 * **v2.29:**
-  * **LoRA Stack Default Filter (`web/index.html`, `web/app.js`):** Set **Match Model** as the default filter in **LoRA Stack** instead of **All**.
-* **v2.28:**
-  * **Preserve `FILENAMES & FOLDERS` on `Load Parameters` (`web/app.js`):** Loading parameters from an image no longer overwrites your current `FILENAMES & FOLDERS` settings (`OUTPUT FOLDER`, `PREFIX`, `WORKFLOW TAG`, etc.).
-* **v2.27:**
-  * **Additional Prompt Default & Reset (`web/index.html`, `web/style_library.js`):** Added a compact **`↺ Default` / `↺ Standard`** button next to *Quality & Style* to restore `"This image is a masterpiece. The subject is sharply depicted with outstanding detail."` in 1 click (with `Shift+Click` to set a custom default).
-* **v2.26:**
-  * **Legacy Workflow Prompt Support (`web/app.js`):** Extended `resolveTextLink()` to follow `manual_prompt`, `generated_prompt`, and `string_a` (`TAPromptController` + `StringConcatenate`), match `\bneg\b` titles (`CLIP TE neg`), and extract titled `Additional` / `Negative` `PrimitiveStringMultiline` nodes from older workflows.
-* **v2.25:**
-  * **Positive vs. Negative Prompt Fix (`web/app.js`):** `parsePngMetadataClientSide()` now follows intermediate conditioning nodes (`FluxGuidance`, `conditioning`, `guider`), extracts `KSampler.inputs.negative` properly, and excludes negative nodes from the positive-prompt fallback.
-* **v2.24:**
-  * **Older Workflow Prompt Extraction Fix (`web/app.js`):** Updated `parsePngMetadataClientSide()` to resolve linked text/prompt nodes (from `KSampler`, `CLIPTextEncode*`, `t5xxl`/`clip_l`, etc.) and fall back to `/api/extract_image_params` if no prompt is found client-side.
-* **v2.23:**
-  * **SeedVarianceEnhancer Auto-Preset Default (`web/app.js`):** Enabling `SeedVarianceEnhancer` now automatically enables `Auto-preset per model (recommended)` by default (while still allowing manual override afterward), and removed unused `assets/Modul-Image-1.jpg`.
+  * **LoRA Stack & SeedVarianceEnhancer Defaults (`web/index.html`, `web/app.js`):** Set **Match Model** as the default filter in **LoRA Stack**, and automatically enable **Auto-preset per model** when activating **SeedVarianceEnhancer**.
+  * **Additional Prompt Default & 1-Click Reset (`web/index.html`, `web/style_library.js`):** Added **`↺ Default` / `↺ Standard`** next to *Quality & Style* to restore `"This image is a masterpiece. The subject is sharply depicted with outstanding detail."` in 1 click (with `Shift+Click` for custom defaults).
+  * **Legacy Workflow `Load Parameters` Fixes & Cleanup (`web/app.js`, `assets/`):** Improved client-side PNG prompt extraction for older workflows (`FluxGuidance`, `StringConcatenate`, `TAPromptController`, `CLIP TE neg`), preserved your current `FILENAMES & FOLDERS` settings on **Load Parameters**, and removed unused `assets/Modul-Image-1.jpg`.
 * **v2.22:**
   * **Style Randomizer & Fooocus Style Library (`modules/style_library.py`, `web/style_library.js`, `data/styles_builtin.json`, `THIRD_PARTY_NOTICES.md`):** Added 274 built-in styles derived from `lllyasviel/Fooocus` (`sdxl_styles/*.json`, GNU GPL-3.0) with full attribution, persistent `data/user_styles.json`, and Fooocus JSON / A1111 CSV / TXT import.
   * **Grid-Aligned `🎲 Prompts` & `🎨 Styles` Toolbars (`web/index.html`, `web/style.css`, `web/prompt_library.js`, `web/style_library.js`, `web/app.js`):** Stacked both single-line toolbars below `#txtNegPrompt` using a shared 5-column CSS Grid (`🎲 Prompts` + `📚 Library` and `🎨 Styles` + `🎨 Library` + `💾 Save`, each with optional `Auto`-roll), updated the DE/EN `?` help box, and refreshed `README.md` (`assets/Modul-Image-2.jpg`).
@@ -178,6 +168,9 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
 * **v2.03:**
   * **Auto-Updater Progress & Disconnect Handling Fix (`modules/updater.py`, `web/app.js`):** Fixed a race condition in `start_install()` that could cause the first `/api/update/status` poll to return `idle` (`0%`), and updated `pollInstallStatus()` to surface server disconnects (`update_connection_lost`) or restart transitions instead of silently hanging at `0%`.
   * **Note for existing users (v1.94 – v2.01):** If the 1-click auto-updater hangs at `Installing… 0%`, click **Open on GitHub**, download `tA-Studio-Cockpit_v2.03_win64.zip`, and replace `StudioCockpit.exe` once manually (`data/` and settings are preserved).
+<details>
+<summary>Older releases (v1.21 – v2.01)</summary>
+
 * **v2.01:**
   * **MusicMaker: MiniMax Music 3 Engine (Plenio 2.0):** Added opt-in **MiniMax Music 3** (`minimax-song` via Plenio Song API v2, `review: []` with Song Sheet `lyrics_from` + `lyrics` forwarding and `YuE2-Song.json` fallback) in MusicMaker (`modules/music_maker/comfy_client.py`, `modules/music_maker/music_service.py`), with a **Song Engine (`YuE2` | `MiniMax Music 3`)** selector in `#plenio2Card` (`web/music/index.html`, `web/music/app.js`, `web/music/i18n.js`).
   * **MusicMaker: `⚙️ Models & Status` Tab & 1-Click Downloader:** Moved the Plenio Model Check from Settings into a dedicated `⚙️ Models & Status` tab with localized DE/EN `?` model tooltips (`modelTips`), direct ComfyUI model-folder readiness verification (`/models/diffusion_models`, `/models/text_encoders`, `/models/vae`) that disables **MiniMax Music 3** until all 3 weights are installed, and 1-click Hugging Face downloads (`POST /api/music/plenio/download`, `GET /api/music/plenio/download_status`) with WSL/Windows path resolution and automatic engine unlock on completion.
@@ -186,9 +179,6 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
   * **Opt-In Plato's Keys Support (`TA-FLEXMOD-LLM_v2.93.json`):** Added opt-in `PlatosKeyPatchCLIP` (`ComfyUI-H3-Text-Encoders`) and `plato_keys.Load` / `plato_keys.PatchCLIP` (`ComfyUI-PlatoKeys`) workflow integration (bypassed by default for zero breaking changes, bundled in `StudioCockpit.spec`), ComfyUI V1/V3 `COMBO` key discovery (`GET /api/plato_keys`), pre-flight encoder compatibility checks & dimension-error translation, 1-click optional node installation, Hugging Face `.safetensors` key downloader (`POST /api/plato_keys/download`) with native Windows + WSL + `extra_model_paths.yaml` support, collapsible **🔑 Plato's Key (Opt-in)** UI + Settings manager, DE/EN `?` help, and amber restart banners.
   * **Native Themed Preset Editors:** Replaced the `iframe` Model & Sampler Preset Editors with native theme-aware StudioCockpit modals (`#nativeModelPresetEditor`, `#nativeSamplerPresetEditor`) supporting drag-and-drop reordering, centered themed confirmation dialogs (`#cockpitConfirmModal`), explicit JSON save/restart hints, proper card scrolling, an in-editor **Restart ComfyUI** button in the Model Preset Editor, and persistent tracking of deleted default presets (`deleted_default_model_presets`, `deleted_default_sampler_presets` in `server.py`).
   * **ComfyUI Restart & UI Polish:** Added a **Restart ComfyUI** toolbar button (`#btnRestartComfy`, `POST /api/restart_comfy`) and `POST /api/comfy/restart` preferring ComfyUI-Manager's `/api/manager/reboot` with graceful `SIGTERM`/`taskkill` + relaunch fallback (Windows & WSL), exact-first model quick-pill highlighting, and unified downward `▾` collapsible arrows (`web/style.css`).
-
-<details>
-<summary>Older releases (v1.21 – v1.74)</summary>
 
 * **v1.74:** Fixed a WinForms/WebView2 UI thread deadlock in `on_closing()` (`server.py`) by dispatching `window.__requestCloseConfirm()` asynchronously via `threading.Timer` so the themed close confirmation modal remains fully clickable.
 * **v1.73:** Moved the collapse/expand arrow (`▾`) from the Prompt Controller card header directly onto the **Delimiter** label (`.field-collapsible` in `web/index.html`, `web/style.css`, `web/app.js`), collapsed by default.

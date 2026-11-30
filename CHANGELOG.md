@@ -3,33 +3,11 @@
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
 ## [v2.29] – 2026-11-30
-### LoRA Stack Default Filter: `Match Model`
-- **Default LoRA Filter (`web/index.html`, `web/app.js`):** Set `Match Model` (`data-filter="match"`) as the default active filter in `LORA STACK` (`activeLoraFilter = "match"`) instead of `All`.
-
-## [v2.28] – 2026-11-30
-### Preserve `FILENAMES & FOLDERS` on `Load Parameters`
-- **Skip Output Naming Overwrite (`web/app.js`):** Added `{ skipFilenames: true }` to `restoreState()` when loading parameters from an image (`Load Parameters` / drop), so the user's current `OUTPUT FOLDER`, `SUBFOLDER`, `PREFIX`, `WORKFLOW TAG`, `UPSCALE SUFFIX`, `DELIMITER`, and `DATE FORMAT` are never overwritten by older images.
-
-## [v2.27] – 2026-11-30
-### Additional Prompt Default & 1-Click Reset Button
-- **`↺ Default` / `↺ Standard` Button (`web/index.html`, `web/style_library.js`):** Added a compact reset button next to the *Quality & Style* badge on `#txtAdditionalPrompt` that restores `"This image is a masterpiece. The subject is sharply depicted with outstanding detail."` in 1 click after using the Styles tool (with `Shift+Click` to customize and persist your own default in `localStorage`).
-
-## [v2.26] – 2026-11-30
-### Legacy Workflow Prompt Support (`StringConcatenate`, `TAPromptController`, `CLIP TE neg`)
-- **Extended Legacy Link Resolution (`web/app.js`):** Added `manual_prompt`, `generated_prompt`, and `string_a` traversal to `resolveTextLink()`, matched `\bneg\b` in node titles (e.g. `CLIP TE neg`), and extracted `Additional` / `Negative` prompts from titled `PrimitiveStringMultiline` nodes in older workflows (`TA-ZIMAGE-LMS-v4.60`, etc.) without affecting `v2.93` `TAPromptHub` parsing.
-
-## [v2.25] – 2026-11-30
-### Fix Positive vs. Negative Prompt Resolution in `Load Parameters`
-- **Conditioning Chain & Negative Guard (`web/app.js`):** Updated `resolveTextLink()` in `parsePngMetadataClientSide()` to follow intermediate conditioning wrapper nodes (`FluxGuidance`, `conditioning`, `guider`, etc.), extract `KSampler.inputs.negative` into `neg_prompt`, and exclude negative nodes/titles from the positive-prompt fallback so negative prompts are never placed into `Main Image Idea`.
-
-## [v2.24] – 2026-11-30
-### Fix Prompt Extraction for Older Workflows in `Load Parameters`
-- **Client-Side PNG Link Resolution & Server Fallback (`web/app.js`):** Updated `parsePngMetadataClientSide()` to resolve linked prompt/text nodes (via `KSampler.inputs.positive`, `CLIPTextEncode*`, `TextEncode*`, `t5xxl`/`clip_l`, `String`/`Primitive` links) and fall back to `/api/extract_image_params` whenever no prompt was found client-side, ensuring prompts from older custom workflows are reliably loaded.
-
-## [v2.23] – 2026-11-30
-### SeedVarianceEnhancer Auto-Preset Default & Asset Cleanup
-- **Auto-Preset on SeedVarianceEnhancer Activation (`web/app.js`):** Enabling `SeedVarianceEnhancer` (`#chkSVE`) now automatically enables `Auto-preset per model (recommended)` (`#chkSVEAuto`) by default to prevent broken/artifacted generations when switching it on (manual override remains possible afterward).
-- **Asset Cleanup (`assets/`):** Removed unused `assets/Modul-Image-1.jpg` (replaced by `assets/Modul-Image-2.jpg` in `README.md`).
+### LoRA Stack Default, Additional Prompt Reset & Legacy `Load Parameters` Fixes
+- **LoRA Stack & SeedVarianceEnhancer Defaults (`web/index.html`, `web/app.js`):** Set **Match Model** (`activeLoraFilter = "match"`) as the default active filter in `LORA STACK`, and automatically enable `Auto-preset per model (recommended)` when turning on `SeedVarianceEnhancer` (manual override remains possible afterward).
+- **Additional Prompt Default & 1-Click Reset (`web/index.html`, `web/style_library.js`):** Added a compact **`↺ Default` / `↺ Standard`** button next to *Quality & Style* to restore `"This image is a masterpiece. The subject is sharply depicted with outstanding detail."` in 1 click after using the Styles tool (with `Shift+Click` to save a custom default).
+- **Legacy Workflow Prompt Extraction & Naming Protection (`web/app.js`):** Extended `parsePngMetadataClientSide()` to follow intermediate conditioning/text nodes (`FluxGuidance`, `StringConcatenate.string_a`, `TAPromptController.manual_prompt`/`generated_prompt`), extract `KSampler.inputs.negative`, exclude `\bneg\b` nodes (e.g. `CLIP TE neg`) from the positive fallback, fall back to `/api/extract_image_params` if needed, and preserve the user's current `FILENAMES & FOLDERS` settings (`{ skipFilenames: true }`) during **Load Parameters**.
+- **Asset Cleanup (`assets/`):** Removed unused `assets/Modul-Image-1.jpg`.
 
 ## [v2.22] – 2026-11-30
 ### Style Randomizer & Fooocus Style Library (274+ Styles, GPL-3.0) + UI Polish
