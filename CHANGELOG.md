@@ -2,6 +2,11 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.21] – 2026-11-30
+### Pixel-Aligned `🎲 Prompt` & `🎨 Style` Toolbars, Help & README Sync
+- **Grid-Aligned Toolbar Columns (`web/style.css`):** Converted `.prompt-hub-toolbar` to a fixed 5-column CSS Grid (`88px minmax(0, 1fr) auto 92px 76px`) with `display: contents` on `.prompt-random-group` and `.prompt-db-actions` so both the `🎲 Prompt` and `🎨 Style` rows share identical widths and align cleanly underneath each other.
+- **Updated `?` Help & README (`web/app.js`, `README.md`):** Expanded `help_prompthub_html` (DE & EN) to clearly explain both **Random Prompt** (`🎲 Prompt`) and **Random Style** (`🎨 Style`), and updated the main **Image Studio** feature overview in `README.md` to include the Fooocus Style Library and `THIRD_PARTY_NOTICES.md`.
+
 ## [v2.20] – 2026-11-30
 ### Single-Line Stacked `🎲 Prompt` & `🎨 Style` Toolbars
 - **Unified Toolbar Layout (`web/index.html`, `web/style.css`, `web/prompt_library.js`, `web/style_library.js`):** Moved the Style Randomizer toolbar directly beneath the Prompt Randomizer toolbar (below `#txtNegPrompt`), constrained dropdown width (`max-width: 118px`) with `flex-wrap: nowrap` so both rows stay cleanly on one line, and relabeled the action buttons to **`🎲 Prompt`** and **`🎨 Style`** for instant visual clarity.
