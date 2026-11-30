@@ -1,4 +1,4 @@
-# thomo.ART StudioCockpit (v2.21 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v2.22 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -11,7 +11,7 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
 ### 🎨 Image Studio
 * **Model & LoRA Hub:** Select model presets (*ZImage*, *Qwen-Image 2.1*, *Krea2-Turbo*, *FLUX3-Klein*, *MOSS-Image*, *FLUX1-DEV-FP8*, *Minimax H3 Image*, etc.) with quick-access favorite pills, native themed Model & Sampler Preset Editors with drag-and-drop reordering, plus an integrated LoRA stack with live strength sliders and automatic trigger-word detection.
 * **AI Prompt Engine (3-Way):** Switch between `🚫 Manual`, `✨ T2I Booster`, and `🖼️ I2I Analysis` (Vision-LLM + image upload) across `positive`, `additional`, and `negative` prompt channels using local LLMs (LM Studio, Ollama) or optional cloud providers (Gemini, OpenAI, OpenRouter, Groq).
-* **Prompt Hub (`🎲 Prompt` & `🎨 Style` Randomizers, `📚 Library`, `🎨 Styles`, `💾 Save`):** Roll subjects from **Database** (435+ curated prompts), offline **Wildcards**, or **AI (LLM)**, and independently roll visual styles into *Additional Prompt* from 274 built-in **Fooocus Styles** (GPL-3.0, see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)) — each with optional `Auto`-roll on generation, favorites, custom JSON packs, and JSON/CSV/TXT import & export.
+* **Prompt Hub (`🎲 Prompts` & `🎨 Styles` Randomizers, `📚 Library`, `🎨 Library`, `💾 Save`):** Roll subjects from **Database** (435+ curated prompts), offline **Wildcards**, or **AI (LLM)**, and independently roll visual styles into *Additional Prompt* from 274 built-in **Fooocus Styles** (GPL-3.0, see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)) — each with optional `Auto`-roll on generation, favorites, custom JSON packs, and JSON/CSV/TXT import & export.
 * **Sampling, Upscaling & Overlays:** 1-click sampler & aspect-ratio presets (`16:9`, `1:1`, `9:16`, `4:3`, `21:9`), AI upscaling, sharpening, background removal, signature/text overlays with auto-contrast font color, and before/after comparison.
 * **Studio Viewer & Session Filmstrip:** Review generations with 1-click actions (*Reuse Seed*, *Apply All Parameters*, *Send to DiscordGIF*, *Send to VideoMaker*).
 
@@ -153,6 +153,8 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
 
 ## 📝 Recent Changes (Changelog)
 
+* **v2.22:**
+  * **Consistent `🎲 Prompts` / `🎨 Styles` & `Library` Labels (`web/index.html`, `web/prompt_library.js`, `web/style_library.js`, `web/app.js`):** Unified the toolbar buttons to **`🎲 Prompts`** + **`📚 Library`** and **`🎨 Styles`** + **`🎨 Library`** across the UI, `?` help, and `README.md`.
 * **v2.21:**
   * **Aligned `🎲 Prompt` & `🎨 Style` Toolbars, Help & README (`web/style.css`, `web/app.js`, `README.md`):** Aligned both toolbar rows using a shared 5-column CSS Grid so all controls have identical widths, updated the `?` help box (DE & EN) to clearly explain both Random Prompt and Random Style, and updated the main Image Studio feature overview in `README.md`.
 * **v2.20:**

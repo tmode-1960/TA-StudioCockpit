@@ -10,13 +10,13 @@
 
   const I18N = {
     de: {
-      btn_random: "🎨 Style",
+      btn_random: "🎨 Styles",
       btn_random_title: "Zufälligen Stil in Additional Prompt laden (Haupt-Prompt bleibt unverändert)",
       mode_title: "Stil-Kategorie oder Aus",
       mode_off: "Aus",
       mode_all: "Alle Styles",
       auto_title: "Bei jedem Klick auf BILD GENERIEREN automatisch einen neuen Stil würfeln",
-      btn_db: "🎨 Styles",
+      btn_db: "🎨 Library",
       btn_db_title: "Fooocus & eigene Styles durchsuchen",
       btn_save: "💾 Speichern",
       btn_save_title: "Aktuellen Additional Prompt als Style speichern",
@@ -62,13 +62,13 @@
       toast_import_ok: "Import abgeschlossen: {added} neu, {skipped} übersprungen.",
     },
     en: {
-      btn_random: "🎨 Style",
+      btn_random: "🎨 Styles",
       btn_random_title: "Roll a random style into Additional Prompt (keeps Main Prompt untouched)",
       mode_title: "Style category or Off",
       mode_off: "Off",
       mode_all: "All Styles",
       auto_title: "Automatically roll a new random style on every GENERATE IMAGE click",
-      btn_db: "🎨 Styles",
+      btn_db: "🎨 Library",
       btn_db_title: "Browse Fooocus & custom styles",
       btn_save: "💾 Save",
       btn_save_title: "Save current Additional Prompt as a style",

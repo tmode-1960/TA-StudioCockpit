@@ -11,7 +11,7 @@
 
   const I18N = {
     de: {
-      btn_random: "🎲 Prompt",
+      btn_random: "🎲 Prompts",
       btn_random_title: "Zufälligen Prompt generieren oder aus Datenbank laden",
       mode_title: "Quelle für Zufalls-Prompt",
       mode_off: "Aus",
@@ -76,7 +76,7 @@
       loading_llm: "⏳ KI...",
     },
     en: {
-      btn_random: "🎲 Prompt",
+      btn_random: "🎲 Prompts",
       btn_random_title: "Generate a random prompt or pick one from the database",
       mode_title: "Random prompt source",
       mode_off: "Off",

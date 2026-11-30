@@ -2,6 +2,10 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.22] – 2026-11-30
+### Consistent `🎲 Prompts` / `🎨 Styles` & `Library` Button Labels
+- **Button Label Alignment (`web/index.html`, `web/prompt_library.js`, `web/style_library.js`, `web/app.js`, `README.md`):** Renamed the randomizer buttons to **`🎲 Prompts`** and **`🎨 Styles`**, and unified both library buttons to **`📚 Library`** and **`🎨 Library`** (also updated in `?` help and `README.md`).
+
 ## [v2.21] – 2026-11-30
 ### Pixel-Aligned `🎲 Prompt` & `🎨 Style` Toolbars, Help & README Sync
 - **Grid-Aligned Toolbar Columns (`web/style.css`):** Converted `.prompt-hub-toolbar` to a fixed 5-column CSS Grid (`88px minmax(0, 1fr) auto 92px 76px`) with `display: contents` on `.prompt-random-group` and `.prompt-db-actions` so both the `🎲 Prompt` and `🎨 Style` rows share identical widths and align cleanly underneath each other.
