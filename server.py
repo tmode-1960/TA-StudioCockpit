@@ -40,7 +40,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "2.31"
+APP_VERSION = "2.32"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -2822,7 +2822,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                 seedvr2_tiled=bool(params.get("seedvr2_tiled", True)),
                 seedvr2_cache_model=bool(params.get("seedvr2_cache_model", False)),
                 save_format=params.get("save_format", "webp"),
-                save_txt_main=bool(params.get("save_txt_main", True)),
+                save_txt_main=bool(params.get("save_txt_main", False)),
                 extra_save_enabled=bool(params.get("extra_save_enabled", False)),
                 extra_save_format=str(params.get("extra_save_format", "webp")),
                 extra_save_quality=str(params.get("extra_save_quality", "95")),
@@ -3026,7 +3026,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                         n["widgets_values_named"]["y"] = pos_y_img
                         n["widgets_values_named"]["resize_source"] = False
                 elif n.get("id") == 1229:
-                    txt_mode = "enabled" if bool(params.get("save_txt_main", True)) else "disabled"
+                    txt_mode = "enabled" if bool(params.get("save_txt_main", False)) else "disabled"
                     if "widgets_values" in n and len(n["widgets_values"]) >= 2:
                         n["widgets_values"][1] = txt_mode
                     if "widgets_values_named" in n:

@@ -359,7 +359,7 @@ def build_flexmod_api_prompt(
     seedvr2_tiled: bool = True,
     seedvr2_cache_model: bool = False,
     save_format: str = "webp",
-    save_txt_main: bool = True,
+    save_txt_main: bool = False,
     extra_save_enabled: bool = False,
     extra_save_format: str = "webp",
     extra_save_quality: str = "95",

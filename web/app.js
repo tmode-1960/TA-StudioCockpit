@@ -5324,7 +5324,7 @@
       seedvr2_tiled: chkSeedVR2Tiled ? chkSeedVR2Tiled.checked : true,
       seedvr2_cache_model: chkSeedVR2Cache ? chkSeedVR2Cache.checked : false,
       save_format: selSaveFormat ? selSaveFormat.value : "webp",
-      save_txt_main: chkSaveTxtMain ? chkSaveTxtMain.checked : true,
+      save_txt_main: chkSaveTxtMain ? chkSaveTxtMain.checked : false,
       extra_save_enabled: chkExtraSave ? chkExtraSave.checked : false,
       extra_save_format: selExtraSaveFormat ? selExtraSaveFormat.value : "webp",
       extra_save_quality: selExtraSaveQuality ? selExtraSaveQuality.value : "95",

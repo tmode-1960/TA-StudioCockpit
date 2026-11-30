@@ -2,6 +2,10 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.32] – 2026-11-30
+### Disable Sidecar `.txt` Prompt File by Default
+- **Default Off for `save_txt_main` (`web/index.html`, `web/app.js`, `server.py`, `comfy_client.py`):** Changed the **Save prompt as .txt file** (`#chkSaveTxtMain`) option to be unchecked / `False` by default for new setups and API requests (existing saved user preferences remain preserved).
+
 ## [v2.31] – 2026-11-30
 ### Consistent Explorer Ordering for Sidecar `.txt` Prompt Files
 - **Sidecar `.txt` Timestamp Ordering (`server.py`):** Added `_sync_sidecar_txt_mtime()` when finalizing generated output images (including direct ComfyUI saves, cross-folder moves, extra-save outputs, SeedVR2 upscales, and in-place text overlays) to set each sidecar `.txt` file's `mtime` to `img_mtime + 0.1s` so Windows Explorer sorted by *Date modified (ascending)* consistently displays the image first followed by its `.txt` file.
