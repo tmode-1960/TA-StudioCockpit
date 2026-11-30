@@ -112,7 +112,7 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
 2. Start **ComfyUI** (`http://127.0.0.1:8188`) — or configure the ComfyUI launcher inside StudioCockpit.
 3. Run **`StudioCockpit.exe`** (or **`start.bat`** when running from source). The desktop window opens automatically (browser fallback: `http://127.0.0.1:8095`).
 
-> **Note on Windows SmartScreen:** `StudioCockpit.exe` is currently not code-signed (`codesign_identity=None`), so Windows Defender SmartScreen may display an "Unknown publisher" warning on first launch. Verify the release archive if needed and choose *More info → Run anyway*.
+> **Note on Windows SmartScreen:** `StudioCockpit.exe` is unsigned, so Windows may show an *"Unknown publisher"* prompt on first launch — click *More info → Run anyway*.
 
 ### Option B: Running from Python Source
 1. Python **3.11+** (Windows) and Git.
