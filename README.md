@@ -1,4 +1,4 @@
-# thomo.ART StudioCockpit (v2.23 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v2.24 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -153,6 +153,8 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
 
 ## 📝 Recent Changes (Changelog)
 
+* **v2.24:**
+  * **Older Workflow Prompt Extraction Fix (`web/app.js`):** Updated `parsePngMetadataClientSide()` to resolve linked text/prompt nodes (from `KSampler`, `CLIPTextEncode*`, `t5xxl`/`clip_l`, etc.) and fall back to `/api/extract_image_params` if no prompt is found client-side.
 * **v2.23:**
   * **SeedVarianceEnhancer Auto-Preset Default (`web/app.js`):** Enabling `SeedVarianceEnhancer` now automatically enables `Auto-preset per model (recommended)` by default (while still allowing manual override afterward), and removed unused `assets/Modul-Image-1.jpg`.
 * **v2.22:**

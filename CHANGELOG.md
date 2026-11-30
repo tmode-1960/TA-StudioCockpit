@@ -2,6 +2,10 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.24] – 2026-11-30
+### Fix Prompt Extraction for Older Workflows in `Load Parameters`
+- **Client-Side PNG Link Resolution & Server Fallback (`web/app.js`):** Updated `parsePngMetadataClientSide()` to resolve linked prompt/text nodes (via `KSampler.inputs.positive`, `CLIPTextEncode*`, `TextEncode*`, `t5xxl`/`clip_l`, `String`/`Primitive` links) and fall back to `/api/extract_image_params` whenever no prompt was found client-side, ensuring prompts from older custom workflows are reliably loaded.
+
 ## [v2.23] – 2026-11-30
 ### SeedVarianceEnhancer Auto-Preset Default & Asset Cleanup
 - **Auto-Preset on SeedVarianceEnhancer Activation (`web/app.js`):** Enabling `SeedVarianceEnhancer` (`#chkSVE`) now automatically enables `Auto-preset per model (recommended)` (`#chkSVEAuto`) by default to prevent broken/artifacted generations when switching it on (manual override remains possible afterward).
