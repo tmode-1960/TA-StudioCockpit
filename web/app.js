@@ -6348,16 +6348,24 @@
         }
       }
       if (params.prompt === undefined) {
-        const resolveTextLink = (val, depth = 0) => {
-          if (depth > 6 || val === null || val === undefined) return "";
+        const visitedNodes = new Set();
+        const resolveTextLink = (val, depth = 0, seen = new Set()) => {
+          if (depth > 10 || val === null || val === undefined) return "";
           if (typeof val === "string") return val.trim();
           if (Array.isArray(val) && val.length >= 1) {
-            const target = pr[String(val[0])];
+            const nid = String(val[0]);
+            if (seen.has(nid)) return "";
+            seen.add(nid);
+            const target = pr[nid];
             if (!target || !target.inputs) return "";
             const ti = target.inputs;
-            for (const k of ["text", "string", "value", "prompt", "positive_prompt", "t5xxl", "clip_l", "text_positive", "text_g", "text_l"]) {
+            for (const k of [
+              "text", "string", "value", "prompt", "positive_prompt",
+              "t5xxl", "clip_l", "text_positive", "text_g", "text_l",
+              "conditioning", "conditioning_1", "conditioning_to", "positive", "guider"
+            ]) {
               if (ti[k] !== undefined) {
-                const res = resolveTextLink(ti[k], depth + 1);
+                const res = resolveTextLink(ti[k], depth + 1, seen);
                 if (res) return res;
               }
             }
@@ -6365,20 +6373,30 @@
           return "";
         };
 
-        // Prefer KSampler positive link first
+        const negNodeIds = new Set();
+        // Prefer KSampler / SamplerCustom positive & negative links first
         for (const ndata of Object.values(pr)) {
           if (!ndata || !ndata.inputs) continue;
           const ct = ndata.class_type || "";
           if (ct.includes("KSampler") || ct === "SamplerCustom" || ct === "SamplerCustomAdvanced") {
-            const posText = resolveTextLink(ndata.inputs.positive);
+            if (Array.isArray(ndata.inputs.negative) && ndata.inputs.negative.length >= 1) {
+              negNodeIds.add(String(ndata.inputs.negative[0]));
+              if (params.neg_prompt === undefined) {
+                const negText = resolveTextLink(ndata.inputs.negative);
+                if (negText) params.neg_prompt = negText;
+              }
+            }
+            const posText = resolveTextLink(ndata.inputs.positive ?? ndata.inputs.guider);
             if (posText) { params.prompt = posText; break; }
           }
         }
 
-        // Fallback: any text-encoding / prompt node
+        // Fallback: any non-negative text-encoding / prompt node
         if (params.prompt === undefined) {
-          for (const ndata of Object.values(pr)) {
-            if (!ndata || !ndata.inputs) continue;
+          for (const [nid, ndata] of Object.entries(pr)) {
+            if (!ndata || !ndata.inputs || negNodeIds.has(nid)) continue;
+            const titleLow = String((ndata._meta && ndata._meta.title) || "").toLowerCase();
+            if (titleLow.includes("negative") || titleLow.includes("negativ") || titleLow === "neg") continue;
             const ctype = ndata.class_type || "";
             if (
               ctype.includes("CLIPTextEncode") ||
@@ -6387,13 +6405,14 @@
               ctype.includes("Prompt")
             ) {
               const txt = resolveTextLink(ndata.inputs.text ?? ndata.inputs.t5xxl ?? ndata.inputs.clip_l ?? ndata.inputs.prompt);
-              if (txt) {
+              if (txt && txt !== params.neg_prompt) {
                 params.prompt = txt;
                 break;
               }
             }
           }
         }
+        void visitedNodes;
       }
 
       // If client-side parser couldn't find any prompt, let the server extractor handle it

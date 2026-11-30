@@ -2,6 +2,10 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.25] – 2026-11-30
+### Fix Positive vs. Negative Prompt Resolution in `Load Parameters`
+- **Conditioning Chain & Negative Guard (`web/app.js`):** Updated `resolveTextLink()` in `parsePngMetadataClientSide()` to follow intermediate conditioning wrapper nodes (`FluxGuidance`, `conditioning`, `guider`, etc.), extract `KSampler.inputs.negative` into `neg_prompt`, and exclude negative nodes/titles from the positive-prompt fallback so negative prompts are never placed into `Main Image Idea`.
+
 ## [v2.24] – 2026-11-30
 ### Fix Prompt Extraction for Older Workflows in `Load Parameters`
 - **Client-Side PNG Link Resolution & Server Fallback (`web/app.js`):** Updated `parsePngMetadataClientSide()` to resolve linked prompt/text nodes (via `KSampler.inputs.positive`, `CLIPTextEncode*`, `TextEncode*`, `t5xxl`/`clip_l`, `String`/`Primitive` links) and fall back to `/api/extract_image_params` whenever no prompt was found client-side, ensuring prompts from older custom workflows are reliably loaded.
