@@ -2,6 +2,10 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.29] – 2026-11-30
+### LoRA Stack Default Filter: `Match Model`
+- **Default LoRA Filter (`web/index.html`, `web/app.js`):** Set `Match Model` (`data-filter="match"`) as the default active filter in `LORA STACK` (`activeLoraFilter = "match"`) instead of `All`.
+
 ## [v2.28] – 2026-11-30
 ### Preserve `FILENAMES & FOLDERS` on `Load Parameters`
 - **Skip Output Naming Overwrite (`web/app.js`):** Added `{ skipFilenames: true }` to `restoreState()` when loading parameters from an image (`Load Parameters` / drop), so the user's current `OUTPUT FOLDER`, `SUBFOLDER`, `PREFIX`, `WORKFLOW TAG`, `UPSCALE SUFFIX`, `DELIMITER`, and `DATE FORMAT` are never overwritten by older images.

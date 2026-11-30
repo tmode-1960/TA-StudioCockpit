@@ -3726,7 +3726,7 @@
 
   // 3. LoRA sliders, toggles & Model Matching (Dynamically integrated with ComfyUI-Lora-Manager)
   let fullLoraMasterList = [];
-  let activeLoraFilter = "all"; // "all" | "match" | "active"
+  let activeLoraFilter = "match"; // "all" | "match" | "active"
   let activeLoraCategory = "all"; // "all" | "zimage" | "krea2" | "moss" | "minimax" | "qwen" | "other"
   let loraSearchQuery = "";
 

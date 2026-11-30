@@ -1,4 +1,4 @@
-# thomo.ART StudioCockpit (v2.28 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v2.29 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -153,6 +153,8 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
 
 ## 📝 Recent Changes (Changelog)
 
+* **v2.29:**
+  * **LoRA Stack Default Filter (`web/index.html`, `web/app.js`):** Set **Match Model** as the default filter in **LoRA Stack** instead of **All**.
 * **v2.28:**
   * **Preserve `FILENAMES & FOLDERS` on `Load Parameters` (`web/app.js`):** Loading parameters from an image no longer overwrites your current `FILENAMES & FOLDERS` settings (`OUTPUT FOLDER`, `PREFIX`, `WORKFLOW TAG`, etc.).
 * **v2.27:**
