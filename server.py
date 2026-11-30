@@ -40,7 +40,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "2.29"
+APP_VERSION = "2.31"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -3351,6 +3351,19 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                     if ACTIVE_JOBS.get(pid, {}).get("status") in ("cancelled", "interrupted"):
                         return
 
+                def _sync_sidecar_txt_mtime(img_path: str, offset: float = 0.1) -> None:
+                    """Keep sidecar .txt mtime slightly after its image so Explorer date-asc lists image then .txt."""
+                    try:
+                        if not img_path or not os.path.isfile(img_path):
+                            return
+                        txt_path = os.path.splitext(img_path)[0] + ".txt"
+                        if not os.path.isfile(txt_path):
+                            return
+                        img_mtime = os.path.getmtime(img_path)
+                        os.utime(txt_path, (img_mtime + offset, img_mtime + offset))
+                    except OSError:
+                        pass
+
                 def _pick_node_image(outputs_dict: dict, node_ids: list[str]):
                     for nid in node_ids:
                         node_out = outputs_dict.get(nid, {})
@@ -3375,6 +3388,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                                             except OSError:
                                                 pass
                                             time.sleep(0.3)
+                                        _sync_sidecar_txt_mtime(local_candidate)
                                         url = f"/output/{urllib.parse.quote(rel_path, safe='/')}"
                                     else:
                                         # ComfyUI saved into its own output folder; move (preferred) or sync to user's out_dir
@@ -3405,6 +3419,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                                                     if os.path.isfile(src_txt):
                                                         dst_txt = os.path.splitext(local_candidate)[0] + ".txt"
                                                         shutil.move(src_txt, dst_txt)
+                                                    _sync_sidecar_txt_mtime(local_candidate)
                                                     synced = True
                                                 except Exception:
                                                     pass
@@ -3482,6 +3497,8 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                         auto_overlay_files.append(os.path.join(out_dir, new_image.replace("/", os.sep)))
                     if auto_overlay_files:
                         _apply_auto_text_overlays(auto_overlay_files, params)
+                        for _out_p in dict.fromkeys(auto_overlay_files):
+                            _sync_sidecar_txt_mtime(_out_p)
 
                 # Fallback extraction from history outputs if not captured via WebSocket
                 if not llm_prompt and isinstance(history, dict):

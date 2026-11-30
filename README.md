@@ -1,4 +1,4 @@
-# thomo.ART StudioCockpit (v2.29 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v2.31 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -153,6 +153,8 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
 
 ## 📝 Recent Changes (Changelog)
 
+* **v2.31:**
+  * **Consistent Sidecar `.txt` Explorer Ordering (`server.py`):** Set each generated sidecar `.txt` prompt file's modification timestamp to `img_mtime + 0.1s` after image saving/syncing/overlays so Windows Explorer sorted by *Date modified (ascending)* always lists the image first followed by its `.txt` file.
 * **v2.29:**
   * **LoRA Stack & SeedVarianceEnhancer Defaults (`web/index.html`, `web/app.js`):** Set **Match Model** as the default filter in **LoRA Stack**, and automatically enable **Auto-preset per model** when activating **SeedVarianceEnhancer**.
   * **Additional Prompt Default & 1-Click Reset (`web/index.html`, `web/style_library.js`):** Added **`↺ Default` / `↺ Standard`** next to *Quality & Style* to restore `"This image is a masterpiece. The subject is sharply depicted with outstanding detail."` in 1 click (with `Shift+Click` for custom defaults).
@@ -165,11 +167,12 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
 * **v2.17:**
   * **Image Module: Random Prompt Generator & Prompt Library (`modules/prompt_library.py`, `web/prompt_library.js`, `data/prompts_builtin.json`, `data/prompt_packs/community_apache2.json`, `data/prompt_wildcards.json`):** Added a DE/EN-localized toolbar below the Negative Prompt (`🎲 Random` with `Off / Database / Wildcards / AI (LLM)` modes, optional `Auto`-roll on `GENERATE IMAGE`, `📚 Library`, and `💾 Save`), 435+ curated prompts across 8 categories (35 built-in + 400 Apache-2.0 community prompts), offline wildcards, persistent `data/user_prompts.json` + favorites, JSON/CSV/TXT import, JSON export, and an option to preserve existing Additional/Negative prompts.
   * **Smart `AI (LLM)` & Safeguards (`modules/prompt_library.py`, `web/app.js`):** `AI (LLM)` uses the exact model selected in `LLM (LOCAL / CLOUD)` (stripping ` [Vision]` tags, freeing ComfyUI VRAM via `/free` before local calls, `/no_think`, `180s` timeout, and unloading local LLMs afterward), is greyed out when offline, locks `GENERATE IMAGE` immediately on click, and mutually sets workflow `T2I`/`I2I` to `LLM Off` when Randomizer/Library prompts are used (plus updated `?` help in DE & EN).
+<details>
+<summary>Older releases (v1.21 – v2.03)</summary>
+
 * **v2.03:**
   * **Auto-Updater Progress & Disconnect Handling Fix (`modules/updater.py`, `web/app.js`):** Fixed a race condition in `start_install()` that could cause the first `/api/update/status` poll to return `idle` (`0%`), and updated `pollInstallStatus()` to surface server disconnects (`update_connection_lost`) or restart transitions instead of silently hanging at `0%`.
   * **Note for existing users (v1.94 – v2.01):** If the 1-click auto-updater hangs at `Installing… 0%`, click **Open on GitHub**, download `tA-Studio-Cockpit_v2.03_win64.zip`, and replace `StudioCockpit.exe` once manually (`data/` and settings are preserved).
-<details>
-<summary>Older releases (v1.21 – v2.01)</summary>
 
 * **v2.01:**
   * **MusicMaker: MiniMax Music 3 Engine (Plenio 2.0):** Added opt-in **MiniMax Music 3** (`minimax-song` via Plenio Song API v2, `review: []` with Song Sheet `lyrics_from` + `lyrics` forwarding and `YuE2-Song.json` fallback) in MusicMaker (`modules/music_maker/comfy_client.py`, `modules/music_maker/music_service.py`), with a **Song Engine (`YuE2` | `MiniMax Music 3`)** selector in `#plenio2Card` (`web/music/index.html`, `web/music/app.js`, `web/music/i18n.js`).

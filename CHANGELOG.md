@@ -2,6 +2,10 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.31] – 2026-11-30
+### Consistent Explorer Ordering for Sidecar `.txt` Prompt Files
+- **Sidecar `.txt` Timestamp Ordering (`server.py`):** Added `_sync_sidecar_txt_mtime()` when finalizing generated output images (including direct ComfyUI saves, cross-folder moves, extra-save outputs, SeedVR2 upscales, and in-place text overlays) to set each sidecar `.txt` file's `mtime` to `img_mtime + 0.1s` so Windows Explorer sorted by *Date modified (ascending)* consistently displays the image first followed by its `.txt` file.
+
 ## [v2.29] – 2026-11-30
 ### LoRA Stack Default, Additional Prompt Reset & Legacy `Load Parameters` Fixes
 - **LoRA Stack & SeedVarianceEnhancer Defaults (`web/index.html`, `web/app.js`):** Set **Match Model** (`activeLoraFilter = "match"`) as the default active filter in `LORA STACK`, and automatically enable `Auto-preset per model (recommended)` when turning on `SeedVarianceEnhancer` (manual override remains possible afterward).
