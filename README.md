@@ -1,4 +1,4 @@
-# thomo.ART StudioCockpit (v2.32 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v2.33 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -153,6 +153,8 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
 
 ## 📝 Recent Changes (Changelog)
 
+* **v2.33:**
+  * **Library Modal Action Buttons Fix (`web/style.css`):** Scoped `width: 100%` to `.prompt-hub-toolbar .prompt-tb-btn` so `⭐`, `Use`, and `🗑️` buttons in the Prompt & Style Library modals stay compact and visible side-by-side.
 * **v2.32:**
   * **Sidecar `.txt` Prompt File Off by Default (`web/index.html`, `web/app.js`, `server.py`, `comfy_client.py`):** Disabled **Save prompt as .txt file** (`save_txt_main`) by default for new setups and API calls (existing saved user preferences are preserved).
 * **v2.31:**

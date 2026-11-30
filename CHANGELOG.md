@@ -2,6 +2,10 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.33] – 2026-11-30
+### Fix `⭐` / `Use` / `🗑️` Action Buttons in Prompt & Style Library Modals
+- **Scoped Toolbar Button Width (`web/style.css`):** Scoped `width: 100%` to `.prompt-hub-toolbar .prompt-tb-btn` so `.prompt-db-item-actions` buttons (`⭐`, `Use` / `Übernehmen`, `🗑️`) inside the Prompt Library and Style Library modals keep their compact auto width side-by-side instead of stretching to 100%.
+
 ## [v2.32] – 2026-11-30
 ### Disable Sidecar `.txt` Prompt File by Default
 - **Default Off for `save_txt_main` (`web/index.html`, `web/app.js`, `server.py`, `comfy_client.py`):** Changed the **Save prompt as .txt file** (`#chkSaveTxtMain`) option to be unchecked / `False` by default for new setups and API requests (existing saved user preferences remain preserved).
