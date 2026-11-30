@@ -6,7 +6,11 @@ All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 ### Style Randomizer & Fooocus Style Library (274+ Styles, GPL-3.0) + UI Polish
 - **Fooocus Style Library & Backend (`data/styles_builtin.json`, `modules/style_library.py`, `server.py`, `StudioCockpit.spec`, `THIRD_PARTY_NOTICES.md`):** Bundled 274 style definitions derived from `lllyasviel/Fooocus` (`sdxl_styles/*.json`, GNU GPL-3.0) across 6 categories (`Fooocus Core`, `SAI (Stability AI)`, `MRE Cinematic`, `Diva Aesthetics`, `Marc K3nt3l`, `Art & Photography`) with full GPL-3.0 attribution, `/api/styles/*` endpoints, persistent `data/user_styles.json` & `data/style_packs/*.json`, and Fooocus JSON / A1111 `styles.csv` / TXT import & JSON export.
 - **Aligned Single-Line `🎲 Prompts` & `🎨 Styles` Toolbars (`web/index.html`, `web/style.css`, `web/prompt_library.js`, `web/style_library.js`, `web/app.js`):** Stacked both DE/EN-localized toolbars cleanly below `#txtNegPrompt` using a shared 5-column CSS Grid (`88px minmax(0, 1fr) auto 92px 76px`) with unified **`🎲 Prompts`** + **`📚 Library`** and **`🎨 Styles`** + **`🎨 Library`** + **`💾 Save`** controls, optional `Auto`-roll on `GENERATE IMAGE`, and optional Negative Prompt apply for styles.
-- **Formatted Update Release Notes & Docs (`web/index.html`, `web/style.css`, `web/app.js`, `README.md`):** Rendered GitHub release notes in the Update modal as XSS-safe formatted HTML (`formatReleaseNotesHtml()`), updated the Prompt Hub `?` help (DE & EN) for both **Random Prompt** and **Random Style**, and updated `README.md` (including `assets/Modul-Image-2.jpg`).
+- **Help & README Updates (`web/app.js`, `README.md`):** Updated the Prompt Hub `?` help (DE & EN) to clearly explain both **Random Prompt** and **Random Style**, and refreshed `README.md` (including `assets/Modul-Image-2.jpg`).
+
+## [v2.18] – 2026-11-29
+### Formatted Release Notes in Update Modal
+- **Markdown-to-HTML Release Notes (`web/index.html`, `web/style.css`, `web/app.js`):** Replaced the plain `<pre>` release notes box with a styled `<div>` and XSS-safe Markdown formatter (`formatReleaseNotesHtml()`) rendering headings, bullet lists, bold/italic text, inline code pills, and blockquotes cleanly.
 
 ## [v2.17] – 2026-11-29
 ### Image Module: Random Prompt Generator & Prompt Library Database
