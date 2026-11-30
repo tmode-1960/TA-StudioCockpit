@@ -2,6 +2,10 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.27] – 2026-11-30
+### Additional Prompt Default & 1-Click Reset Button
+- **`↺ Default` / `↺ Standard` Button (`web/index.html`, `web/style_library.js`):** Added a compact reset button next to the *Quality & Style* badge on `#txtAdditionalPrompt` that restores `"This image is a masterpiece. The subject is sharply depicted with outstanding detail."` in 1 click after using the Styles tool (with `Shift+Click` to customize and persist your own default in `localStorage`).
+
 ## [v2.26] – 2026-11-30
 ### Legacy Workflow Prompt Support (`StringConcatenate`, `TAPromptController`, `CLIP TE neg`)
 - **Extended Legacy Link Resolution (`web/app.js`):** Added `manual_prompt`, `generated_prompt`, and `string_a` traversal to `resolveTextLink()`, matched `\bneg\b` in node titles (e.g. `CLIP TE neg`), and extracted `Additional` / `Negative` prompts from titled `PrimitiveStringMultiline` nodes in older workflows (`TA-ZIMAGE-LMS-v4.60`, etc.) without affecting `v2.93` `TAPromptHub` parsing.

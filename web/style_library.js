@@ -4,6 +4,10 @@
 
   const $ = (id) => document.getElementById(id);
 
+  const DEFAULT_ADDITIONAL_PROMPT =
+    "This image is a masterpiece. The subject is sharply depicted with outstanding detail.";
+  const LS_DEFAULT_ADD_KEY = "ta_default_additional_prompt";
+
   let allStyles = [];
   let allCategories = [];
   let isRollingStyle = false;
@@ -17,6 +21,10 @@
       mode_all: "Alle Styles",
       auto_title: "Bei jedem Klick auf BILD GENERIEREN automatisch einen neuen Stil würfeln",
       btn_db: "🎨 Library",
+      btn_reset_add: "↺ Standard",
+      btn_reset_add_title: "Standard-Zusatzprompt wiederherstellen (Shift+Klick: aktuellen Text als Standard speichern)",
+      toast_add_reset: "Standard-Zusatzprompt wiederhergestellt.",
+      toast_add_default_saved: "Aktueller Zusatzprompt als neuer Standard gespeichert.",
       btn_db_title: "Fooocus & eigene Styles durchsuchen",
       btn_save: "💾 Speichern",
       btn_save_title: "Aktuellen Additional Prompt als Style speichern",
@@ -69,6 +77,10 @@
       mode_all: "All Styles",
       auto_title: "Automatically roll a new random style on every GENERATE IMAGE click",
       btn_db: "🎨 Library",
+      btn_reset_add: "↺ Default",
+      btn_reset_add_title: "Restore default Additional Prompt (Shift+Click: save current text as default)",
+      toast_add_reset: "Restored default Additional Prompt.",
+      toast_add_default_saved: "Saved current Additional Prompt as your default.",
       btn_db_title: "Browse Fooocus & custom styles",
       btn_save: "💾 Save",
       btn_save_title: "Save current Additional Prompt as a style",
@@ -180,6 +192,8 @@
     setTitle("lblAutoRandomStyle", "auto_title");
     setTxt("btnOpenStyleDb", "btn_db");
     setTitle("btnOpenStyleDb", "btn_db_title");
+    setTxt("btnResetAdditionalPrompt", "btn_reset_add");
+    setTitle("btnResetAdditionalPrompt", "btn_reset_add_title");
     setTxt("btnSaveStyleToDb", "btn_save");
     setTitle("btnSaveStyleToDb", "btn_save_title");
 
@@ -587,6 +601,23 @@
     $("btnRandomStyle")?.addEventListener("click", () => triggerRandomStyle(""));
     $("btnOpenStyleDb")?.addEventListener("click", openStyleDbModal);
     $("btnSaveStyleToDb")?.addEventListener("click", openSaveStyleModal);
+
+    $("btnResetAdditionalPrompt")?.addEventListener("click", (e) => {
+      const txtAdd = $("txtAdditionalPrompt");
+      if (!txtAdd) return;
+      if (e.shiftKey) {
+        const cur = txtAdd.value.trim();
+        if (cur) {
+          localStorage.setItem(LS_DEFAULT_ADD_KEY, cur);
+          toast(tr("toast_add_default_saved"), "success", 2400);
+        }
+        return;
+      }
+      const defVal = localStorage.getItem(LS_DEFAULT_ADD_KEY) || DEFAULT_ADDITIONAL_PROMPT;
+      txtAdd.value = defVal;
+      txtAdd.dispatchEvent(new Event("input", { bubbles: true }));
+      toast(tr("toast_add_reset"), "info", 2200);
+    });
 
     $("btnStyleDbClose")?.addEventListener("click", () => closeModal("styleDbModal"));
     $("btnStyleSaveClose")?.addEventListener("click", () => closeModal("styleSaveModal"));
