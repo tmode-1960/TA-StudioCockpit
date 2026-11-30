@@ -2,6 +2,10 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.28] – 2026-11-30
+### Preserve `FILENAMES & FOLDERS` on `Load Parameters`
+- **Skip Output Naming Overwrite (`web/app.js`):** Added `{ skipFilenames: true }` to `restoreState()` when loading parameters from an image (`Load Parameters` / drop), so the user's current `OUTPUT FOLDER`, `SUBFOLDER`, `PREFIX`, `WORKFLOW TAG`, `UPSCALE SUFFIX`, `DELIMITER`, and `DATE FORMAT` are never overwritten by older images.
+
 ## [v2.27] – 2026-11-30
 ### Additional Prompt Default & 1-Click Reset Button
 - **`↺ Default` / `↺ Standard` Button (`web/index.html`, `web/style_library.js`):** Added a compact reset button next to the *Quality & Style* badge on `#txtAdditionalPrompt` that restores `"This image is a masterpiece. The subject is sharply depicted with outstanding detail."` in 1 click after using the Styles tool (with `Shift+Click` to customize and persist your own default in `localStorage`).

@@ -5389,7 +5389,7 @@
     saveDebounceTimer = setTimeout(saveState, 300);
   }
 
-  function restoreState(s) {
+  function restoreState(s, opts = {}) {
     if (!s) return;
 
     if (s.model_preset) {
@@ -5620,15 +5620,17 @@
     if (selExtraSaveFormat && s.extra_save_format) selExtraSaveFormat.value = s.extra_save_format;
     if (selExtraSaveQuality && s.extra_save_quality) selExtraSaveQuality.value = String(s.extra_save_quality);
     if (chkExtraSaveTxt && s.extra_save_txt !== undefined) chkExtraSaveTxt.checked = Boolean(s.extra_save_txt);
-    if (inpExtraSaveSubfolder && s.fn_extra_subfolder !== undefined) inpExtraSaveSubfolder.value = s.fn_extra_subfolder;
-    if (inpFnOutputFolder && s.fn_output_folder !== undefined) inpFnOutputFolder.value = s.fn_output_folder;
-    if (inpFnSubfolder && s.fn_subfolder !== undefined) inpFnSubfolder.value = s.fn_subfolder;
-    if (inpFnPrefix && s.fn_name_prefix !== undefined) inpFnPrefix.value = s.fn_name_prefix;
-    if (inpFnWfVersion && s.fn_wf_version !== undefined) inpFnWfVersion.value = s.fn_wf_version;
-    if (inpFnUpscaledSuffix && s.fn_upscaled_suffix !== undefined) inpFnUpscaledSuffix.value = s.fn_upscaled_suffix;
-    if (inpFnDelimiter && s.fn_delimiter !== undefined) inpFnDelimiter.value = s.fn_delimiter;
-    if (inpFnDateFormat && s.fn_date_format !== undefined) inpFnDateFormat.value = s.fn_date_format;
-    updateFilenamePreview();
+    if (!opts.skipFilenames) {
+      if (inpExtraSaveSubfolder && s.fn_extra_subfolder !== undefined) inpExtraSaveSubfolder.value = s.fn_extra_subfolder;
+      if (inpFnOutputFolder && s.fn_output_folder !== undefined) inpFnOutputFolder.value = s.fn_output_folder;
+      if (inpFnSubfolder && s.fn_subfolder !== undefined) inpFnSubfolder.value = s.fn_subfolder;
+      if (inpFnPrefix && s.fn_name_prefix !== undefined) inpFnPrefix.value = s.fn_name_prefix;
+      if (inpFnWfVersion && s.fn_wf_version !== undefined) inpFnWfVersion.value = s.fn_wf_version;
+      if (inpFnUpscaledSuffix && s.fn_upscaled_suffix !== undefined) inpFnUpscaledSuffix.value = s.fn_upscaled_suffix;
+      if (inpFnDelimiter && s.fn_delimiter !== undefined) inpFnDelimiter.value = s.fn_delimiter;
+      if (inpFnDateFormat && s.fn_date_format !== undefined) inpFnDateFormat.value = s.fn_date_format;
+      updateFilenamePreview();
+    }
 
     if (s.overlay_ai_enabled !== undefined && chkOverlayAI) chkOverlayAI.checked = Boolean(s.overlay_ai_enabled);
     if (s.overlay_ai_text !== undefined && txtOverlayAI) txtOverlayAI.value = s.overlay_ai_text;
@@ -6709,7 +6711,7 @@
       const clientExtracted = await parsePngMetadataClientSide(source);
       if (clientExtracted) {
         showDroppedFileInViewer(source, clientExtracted);
-        restoreState(clientExtracted);
+        restoreState(clientExtracted, { skipFilenames: true });
         saveState();
         showToast(t("toast_meta_success_file", `Bild geladen & alle Parameter aus "${source.name}" übernommen!`).replace("{filename}", source.name), "success", 4500);
         return;
@@ -6780,8 +6782,8 @@
         if (emptyState) emptyState.style.display = "none";
       }
 
-      // Apply extracted parameters to UI
-      restoreState(data);
+      // Apply extracted parameters to UI (keep user's own FILENAMES & FOLDERS)
+      restoreState(data, { skipFilenames: true });
       saveState();
 
       showToast(t("toast_meta_success", `Bild geladen & alle Parameter übernommen!`), "success", 4500);
