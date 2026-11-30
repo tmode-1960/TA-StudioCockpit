@@ -1,4 +1,4 @@
-# thomo.ART StudioCockpit (v2.25 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v2.26 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -153,6 +153,8 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
 
 ## 📝 Recent Changes (Changelog)
 
+* **v2.26:**
+  * **Legacy Workflow Prompt Support (`web/app.js`):** Extended `resolveTextLink()` to follow `manual_prompt`, `generated_prompt`, and `string_a` (`TAPromptController` + `StringConcatenate`), match `\bneg\b` titles (`CLIP TE neg`), and extract titled `Additional` / `Negative` `PrimitiveStringMultiline` nodes from older workflows.
 * **v2.25:**
   * **Positive vs. Negative Prompt Fix (`web/app.js`):** `parsePngMetadataClientSide()` now follows intermediate conditioning nodes (`FluxGuidance`, `conditioning`, `guider`), extracts `KSampler.inputs.negative` properly, and excludes negative nodes from the positive-prompt fallback.
 * **v2.24:**

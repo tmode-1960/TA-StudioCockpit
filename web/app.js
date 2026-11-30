@@ -6361,6 +6361,7 @@
             const ti = target.inputs;
             for (const k of [
               "text", "string", "value", "prompt", "positive_prompt",
+              "manual_prompt", "generated_prompt", "string_a",
               "t5xxl", "clip_l", "text_positive", "text_g", "text_l",
               "conditioning", "conditioning_1", "conditioning_to", "positive", "guider"
             ]) {
@@ -6396,7 +6397,7 @@
           for (const [nid, ndata] of Object.entries(pr)) {
             if (!ndata || !ndata.inputs || negNodeIds.has(nid)) continue;
             const titleLow = String((ndata._meta && ndata._meta.title) || "").toLowerCase();
-            if (titleLow.includes("negative") || titleLow.includes("negativ") || titleLow === "neg") continue;
+            if (titleLow.includes("negative") || titleLow.includes("negativ") || /\bneg\b/.test(titleLow)) continue;
             const ctype = ndata.class_type || "";
             if (
               ctype.includes("CLIPTextEncode") ||
@@ -6409,6 +6410,26 @@
                 params.prompt = txt;
                 break;
               }
+            }
+          }
+        }
+        if (params.neg_prompt === undefined) {
+          for (const ndata of Object.values(pr)) {
+            if (!ndata || !ndata.inputs) continue;
+            const titleLow = String((ndata._meta && ndata._meta.title) || "").toLowerCase();
+            if (titleLow.includes("negative") || titleLow.includes("negativ") || /\bneg\b/.test(titleLow)) {
+              const negTxt = resolveTextLink(ndata.inputs.text ?? ndata.inputs.value ?? ndata.inputs.string);
+              if (negTxt) { params.neg_prompt = negTxt; break; }
+            }
+          }
+        }
+        if (params.additional_prompt === undefined) {
+          for (const ndata of Object.values(pr)) {
+            if (!ndata || !ndata.inputs) continue;
+            const titleLow = String((ndata._meta && ndata._meta.title) || "").toLowerCase();
+            if (titleLow.includes("additional")) {
+              const addTxt = resolveTextLink(ndata.inputs.text ?? ndata.inputs.value ?? ndata.inputs.string);
+              if (addTxt) { params.additional_prompt = addTxt; break; }
             }
           }
         }

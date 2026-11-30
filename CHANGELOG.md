@@ -2,6 +2,10 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.26] – 2026-11-30
+### Legacy Workflow Prompt Support (`StringConcatenate`, `TAPromptController`, `CLIP TE neg`)
+- **Extended Legacy Link Resolution (`web/app.js`):** Added `manual_prompt`, `generated_prompt`, and `string_a` traversal to `resolveTextLink()`, matched `\bneg\b` in node titles (e.g. `CLIP TE neg`), and extracted `Additional` / `Negative` prompts from titled `PrimitiveStringMultiline` nodes in older workflows (`TA-ZIMAGE-LMS-v4.60`, etc.) without affecting `v2.93` `TAPromptHub` parsing.
+
 ## [v2.25] – 2026-11-30
 ### Fix Positive vs. Negative Prompt Resolution in `Load Parameters`
 - **Conditioning Chain & Negative Guard (`web/app.js`):** Updated `resolveTextLink()` in `parsePngMetadataClientSide()` to follow intermediate conditioning wrapper nodes (`FluxGuidance`, `conditioning`, `guider`, etc.), extract `KSampler.inputs.negative` into `neg_prompt`, and exclude negative nodes/titles from the positive-prompt fallback so negative prompts are never placed into `Main Image Idea`.
