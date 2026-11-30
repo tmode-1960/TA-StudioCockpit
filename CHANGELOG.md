@@ -3,27 +3,10 @@
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
 ## [v2.22] – 2026-11-30
-### Consistent `🎲 Prompts` / `🎨 Styles` & `Library` Button Labels
-- **Button Label Alignment (`web/index.html`, `web/prompt_library.js`, `web/style_library.js`, `web/app.js`, `README.md`):** Renamed the randomizer buttons to **`🎲 Prompts`** and **`🎨 Styles`**, and unified both library buttons to **`📚 Library`** and **`🎨 Library`** (also updated in `?` help and `README.md`).
-
-## [v2.21] – 2026-11-30
-### Pixel-Aligned `🎲 Prompt` & `🎨 Style` Toolbars, Help & README Sync
-- **Grid-Aligned Toolbar Columns (`web/style.css`):** Converted `.prompt-hub-toolbar` to a fixed 5-column CSS Grid (`88px minmax(0, 1fr) auto 92px 76px`) with `display: contents` on `.prompt-random-group` and `.prompt-db-actions` so both the `🎲 Prompt` and `🎨 Style` rows share identical widths and align cleanly underneath each other.
-- **Updated `?` Help & README (`web/app.js`, `README.md`):** Expanded `help_prompthub_html` (DE & EN) to clearly explain both **Random Prompt** (`🎲 Prompt`) and **Random Style** (`🎨 Style`), and updated the main **Image Studio** feature overview in `README.md` to include the Fooocus Style Library and `THIRD_PARTY_NOTICES.md`.
-
-## [v2.20] – 2026-11-30
-### Single-Line Stacked `🎲 Prompt` & `🎨 Style` Toolbars
-- **Unified Toolbar Layout (`web/index.html`, `web/style.css`, `web/prompt_library.js`, `web/style_library.js`):** Moved the Style Randomizer toolbar directly beneath the Prompt Randomizer toolbar (below `#txtNegPrompt`), constrained dropdown width (`max-width: 118px`) with `flex-wrap: nowrap` so both rows stay cleanly on one line, and relabeled the action buttons to **`🎲 Prompt`** and **`🎨 Style`** for instant visual clarity.
-
-## [v2.19] – 2026-11-30
-### Style Randomizer & Fooocus Style Library (274+ Styles, GPL-3.0)
-- **Fooocus Styles Integration (`data/styles_builtin.json`, `THIRD_PARTY_NOTICES.md`):** Bundled 274 style definitions derived from `lllyasviel/Fooocus` (`sdxl_styles/*.json`, GNU GPL-3.0) across 6 categories (`Fooocus Core`, `SAI (Stability AI)`, `MRE Cinematic`, `Diva Aesthetics`, `Marc K3nt3l`, `Art & Photography`) with full GPL-3.0 attribution in `THIRD_PARTY_NOTICES.md`, `data/styles_builtin.json`, and the Style Library modal footer.
-- **Style Backend & API (`modules/style_library.py`, `server.py`, `StudioCockpit.spec`):** Added `/api/styles/list`, `/api/styles/random`, `/api/styles/save`, `/api/styles/delete`, `/api/styles/favorite`, `/api/styles/import` (Fooocus JSON, A1111 `styles.csv`, TXT), and `/api/styles/export`, with persistent `data/user_styles.json` and `data/style_packs/*.json`.
-- **Additional Prompt Style Toolbar & Modals (`web/index.html`, `web/style_library.js`, `web/app.js`):** Added a DE/EN-localized toolbar below `#txtAdditionalPrompt` (`🎨 Random` with category/`Off` selector, `Auto`-roll on `GENERATE IMAGE`, `🎨 Styles` browser modal with optional Negative Prompt apply, and `💾 Save`), leaving `#txtPrompt` untouched so motifs and styles can be mixed freely.
-
-## [v2.18] – 2026-11-29
-### Formatted Release Notes in Update Modal
-- **Markdown-to-HTML Release Notes (`web/index.html`, `web/style.css`, `web/app.js`):** Replaced the plain `<pre>` release notes box with a styled `<div>` and XSS-safe Markdown formatter (`formatReleaseNotesHtml()`) rendering headings, bullet lists, bold/italic text, inline code pills, and blockquotes cleanly.
+### Style Randomizer & Fooocus Style Library (274+ Styles, GPL-3.0) + UI Polish
+- **Fooocus Style Library & Backend (`data/styles_builtin.json`, `modules/style_library.py`, `server.py`, `StudioCockpit.spec`, `THIRD_PARTY_NOTICES.md`):** Bundled 274 style definitions derived from `lllyasviel/Fooocus` (`sdxl_styles/*.json`, GNU GPL-3.0) across 6 categories (`Fooocus Core`, `SAI (Stability AI)`, `MRE Cinematic`, `Diva Aesthetics`, `Marc K3nt3l`, `Art & Photography`) with full GPL-3.0 attribution, `/api/styles/*` endpoints, persistent `data/user_styles.json` & `data/style_packs/*.json`, and Fooocus JSON / A1111 `styles.csv` / TXT import & JSON export.
+- **Aligned Single-Line `🎲 Prompts` & `🎨 Styles` Toolbars (`web/index.html`, `web/style.css`, `web/prompt_library.js`, `web/style_library.js`, `web/app.js`):** Stacked both DE/EN-localized toolbars cleanly below `#txtNegPrompt` using a shared 5-column CSS Grid (`88px minmax(0, 1fr) auto 92px 76px`) with unified **`🎲 Prompts`** + **`📚 Library`** and **`🎨 Styles`** + **`🎨 Library`** + **`💾 Save`** controls, optional `Auto`-roll on `GENERATE IMAGE`, and optional Negative Prompt apply for styles.
+- **Formatted Update Release Notes & Docs (`web/index.html`, `web/style.css`, `web/app.js`, `README.md`):** Rendered GitHub release notes in the Update modal as XSS-safe formatted HTML (`formatReleaseNotesHtml()`), updated the Prompt Hub `?` help (DE & EN) for both **Random Prompt** and **Random Style**, and updated `README.md` (including `assets/Modul-Image-2.jpg`).
 
 ## [v2.17] – 2026-11-29
 ### Image Module: Random Prompt Generator & Prompt Library Database
