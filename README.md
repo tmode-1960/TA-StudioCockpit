@@ -15,7 +15,7 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
 * **Sampling, Upscaling & Overlays:** 1-click sampler & aspect-ratio presets (`16:9`, `1:1`, `9:16`, `4:3`, `21:9`), AI upscaling, sharpening, background removal, signature/text overlays with auto-contrast font color, and before/after comparison.
 * **Studio Viewer & Session Filmstrip:** Review generations with 1-click actions (*Reuse Seed*, *Apply All Parameters*, *Send to DiscordGIF*, *Send to VideoMaker*).
 
-![Image Studio — Model Presets, Prompt Hub & Live Preview](assets/Modul-Image-1.jpg)
+![Image Studio — Model Presets, Prompt Hub & Live Preview](assets/Modul-Image-2.jpg)
 
 <details>
 <summary>Technical details & tabs (Image Studio)</summary>
