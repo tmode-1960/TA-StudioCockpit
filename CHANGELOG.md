@@ -2,6 +2,12 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.19] – 2026-11-30
+### Style Randomizer & Fooocus Style Library (274+ Styles, GPL-3.0)
+- **Fooocus Styles Integration (`data/styles_builtin.json`, `THIRD_PARTY_NOTICES.md`):** Bundled 274 style definitions derived from `lllyasviel/Fooocus` (`sdxl_styles/*.json`, GNU GPL-3.0) across 6 categories (`Fooocus Core`, `SAI (Stability AI)`, `MRE Cinematic`, `Diva Aesthetics`, `Marc K3nt3l`, `Art & Photography`) with full GPL-3.0 attribution in `THIRD_PARTY_NOTICES.md`, `data/styles_builtin.json`, and the Style Library modal footer.
+- **Style Backend & API (`modules/style_library.py`, `server.py`, `StudioCockpit.spec`):** Added `/api/styles/list`, `/api/styles/random`, `/api/styles/save`, `/api/styles/delete`, `/api/styles/favorite`, `/api/styles/import` (Fooocus JSON, A1111 `styles.csv`, TXT), and `/api/styles/export`, with persistent `data/user_styles.json` and `data/style_packs/*.json`.
+- **Additional Prompt Style Toolbar & Modals (`web/index.html`, `web/style_library.js`, `web/app.js`):** Added a DE/EN-localized toolbar below `#txtAdditionalPrompt` (`🎨 Random` with category/`Off` selector, `Auto`-roll on `GENERATE IMAGE`, `🎨 Styles` browser modal with optional Negative Prompt apply, and `💾 Save`), leaving `#txtPrompt` untouched so motifs and styles can be mixed freely.
+
 ## [v2.18] – 2026-11-29
 ### Formatted Release Notes in Update Modal
 - **Markdown-to-HTML Release Notes (`web/index.html`, `web/style.css`, `web/app.js`):** Replaced the plain `<pre>` release notes box with a styled `<div>` and XSS-safe Markdown formatter (`formatReleaseNotesHtml()`) rendering headings, bullet lists, bold/italic text, inline code pills, and blockquotes cleanly.

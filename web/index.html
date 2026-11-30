@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>thomo.ART StudioCockpit v2.18 (FLEXMOD Edition)</title>
+  <title>thomo.ART StudioCockpit v2.19 (FLEXMOD Edition)</title>
   <link rel="icon" type="image/png" href="/logo.png?v=1.45">
   <link rel="icon" href="/favicon.ico?v=1.45">
   <script>
@@ -899,6 +899,25 @@
             <span class="value-badge" style="font-size: 11px;" data-i18n="badge_quality_style">Qualität & Stil</span>
           </div>
           <textarea id="txtAdditionalPrompt" placeholder="Zusätzliche Stilanweisungen / Qualität..." data-i18n-placeholder="placeholder_additional_prompt" style="min-height: 44px; font-size: 0.85rem;"></textarea>
+
+          <!-- Style Randomizer & Fooocus Styles Toolbar -->
+          <div class="prompt-hub-toolbar" id="styleHubToolbar" style="margin-top:6px;">
+            <div class="prompt-random-group">
+              <button type="button" class="btn-action prompt-tb-btn" id="btnRandomStyle" title="Zufälligen Stil in Additional Prompt laden">🎨 Zufall</button>
+              <select id="selRandomStyleCategory" class="prompt-mode-select" title="Stil-Kategorie oder Aus">
+                <option value="off">Aus</option>
+                <option value="all">Alle Styles</option>
+              </select>
+              <label class="prompt-auto-toggle" id="lblAutoRandomStyle" title="Bei jedem Klick auf GENERATE IMAGE automatisch einen neuen Stil würfeln">
+                <input type="checkbox" id="chkAutoRandomStyle">
+                <span>Auto</span>
+              </label>
+            </div>
+            <div class="prompt-db-actions">
+              <button type="button" class="btn-action prompt-tb-btn" id="btnOpenStyleDb" title="Fooocus &amp; eigene Styles durchsuchen">🎨 Styles</button>
+              <button type="button" class="btn-action prompt-tb-btn" id="btnSaveStyleToDb" title="Aktuellen Additional Prompt als Style speichern">💾 Speichern</button>
+            </div>
+          </div>
         </div>
 
         <!-- Negative Prompt -->
@@ -3391,13 +3410,90 @@
     </div>
   </div>
 
+  <!-- Style Library Modal -->
+  <div class="modal-overlay" id="styleDbModal" style="display:none; z-index:1100;">
+    <div class="modal-card modal-large" style="width: 860px; max-width: 94vw;">
+      <div class="modal-header">
+        <h3 style="display:flex; align-items:center; gap:8px;">
+          <span>🎨</span>
+          <span id="styleDbModalTitle">Style Library</span>
+          <span class="value-badge" id="styleDbCountBadge" style="font-size:11px;">0 Styles</span>
+        </h3>
+        <button type="button" class="modal-close" id="btnStyleDbClose">✕</button>
+      </div>
+      <div class="modal-body" style="display:flex; flex-direction:column; gap:10px; max-height:76vh;">
+        <div class="prompt-db-toolbar">
+          <input type="text" id="txtStyleDbSearch" placeholder="Search by style name, booster or tag..." style="flex:1; min-width:180px;">
+          <select id="selStyleDbCategory" style="min-width:170px;">
+            <option value="all">All Categories</option>
+            <option value="favorites">⭐ Favorites</option>
+            <option value="user">👤 Custom</option>
+          </select>
+          <button type="button" class="btn-action" id="btnStyleDbRandomPick" title="Pick a random style from current filter">🎨 Random</button>
+          <button type="button" class="btn-action" id="btnToggleStyleImport" title="Import Fooocus JSON, A1111 CSV or TXT styles">📥 Import</button>
+          <button type="button" class="btn-action" id="btnExportUserStyles" title="Export custom styles as JSON">📤 Export</button>
+        </div>
+
+        <label class="prompt-keep-empty-row">
+          <input type="checkbox" id="chkStyleApplyNeg">
+          <span id="lblStyleApplyNeg">Also apply style's Negative Prompt (if non-empty)</span>
+        </label>
+
+        <div id="styleImportPanel" class="prompt-import-panel" style="display:none;">
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <input type="file" id="fileStyleImport" accept=".json,.csv,.txt" style="font-size:12px;">
+            <select id="selStyleImportCategory" style="min-width:160px;"></select>
+            <button type="button" class="btn-action" id="btnRunStyleImport" style="background:var(--accent); color:#fff; border-color:var(--accent);">Import</button>
+          </div>
+          <textarea id="txtStyleImportContent" placeholder="Or paste Fooocus JSON / A1111 styles.csv / line-by-line styles (.txt) here..." style="min-height:74px; font-size:12px;"></textarea>
+        </div>
+
+        <div id="styleDbList" class="prompt-db-list"></div>
+
+        <div id="styleLicenseNotice" style="font-size:11px; color:var(--mute); border-top:1px solid var(--line); padding-top:8px; line-height:1.4;">
+          ⚖️ Built-in styles derived from <strong>lllyasviel/Fooocus</strong> (<code>sdxl_styles/*.json</code>), licensed under <strong>GNU GPL-3.0</strong>.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Save Style Modal -->
+  <div class="modal-overlay" id="styleSaveModal" style="display:none; z-index:1110;">
+    <div class="modal-card" style="width: 480px; max-width: 92vw;">
+      <div class="modal-header">
+        <h3 id="styleSaveModalTitle">💾 Save Style to Library</h3>
+        <button type="button" class="modal-close" id="btnStyleSaveClose">✕</button>
+      </div>
+      <div class="modal-body" style="display:flex; flex-direction:column; gap:10px;">
+        <div class="field-group">
+          <div class="field-label"><span id="lblSaveStyleTitle">Style Name</span></div>
+          <input type="text" id="txtSaveStyleTitle" placeholder="e.g. Moody 35mm Analog">
+        </div>
+        <div class="field-group">
+          <div class="field-label"><span id="lblSaveStyleCategory">Category</span></div>
+          <select id="selSaveStyleCategory"></select>
+        </div>
+        <div class="field-group">
+          <div class="field-label"><span id="lblSaveStyleTags">Tags (comma-separated, optional)</span></div>
+          <input type="text" id="txtSaveStyleTags" placeholder="e.g. film, moody, 35mm">
+        </div>
+        <div id="saveStylePreviewInfo" style="font-size:11px; color:var(--text-muted); line-height:1.4;"></div>
+      </div>
+      <div class="modal-footer" style="display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" class="btn-action" id="btnStyleSaveCancel">Cancel</button>
+        <button type="button" class="btn-action" id="btnStyleSaveConfirm" style="background:var(--accent); color:#fff; border-color:var(--accent); font-weight:600;">💾 Save</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Notification Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="/app.js?v=2.18"></script>
+  <script src="/app.js?v=2.19"></script>
   <script src="/gif_module.js?v=0.79"></script>
   <script src="/gallery_module.js?v=5"></script>
   <script src="/video_module.js?v=1.00"></script>
   <script src="/prompt_library.js?v=1.01"></script>
+  <script src="/style_library.js?v=1.00"></script>
 </body>
 </html>

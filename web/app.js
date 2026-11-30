@@ -5762,7 +5762,10 @@
     btnGenerate.disabled = true;
     btnGenerate.classList.add("generating");
     btnProgressFill.style.width = "5%";
-    const autoRollEnabled = Boolean(document.getElementById("chkAutoRandomPrompt")?.checked);
+    const autoRollEnabled = Boolean(
+      document.getElementById("chkAutoRandomPrompt")?.checked ||
+      document.getElementById("chkAutoRandomStyle")?.checked
+    );
     if (autoRollEnabled) {
       btnGenerateText.textContent = t("btn_generate_rolling_prompt", "🎲 Würfle Prompt...");
     } else if (currentLLMMode !== "off") {
@@ -5774,6 +5777,9 @@
     try {
       if (typeof window.taMaybeAutoRollPrompt === "function") {
         await window.taMaybeAutoRollPrompt();
+      }
+      if (typeof window.taMaybeAutoRollStyle === "function") {
+        await window.taMaybeAutoRollStyle();
       }
 
       if (currentLLMMode !== "off" && selLLMModel && selLLMModel.value) {

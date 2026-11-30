@@ -1,0 +1,392 @@
+"""thomo.ART StudioCockpit - Style Library & Random Style Generator Module
+
+Provides:
+- Curated built-in Fooocus style library (`data/styles_builtin.json`, GPL-3.0)
+- Persistent user styles & favorites (`data/user_styles.json`)
+- Auto-loaded custom JSON style packs (`data/style_packs/*.json`)
+- Import (Fooocus/SDXL JSON, A1111 styles.csv, TXT) & Export (JSON) under `/api/styles/*`
+"""
+
+from __future__ import annotations
+
+import csv
+import glob
+import io
+import json
+import os
+import random
+import re
+import threading
+import time
+import urllib.parse
+import uuid
+from typing import Any
+
+DATA_ROOT = ""
+BUNDLE_DIR = ""
+_FILE_LOCK = threading.RLock()
+
+
+def init_module(data_root: str, bundle_dir: str) -> None:
+    global DATA_ROOT, BUNDLE_DIR
+    DATA_ROOT = data_root
+    BUNDLE_DIR = bundle_dir
+    os.makedirs(_packs_dir(), exist_ok=True)
+
+
+def _data_dir() -> str:
+    return os.path.join(DATA_ROOT or ".", "data")
+
+
+def _packs_dir() -> str:
+    return os.path.join(_data_dir(), "style_packs")
+
+
+def _user_styles_path() -> str:
+    return os.path.join(_data_dir(), "user_styles.json")
+
+
+def _builtin_styles_path() -> str:
+    p_bundle = os.path.join(BUNDLE_DIR or ".", "data", "styles_builtin.json")
+    if os.path.exists(p_bundle):
+        return p_bundle
+    return os.path.join(_data_dir(), "styles_builtin.json")
+
+
+def _read_json_safe(path: str, default: Any) -> Any:
+    if not path or not os.path.exists(path):
+        return default
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return default
+
+
+def _write_json_atomic(path: str, data: Any) -> None:
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = f"{path}.{os.getpid()}.tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=2)
+    os.replace(tmp, path)
+
+
+def _clean_style_text(raw: str) -> str:
+    s = str(raw or "").replace("{prompt}", " ")
+    s = re.sub(r"\s+", " ", s)
+    s = re.sub(r"\s*,\s*", ", ", s)
+    s = re.sub(r"(,\s*){2,}", ", ", s)
+    return s.strip(" ,.")
+
+
+def _normalize_entry(raw: dict, default_source: str = "user") -> dict | None:
+    if not isinstance(raw, dict):
+        return None
+    additional = _clean_style_text(raw.get("additional") or raw.get("prompt") or raw.get("style") or "")
+    if not additional:
+        return None
+    negative = str(raw.get("negative") or raw.get("negative_prompt") or "").strip()
+    title = str(raw.get("title") or raw.get("name") or "").strip()
+    if not title:
+        title = (additional[:44].rstrip(" ,.;:") + "...") if len(additional) > 44 else additional
+    category = str(raw.get("category") or "Custom Styles").strip() or "Custom Styles"
+    tags_raw = raw.get("tags") or []
+    if isinstance(tags_raw, str):
+        tags = [t.strip() for t in tags_raw.split(",") if t.strip()]
+    elif isinstance(tags_raw, list):
+        tags = [str(t).strip() for t in tags_raw if str(t).strip()]
+    else:
+        tags = []
+    entry_id = str(raw.get("id") or "").strip() or f"{default_source}_{uuid.uuid4().hex[:10]}"
+    return {
+        "id": entry_id,
+        "title": title,
+        "category": category,
+        "tags": tags[:12],
+        "additional": additional,
+        "negative": negative,
+        "source": str(raw.get("source") or default_source),
+        "created_at": raw.get("created_at") or 0,
+    }
+
+
+def _load_user_store() -> dict:
+    with _FILE_LOCK:
+        raw = _read_json_safe(_user_styles_path(), {"styles": [], "favorites": []})
+        if isinstance(raw, list):
+            return {"styles": raw, "favorites": []}
+        if not isinstance(raw, dict):
+            return {"styles": [], "favorites": []}
+        styles = raw.get("styles") if isinstance(raw.get("styles"), list) else []
+        favorites = raw.get("favorites") if isinstance(raw.get("favorites"), list) else []
+        return {"styles": styles, "favorites": [str(x) for x in favorites if x]}
+
+
+def _save_user_store(store: dict) -> None:
+    with _FILE_LOCK:
+        _write_json_atomic(_user_styles_path(), store)
+
+
+def load_all_styles() -> dict:
+    user_store = _load_user_store()
+    fav_set = set(user_store.get("favorites") or [])
+
+    entries: list[dict] = []
+    seen_ids: set[str] = set()
+    categories_set: list[str] = []
+
+    def _add_cat(cat: str) -> None:
+        if cat and cat not in categories_set:
+            categories_set.append(cat)
+
+    # 1. User styles first
+    user_entries: list[dict] = []
+    for raw in user_store.get("styles", []):
+        e = _normalize_entry(raw, default_source="user")
+        if e and e["id"] not in seen_ids:
+            e["is_favorite"] = e["id"] in fav_set
+            seen_ids.add(e["id"])
+            _add_cat(e["category"])
+            user_entries.append(e)
+    user_entries.sort(key=lambda x: x.get("created_at") or 0, reverse=True)
+    entries.extend(user_entries)
+
+    # 2. Custom packs in data/style_packs/*.json (DATA_ROOT + BUNDLE_DIR)
+    pack_files: list[str] = sorted(glob.glob(os.path.join(_packs_dir(), "*.json")))
+    bundle_packs_dir = os.path.join(BUNDLE_DIR or ".", "data", "style_packs")
+    if os.path.abspath(bundle_packs_dir) != os.path.abspath(_packs_dir()):
+        pack_files.extend(sorted(glob.glob(os.path.join(bundle_packs_dir, "*.json"))))
+
+    for pack_file in pack_files:
+        pack_name = os.path.splitext(os.path.basename(pack_file))[0]
+        pack_data = _read_json_safe(pack_file, [])
+        pack_list = pack_data.get("styles", []) if isinstance(pack_data, dict) else (pack_data if isinstance(pack_data, list) else [])
+        for raw in pack_list:
+            e = _normalize_entry(raw, default_source=f"pack:{pack_name}")
+            if e and e["id"] not in seen_ids:
+                e["is_favorite"] = e["id"] in fav_set
+                seen_ids.add(e["id"])
+                _add_cat(e["category"])
+                entries.append(e)
+
+    # 3. Built-in Fooocus styles (GPL-3.0)
+    builtin_data = _read_json_safe(_builtin_styles_path(), {})
+    builtin_list = builtin_data.get("styles", []) if isinstance(builtin_data, dict) else []
+    attribution = str(builtin_data.get("attribution") or "") if isinstance(builtin_data, dict) else ""
+    for raw in builtin_list:
+        e = _normalize_entry(raw, default_source="fooocus")
+        if e and e["id"] not in seen_ids:
+            e["is_favorite"] = e["id"] in fav_set
+            seen_ids.add(e["id"])
+            _add_cat(e["category"])
+            entries.append(e)
+
+    return {
+        "styles": entries,
+        "categories": categories_set,
+        "favorites": sorted(fav_set),
+        "total": len(entries),
+        "attribution": attribution,
+    }
+
+
+def handle_get(handler: Any, path: str, parsed: urllib.parse.ParseResult) -> bool:
+    if path == "/api/styles/list":
+        handler.send_json(load_all_styles())
+        return True
+
+    if path == "/api/styles/random":
+        qs = urllib.parse.parse_qs(parsed.query or "")
+        category = (qs.get("category", [""])[0] or "").strip()
+        data = load_all_styles()
+        pool = data["styles"]
+        if category == "favorites":
+            pool = [s for s in pool if s.get("is_favorite")]
+        elif category == "user":
+            pool = [s for s in pool if s.get("source") == "user"]
+        elif category and category not in ("all", "off"):
+            pool = [s for s in pool if s.get("category") == category]
+        if not pool:
+            pool = data["styles"]
+        if not pool:
+            handler.send_json({"error": "Keine Styles verfügbar."}, status=404)
+            return True
+        handler.send_json(random.choice(pool))
+        return True
+
+    if path == "/api/styles/export":
+        store = _load_user_store()
+        payload = {"version": 1, "styles": store.get("styles", [])}
+        body = json.dumps(payload, ensure_ascii=False, indent=2).encode("utf-8")
+        handler.send_response(200)
+        handler.send_header("Content-Type", "application/json; charset=utf-8")
+        handler.send_header("Content-Disposition", 'attachment; filename="ta_styles_export.json"')
+        handler.send_header("Content-Length", str(len(body)))
+        handler.end_headers()
+        handler.wfile.write(body)
+        return True
+
+    return False
+
+
+def handle_post(handler: Any, path: str, parsed: urllib.parse.ParseResult, post_body: bytes | None) -> bool:
+    if not path.startswith("/api/styles/"):
+        return False
+
+    try:
+        payload = json.loads(post_body.decode("utf-8")) if post_body else {}
+        if not isinstance(payload, dict):
+            payload = {}
+    except Exception:
+        handler.send_json({"error": "Ungültiges JSON."}, status=400)
+        return True
+
+    if path == "/api/styles/save":
+        additional = _clean_style_text(payload.get("additional") or "")
+        if not additional:
+            handler.send_json({"error": "Style / Additional Prompt darf nicht leer sein."}, status=400)
+            return True
+        entry_id = str(payload.get("id") or "").strip()
+        store = _load_user_store()
+        styles = list(store.get("styles") or [])
+        entry = _normalize_entry({
+            "id": entry_id or f"user_style_{uuid.uuid4().hex[:10]}",
+            "title": payload.get("title") or "",
+            "category": payload.get("category") or "Custom Styles",
+            "tags": payload.get("tags") or [],
+            "additional": additional,
+            "negative": payload.get("negative") or "",
+            "source": "user",
+            "created_at": int(time.time()),
+        }, default_source="user")
+
+        replaced = False
+        if entry_id:
+            for idx, ex in enumerate(styles):
+                if isinstance(ex, dict) and ex.get("id") == entry_id:
+                    styles[idx] = entry
+                    replaced = True
+                    break
+        if not replaced:
+            styles.insert(0, entry)
+        store["styles"] = styles
+        _save_user_store(store)
+        handler.send_json({"ok": True, "entry": entry})
+        return True
+
+    if path == "/api/styles/delete":
+        entry_id = str(payload.get("id") or "").strip()
+        if not entry_id:
+            handler.send_json({"error": "ID fehlt."}, status=400)
+            return True
+        store = _load_user_store()
+        before = len(store.get("styles") or [])
+        store["styles"] = [s for s in (store.get("styles") or []) if not (isinstance(s, dict) and s.get("id") == entry_id)]
+        store["favorites"] = [fid for fid in (store.get("favorites") or []) if fid != entry_id]
+        _save_user_store(store)
+        handler.send_json({"ok": True, "deleted": before - len(store["styles"])})
+        return True
+
+    if path == "/api/styles/favorite":
+        entry_id = str(payload.get("id") or "").strip()
+        if not entry_id:
+            handler.send_json({"error": "ID fehlt."}, status=400)
+            return True
+        store = _load_user_store()
+        favs = list(store.get("favorites") or [])
+        if entry_id in favs:
+            favs = [f for f in favs if f != entry_id]
+            is_fav = False
+        else:
+            favs.append(entry_id)
+            is_fav = True
+        store["favorites"] = favs
+        _save_user_store(store)
+        handler.send_json({"ok": True, "id": entry_id, "is_favorite": is_fav})
+        return True
+
+    if path == "/api/styles/import":
+        fmt = str(payload.get("format") or "auto").strip().lower()
+        content = str(payload.get("content") or "")
+        default_cat = str(payload.get("category") or "Custom Styles").strip() or "Custom Styles"
+        if not content.strip():
+            handler.send_json({"error": "Kein Inhalt zum Importieren."}, status=400)
+            return True
+
+        if fmt == "auto":
+            stripped = content.lstrip()
+            if stripped.startswith("[") or stripped.startswith("{"):
+                fmt = "json"
+            elif "," in stripped.splitlines()[0] and any(k in stripped.splitlines()[0].lower() for k in ("name", "prompt", "style")):
+                fmt = "csv"
+            else:
+                fmt = "txt"
+
+        parsed_rows: list[dict] = []
+        if fmt == "json":
+            try:
+                raw_json = json.loads(content)
+                items = raw_json.get("styles", []) if isinstance(raw_json, dict) else (raw_json if isinstance(raw_json, list) else [])
+                for item in items:
+                    if isinstance(item, str):
+                        parsed_rows.append({"additional": item, "category": default_cat})
+                    elif isinstance(item, dict):
+                        if not item.get("category"):
+                            item["category"] = default_cat
+                        parsed_rows.append(item)
+            except Exception as exc:
+                handler.send_json({"error": f"JSON-Parse-Fehler: {exc}"}, status=400)
+                return True
+        elif fmt == "csv":
+            try:
+                reader = csv.DictReader(io.StringIO(content))
+                for row in reader:
+                    low = {str(k).strip().lower(): (v or "").strip() for k, v in row.items() if k}
+                    add = low.get("additional") or low.get("prompt") or low.get("style") or ""
+                    if not add:
+                        continue
+                    parsed_rows.append({
+                        "title": low.get("title") or low.get("name") or "",
+                        "category": low.get("category") or default_cat,
+                        "additional": add,
+                        "negative": low.get("negative") or low.get("negative_prompt") or "",
+                    })
+            except Exception as exc:
+                handler.send_json({"error": f"CSV-Parse-Fehler: {exc}"}, status=400)
+                return True
+        else:
+            for line in content.splitlines():
+                line = line.strip()
+                if not line or line.startswith("#"):
+                    continue
+                parsed_rows.append({"additional": line, "category": default_cat})
+
+        existing_all = load_all_styles()["styles"]
+        existing_texts = {s["additional"].strip().lower() for s in existing_all}
+
+        store = _load_user_store()
+        user_styles = list(store.get("styles") or [])
+        added = 0
+        skipped = 0
+        now_ts = int(time.time())
+
+        for row in parsed_rows:
+            norm = _normalize_entry(row, default_source="user")
+            if not norm:
+                continue
+            key = norm["additional"].strip().lower()
+            if key in existing_texts:
+                skipped += 1
+                continue
+            existing_texts.add(key)
+            norm["id"] = f"user_style_{uuid.uuid4().hex[:10]}"
+            norm["created_at"] = now_ts
+            user_styles.insert(0, norm)
+            added += 1
+
+        store["styles"] = user_styles
+        _save_user_store(store)
+        handler.send_json({"ok": True, "added": added, "skipped": skipped, "format": fmt})
+        return True
+
+    return False
