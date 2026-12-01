@@ -3726,6 +3726,7 @@ class _MusicHandlerProxy:
         cand_dirs = [
             APP_DIR,
             os.path.dirname(APP_DIR),
+            os.path.dirname(os.path.dirname(APP_DIR)),
             BASE_DIR if "BASE_DIR" in globals() else "",
         ]
         for cdir in cand_dirs:
