@@ -2,6 +2,10 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.34] – 2026-12-01
+### Load Generated Image2Prompt / LLM Prompts into Prompt Hub on `Load Parameters`
+- **Generated Prompt Priority (`server.py`):** Updated `handle_extract_image_params` so that when `TAPromptController` is not set to `Manual Only` (e.g. `Generated Only`) or `TASmartLLM` is active (`llm_enable`), **Load Parameters** prioritizes the actually generated prompt from `ShowText|pysssss`, sidecar `.txt`, or `CLIPTextEncode` instead of the stale `TAPromptHub.positive_prompt`.
+
 ## [v2.33] – 2026-11-30
 ### Fix `⭐` / `Use` / `🗑️` Action Buttons in Prompt & Style Library Modals
 - **Scoped Toolbar Button Width (`web/style.css`):** Scoped `width: 100%` to `.prompt-hub-toolbar .prompt-tb-btn` so `.prompt-db-item-actions` buttons (`⭐`, `Use` / `Übernehmen`, `🗑️`) inside the Prompt Library and Style Library modals keep their compact auto width side-by-side instead of stretching to 100%.

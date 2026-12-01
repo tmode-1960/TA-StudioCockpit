@@ -1,4 +1,4 @@
-# thomo.ART StudioCockpit (v2.33 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v2.34 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -153,6 +153,8 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
 
 ## 📝 Recent Changes (Changelog)
 
+* **v2.34:**
+  * **Load Generated Image2Prompt / LLM Prompts (`server.py`):** Updated `handle_extract_image_params` so **Load Parameters** prioritizes the generated prompt (`ShowText|pysssss`, sidecar `.txt`, or `CLIPTextEncode`) over `TAPromptHub` whenever `TAPromptController` is not `Manual Only` or `TASmartLLM` is enabled.
 * **v2.33:**
   * **Library Modal Action Buttons Fix (`web/style.css`):** Scoped `width: 100%` to `.prompt-hub-toolbar .prompt-tb-btn` so `⭐`, `Use`, and `🗑️` buttons in the Prompt & Style Library modals stay compact and visible side-by-side.
 * **v2.32:**
@@ -163,13 +165,14 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
   * **LoRA Stack & SeedVarianceEnhancer Defaults (`web/index.html`, `web/app.js`):** Set **Match Model** as the default filter in **LoRA Stack**, and automatically enable **Auto-preset per model** when activating **SeedVarianceEnhancer**.
   * **Additional Prompt Default & 1-Click Reset (`web/index.html`, `web/style_library.js`):** Added **`↺ Default` / `↺ Standard`** next to *Quality & Style* to restore `"This image is a masterpiece. The subject is sharply depicted with outstanding detail."` in 1 click (with `Shift+Click` for custom defaults).
   * **Legacy Workflow `Load Parameters` Fixes & Cleanup (`web/app.js`, `assets/`):** Improved client-side PNG prompt extraction for older workflows (`FluxGuidance`, `StringConcatenate`, `TAPromptController`, `CLIP TE neg`), preserved your current `FILENAMES & FOLDERS` settings on **Load Parameters**, and removed unused `assets/Modul-Image-1.jpg`.
+<details>
+<summary>Older releases (v1.21 – v2.22)</summary>
+
 * **v2.22:**
   * **Style Randomizer & Fooocus Style Library (`modules/style_library.py`, `web/style_library.js`, `data/styles_builtin.json`, `THIRD_PARTY_NOTICES.md`):** Added 274 built-in styles derived from `lllyasviel/Fooocus` (`sdxl_styles/*.json`, GNU GPL-3.0) with full attribution, persistent `data/user_styles.json`, and Fooocus JSON / A1111 CSV / TXT import.
   * **Grid-Aligned `🎲 Prompts` & `🎨 Styles` Toolbars (`web/index.html`, `web/style.css`, `web/prompt_library.js`, `web/style_library.js`, `web/app.js`):** Stacked both single-line toolbars below `#txtNegPrompt` using a shared 5-column CSS Grid (`🎲 Prompts` + `📚 Library` and `🎨 Styles` + `🎨 Library` + `💾 Save`, each with optional `Auto`-roll), updated the DE/EN `?` help box, and refreshed `README.md` (`assets/Modul-Image-2.jpg`).
 * **v2.18:**
   * **Formatted Update Release Notes (`web/index.html`, `web/style.css`, `web/app.js`):** Rendered GitHub release notes in the Update modal as clean, XSS-safe formatted HTML (headings, bullet lists, bold/italic, code pills, blockquotes) instead of raw Markdown text.
-<details>
-<summary>Older releases (v1.21 – v2.17)</summary>
 
 * **v2.17:**
   * **Image Module: Random Prompt Generator & Prompt Library (`modules/prompt_library.py`, `web/prompt_library.js`, `data/prompts_builtin.json`, `data/prompt_packs/community_apache2.json`, `data/prompt_wildcards.json`):** Added a DE/EN-localized toolbar below the Negative Prompt (`🎲 Random` with `Off / Database / Wildcards / AI (LLM)` modes, optional `Auto`-roll on `GENERATE IMAGE`, `📚 Library`, and `💾 Save`), 435+ curated prompts across 8 categories (35 built-in + 400 Apache-2.0 community prompts), offline wildcards, persistent `data/user_prompts.json` + favorites, JSON/CSV/TXT import, JSON export, and an option to preserve existing Additional/Negative prompts.

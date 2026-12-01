@@ -40,7 +40,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "2.33"
+APP_VERSION = "2.34"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -3584,6 +3584,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
 
         img = None
         img_name = ""
+        target_path = ""
         try:
             # Check if JSON payload (e.g. from gallery filename reference)
             if post_body.strip().startswith(b"{"):
@@ -3676,6 +3677,21 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
         }
 
         # 1. Prompts (TAPromptHub Node 2061 or by class_type, with workflow & CLIPTextEncode fallback)
+        # If TAPromptController is not "Manual Only" or TASmartLLM is enabled (e.g. Image2Prompt / T2I),
+        # prefer the actually generated prompt (ShowText|pysssss / sidecar .txt / CLIPTextEncode) over TAPromptHub.
+        ctrl_mode = ""
+        llm_active = False
+        for ndata in pr.values():
+            if not isinstance(ndata, dict):
+                continue
+            ct = ndata.get("class_type")
+            if ct == "TAPromptController":
+                ctrl_mode = str(ndata.get("inputs", {}).get("mode", "")).strip()
+            elif ct == "TASmartLLM" and bool(ndata.get("inputs", {}).get("llm_enable")):
+                llm_active = True
+        prefer_generated_prompt = bool((ctrl_mode and ctrl_mode != "Manual Only") or llm_active)
+        hub_prompt = ""
+
         prompt_hub = pr.get("2061") if isinstance(pr.get("2061"), dict) and "inputs" in pr["2061"] else None
         if not prompt_hub:
             for ndata in pr.values():
@@ -3685,7 +3701,10 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
         if prompt_hub:
             inp = prompt_hub["inputs"]
             if isinstance(inp.get("positive_prompt"), str):
-                params["prompt"] = inp["positive_prompt"]
+                if prefer_generated_prompt:
+                    hub_prompt = inp["positive_prompt"]
+                else:
+                    params["prompt"] = inp["positive_prompt"]
             if isinstance(inp.get("additional_prompt"), str):
                 params["additional_prompt"] = inp["additional_prompt"]
             if isinstance(inp.get("negative_prompt"), str):
@@ -3696,7 +3715,11 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                 if isinstance(n, dict) and (n.get("id") == 2061 or n.get("type") == "TAPromptHub"):
                     wvn = n.get("widgets_values_named") or {}
                     if isinstance(wvn.get("positive_prompt"), str):
-                        params["prompt"] = wvn["positive_prompt"]
+                        if prefer_generated_prompt:
+                            if not hub_prompt:
+                                hub_prompt = wvn["positive_prompt"]
+                        else:
+                            params["prompt"] = wvn["positive_prompt"]
                     if isinstance(wvn.get("additional_prompt"), str) and "additional_prompt" not in params:
                         params["additional_prompt"] = wvn["additional_prompt"]
                     if isinstance(wvn.get("negative_prompt"), str) and "neg_prompt" not in params:
@@ -3704,12 +3727,41 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                     wv = n.get("widgets_values")
                     if "prompt" not in params and isinstance(wv, list):
                         if len(wv) > 0 and isinstance(wv[0], str):
-                            params["prompt"] = wv[0]
+                            if prefer_generated_prompt:
+                                if not hub_prompt:
+                                    hub_prompt = wv[0]
+                            else:
+                                params["prompt"] = wv[0]
                         if len(wv) > 1 and isinstance(wv[1], str) and "additional_prompt" not in params:
                             params["additional_prompt"] = wv[1]
                         if len(wv) > 2 and isinstance(wv[2], str) and "neg_prompt" not in params:
                             params["neg_prompt"] = wv[2]
                     break
+
+        if "prompt" not in params and prefer_generated_prompt:
+            # 1a. Check ShowText|pysssss in workflow nodes (stores the executed LLM/generated prompt)
+            if isinstance(wf.get("nodes"), list):
+                for n in wf["nodes"]:
+                    if isinstance(n, dict) and n.get("type") == "ShowText|pysssss":
+                        wv = n.get("widgets_values")
+                        if isinstance(wv, list) and wv:
+                            cand = wv[0] if isinstance(wv[0], str) else ""
+                            if isinstance(cand, list) and cand:
+                                cand = cand[0] if isinstance(cand[0], str) else ""
+                            if isinstance(cand, str) and cand.strip():
+                                params["prompt"] = cand.strip()
+                                break
+            # 1b. Check sidecar .txt file next to the image if available
+            if "prompt" not in params and target_path:
+                txt_path = os.path.splitext(target_path)[0] + ".txt"
+                if os.path.isfile(txt_path):
+                    try:
+                        with open(txt_path, "r", encoding="utf-8", errors="ignore") as tf:
+                            txt_val = tf.read().strip()
+                        if txt_val:
+                            params["prompt"] = txt_val
+                    except Exception:
+                        pass
 
         if "prompt" not in params:
             for nid, ndata in pr.items():
@@ -3719,6 +3771,13 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                     if isinstance(t, str) and t:
                         params["prompt"] = t
                         break
+                    resolved = _resolve_text_input(pr, t)
+                    if resolved:
+                        params["prompt"] = resolved
+                        break
+
+        if "prompt" not in params and hub_prompt:
+            params["prompt"] = hub_prompt
 
         # 2. Model & Sampler Presets
         model_node = pr.get("2079") if isinstance(pr.get("2079"), dict) and "inputs" in pr["2079"] else None
