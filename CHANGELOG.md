@@ -2,6 +2,14 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.38] – 2026-12-01
+### Remove In-App Changelog from MusicMaker
+- **MusicMaker Settings Cleanup (`web/music/index.html`, `web/music/app.js`, `web/music/i18n.js`, `modules/music_maker/music_service.py`):** Removed the collapsible Changelog / Version History section, its Markdown renderer, the DE/EN i18n keys, and the `/api/changelog` endpoint from the MusicMaker module, as release notes and the full changelog are maintained on GitHub.
+
+## [v2.37] – 2026-12-01
+### Fix MusicMaker Changelog Root Lookup
+- **Root Path Lookup (`modules/music_maker/music_service.py`):** Added the project root directory (`os.path.dirname(os.path.dirname(APP_DIR))`) to `_get_changelog()` so `CHANGELOG.md` is found when running inside `tA-Studio-Cockpit` (superseded in v2.38 by removing the in-app changelog).
+
 ## [v2.36] – 2026-12-01
 ### Fix MusicMaker `?` Tooltips Behind `<dialog>` Modals & Clarify RVC/Applio Setup
 - **Top-Layer Tooltips & Consistent Hover/Click (`web/music/app.js`, `web/music/style.css`):** Switched `#globalTooltip` to `popover="manual"` (`showPopover()`/`hidePopover()`, with an open-`<dialog>` parent fallback) so `?` tooltips always render in the browser Top Layer above open `<dialog>` modals (such as Settings) instead of behind them. Separated hover (`pointerover`/`pointerout`) from click-to-pin (`is-open` / Escape / outside-click) and aligned `.tip-icon` / `.tooltip-popup` styling with the Image module's `.help-circle-btn` / `.help-popover`.

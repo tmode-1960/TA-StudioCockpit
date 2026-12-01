@@ -153,18 +153,23 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
 
 ## 📝 Recent Changes (Changelog)
 
+* **v2.38:**
+  * **Remove In-App Changelog from MusicMaker (`web/music/index.html`, `web/music/app.js`, `web/music/i18n.js`, `modules/music_maker/music_service.py`):** Removed the collapsible Changelog / Version History box, Markdown renderer, i18n strings, and `/api/changelog` endpoint from MusicMaker Settings (changelog and release notes are maintained on GitHub).
+* **v2.37:**
+  * **MusicMaker Changelog Root Lookup (`modules/music_maker/music_service.py`):** Fixed `_get_changelog()` to also check the project root directory (superseded by v2.38).
 * **v2.36:**
   * **MusicMaker Top-Layer `?` Tooltips & RVC/Applio Hint (`web/music/app.js`, `web/music/style.css`, `web/music/i18n.js`):** Switched `#globalTooltip` to `popover="manual"` so `?` tooltips render above open `<dialog>` modals (e.g. Settings), added hover + click-to-pin behavior matching the Image module's `.help-popover`, and clarified in `tip_voice_swap` that Applio is expected at `%LOCALAPPDATA%\Applio` (or `APPLIO_PATH`).
 * **v2.35:**
   * **Fix `"DISABLED"` Prompt Collision (`server.py`):** Filtered out `TA Smart LLM Status` `ShowText|pysssss` nodes (`2115`, `2116` / `"DISABLED"`) in `handle_extract_image_params`, targeting node `1108` (`"Generated Prompt"`), following `KSampler.inputs.positive`, and skipping negative `CLIPTextEncode` nodes.
 * **v2.34:**
   * **Load Generated Image2Prompt / LLM Prompts (`server.py`):** Updated `handle_extract_image_params` so **Load Parameters** prioritizes the generated prompt (`ShowText|pysssss`, sidecar `.txt`, or `CLIPTextEncode`) over `TAPromptHub` whenever `TAPromptController` is not `Manual Only` or `TASmartLLM` is enabled.
+<details>
+<summary>Older releases (v1.21 – v2.33)</summary>
+
 * **v2.33:**
   * **Library Modal Action Buttons Fix (`web/style.css`):** Scoped `width: 100%` to `.prompt-hub-toolbar .prompt-tb-btn` so `⭐`, `Use`, and `🗑️` buttons in the Prompt & Style Library modals stay compact and visible side-by-side.
 * **v2.32:**
   * **Sidecar `.txt` Prompt File Off by Default (`web/index.html`, `web/app.js`, `server.py`, `comfy_client.py`):** Disabled **Save prompt as .txt file** (`save_txt_main`) by default for new setups and API calls (existing saved user preferences are preserved).
-<details>
-<summary>Older releases (v1.21 – v2.31)</summary>
 
 * **v2.31:**
   * **Consistent Sidecar `.txt` Explorer Ordering (`server.py`):** Set each generated sidecar `.txt` prompt file's modification timestamp to `img_mtime + 0.1s` after image saving/syncing/overlays so Windows Explorer sorted by *Date modified (ascending)* always lists the image first followed by its `.txt` file.
