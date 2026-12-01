@@ -2917,8 +2917,6 @@ class _MusicHandlerProxy:
                 return self._json({"ok": True})
             if path == "/api/status":
                 return self._json(self._status())
-            if path == "/api/changelog":
-                return self._json(self._get_changelog())
             if path == "/api/defaults":
                 return self._json(workflow_defaults())
             if path == "/api/options":
@@ -3721,25 +3719,6 @@ class _MusicHandlerProxy:
                 "transformers wurde aktualisiert! Bitte ComfyUI einmal kurz neu starten, falls es gerade läuft.",
             ),
         }
-
-    def _get_changelog(self) -> dict:
-        cand_dirs = [
-            APP_DIR,
-            os.path.dirname(APP_DIR),
-            os.path.dirname(os.path.dirname(APP_DIR)),
-            BASE_DIR if "BASE_DIR" in globals() else "",
-        ]
-        for cdir in cand_dirs:
-            if not cdir:
-                continue
-            cand = os.path.join(cdir, "CHANGELOG.md")
-            if os.path.isfile(cand):
-                try:
-                    with open(cand, "r", encoding="utf-8") as f:
-                        return {"content": f.read()}
-                except OSError as ex:
-                    return {"content": f"Fehler beim Lesen der CHANGELOG.md: {ex}"}
-        return {"content": "# Changelog\n\nKeine CHANGELOG.md gefunden."}
 
     def _launch_plenio_player(self) -> dict:
         bat = find_plenio_player_bat()

@@ -3844,75 +3844,6 @@ function applyTheme(theme) {
   if ($("#cfgTheme")) $("#cfgTheme").value = t;
 }
 
-let changelogLoaded = false;
-
-function renderChangelogMarkdown(md) {
-  if (!md) return `<p style="color:var(--mute)">${t("changelogEmpty")}</p>`;
-  const lines = md.split("\n");
-  let html = "";
-  let inList = false;
-
-  for (let rawLine of lines) {
-    let line = rawLine
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
-      .replace(/\*([^*]+)\*/g, "<em>$1</em>")
-      .replace(/`([^`]+)`/g, "<code style='background:rgba(255,255,255,0.08);padding:1px 5px;border-radius:3px;font-size:11px'>$1</code>");
-
-    const trimmed = line.trim();
-
-    if (trimmed.startsWith("### ")) {
-      if (inList) { html += "</ul>"; inList = false; }
-      const isDe = trimmed.includes("Deutsch");
-      const badgeCol = isDe ? "#4ade80" : "#60a5fa";
-      const badgeBg = isDe ? "rgba(74, 222, 128, 0.12)" : "rgba(96, 165, 250, 0.12)";
-      html += `<div style="font-size:12px;font-weight:700;margin:12px 0 6px;display:inline-flex;align-items:center;padding:2px 8px;border-radius:4px;background:${badgeBg};color:${badgeCol}">${trimmed.substring(4)}</div>`;
-    } else if (trimmed.startsWith("## ")) {
-      if (inList) { html += "</ul>"; inList = false; }
-      html += `<div style="font-size:13px;font-weight:700;margin:16px 0 6px;padding-bottom:4px;border-bottom:1px solid var(--line);color:var(--text)">${trimmed.substring(3)}</div>`;
-    } else if (trimmed.startsWith("# ")) {
-      if (inList) { html += "</ul>"; inList = false; }
-      html += `<div style="font-size:14px;font-weight:800;margin:4px 0 6px;color:var(--text)">${trimmed.substring(2)}</div>`;
-    } else if (trimmed.startsWith("- ") || trimmed.startsWith("* ")) {
-      if (!inList) { html += "<ul style='margin:4px 0 8px 16px;padding:0'>"; inList = true; }
-      html += `<li style="margin-bottom:4px;line-height:1.4">${trimmed.substring(2)}</li>`;
-    } else if (trimmed === "---") {
-      if (inList) { html += "</ul>"; inList = false; }
-      html += `<hr style="border:none;border-top:1px solid var(--line);margin:12px 0">`;
-    } else if (trimmed) {
-      if (inList) { html += "</ul>"; inList = false; }
-      html += `<p style="margin:4px 0;color:var(--mute)">${trimmed}</p>`;
-    }
-  }
-  if (inList) html += "</ul>";
-  return html;
-}
-
-async function toggleChangelog() {
-  const content = $("#changelogContent");
-  const chevron = $("#changelogChevron");
-  if (!content) return;
-  const isHidden = content.style.display === "none";
-  if (isHidden) {
-    content.style.display = "block";
-    if (chevron) chevron.textContent = "▲";
-    if (!changelogLoaded) {
-      try {
-        const res = await api("/api/music/changelog");
-        $("#changelogBody").innerHTML = renderChangelogMarkdown(res?.content || "");
-        changelogLoaded = true;
-      } catch (err) {
-        $("#changelogBody").innerHTML = `<span style="color:#ef4444">Fehler beim Laden: ${err.message || err}</span>`;
-      }
-    }
-  } else {
-    content.style.display = "none";
-    if (chevron) chevron.textContent = "▼";
-  }
-}
-
 async function openSettings(opts = {}) {
   const c = await api("/api/music/config");
   populateLangDropdown();
@@ -4141,7 +4072,6 @@ async function init() {
       btn.disabled = false;
     }
   });
-  $("#btnToggleChangelog")?.addEventListener("click", toggleChangelog);
   $("#btnCheckPlenioModels")?.addEventListener("click", checkPlenioModels);
   $("#btnOpenEnhance")?.addEventListener("click", () => $("#dlgEnhanceMaster")?.showModal());
   $("#btnOpenCover")?.addEventListener("click", () => $("#dlgAiCover")?.showModal());
