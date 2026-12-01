@@ -1,4 +1,4 @@
-# thomo.ART StudioCockpit (v2.34 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v2.35 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -153,6 +153,8 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
 
 ## 📝 Recent Changes (Changelog)
 
+* **v2.35:**
+  * **Fix `"DISABLED"` Prompt Collision (`server.py`):** Filtered out `TA Smart LLM Status` `ShowText|pysssss` nodes (`2115`, `2116` / `"DISABLED"`) in `handle_extract_image_params`, targeting node `1108` (`"Generated Prompt"`), following `KSampler.inputs.positive`, and skipping negative `CLIPTextEncode` nodes.
 * **v2.34:**
   * **Load Generated Image2Prompt / LLM Prompts (`server.py`):** Updated `handle_extract_image_params` so **Load Parameters** prioritizes the generated prompt (`ShowText|pysssss`, sidecar `.txt`, or `CLIPTextEncode`) over `TAPromptHub` whenever `TAPromptController` is not `Manual Only` or `TASmartLLM` is enabled.
 * **v2.33:**
@@ -161,12 +163,13 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
   * **Sidecar `.txt` Prompt File Off by Default (`web/index.html`, `web/app.js`, `server.py`, `comfy_client.py`):** Disabled **Save prompt as .txt file** (`save_txt_main`) by default for new setups and API calls (existing saved user preferences are preserved).
 * **v2.31:**
   * **Consistent Sidecar `.txt` Explorer Ordering (`server.py`):** Set each generated sidecar `.txt` prompt file's modification timestamp to `img_mtime + 0.1s` after image saving/syncing/overlays so Windows Explorer sorted by *Date modified (ascending)* always lists the image first followed by its `.txt` file.
+<details>
+<summary>Older releases (v1.21 – v2.29)</summary>
+
 * **v2.29:**
   * **LoRA Stack & SeedVarianceEnhancer Defaults (`web/index.html`, `web/app.js`):** Set **Match Model** as the default filter in **LoRA Stack**, and automatically enable **Auto-preset per model** when activating **SeedVarianceEnhancer**.
   * **Additional Prompt Default & 1-Click Reset (`web/index.html`, `web/style_library.js`):** Added **`↺ Default` / `↺ Standard`** next to *Quality & Style* to restore `"This image is a masterpiece. The subject is sharply depicted with outstanding detail."` in 1 click (with `Shift+Click` for custom defaults).
   * **Legacy Workflow `Load Parameters` Fixes & Cleanup (`web/app.js`, `assets/`):** Improved client-side PNG prompt extraction for older workflows (`FluxGuidance`, `StringConcatenate`, `TAPromptController`, `CLIP TE neg`), preserved your current `FILENAMES & FOLDERS` settings on **Load Parameters**, and removed unused `assets/Modul-Image-1.jpg`.
-<details>
-<summary>Older releases (v1.21 – v2.22)</summary>
 
 * **v2.22:**
   * **Style Randomizer & Fooocus Style Library (`modules/style_library.py`, `web/style_library.js`, `data/styles_builtin.json`, `THIRD_PARTY_NOTICES.md`):** Added 274 built-in styles derived from `lllyasviel/Fooocus` (`sdxl_styles/*.json`, GNU GPL-3.0) with full attribution, persistent `data/user_styles.json`, and Fooocus JSON / A1111 CSV / TXT import.

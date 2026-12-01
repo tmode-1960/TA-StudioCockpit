@@ -2,6 +2,10 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.35] – 2026-12-01
+### Fix `"DISABLED"` Prompt Collision on `Load Parameters`
+- **Status Node Filtering (`server.py`):** Fixed `handle_extract_image_params` so it specifically targets `ShowText|pysssss` node `1108` (`"Generated Prompt"`) and ignores `TA Smart LLM Status` nodes (`2115`, `2116` / `"DISABLED"`), follows `KSampler.inputs.positive`, and skips negative `CLIPTextEncode` nodes.
+
 ## [v2.34] – 2026-12-01
 ### Load Generated Image2Prompt / LLM Prompts into Prompt Hub on `Load Parameters`
 - **Generated Prompt Priority (`server.py`):** Updated `handle_extract_image_params` so that when `TAPromptController` is not set to `Manual Only` (e.g. `Generated Only`) or `TASmartLLM` is active (`llm_enable`), **Load Parameters** prioritizes the actually generated prompt from `ShowText|pysssss`, sidecar `.txt`, or `CLIPTextEncode` instead of the stale `TAPromptHub.positive_prompt`.

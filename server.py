@@ -40,7 +40,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "2.34"
+APP_VERSION = "2.35"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -3739,16 +3739,23 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                     break
 
         if "prompt" not in params and prefer_generated_prompt:
-            # 1a. Check ShowText|pysssss in workflow nodes (stores the executed LLM/generated prompt)
+            # 1a. Check Generated Prompt ShowText|pysssss node (1108 / "Generated Prompt") in workflow nodes,
+            # explicitly skipping status ShowText nodes (2115, 2116 / "TA Smart LLM Status" -> "DISABLED").
             if isinstance(wf.get("nodes"), list):
                 for n in wf["nodes"]:
-                    if isinstance(n, dict) and n.get("type") == "ShowText|pysssss":
+                    if not isinstance(n, dict) or n.get("type") != "ShowText|pysssss":
+                        continue
+                    nid_str = str(n.get("id", ""))
+                    ntitle = str(n.get("title", ""))
+                    if nid_str in ("2115", "2116") or "status" in ntitle.lower():
+                        continue
+                    if nid_str == "1108" or ntitle == "Generated Prompt":
                         wv = n.get("widgets_values")
                         if isinstance(wv, list) and wv:
-                            cand = wv[0] if isinstance(wv[0], str) else ""
+                            cand = wv[0]
                             if isinstance(cand, list) and cand:
-                                cand = cand[0] if isinstance(cand[0], str) else ""
-                            if isinstance(cand, str) and cand.strip():
+                                cand = cand[0]
+                            if isinstance(cand, str) and cand.strip() and cand.strip().upper() != "DISABLED":
                                 params["prompt"] = cand.strip()
                                 break
             # 1b. Check sidecar .txt file next to the image if available
@@ -3758,21 +3765,42 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                     try:
                         with open(txt_path, "r", encoding="utf-8", errors="ignore") as tf:
                             txt_val = tf.read().strip()
-                        if txt_val:
+                        if txt_val and txt_val.upper() != "DISABLED":
                             params["prompt"] = txt_val
                     except Exception:
                         pass
 
         if "prompt" not in params:
+            # 1c. Follow KSampler positive conditioning link first
+            for ndata in pr.values():
+                if not isinstance(ndata, dict):
+                    continue
+                ct = ndata.get("class_type", "")
+                if "KSampler" in ct or ct in ("SamplerCustom", "SamplerCustomAdvanced"):
+                    ref = ndata.get("inputs", {}).get("positive")
+                    if isinstance(ref, list) and len(ref) >= 1:
+                        cn = pr.get(str(ref[0]))
+                        if isinstance(cn, dict) and "text" in cn.get("inputs", {}):
+                            resolved = _resolve_text_input(pr, cn["inputs"]["text"])
+                            if resolved and resolved.upper() != "DISABLED":
+                                params["prompt"] = resolved
+                                break
+
+        if "prompt" not in params:
             for nid, ndata in pr.items():
+                if not isinstance(ndata, dict):
+                    continue
                 ctype = ndata.get("class_type", "")
-                if ctype in ("CLIPTextEncode", "CLIPTextEncodeFlux", "ShowText|pysssss"):
+                if ctype in ("CLIPTextEncode", "CLIPTextEncodeFlux"):
+                    title = str(ndata.get("_meta", {}).get("title", "")).lower()
+                    if "neg" in title:
+                        continue
                     t = ndata.get("inputs", {}).get("text", "")
-                    if isinstance(t, str) and t:
-                        params["prompt"] = t
+                    if isinstance(t, str) and t.strip() and t.strip().upper() != "DISABLED":
+                        params["prompt"] = t.strip()
                         break
                     resolved = _resolve_text_input(pr, t)
-                    if resolved:
+                    if resolved and resolved.upper() != "DISABLED":
                         params["prompt"] = resolved
                         break
 
