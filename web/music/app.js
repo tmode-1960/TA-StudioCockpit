@@ -3935,20 +3935,36 @@ function setupTooltips() {
     box = document.createElement("div");
     box.id = "globalTooltip";
     box.className = "tooltip-popup";
+    if ("popover" in box) box.setAttribute("popover", "manual");
     box.hidden = true;
     document.body.appendChild(box);
   }
 
   let activeIcon = null;
+  let pinnedIcon = null;
 
   function show(icon) {
     if (!icon) return;
     const text = icon.dataset.tip;
     if (!text) return;
+    if (activeIcon && activeIcon !== icon) activeIcon.classList.remove("is-open");
     activeIcon = icon;
+    if (pinnedIcon === icon) icon.classList.add("is-open");
+
+    // Fallback for browsers without Popover API: mount inside open <dialog> so it stays above backdrop
+    if (typeof box.showPopover !== "function") {
+      const targetParent = document.querySelector("dialog[open]") || document.body;
+      if (box.parentElement !== targetParent) targetParent.appendChild(box);
+    }
+
     box.textContent = text;
     box.hidden = false;
     box.classList.remove("show");
+    if (typeof box.showPopover === "function") {
+      try {
+        if (!box.matches(":popover-open")) box.showPopover();
+      } catch (_) {}
+    }
 
     const r = icon.getBoundingClientRect();
     const b = box.getBoundingClientRect();
@@ -3963,30 +3979,47 @@ function setupTooltips() {
   }
 
   function hide() {
+    if (activeIcon) activeIcon.classList.remove("is-open");
     activeIcon = null;
+    pinnedIcon = null;
     box.classList.remove("show");
+    if (typeof box.hidePopover === "function") {
+      try {
+        if (box.matches(":popover-open")) box.hidePopover();
+      } catch (_) {}
+    }
     box.hidden = true;
   }
 
   document.addEventListener("pointerover", (e) => {
     const icon = e.target.closest(".tip-icon");
-    if (icon) show(icon);
+    if (icon && !pinnedIcon) show(icon);
   });
   document.addEventListener("pointerout", (e) => {
-    if (e.target.closest(".tip-icon")) hide();
+    const icon = e.target.closest(".tip-icon");
+    if (icon && pinnedIcon !== icon) hide();
   });
   document.addEventListener("click", (e) => {
     const icon = e.target.closest(".tip-icon");
     if (icon) {
       e.preventDefault();
       e.stopPropagation();
-      if (activeIcon === icon) hide();
-      else show(icon);
-    } else if (activeIcon) {
+      if (pinnedIcon === icon) {
+        hide();
+      } else {
+        pinnedIcon = icon;
+        show(icon);
+      }
+    } else if (activeIcon && !box.contains(e.target)) {
       hide();
     }
   }, true);
-  window.addEventListener("scroll", hide, true);
+  window.addEventListener("scroll", () => {
+    if (!pinnedIcon) hide();
+  }, true);
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && activeIcon) hide();
+  });
 }
 
 // ---------------------------------------------------------------- wiring

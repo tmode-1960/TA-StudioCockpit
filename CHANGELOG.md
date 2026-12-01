@@ -2,6 +2,11 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.36] – 2026-12-01
+### Fix MusicMaker `?` Tooltips Behind `<dialog>` Modals & Clarify RVC/Applio Setup
+- **Top-Layer Tooltips & Consistent Hover/Click (`web/music/app.js`, `web/music/style.css`):** Switched `#globalTooltip` to `popover="manual"` (`showPopover()`/`hidePopover()`, with an open-`<dialog>` parent fallback) so `?` tooltips always render in the browser Top Layer above open `<dialog>` modals (such as Settings) instead of behind them. Separated hover (`pointerover`/`pointerout`) from click-to-pin (`is-open` / Escape / outside-click) and aligned `.tip-icon` / `.tooltip-popup` styling with the Image module's `.help-circle-btn` / `.help-popover`.
+- **RVC / Applio Path Hint (`web/music/i18n.js`):** Updated `tip_voice_swap` (DE/EN) to state that RVC voice conversion requires a local Applio installation in `%LOCALAPPDATA%\Applio` (or configured via `APPLIO_PATH`).
+
 ## [v2.35] – 2026-12-01
 ### Fix `"DISABLED"` Prompt Collision on `Load Parameters`
 - **Status Node Filtering (`server.py`):** Fixed `handle_extract_image_params` so it specifically targets `ShowText|pysssss` node `1108` (`"Generated Prompt"`) and ignores `TA Smart LLM Status` nodes (`2115`, `2116` / `"DISABLED"`), follows `KSampler.inputs.positive`, and skips negative `CLIPTextEncode` nodes.
