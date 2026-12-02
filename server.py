@@ -41,7 +41,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "2.44"
+APP_VERSION = "2.45"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -1221,6 +1221,8 @@ def extract_image_metadata(img_path: str) -> dict:
 
 
 _CIVITAI_HASH_LOCK = threading.Lock()
+_EXPORTED_CIVITAI_PATHS: set[str] = set()
+_LAST_CIVITAI_EXPORT_DIR: str = ""
 _COMFY_TO_A1111_SAMPLERS = {
     "euler": "Euler",
     "euler_ancestral": "Euler a",
@@ -1771,6 +1773,9 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
             return
         elif path == "/api/civitai_export":
             self.handle_civitai_export(post_body)
+            return
+        elif path == "/api/civitai_open_file":
+            self.handle_civitai_open_file(post_body)
             return
         elif path == "/api/free_vram":
             self.handle_free_vram()
@@ -5882,8 +5887,56 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
         except Exception as exc:
             self.send_json({"error": str(exc)}, status=500)
 
+    def _pick_save_png_path(self, default_name: str, initial_dir: str = "") -> str:
+        """Open a native Save As dialog for a PNG file (pywebview with tkinter fallback)."""
+        global _LAST_CIVITAI_EXPORT_DIR
+        start_dir = initial_dir or _LAST_CIVITAI_EXPORT_DIR or os.path.join(os.path.expanduser("~"), "Downloads")
+        if not os.path.isdir(start_dir):
+            start_dir = os.path.expanduser("~")
+        selected = ""
+        try:
+            import webview
+            if webview.windows:
+                dialog_type = getattr(getattr(webview, "FileDialog", None), "SAVE", None) or getattr(webview, "SAVE_DIALOG", 30)
+                res = webview.windows[0].create_file_dialog(
+                    dialog_type,
+                    directory=start_dir,
+                    save_filename=default_name,
+                    file_types=("PNG-Bild (*.png)", "Alle Dateien (*.*)"),
+                )
+                if isinstance(res, (list, tuple)):
+                    selected = str(res[0]) if res else ""
+                elif res:
+                    selected = str(res)
+        except Exception:
+            selected = ""
+
+        if not selected:
+            try:
+                import tkinter as tk
+                from tkinter import filedialog
+                root = tk.Tk()
+                root.withdraw()
+                root.attributes("-topmost", True)
+                selected = filedialog.asksaveasfilename(
+                    title="Civitai-PNG speichern",
+                    initialdir=start_dir,
+                    initialfile=default_name,
+                    defaultextension=".png",
+                    filetypes=[("PNG-Bild", "*.png"), ("Alle Dateien", "*.*")],
+                ) or ""
+                root.destroy()
+            except Exception:
+                selected = ""
+
+        if selected:
+            if not selected.lower().endswith(".png"):
+                selected += ".png"
+            _LAST_CIVITAI_EXPORT_DIR = os.path.dirname(os.path.abspath(selected))
+        return selected
+
     def handle_civitai_export(self, post_body: bytes | None):
-        """Return a PNG binary with embedded A1111 parameters for Civitai upload."""
+        """Export a PNG with embedded A1111 parameters (native Save As dialog or binary download)."""
         try:
             payload = json.loads(post_body.decode("utf-8")) if post_body else {}
         except Exception:
@@ -5898,6 +5951,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
 
         keep_workflow = bool(payload.get("keep_workflow", True))
         custom_params = payload.get("parameters")
+        save_mode = str(payload.get("save_mode", "") or "").strip().lower()
         try:
             if isinstance(custom_params, str) and custom_params.strip():
                 params_txt = custom_params.strip()
@@ -5910,6 +5964,27 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
 
         stem = os.path.splitext(os.path.basename(filepath))[0]
         dl_name = f"{stem}_civitai.png"
+
+        if save_mode == "dialog":
+            save_path = self._pick_save_png_path(dl_name)
+            if not save_path:
+                self.send_json({"status": "cancelled"})
+                return
+            try:
+                os.makedirs(os.path.dirname(os.path.abspath(save_path)), exist_ok=True)
+                with open(save_path, "wb") as f:
+                    f.write(png_bytes)
+                abs_saved = os.path.abspath(save_path)
+                _EXPORTED_CIVITAI_PATHS.add(abs_saved)
+                self.send_json({
+                    "status": "saved",
+                    "path": abs_saved,
+                    "filename": os.path.basename(abs_saved),
+                })
+            except Exception as exc:
+                self.send_json({"error": str(exc)}, status=500)
+            return
+
         self.send_response(200)
         self.send_header("Content-Type", "image/png")
         self.send_header("Content-Disposition", f'attachment; filename="{dl_name}"')
@@ -5918,6 +5993,32 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
         self.send_header("Content-Length", str(len(png_bytes)))
         self.end_headers()
         self.wfile.write(png_bytes)
+
+    def handle_civitai_open_file(self, post_body: bytes | None):
+        """Open or reveal a previously exported Civitai PNG file in the OS file manager."""
+        try:
+            payload = json.loads(post_body.decode("utf-8")) if post_body else {}
+        except Exception:
+            self.send_json({"error": "Ungültiger JSON-Body."}, status=400)
+            return
+        raw_path = str(payload.get("path", "") or "").strip()
+        action = str(payload.get("action", "reveal") or "reveal").strip().lower()
+        abs_path = os.path.abspath(raw_path) if raw_path else ""
+        if not abs_path or abs_path not in _EXPORTED_CIVITAI_PATHS or not os.path.isfile(abs_path):
+            self.send_json({"error": "Exportierte Datei nicht gefunden."}, status=404)
+            return
+        try:
+            if sys.platform == "win32":
+                if action == "open":
+                    os.startfile(abs_path)
+                else:
+                    subprocess.Popen(["explorer", "/select,", abs_path])
+            else:
+                target = abs_path if action == "open" else os.path.dirname(abs_path)
+                subprocess.Popen(["xdg-open", target])
+            self.send_json({"status": "ok"})
+        except Exception as exc:
+            self.send_json({"error": str(exc)}, status=500)
 
     def handle_history(self):
         """Scans OUTPUT_DIR recursively for recently generated PNG, JPG, and WEBP files with prompt metadata."""

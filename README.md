@@ -1,4 +1,4 @@
-# thomo.ART StudioCockpit (v2.44 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v2.45 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -153,6 +153,8 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
 
 ## 📝 Recent Changes (Changelog)
 
+* **v2.45:**
+  * **Centered Theme-Matched Civitai Export Dialog (`server.py`, `web/index.html`, `web/app.js`):** Replaced the Edge WebView2 top-right download popup on Civitai PNG export with a native Save As dialog (`save_mode: "dialog"`) and a centered, theme-matched confirmation modal (`#civitaiSavedModal`) with **Show in Folder**, **Open File**, and **Open Civitai Upload** buttons.
 * **v2.44:**
   * **Image Studio Export Label & `(?)` Help (`web/index.html`, `web/app.js`):** Shortened the `chkCivitaiAutoEmbed` checkbox label in the **💾 Export** tab and updated the Tuning/Export `(?)` help popover (DE/EN) to explain Civitai metadata auto-embedding and **🏷️ Civitai Export**.
 * **v2.43:**
@@ -161,10 +163,11 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
   * **VideoMaker `?` Help Popover & `To VideoMaker` Fix (`modules/video_maker.py`, `web/index.html`, `web/video_module.js`):** Added a `?` help popover (DE/EN) to the VideoMaker **Resolution & Format** card explaining all settings & H3 memory patches, fixed `/api/video/adopt_studio_image` to resolve Image Studio's `output_dir` (with client-side upload fallback), and populated **Quick Clip**, **Long Clip**, **Morph**, and **Lipsync** when clicking **To VideoMaker**.
 * **v2.41:**
   * **VideoMaker Opt-In Enhancements (`modules/video_models.py`, `modules/video_comfy.py`, `modules/video_maker.py`, `web/index.html`, `web/video_module.js`):** Added optional **Pika H3 Flex (6-Step)** LoRA support (`pika_h3_flex_fl2va_v1_bf16.safetensors` with automatic 8-step fallback), opt-in `ComfyUI-sol-attn` H3 memory patches (`MiniMaxH3ChunkFeedForward`, `MiniMaxH3FusedModulation`), and opt-in **MiniMax H3 Retake Stitch** (`POST /api/video/retake`, visible in the Player tab when `MiniMaxH3RetakeStitchCS` is installed).
+<details>
+<summary>Older releases (v1.21 – v2.40)</summary>
+
 * **v2.40:**
   * **Fix Stuck Image Drop Overlay (`web/app.js`):** Scoped the Image module's global `#dropOverlay` drag & drop handlers to `#moduleImageView`, added a capture-phase `drop` reset for child dropzones, and cleared `windowDragCounter` / `#dropOverlay` on `studio-module-changed` so dragging files in VideoMaker or other modules no longer leaves the "Drop Image Here" overlay stuck when switching back to **Images**.
-<details>
-<summary>Older releases (v1.21 – v2.39)</summary>
 
 * **v2.39:**
   * **Fix VideoMaker Morph Duration & Frame Reset Buttons (`web/video_module.js`):** Exposed `setMorphDuration`, `setMorphEndHold`, and `resetMorphFrame` on `window` so the Duration (`3s`/`5s`/`8s`/`10s`), Hold End Frame (`0s`–`3s`), and frame remove (`×`) buttons in the VideoMaker Morph tab respond to clicks.

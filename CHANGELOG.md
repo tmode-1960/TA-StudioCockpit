@@ -2,6 +2,10 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.45] – 2026-12-02
+### Image Studio: Centered Theme-Matched Civitai Export Confirmation Dialog
+- **Native Save As + Centered Themed Saved Modal (`server.py`, `web/index.html`, `web/app.js`):** Replaced the browser blob download (which triggered Edge WebView2's un-themed top-right Downloads flyout) with a native Save As dialog (`save_mode: "dialog"` in `POST /api/civitai_export`) followed by a centered, theme-matched `#civitaiSavedModal` showing the saved file path with **Show in Folder**, **Open File** (`POST /api/civitai_open_file`), and **Open Civitai Upload** actions.
+
 ## [v2.44] – 2026-12-02
 ### Image Studio: Export Help & Label Cleanup
 - **Cleaner Civitai Auto-Embed Label & `(?)` Help (`web/index.html`, `web/app.js`):** Shortened the `chkCivitaiAutoEmbed` label in the **💾 Export** tab (removed `(A1111 parameters)` for single-line fit) and expanded the Tuning/Export `(?)` help popover (`help_tuning_html`, DE/EN) to document automatic Civitai metadata embedding and the **🏷️ Civitai Export** button.

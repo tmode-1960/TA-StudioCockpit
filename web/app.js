@@ -423,7 +423,12 @@
       civitai_keep_workflow: "ComfyUI-Workflow (prompt / workflow Chunks) zusätzlich im PNG behalten",
       civitai_btn_copy: "📋 Metadaten kopieren",
       civitai_btn_open: "🌐 Civitai Upload öffnen",
-      civitai_btn_download: "📥 Civitai-PNG herunterladen",
+      civitai_btn_download: "📥 Civitai-PNG speichern…",
+      civitai_saved_title: "Civitai-PNG gespeichert",
+      civitai_saved_desc: "Die Datei wurde mit allen Civitai-Metadaten gespeichert und kann direkt hochgeladen werden:",
+      civitai_btn_reveal: "📂 Im Ordner anzeigen",
+      civitai_btn_open_file: "🖼️ Datei öffnen",
+      btn_close: "Schließen",
       toast_civitai_no_file: "Bitte zuerst ein generiertes Bild aus der Ausgabe auswählen.",
       toast_civitai_loading: "Lese Bild-Metadaten & berechne Hashes…",
       toast_civitai_downloaded: "Civitai-ready PNG heruntergeladen.",
@@ -1095,7 +1100,12 @@
       civitai_keep_workflow: "Keep ComfyUI workflow (prompt / workflow chunks) inside PNG",
       civitai_btn_copy: "📋 Copy metadata",
       civitai_btn_open: "🌐 Open Civitai Upload",
-      civitai_btn_download: "📥 Download Civitai PNG",
+      civitai_btn_download: "📥 Save Civitai PNG…",
+      civitai_saved_title: "Civitai PNG Saved",
+      civitai_saved_desc: "The file was saved with all Civitai metadata embedded and is ready to upload:",
+      civitai_btn_reveal: "📂 Show in Folder",
+      civitai_btn_open_file: "🖼️ Open File",
+      btn_close: "Close",
       toast_civitai_no_file: "Please select a generated output image first.",
       toast_civitai_loading: "Reading image metadata & computing hashes…",
       toast_civitai_downloaded: "Civitai-ready PNG downloaded.",
@@ -7070,6 +7080,44 @@
     });
   }
 
+  const civitaiSavedModal = document.getElementById("civitaiSavedModal");
+  const btnCloseCivitaiSavedModal = document.getElementById("btnCloseCivitaiSavedModal");
+  const btnDoneCivitaiSavedModal = document.getElementById("btnDoneCivitaiSavedModal");
+  const civitaiSavedFileBox = document.getElementById("civitaiSavedFileBox");
+  const btnCivitaiRevealFile = document.getElementById("btnCivitaiRevealFile");
+  const btnCivitaiOpenFile = document.getElementById("btnCivitaiOpenFile");
+  const btnCivitaiSavedOpenUpload = document.getElementById("btnCivitaiSavedOpenUpload");
+  let lastCivitaiSavedPath = "";
+
+  function closeCivitaiSavedModal() {
+    if (civitaiSavedModal) civitaiSavedModal.style.display = "none";
+  }
+
+  if (btnCloseCivitaiSavedModal) btnCloseCivitaiSavedModal.addEventListener("click", closeCivitaiSavedModal);
+  if (btnDoneCivitaiSavedModal) btnDoneCivitaiSavedModal.addEventListener("click", closeCivitaiSavedModal);
+  if (civitaiSavedModal) {
+    civitaiSavedModal.addEventListener("click", (e) => {
+      if (e.target === civitaiSavedModal) closeCivitaiSavedModal();
+    });
+  }
+  if (btnCivitaiSavedOpenUpload) {
+    btnCivitaiSavedOpenUpload.addEventListener("click", () => {
+      window.open("https://civitai.com/posts/create", "_blank", "noopener");
+    });
+  }
+  async function openOrRevealCivitaiFile(action) {
+    if (!lastCivitaiSavedPath) return;
+    try {
+      await fetch("/api/civitai_open_file", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ path: lastCivitaiSavedPath, action }),
+      });
+    } catch (_) {}
+  }
+  if (btnCivitaiRevealFile) btnCivitaiRevealFile.addEventListener("click", () => openOrRevealCivitaiFile("reveal"));
+  if (btnCivitaiOpenFile) btnCivitaiOpenFile.addEventListener("click", () => openOrRevealCivitaiFile("open"));
+
   if (btnCivitaiDownloadPng) {
     btnCivitaiDownloadPng.addEventListener("click", async () => {
       if (!activeCivitaiRelFile) return;
@@ -7082,23 +7130,26 @@
             filename: activeCivitaiRelFile,
             keep_workflow: chkCivitaiKeepWorkflow ? chkCivitaiKeepWorkflow.checked : true,
             parameters: txtCivitaiParameters ? txtCivitaiParameters.value : "",
+            save_mode: "dialog",
           }),
         });
-        if (!resp.ok) {
-          let errMsg = "Export failed";
-          try { const j = await resp.json(); errMsg = j.error || errMsg; } catch (_) {}
-          throw new Error(errMsg);
+        const data = await resp.json();
+        if (!resp.ok || data.error) {
+          throw new Error(data.error || "Export failed");
         }
-        const blob = await resp.blob();
-        const url = URL.createObjectURL(blob);
-        const baseName = activeCivitaiRelFile.split("/").pop().replace(/\.[^.]+$/, "");
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = `${baseName || "image"}_civitai.png`;
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(url), 5000);
-        showToast(t("toast_civitai_downloaded", "Civitai-ready PNG heruntergeladen."), "success", 3000);
+        if (data.status === "cancelled") {
+          return;
+        }
+        lastCivitaiSavedPath = data.path || "";
         closeCivitaiModal();
+        if (civitaiSavedFileBox) {
+          civitaiSavedFileBox.textContent = lastCivitaiSavedPath || data.filename || "";
+        }
+        if (civitaiSavedModal) {
+          civitaiSavedModal.style.display = "flex";
+        } else {
+          showToast(t("toast_civitai_downloaded", "Civitai-ready PNG gespeichert."), "success", 3000);
+        }
       } catch (err) {
         showToast(`${t("toast_civitai_error", "Civitai-Export fehlgeschlagen.")} (${err.message || err})`, "error", 4500);
       } finally {
