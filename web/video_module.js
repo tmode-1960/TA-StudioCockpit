@@ -814,6 +814,10 @@ function applyI18n() {
     const key = el.getAttribute("data-video-i18n-title");
     el.setAttribute("title", t(key));
   });
+  document.querySelectorAll("[data-video-i18n-html]").forEach(el => {
+    const key = el.getAttribute("data-video-i18n-html");
+    el.innerHTML = t(key);
+  });
 }
 
 
@@ -5197,6 +5201,19 @@ function initEventListeners() {
   })();
 
   const selTurboMode = vmGetEl("selTurboMode");
+  const btnResFormatHelp = vmGetEl("btnResFormatHelp");
+  const resFormatHelpWrap = vmGetEl("resFormatHelpWrap");
+  if (btnResFormatHelp && resFormatHelpWrap) {
+    btnResFormatHelp.addEventListener("click", (e) => {
+      e.stopPropagation();
+      resFormatHelpWrap.classList.toggle("is-open");
+    });
+    document.addEventListener("click", (e) => {
+      if (!resFormatHelpWrap.contains(e.target)) {
+        resFormatHelpWrap.classList.remove("is-open");
+      }
+    });
+  }
   const longTurboEl = vmGetEl("chkLongTurbo");
   if (selTurboMode && longTurboEl) {
     selTurboMode.addEventListener("change", () => {
@@ -5453,14 +5470,33 @@ async function renderMorphClip() {
       }
       await initVideoModuleOnce();
 
-      const res = await fetch("/api/video/adopt_studio_image", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url: urlOrPath }),
-      });
-      const data = await res.json();
-      if (!res.ok || !data.ok) {
-        showToast(data.error || t("imageAdoptFailed"), "error");
+      let adoptedUrl = null;
+      const rawRef = String(urlOrPath || "").trim();
+      if (rawRef && !rawRef.startsWith("blob:") && !rawRef.startsWith("data:")) {
+        try {
+          const res = await fetch("/api/video/adopt_studio_image", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ url: rawRef }),
+          });
+          const data = await res.json();
+          if (res.ok && data.ok && data.url) {
+            adoptedUrl = data.url;
+          }
+        } catch (_) {}
+      }
+
+      if (!adoptedUrl && rawRef) {
+        const imgResp = await fetch(rawRef);
+        if (!imgResp.ok) throw new Error(`HTTP ${imgResp.status}`);
+        const blob = await imgResp.blob();
+        const ext = (blob.type && blob.type.split("/")[1]) || "png";
+        const file = new File([blob], `studio_image.${ext.replace("jpeg", "jpg")}`, { type: blob.type || "image/png" });
+        adoptedUrl = await uploadImageFile(file);
+      }
+
+      if (!adoptedUrl) {
+        showToast(t("imageAdoptFailed"), "error");
         return;
       }
 
@@ -5476,17 +5512,16 @@ async function renderMorphClip() {
         drop.innerHTML = `<img src="${escapeHtml(url)}"><button class="btn-remove-frame" onclick="event.stopPropagation(); ${resetCall}">×</button>`;
       };
 
-      if (mode === "lipsync") {
-        state.lipsync.portrait_image = data.url;
-        setFrameDropzone("lipsyncPortraitDrop", data.url, "resetLipsyncFrame('portrait')");
-        if (typeof updateLipsyncSegmentBadge === "function") updateLipsyncSegmentBadge();
-      } else {
-        state.quickClip.first_frame = data.url;
-        setFrameDropzone("quickFirstFrameDrop", data.url, "resetQuickFrame('first')");
-        state.longClip.first_frame = data.url;
-        setFrameDropzone("longFirstFrameDrop", data.url, "resetLongFrame('first')");
-        if (typeof autoMatchResolutionAspect === "function") autoMatchResolutionAspect(data.url);
-      }
+      state.quickClip.first_frame = adoptedUrl;
+      setFrameDropzone("quickFirstFrameDrop", adoptedUrl, "resetQuickFrame('first')");
+      state.longClip.first_frame = adoptedUrl;
+      setFrameDropzone("longFirstFrameDrop", adoptedUrl, "resetLongFrame('first')");
+      state.morphClip.first_frame = adoptedUrl;
+      setFrameDropzone("morphFirstFrameDrop", adoptedUrl, "resetMorphFrame('first')");
+      state.lipsync.portrait_image = adoptedUrl;
+      setFrameDropzone("lipsyncPortraitDrop", adoptedUrl, "resetLipsyncFrame('portrait')");
+      if (typeof updateLipsyncSegmentBadge === "function") updateLipsyncSegmentBadge();
+      if (typeof autoMatchResolutionAspect === "function") autoMatchResolutionAspect(adoptedUrl);
       if (typeof saveUiState === "function") saveUiState();
       showToast(
         currentLang === "de" ? "Bild an VideoMaker übergeben!" : "Image sent to VideoMaker!",

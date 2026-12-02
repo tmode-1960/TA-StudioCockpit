@@ -2,6 +2,11 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.42] – 2026-12-02
+### VideoMaker `?` Help Popover & Fix `To VideoMaker` Image Transfer
+- **Resolution & Format `?` Help Popover (`web/index.html`, `web/video_module.js`):** Added a `.help-circle-btn` (`?`) and `.help-popover` (DE/EN via `data-video-i18n-html`) to the VideoMaker **Resolution & Format** card header explaining Profile & VRAM, Auto-Upscale, Film LUT, FPS, Sampling/Steps (including Pika H3 Flex), and the `sol-attn` H3 memory patches.
+- **Fix `To VideoMaker` Image Adoption (`modules/video_maker.py`, `web/video_module.js`):** Updated `/api/video/adopt_studio_image` to also search Image Studio's `output_dir` (`server.get_output_dir()`) for `/output/...` and `?filename=...` references, added a client-side `fetch` + `uploadImageFile` fallback in `window.sendImageToVideoMaker` (for `blob:`/`data:` or fallback URLs), and populated **Quick Clip**, **Long Clip**, **Morph & Transform**, and **Lipsync & Avatar** simultaneously.
+
 ## [v2.41] – 2026-12-02
 ### VideoMaker Opt-In Enhancements (Pika H3 Flex, Sol-Attn H3 Memory Patches, Retake Stitch)
 - **Optional Pika H3 Flex 6-Step LoRA (`modules/video_models.py`, `modules/video_comfy.py`, `web/index.html`, `web/video_module.js`):** Registered `pika_h3_flex_fl2va_v1_bf16.safetensors` as an optional MiniMax H3 LoRA and added **⚡ Pika H3 Flex (6 Steps — Optional)** to `#vm_selTurboMode` with automatic fallback to the default 8-step turbo LoRA if not downloaded.

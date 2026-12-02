@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>thomo.ART StudioCockpit v2.41 (FLEXMOD Edition)</title>
+  <title>thomo.ART StudioCockpit v2.42 (FLEXMOD Edition)</title>
   <link rel="icon" type="image/png" href="/logo.png?v=1.45">
   <link rel="icon" href="/favicon.ico?v=1.45">
   <script>
@@ -1437,7 +1437,13 @@
     </div>
 
     <div class="card">
-      <h2 data-video-i18n="resolution"></h2>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h2 style="margin:0;" data-video-i18n="resolution"></h2>
+        <span class="help-badge-wrap" id="vm_resFormatHelpWrap">
+          <button type="button" class="help-circle-btn" id="vm_btnResFormatHelp" aria-label="Info" title="Erklärung der Einstellungen" data-video-i18n-title="resFormatHelpTitle">?</button>
+          <div class="help-popover" id="vm_resFormatHelpPopover" role="tooltip" style="top:calc(100% + 8px); bottom:auto; right:0; left:auto; transform:none; width:300px;" data-video-i18n-html="resFormatHelpHtml"></div>
+        </span>
+      </div>
       <div class="field">
         <span data-video-i18n="profileAndVram"></span>
         <select id="vm_selProfile">
@@ -3532,7 +3538,7 @@
   <!-- Toast Notification Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="/app.js?v=2.41"></script>
+  <script src="/app.js?v=2.42"></script>
   <script src="/gif_module.js?v=0.79"></script>
   <script src="/gallery_module.js?v=5"></script>
   <script src="/video_module.js?v=1.00"></script>

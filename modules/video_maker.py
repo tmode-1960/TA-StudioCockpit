@@ -858,7 +858,13 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
             return True
         out_dir = get_output_dir()
         c_out = _get_comfy().get_comfy_output_dir()
-        allowed_bases = [b for b in (out_dir, c_out, UPLOADS_DIR) if b]
+        studio_out = ""
+        try:
+            import server as _srv
+            studio_out = _srv.get_output_dir() or ""
+        except Exception:
+            studio_out = (load_config().get("output_dir") or "").strip()
+        allowed_bases = [b for b in (out_dir, studio_out, c_out, UPLOADS_DIR) if b]
         src_path = None
         if os.path.isfile(url_or_path) and any(_is_path_within(b, url_or_path) for b in allowed_bases):
             src_path = os.path.realpath(url_or_path)
@@ -880,15 +886,18 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
                 cand_q = qs["path"][0]
                 if os.path.isfile(cand_q) and any(_is_path_within(b, cand_q) for b in allowed_bases):
                     src_path = os.path.realpath(cand_q)
-            elif parsed_ref.path.startswith("/output/") and out_dir:
+            elif parsed_ref.path.startswith("/output/"):
                 rel = urllib.parse.unquote(parsed_ref.path[len("/output/"):]).lstrip("/\\")
-                cand = os.path.normpath(os.path.join(out_dir, rel))
-                if _is_path_within(out_dir, cand) and os.path.isfile(cand):
-                    src_path = cand
+                for base in (studio_out, out_dir, c_out):
+                    if base:
+                        cand = os.path.normpath(os.path.join(base, rel))
+                        if _is_path_within(base, cand) and os.path.isfile(cand):
+                            src_path = cand
+                            break
             elif "filename" in qs:
                 fname = os.path.basename(qs["filename"][0])
                 sub = qs.get("subfolder", [""])[0].lstrip("/\\")
-                for base in (out_dir, c_out):
+                for base in (studio_out, out_dir, c_out):
                     if base:
                         cand = os.path.normpath(os.path.join(base, sub, fname) if sub else os.path.join(base, fname))
                         if _is_path_within(base, cand) and os.path.isfile(cand):
