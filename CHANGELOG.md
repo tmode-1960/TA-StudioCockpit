@@ -2,6 +2,10 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.39] – 2026-12-02
+### Fix VideoMaker Morph Duration & Frame Reset Buttons
+- **Global Handler Export (`web/video_module.js`):** Exposed `setMorphDuration`, `setMorphEndHold`, and `resetMorphFrame` on `window` so the `3s` / `5s` / `8s` / `10s` Duration preset buttons, `0s` / `1s` / `1.5s` / `2s` / `3s` Hold End Frame preset buttons, and frame remove (`×`) buttons in the VideoMaker Morph tab work when clicked from inline `onclick` handlers.
+
 ## [v2.38] – 2026-12-01
 ### Remove In-App Changelog from MusicMaker
 - **MusicMaker Settings Cleanup (`web/music/index.html`, `web/music/app.js`, `web/music/i18n.js`, `modules/music_maker/music_service.py`):** Removed the collapsible Changelog / Version History section, its Markdown renderer, the DE/EN i18n keys, and the `/api/changelog` endpoint from the MusicMaker module, as release notes and the full changelog are maintained on GitHub.

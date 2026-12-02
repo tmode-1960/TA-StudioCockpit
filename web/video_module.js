@@ -5148,23 +5148,23 @@ function initEventListeners() {
   initMorphClipHandlers();
 }
 
-function setMorphDuration(sec) {
+window.setMorphDuration = function(sec) {
   const inp = vmGetEl("morphDuration");
   if (inp) {
     inp.value = sec;
     saveUiState();
   }
-}
+};
 
-function setMorphEndHold(sec) {
+window.setMorphEndHold = function(sec) {
   const inp = vmGetEl("morphEndHold");
   if (inp) {
     inp.value = sec;
     saveUiState();
   }
-}
+};
 
-function resetMorphFrame(type) {
+window.resetMorphFrame = function(type) {
   const isFirst = type === "first";
   if (isFirst) state.morphClip.first_frame = null;
   else state.morphClip.last_frame = null;
@@ -5174,7 +5174,7 @@ function resetMorphFrame(type) {
     drop.innerHTML = `<span class="frame-placeholder">${t("dropOrPickImage")}</span>`;
   }
   saveUiState();
-}
+};
 
 function _bindMorphDropzone(dropId, frameKey) {
   const drop = vmGetEl(dropId);
