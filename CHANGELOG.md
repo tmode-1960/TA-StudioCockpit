@@ -2,6 +2,10 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.47] – 2026-12-02
+### Image Studio: Automatic WSL & Windows `comfy_root` Model Path Detection for Civitai Hashes
+- **Shared ComfyUI Path Detection (`server.py`):** Updated `_candidate_model_base_dirs()` to reuse `StudioHandler._resolve_comfy_paths()` and `StudioHandler._parse_extra_model_paths_yaml_text()` (with 60s caching and `wslpath -w` / `/mnt/<drive>/` conversion) so AutoV2 SHA256 hashes are automatically resolved for both native Windows and WSL ComfyUI setups without requiring `extra_models_dir` to be configured manually.
+
 ## [v2.46] – 2026-12-02
 ### Image Studio: Fix Civitai Metadata Detection for `TASamplerPreset` & `TAModelPreset`
 - **Preset & LoRA Resolution (`server.py`):** Updated `extract_image_metadata()` to resolve `TASamplerPreset` nodes (from live ComfyUI `/ta_sampler_presets/list` or `DEFAULT_SAMPLER_PRESETS`) so `Steps`, `Sampler`, `Schedule type`, and `CFG scale` are always populated for Civitai's A1111 parser, added `Lora Loader (LoraManager)` support, and updated `_resolve_model_filename_from_image()` + `_candidate_model_base_dirs()` to resolve `TAModelPreset` filenames (stripping `[D]`/`[U]`/`[C]` tags) and WSL `extra_model_paths.yaml` `/mnt/<drive>/` paths for AutoV2 hashing.

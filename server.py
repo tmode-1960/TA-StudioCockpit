@@ -41,7 +41,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "2.46"
+APP_VERSION = "2.47"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -1306,8 +1306,12 @@ _COMFY_TO_A1111_SAMPLERS = {
 }
 
 
+_WSL_MODEL_DIRS_CACHE: tuple[float, list[str]] = (0.0, [])
+
+
 def _candidate_model_base_dirs() -> list[str]:
     """Return candidate local directories containing ComfyUI model subfolders."""
+    global _WSL_MODEL_DIRS_CACHE
     cfg = load_config()
     bases: list[str] = []
 
@@ -1334,50 +1338,109 @@ def _candidate_model_base_dirs() -> list[str]:
         comfy_root = os.path.dirname(os.path.abspath(out_dir))
         _add_base(os.path.join(comfy_root, "models"))
 
-    # Parse WSL/Windows extra_model_paths.yaml if configured (converts /mnt/<drive>/... to <DRIVE>:\...)
-    def _mnt_to_win(p_str: str) -> str:
-        m = re.match(r"^/mnt/([a-zA-Z])/(.*)$", p_str.strip())
+    def _wsl_to_win_path(p_str: str) -> str:
+        s = str(p_str or "").strip()
+        if not s:
+            return ""
+        m = re.match(r"^/mnt/([a-zA-Z])/(.*)$", s)
         if m:
             return f"{m.group(1).upper()}:\\{m.group(2).replace('/', os.sep)}"
-        return p_str.strip()
+        if s.startswith("/") and sys.platform == "win32":
+            try:
+                res = subprocess.run(
+                    ["wsl", "wslpath", "-w", s],
+                    capture_output=True, text=True, timeout=3, creationflags=_NO_WINDOW_FLAGS,
+                )
+                if res.returncode == 0 and res.stdout.strip():
+                    return res.stdout.strip()
+            except Exception:
+                pass
+        return s
 
-    def _parse_yaml_paths(yaml_text: str) -> None:
-        for line in yaml_text.splitlines():
-            m = re.match(r"^\s*(?:base_path|checkpoints|unet|diffusion_models|loras)\s*:\s*(.+)$", line)
-            if not m:
-                continue
-            raw_v = m.group(1).strip().strip("'\"")
-            if not raw_v or raw_v.startswith("|"):
-                continue
-            bp = _mnt_to_win(raw_v)
-            _add_base(os.path.join(bp, "models"))
-            _add_base(bp)
-            parent = os.path.dirname(bp)
-            if parent:
-                _add_base(parent)
+    def _ingest_yaml_text(yaml_text: str, is_wsl_yaml: bool) -> list[str]:
+        found: list[str] = []
+        if not yaml_text:
+            return found
+        sections = StudioHandler._parse_extra_model_paths_yaml_text(yaml_text)
+        for sec in sections:
+            bp_raw = sec.get("base_path", "")
+            bp = _wsl_to_win_path(bp_raw) if (is_wsl_yaml or bp_raw.startswith("/")) else bp_raw
+            if bp:
+                found.extend([os.path.join(bp, "models"), bp])
+            for k, v in (sec.get("keys") or {}).items():
+                if k in ("checkpoints", "unet", "diffusion_models", "loras"):
+                    for line in str(v or "").splitlines():
+                        sub = line.strip()
+                        if not sub:
+                            continue
+                        if sub.startswith("/"):
+                            p_win = _wsl_to_win_path(sub)
+                            found.extend([p_win, os.path.dirname(p_win)])
+                        elif bp:
+                            p_win = os.path.normpath(os.path.join(bp, sub))
+                            found.extend([p_win, os.path.dirname(p_win)])
+        return found
 
-    yaml_candidates: list[str] = []
     if comfy_dir:
-        yaml_candidates.append(os.path.join(comfy_dir, "extra_model_paths.yaml"))
-    for yc in yaml_candidates:
+        yc = os.path.join(comfy_dir, "extra_model_paths.yaml")
         if os.path.isfile(yc):
             try:
                 with open(yc, "r", encoding="utf-8") as f:
-                    _parse_yaml_paths(f.read())
+                    for p in _ingest_yaml_text(f.read(), False):
+                        _add_base(p)
             except Exception:
                 pass
 
-    launch_cmd = str(cfg.get("comfy_launch_cmd", "") or "").lower()
-    if "wsl" in launch_cmd and sys.platform == "win32":
-        try:
+    # Auto-detect running ComfyUI root (Windows or WSL) using StudioHandler._resolve_comfy_paths
+    now = time.time()
+    cached_ts, cached_wsl_dirs = _WSL_MODEL_DIRS_CACHE
+    if (now - cached_ts) < 60.0 and cached_wsl_dirs:
+        for p in cached_wsl_dirs:
+            _add_base(p)
+        return bases
+
+    detected_extra: list[str] = []
+    try:
+        paths = StudioHandler._resolve_comfy_paths(cfg)
+        c_root = str(paths.get("comfy_root", "") or "").strip()
+        is_wsl = bool(paths.get("is_wsl"))
+        if c_root:
+            if is_wsl and sys.platform == "win32":
+                win_models = _wsl_to_win_path(f"{c_root.rstrip('/')}/models")
+                if win_models:
+                    detected_extra.append(win_models)
+                wsl_yaml = f"{c_root.rstrip('/')}/extra_model_paths.yaml"
+                res = subprocess.run(
+                    ["wsl", "bash", "-c", f"test -f {shlex.quote(wsl_yaml)} && cat {shlex.quote(wsl_yaml)}"],
+                    capture_output=True, text=True, timeout=4, creationflags=_NO_WINDOW_FLAGS,
+                )
+                if res.returncode == 0 and res.stdout:
+                    detected_extra.extend(_ingest_yaml_text(res.stdout, True))
+            else:
+                detected_extra.append(os.path.join(c_root, "models"))
+                win_yaml = os.path.join(c_root, "extra_model_paths.yaml")
+                if os.path.isfile(win_yaml):
+                    with open(win_yaml, "r", encoding="utf-8") as f:
+                        detected_extra.extend(_ingest_yaml_text(f.read(), False))
+        elif is_wsl and sys.platform == "win32":
+            # Fallback if ComfyUI is not currently running: inspect common WSL ComfyUI paths
             res = subprocess.run(
-                ["wsl", "bash", "-c", "cat ~/ComfyUI/extra_model_paths.yaml 2>/dev/null || cat ~/comfyui/extra_model_paths.yaml 2>/dev/null"],
-                capture_output=True, text=True, timeout=3, creationflags=_NO_WINDOW_FLAGS,
+                ["wsl", "bash", "-c", "for d in ~/ComfyUI ~/comfyui; do test -f \"$d/extra_model_paths.yaml\" && cat \"$d/extra_model_paths.yaml\" && break; done"],
+                capture_output=True, text=True, timeout=4, creationflags=_NO_WINDOW_FLAGS,
             )
             if res.returncode == 0 and res.stdout:
-                _parse_yaml_paths(res.stdout)
-        except Exception:
-            pass
+                detected_extra.extend(_ingest_yaml_text(res.stdout, True))
+    except Exception:
+        pass
+
+    valid_extra: list[str] = []
+    for p in detected_extra:
+        if p and os.path.isdir(p):
+            norm = os.path.normpath(p)
+            if norm not in valid_extra:
+                valid_extra.append(norm)
+            _add_base(norm)
+    _WSL_MODEL_DIRS_CACHE = (now, valid_extra)
 
     return bases
 

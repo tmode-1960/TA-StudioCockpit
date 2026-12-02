@@ -1,4 +1,4 @@
-# thomo.ART StudioCockpit (v2.46 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v2.47 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -153,6 +153,8 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
 
 ## 📝 Recent Changes (Changelog)
 
+* **v2.47:**
+  * **Automatic WSL & Windows `comfy_root` Detection for Civitai Hashes (`server.py`):** Updated `_candidate_model_base_dirs()` to reuse `StudioHandler._resolve_comfy_paths()` and `_parse_extra_model_paths_yaml_text()` (with `wslpath -w` / `/mnt/<drive>/` mapping and 60s caching) so AutoV2 model/LoRA hashes work out of the box on both native Windows and WSL ComfyUI setups without changing settings.
 * **v2.46:**
   * **Fix Civitai Metadata Detection for `TASamplerPreset` & `TAModelPreset` (`server.py`):** Resolved `TASamplerPreset` (`Steps`, `Sampler`, `Schedule type`, `CFG scale`) and `TAModelPreset` model filenames (including `[D]`/`[U]`/`[C]` prefix stripping, `Lora Loader (LoraManager)` support, and WSL `extra_model_paths.yaml` `/mnt/<drive>/` mapping for AutoV2 hashes) so Civitai detects all prompts, generation settings, and resources on upload.
 * **v2.45:**
@@ -161,10 +163,11 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
   * **Image Studio Export Label & `(?)` Help (`web/index.html`, `web/app.js`):** Shortened the `chkCivitaiAutoEmbed` checkbox label in the **💾 Export** tab and updated the Tuning/Export `(?)` help popover (DE/EN) to explain Civitai metadata auto-embedding and **🏷️ Civitai Export**.
 * **v2.43:**
   * **Image Studio Civitai-Ready PNG Export (`server.py`, `web/index.html`, `web/app.js`):** Added a **🏷️ Civitai Export** button and modal (with editable A1111 `parameters` preview, cached AutoV2 model/LoRA SHA256 hashes, optional ComfyUI workflow retention, clipboard copy, and `*_civitai.png` download via `/api/civitai_preview` & `/api/civitai_export`), plus an **Auto-embed Civitai metadata** toggle (`civitai_auto_embed`) in the **💾 Export** tab.
+<details>
+<summary>Older releases (v1.21 – v2.42)</summary>
+
 * **v2.42:**
   * **VideoMaker `?` Help Popover & `To VideoMaker` Fix (`modules/video_maker.py`, `web/index.html`, `web/video_module.js`):** Added a `?` help popover (DE/EN) to the VideoMaker **Resolution & Format** card explaining all settings & H3 memory patches, fixed `/api/video/adopt_studio_image` to resolve Image Studio's `output_dir` (with client-side upload fallback), and populated **Quick Clip**, **Long Clip**, **Morph**, and **Lipsync** when clicking **To VideoMaker**.
-<details>
-<summary>Older releases (v1.21 – v2.41)</summary>
 
 * **v2.41:**
   * **VideoMaker Opt-In Enhancements (`modules/video_models.py`, `modules/video_comfy.py`, `modules/video_maker.py`, `web/index.html`, `web/video_module.js`):** Added optional **Pika H3 Flex (6-Step)** LoRA support (`pika_h3_flex_fl2va_v1_bf16.safetensors` with automatic 8-step fallback), opt-in `ComfyUI-sol-attn` H3 memory patches (`MiniMaxH3ChunkFeedForward`, `MiniMaxH3FusedModulation`), and opt-in **MiniMax H3 Retake Stitch** (`POST /api/video/retake`, visible in the Player tab when `MiniMaxH3RetakeStitchCS` is installed).
