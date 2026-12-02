@@ -2,6 +2,11 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.46] – 2026-12-02
+### Image Studio: Fix Civitai Metadata Detection for `TASamplerPreset` & `TAModelPreset`
+- **Preset & LoRA Resolution (`server.py`):** Updated `extract_image_metadata()` to resolve `TASamplerPreset` nodes (from live ComfyUI `/ta_sampler_presets/list` or `DEFAULT_SAMPLER_PRESETS`) so `Steps`, `Sampler`, `Schedule type`, and `CFG scale` are always populated for Civitai's A1111 parser, added `Lora Loader (LoraManager)` support, and updated `_resolve_model_filename_from_image()` + `_candidate_model_base_dirs()` to resolve `TAModelPreset` filenames (stripping `[D]`/`[U]`/`[C]` tags) and WSL `extra_model_paths.yaml` `/mnt/<drive>/` paths for AutoV2 hashing.
+- **Prompt Formatting (`server.py`):** Cleaned up comma joining between `positive_prompt` and `additional_prompt` in `build_civitai_parameters_text()`.
+
 ## [v2.45] – 2026-12-02
 ### Image Studio: Centered Theme-Matched Civitai Export Confirmation Dialog
 - **Native Save As + Centered Themed Saved Modal (`server.py`, `web/index.html`, `web/app.js`):** Replaced the browser blob download (which triggered Edge WebView2's un-themed top-right Downloads flyout) with a native Save As dialog (`save_mode: "dialog"` in `POST /api/civitai_export`) followed by a centered, theme-matched `#civitaiSavedModal` showing the saved file path with **Show in Folder**, **Open File** (`POST /api/civitai_open_file`), and **Open Civitai Upload** actions.

@@ -41,7 +41,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "2.45"
+APP_VERSION = "2.46"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -1113,6 +1113,41 @@ def extract_image_metadata(img_path: str) -> dict:
                         if meta["sampler"] or meta["steps"] is not None:
                             break
 
+                # Fallback: resolve TASamplerPreset when KSampler/TAKSampler links to a preset node
+                if meta["steps"] is None or not meta["sampler"] or meta["cfg"] is None:
+                    preset_name = ""
+                    for nid, n in pdata.items():
+                        if isinstance(n, dict) and n.get("class_type") == "TASamplerPreset":
+                            preset_name = str(n.get("inputs", {}).get("preset", "") or "").strip()
+                            if preset_name:
+                                break
+                    if preset_name:
+                        sp_data = None
+                        try:
+                            with urllib.request.urlopen(f"{COMFY_URL.rstrip('/')}/ta_sampler_presets/list", timeout=1.5) as resp:
+                                sp_list = json.loads(resp.read().decode("utf-8"))
+                            if isinstance(sp_list, list):
+                                for sp in sp_list:
+                                    if isinstance(sp, dict) and str(sp.get("name", "")).strip().lower() == preset_name.lower():
+                                        sp_data = sp
+                                        break
+                        except Exception:
+                            pass
+                        if sp_data is None:
+                            for k_sp, v_sp in DEFAULT_SAMPLER_PRESETS.items():
+                                if k_sp.strip().lower() == preset_name.lower():
+                                    sp_data = v_sp
+                                    break
+                        if isinstance(sp_data, dict):
+                            if not meta["sampler"] and isinstance(sp_data.get("sampler_name"), str):
+                                meta["sampler"] = sp_data["sampler_name"]
+                            if not meta["scheduler"] and isinstance(sp_data.get("scheduler"), str):
+                                meta["scheduler"] = sp_data["scheduler"]
+                            if meta["steps"] is None and isinstance(sp_data.get("steps"), (int, float)):
+                                meta["steps"] = int(sp_data["steps"])
+                            if meta["cfg"] is None and isinstance(sp_data.get("cfg"), (int, float)):
+                                meta["cfg"] = round(float(sp_data["cfg"]), 2)
+
                 # Extract VAE
                 for nid, n in pdata.items():
                     if n.get("class_type") == "VAELoader":
@@ -1147,6 +1182,25 @@ def extract_image_metadata(img_path: str) -> dict:
                                     except Exception:
                                         wf = 1.0
                                     meta["loras"].append({"name": lname, "weight": wf})
+                    elif "Lora Loader (LoraManager)" in ct:
+                        l_list = inp.get("loras")
+                        if isinstance(l_list, list):
+                            for v in l_list:
+                                if isinstance(v, dict) and v.get("active", True):
+                                    lname = _clean_asset_basename(v.get("name", "") or v.get("lora", ""))
+                                    if lname and lname.lower() not in seen_loras:
+                                        seen_loras.add(lname.lower())
+                                        try:
+                                            wf = round(float(v.get("strength", 1.0)), 2)
+                                        except Exception:
+                                            wf = 1.0
+                                        meta["loras"].append({"name": lname, "weight": wf})
+                        l_txt = inp.get("text")
+                        if isinstance(l_txt, str) and "<lora:" in l_txt:
+                            for il in _extract_inline_loras(l_txt):
+                                if il["name"].lower() not in seen_loras:
+                                    seen_loras.add(il["name"].lower())
+                                    meta["loras"].append(il)
 
             elif raw_params and isinstance(raw_params, str):
                 # Fallback: A1111 / Forge parameters text
@@ -1280,6 +1334,51 @@ def _candidate_model_base_dirs() -> list[str]:
         comfy_root = os.path.dirname(os.path.abspath(out_dir))
         _add_base(os.path.join(comfy_root, "models"))
 
+    # Parse WSL/Windows extra_model_paths.yaml if configured (converts /mnt/<drive>/... to <DRIVE>:\...)
+    def _mnt_to_win(p_str: str) -> str:
+        m = re.match(r"^/mnt/([a-zA-Z])/(.*)$", p_str.strip())
+        if m:
+            return f"{m.group(1).upper()}:\\{m.group(2).replace('/', os.sep)}"
+        return p_str.strip()
+
+    def _parse_yaml_paths(yaml_text: str) -> None:
+        for line in yaml_text.splitlines():
+            m = re.match(r"^\s*(?:base_path|checkpoints|unet|diffusion_models|loras)\s*:\s*(.+)$", line)
+            if not m:
+                continue
+            raw_v = m.group(1).strip().strip("'\"")
+            if not raw_v or raw_v.startswith("|"):
+                continue
+            bp = _mnt_to_win(raw_v)
+            _add_base(os.path.join(bp, "models"))
+            _add_base(bp)
+            parent = os.path.dirname(bp)
+            if parent:
+                _add_base(parent)
+
+    yaml_candidates: list[str] = []
+    if comfy_dir:
+        yaml_candidates.append(os.path.join(comfy_dir, "extra_model_paths.yaml"))
+    for yc in yaml_candidates:
+        if os.path.isfile(yc):
+            try:
+                with open(yc, "r", encoding="utf-8") as f:
+                    _parse_yaml_paths(f.read())
+            except Exception:
+                pass
+
+    launch_cmd = str(cfg.get("comfy_launch_cmd", "") or "").lower()
+    if "wsl" in launch_cmd and sys.platform == "win32":
+        try:
+            res = subprocess.run(
+                ["wsl", "bash", "-c", "cat ~/ComfyUI/extra_model_paths.yaml 2>/dev/null || cat ~/comfyui/extra_model_paths.yaml 2>/dev/null"],
+                capture_output=True, text=True, timeout=3, creationflags=_NO_WINDOW_FLAGS,
+            )
+            if res.returncode == 0 and res.stdout:
+                _parse_yaml_paths(res.stdout)
+        except Exception:
+            pass
+
     return bases
 
 
@@ -1392,21 +1491,41 @@ def _resolve_model_filename_from_image(img_path: str, meta: dict) -> str:
 
     model_name = str(meta.get("model", "") or "").strip()
     if model_name:
+        def _extract_from_preset_list(plist: list) -> str:
+            for p in plist:
+                if isinstance(p, dict) and str(p.get("name", "")).strip().lower() == model_name.lower():
+                    for k in ("model_file", "unet_name", "ckpt_name", "model_name", "gguf_name", "diffusion_model", "file"):
+                        v = p.get(k)
+                        if isinstance(v, str) and v.strip():
+                            return re.sub(r"^\[[A-Za-z0-9_]+\]\s*", "", v.strip())
+            return ""
+
+        try:
+            with urllib.request.urlopen(f"{COMFY_URL.rstrip('/')}/ta_model_presets/list", timeout=1.5) as resp:
+                live_list = json.loads(resp.read().decode("utf-8"))
+            if isinstance(live_list, list):
+                hit = _extract_from_preset_list(live_list)
+                if hit:
+                    return hit
+        except Exception:
+            pass
+
         presets_cache = os.path.join(DATA_ROOT, "model_presets_cache.json")
         if os.path.isfile(presets_cache):
             try:
                 with open(presets_cache, "r", encoding="utf-8") as f:
                     plist = json.load(f)
                 if isinstance(plist, list):
-                    for p in plist:
-                        if isinstance(p, dict) and str(p.get("name", "")).strip().lower() == model_name.lower():
-                            for k in ("unet_name", "ckpt_name", "model_name", "gguf_name", "diffusion_model", "file"):
-                                v = p.get(k)
-                                if isinstance(v, str) and v.strip():
-                                    return v.strip()
+                    hit = _extract_from_preset_list(plist)
+                    if hit:
+                        return hit
             except Exception:
                 pass
-    return model_name
+
+        hit = _extract_from_preset_list(DEFAULT_MODEL_PRESETS)
+        if hit:
+            return hit
+    return re.sub(r"^\[[A-Za-z0-9_]+\]\s*", "", model_name)
 
 
 def build_civitai_parameters_text(img_path: str, meta: dict | None = None, compute_hashes: bool = True) -> dict:
@@ -1422,8 +1541,8 @@ def build_civitai_parameters_text(img_path: str, meta: dict | None = None, compu
         pass
 
     pos_parts: list[str] = []
-    pos = str(meta.get("positive_prompt", "") or "").strip()
-    add_p = str(meta.get("additional_prompt", "") or "").strip()
+    pos = str(meta.get("positive_prompt", "") or "").strip().rstrip(" ,")
+    add_p = str(meta.get("additional_prompt", "") or "").strip().lstrip(" ,")
     if pos:
         pos_parts.append(pos)
     if add_p and add_p not in pos:
