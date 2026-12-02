@@ -1,4 +1,4 @@
-# thomo.ART StudioCockpit (v2.39 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v2.40 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -153,6 +153,8 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
 
 ## 📝 Recent Changes (Changelog)
 
+* **v2.40:**
+  * **Fix Stuck Image Drop Overlay (`web/app.js`):** Scoped the Image module's global `#dropOverlay` drag & drop handlers to `#moduleImageView`, added a capture-phase `drop` reset for child dropzones, and cleared `windowDragCounter` / `#dropOverlay` on `studio-module-changed` so dragging files in VideoMaker or other modules no longer leaves the "Drop Image Here" overlay stuck when switching back to **Images**.
 * **v2.39:**
   * **Fix VideoMaker Morph Duration & Frame Reset Buttons (`web/video_module.js`):** Exposed `setMorphDuration`, `setMorphEndHold`, and `resetMorphFrame` on `window` so the Duration (`3s`/`5s`/`8s`/`10s`), Hold End Frame (`0s`–`3s`), and frame remove (`×`) buttons in the VideoMaker Morph tab respond to clicks.
 * **v2.38:**
@@ -161,10 +163,11 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
   * **MusicMaker Changelog Root Lookup (`modules/music_maker/music_service.py`):** Fixed `_get_changelog()` to also check the project root directory (superseded by v2.38).
 * **v2.36:**
   * **MusicMaker Top-Layer `?` Tooltips & RVC/Applio Hint (`web/music/app.js`, `web/music/style.css`, `web/music/i18n.js`):** Switched `#globalTooltip` to `popover="manual"` so `?` tooltips render above open `<dialog>` modals (e.g. Settings), added hover + click-to-pin behavior matching the Image module's `.help-popover`, and clarified in `tip_voice_swap` that Applio is expected at `%LOCALAPPDATA%\Applio` (or `APPLIO_PATH`).
+<details>
+<summary>Older releases (v1.21 – v2.35)</summary>
+
 * **v2.35:**
   * **Fix `"DISABLED"` Prompt Collision (`server.py`):** Filtered out `TA Smart LLM Status` `ShowText|pysssss` nodes (`2115`, `2116` / `"DISABLED"`) in `handle_extract_image_params`, targeting node `1108` (`"Generated Prompt"`), following `KSampler.inputs.positive`, and skipping negative `CLIPTextEncode` nodes.
-<details>
-<summary>Older releases (v1.21 – v2.34)</summary>
 
 * **v2.34:**
   * **Load Generated Image2Prompt / LLM Prompts (`server.py`):** Updated `handle_extract_image_params` so **Load Parameters** prioritizes the generated prompt (`ShowText|pysssss`, sidecar `.txt`, or `CLIPTextEncode`) over `TAPromptHub` whenever `TAPromptController` is not `Manual Only` or `TASmartLLM` is enabled.

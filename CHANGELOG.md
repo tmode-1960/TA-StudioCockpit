@@ -2,6 +2,10 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.40] – 2026-12-02
+### Fix Stuck Image Drop Overlay After Drag-and-Drop in Other Modules
+- **Scoped Global Drag & Drop Overlay (`web/app.js`):** Restricted the Image module's global `dragenter` / `dragover` / `drop` overlay (`#dropOverlay`) to when `#moduleImageView` is active, added a capture-phase `drop` reset so child dropzones using `stopPropagation()` cannot leave the overlay stuck, and reset `windowDragCounter` / `#dropOverlay` on `studio-module-changed`.
+
 ## [v2.39] – 2026-12-02
 ### Fix VideoMaker Morph Duration & Frame Reset Buttons
 - **Global Handler Export (`web/video_module.js`):** Exposed `setMorphDuration`, `setMorphEndHold`, and `resetMorphFrame` on `window` so the `3s` / `5s` / `8s` / `10s` Duration preset buttons, `0s` / `1s` / `1.5s` / `2s` / `3s` Hold End Frame preset buttons, and frame remove (`×`) buttons in the VideoMaker Morph tab work when clicked from inline `onclick` handlers.

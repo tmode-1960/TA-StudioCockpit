@@ -6861,10 +6861,22 @@
     });
   }
 
-  // Global Drag & Drop Support (Drag ComfyUI Image anywhere onto window)
+  // Global Drag & Drop Support (Drag ComfyUI Image anywhere onto Image module)
   let windowDragCounter = 0;
+  const isImageModuleActive = () => {
+    const imgView = document.getElementById("moduleImageView");
+    return !imgView || imgView.style.display !== "none";
+  };
+  const resetWindowDropOverlay = () => {
+    windowDragCounter = 0;
+    if (dropOverlay) dropOverlay.classList.remove("active");
+  };
+
+  window.addEventListener("studio-module-changed", resetWindowDropOverlay);
+  window.addEventListener("drop", resetWindowDropOverlay, true);
 
   window.addEventListener("dragenter", (e) => {
+    if (!isImageModuleActive()) return;
     if (e.dataTransfer && e.dataTransfer.types && Array.from(e.dataTransfer.types).includes("Files")) {
       windowDragCounter++;
       if (dropOverlay) {
@@ -6881,21 +6893,21 @@
   });
 
   window.addEventListener("dragleave", (e) => {
-    windowDragCounter--;
+    if (windowDragCounter > 0) windowDragCounter--;
     if (windowDragCounter <= 0) {
-      windowDragCounter = 0;
-      if (dropOverlay) dropOverlay.classList.remove("active");
+      resetWindowDropOverlay();
     }
   });
 
   window.addEventListener("dragover", (e) => {
+    if (!isImageModuleActive()) return;
     e.preventDefault();
   });
 
   window.addEventListener("drop", (e) => {
+    resetWindowDropOverlay();
+    if (!isImageModuleActive()) return;
     e.preventDefault();
-    windowDragCounter = 0;
-    if (dropOverlay) dropOverlay.classList.remove("active");
 
     if (e.target && e.target.closest && (e.target.closest("#i2iDropzone") || e.target.closest("#i2iUploadPanel"))) {
       return;
