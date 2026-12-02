@@ -2,6 +2,11 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.49] – 2026-12-02
+### Image Studio: Faster WSL Hashing, Non-Sticking Hash Badge & Workflow OFF Default
+- **Default `Keep ComfyUI workflow` to OFF (`web/index.html`):** Unchecked `#chkCivitaiKeepWorkflow` by default (Civitai reads the embedded A1111 `parameters` chunk directly without needing ComfyUI `prompt`/`workflow` chunks).
+- **Faster Hashing & Clean Poll Exit (`server.py`, `web/app.js`):** Added in-flight hash deduplication (`_CIVITAI_HASH_INFLIGHT`), native `wsl sha256sum` for `\\wsl.localhost\` paths (plus 16 MB read chunks on Windows), and `computing` status reporting so `⏳ Computing hash…` clears cleanly once done or finished.
+
 ## [v2.48] – 2026-12-02
 ### Image Studio: Non-Blocking Civitai Export Preview & Safe Asset Scan
 - **Instant Preview + Background Hashing (`server.py`, `web/app.js`):** Updated `GET /api/civitai_preview` to use `cached_hashes_only=True` so the Civitai Export modal opens immediately without blocking on multi-GB SHA256 hashing, and added `GET /api/civitai_hash_status` plus background polling (`⏳ Computing hash…`) that updates the badge and `parameters` textarea once hashing completes.

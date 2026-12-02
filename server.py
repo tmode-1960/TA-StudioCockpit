@@ -41,7 +41,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "2.48"
+APP_VERSION = "2.49"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -1275,6 +1275,7 @@ def extract_image_metadata(img_path: str) -> dict:
 
 
 _CIVITAI_HASH_LOCK = threading.Lock()
+_CIVITAI_HASH_INFLIGHT: set[str] = set()
 _EXPORTED_CIVITAI_PATHS: set[str] = set()
 _LAST_CIVITAI_EXPORT_DIR: str = ""
 _COMFY_TO_A1111_SAMPLERS = {
@@ -1523,16 +1524,44 @@ def _get_autov2_hash(file_path: str | None, cache_only: bool = False) -> str:
     if cache_only:
         return ""
 
+    with _CIVITAI_HASH_LOCK:
+        if norm_key in _CIVITAI_HASH_INFLIGHT:
+            return ""
+        _CIVITAI_HASH_INFLIGHT.add(norm_key)
+
+    autov2 = ""
     try:
-        h = hashlib.sha256()
-        with open(file_path, "rb") as f:
-            while True:
-                chunk = f.read(4 * 1024 * 1024)
-                if not chunk:
-                    break
-                h.update(chunk)
-        autov2 = h.hexdigest()[:10]
+        # If file resides inside WSL (\\wsl.localhost\...), native `wsl sha256sum` is orders of magnitude faster than 9P
+        if sys.platform == "win32" and (file_path.startswith("\\\\wsl.localhost\\") or file_path.startswith("\\\\wsl$\\")):
+            parts = file_path.split("\\")
+            if len(parts) > 4:
+                linux_path = "/" + "/".join(parts[4:])
+                try:
+                    res = subprocess.run(
+                        ["wsl", "sha256sum", linux_path],
+                        capture_output=True, text=True, timeout=300, creationflags=_NO_WINDOW_FLAGS,
+                    )
+                    if res.returncode == 0 and res.stdout.strip():
+                        autov2 = res.stdout.strip().split()[0][:10]
+                except Exception:
+                    autov2 = ""
+
+        if not autov2:
+            h = hashlib.sha256()
+            with open(file_path, "rb") as f:
+                while True:
+                    chunk = f.read(16 * 1024 * 1024)
+                    if not chunk:
+                        break
+                    h.update(chunk)
+            autov2 = h.hexdigest()[:10]
     except OSError:
+        autov2 = ""
+    finally:
+        with _CIVITAI_HASH_LOCK:
+            _CIVITAI_HASH_INFLIGHT.discard(norm_key)
+
+    if not autov2:
         return ""
 
     with _CIVITAI_HASH_LOCK:
@@ -6123,6 +6152,8 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
         try:
             info = build_civitai_parameters_text(filepath, compute_hashes=True, cached_hashes_only=True)
             info["ready"] = not bool(info.get("hash_pending"))
+            with _CIVITAI_HASH_LOCK:
+                info["computing"] = bool(_CIVITAI_HASH_INFLIGHT)
             self.send_json(info)
         except Exception as exc:
             self.send_json({"error": str(exc)}, status=500)

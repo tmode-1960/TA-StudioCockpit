@@ -7077,23 +7077,32 @@
 
         if (data.hash_pending) {
           let attempts = 0;
+          let latestData = data;
           civitaiHashPollTimer = setInterval(async () => {
             attempts += 1;
-            if (!civitaiExportModal || civitaiExportModal.style.display === "none" || attempts > 45) {
+            if (!civitaiExportModal || civitaiExportModal.style.display === "none" || attempts > 160) {
               clearInterval(civitaiHashPollTimer);
               civitaiHashPollTimer = null;
+              if (civitaiExportModal && civitaiExportModal.style.display !== "none") {
+                latestData.hash_pending = false;
+                renderCivitaiMetaBadges(latestData);
+              }
               return;
             }
             try {
               const pr = await fetch(`/api/civitai_hash_status?filename=${encodeURIComponent(rel)}`);
               if (!pr.ok) return;
               const pd = await pr.json();
-              if (pd && pd.ready) {
-                clearInterval(civitaiHashPollTimer);
-                civitaiHashPollTimer = null;
-                renderCivitaiMetaBadges(pd);
-                if (txtCivitaiParameters && txtCivitaiParameters.value === initialParams && pd.parameters) {
-                  txtCivitaiParameters.value = pd.parameters;
+              if (pd) {
+                latestData = pd;
+                if (pd.ready || (!pd.computing && attempts > 2)) {
+                  clearInterval(civitaiHashPollTimer);
+                  civitaiHashPollTimer = null;
+                  pd.hash_pending = false;
+                  renderCivitaiMetaBadges(pd);
+                  if (txtCivitaiParameters && txtCivitaiParameters.value === initialParams && pd.parameters) {
+                    txtCivitaiParameters.value = pd.parameters;
+                  }
                 }
               }
             } catch (_) {}
