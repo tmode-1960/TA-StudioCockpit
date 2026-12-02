@@ -2,6 +2,10 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.44] – 2026-12-02
+### Image Studio: Export Help & Label Cleanup
+- **Cleaner Civitai Auto-Embed Label & `(?)` Help (`web/index.html`, `web/app.js`):** Shortened the `chkCivitaiAutoEmbed` label in the **💾 Export** tab (removed `(A1111 parameters)` for single-line fit) and expanded the Tuning/Export `(?)` help popover (`help_tuning_html`, DE/EN) to document automatic Civitai metadata embedding and the **🏷️ Civitai Export** button.
+
 ## [v2.43] – 2026-12-02
 ### Image Studio: Civitai-Ready PNG Export & Auto-Embed Metadata
 - **Civitai Metadata Builder & AutoV2 Hash Cache (`server.py`):** Added `build_civitai_parameters_text()`, `embed_civitai_parameters_in_png()`, `_find_local_asset_file()`, and cached AutoV2 SHA256 hashing (`data/civitai_hash_cache.json`) to format Image Studio generation metadata (positive/additional/negative prompts, steps, A1111-mapped sampler, scheduler, CFG, seed, size, model/LoRA names & AutoV2 hashes) into an AUTOMATIC1111-compatible `parameters` PNG chunk.

@@ -1,4 +1,4 @@
-# thomo.ART StudioCockpit (v2.43 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v2.44 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -153,6 +153,8 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
 
 ## 📝 Recent Changes (Changelog)
 
+* **v2.44:**
+  * **Image Studio Export Label & `(?)` Help (`web/index.html`, `web/app.js`):** Shortened the `chkCivitaiAutoEmbed` checkbox label in the **💾 Export** tab and updated the Tuning/Export `(?)` help popover (DE/EN) to explain Civitai metadata auto-embedding and **🏷️ Civitai Export**.
 * **v2.43:**
   * **Image Studio Civitai-Ready PNG Export (`server.py`, `web/index.html`, `web/app.js`):** Added a **🏷️ Civitai Export** button and modal (with editable A1111 `parameters` preview, cached AutoV2 model/LoRA SHA256 hashes, optional ComfyUI workflow retention, clipboard copy, and `*_civitai.png` download via `/api/civitai_preview` & `/api/civitai_export`), plus an **Auto-embed Civitai metadata** toggle (`civitai_auto_embed`) in the **💾 Export** tab.
 * **v2.42:**
@@ -161,10 +163,11 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
   * **VideoMaker Opt-In Enhancements (`modules/video_models.py`, `modules/video_comfy.py`, `modules/video_maker.py`, `web/index.html`, `web/video_module.js`):** Added optional **Pika H3 Flex (6-Step)** LoRA support (`pika_h3_flex_fl2va_v1_bf16.safetensors` with automatic 8-step fallback), opt-in `ComfyUI-sol-attn` H3 memory patches (`MiniMaxH3ChunkFeedForward`, `MiniMaxH3FusedModulation`), and opt-in **MiniMax H3 Retake Stitch** (`POST /api/video/retake`, visible in the Player tab when `MiniMaxH3RetakeStitchCS` is installed).
 * **v2.40:**
   * **Fix Stuck Image Drop Overlay (`web/app.js`):** Scoped the Image module's global `#dropOverlay` drag & drop handlers to `#moduleImageView`, added a capture-phase `drop` reset for child dropzones, and cleared `windowDragCounter` / `#dropOverlay` on `studio-module-changed` so dragging files in VideoMaker or other modules no longer leaves the "Drop Image Here" overlay stuck when switching back to **Images**.
+<details>
+<summary>Older releases (v1.21 – v2.39)</summary>
+
 * **v2.39:**
   * **Fix VideoMaker Morph Duration & Frame Reset Buttons (`web/video_module.js`):** Exposed `setMorphDuration`, `setMorphEndHold`, and `resetMorphFrame` on `window` so the Duration (`3s`/`5s`/`8s`/`10s`), Hold End Frame (`0s`–`3s`), and frame remove (`×`) buttons in the VideoMaker Morph tab respond to clicks.
-<details>
-<summary>Older releases (v1.21 – v2.38)</summary>
 
 * **v2.38:**
   * **Remove In-App Changelog from MusicMaker (`web/music/index.html`, `web/music/app.js`, `web/music/i18n.js`, `modules/music_maker/music_service.py`):** Removed the collapsible Changelog / Version History box, Markdown renderer, i18n strings, and `/api/changelog` endpoint from MusicMaker Settings (changelog and release notes are maintained on GitHub).
