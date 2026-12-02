@@ -2,6 +2,12 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.50] – 2026-12-02
+### Style Library: Edit Custom Styles
+- **Inline Edit Button & Modal (`web/style_library.js`, `web/index.html`, `modules/style_library.py`):**
+  - Added a **`✏️` Edit** button next to `🗑️` Delete for custom (`user`) styles in the **Style Library** modal (`#styleDbModal`).
+  - Extended `#styleSaveModal` with an edit mode allowing users to edit **Title**, **Style Text (Additional Prompt)**, **Negative Prompt**, **Category**, and **Tags**, and save changes in-place via `POST /api/styles/save` while preserving `created_at` ordering and refreshing the library list immediately.
+
 ## [v2.49] – 2026-12-02 *(Consolidated v2.39 – v2.49)*
 ### Image Studio: Civitai-Ready PNG Export & Drag-and-Drop Fix
 - **Civitai-Ready PNG Export & Metadata Builder (`server.py`, `web/index.html`, `web/app.js`):**

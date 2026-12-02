@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>thomo.ART StudioCockpit v2.49 (FLEXMOD Edition)</title>
+  <title>thomo.ART StudioCockpit v2.50 (FLEXMOD Edition)</title>
   <link rel="icon" type="image/png" href="/logo.png?v=1.45">
   <link rel="icon" href="/favicon.ico?v=1.45">
   <script>
@@ -3589,6 +3589,14 @@
           <div class="field-label"><span id="lblSaveStyleTitle">Style Name</span></div>
           <input type="text" id="txtSaveStyleTitle" placeholder="e.g. Moody 35mm Analog">
         </div>
+        <div class="field-group" id="fieldSaveStyleAdditional" style="display:none;">
+          <div class="field-label"><span id="lblSaveStyleAdditional">Style Text (Additional Prompt)</span></div>
+          <textarea id="txtSaveStyleAdditional" rows="4" placeholder="Enter style prompt..." style="resize:vertical; min-height:76px;"></textarea>
+        </div>
+        <div class="field-group" id="fieldSaveStyleNegative" style="display:none;">
+          <div class="field-label"><span id="lblSaveStyleNegative">Negative Prompt (optional)</span></div>
+          <textarea id="txtSaveStyleNegative" rows="2" placeholder="Optional negative prompt..." style="resize:vertical; min-height:48px;"></textarea>
+        </div>
         <div class="field-group">
           <div class="field-label"><span id="lblSaveStyleCategory">Category</span></div>
           <select id="selSaveStyleCategory"></select>
@@ -3609,11 +3617,11 @@
   <!-- Toast Notification Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="/app.js?v=2.49"></script>
+  <script src="/app.js?v=2.50"></script>
   <script src="/gif_module.js?v=0.79"></script>
   <script src="/gallery_module.js?v=5"></script>
   <script src="/video_module.js?v=1.00"></script>
   <script src="/prompt_library.js?v=1.01"></script>
-  <script src="/style_library.js?v=1.00"></script>
+  <script src="/style_library.js?v=1.01"></script>
 </body>
 </html>

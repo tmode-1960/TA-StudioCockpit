@@ -264,6 +264,7 @@ def handle_post(handler: Any, path: str, parsed: urllib.parse.ParseResult, post_
         if entry_id:
             for idx, ex in enumerate(styles):
                 if isinstance(ex, dict) and ex.get("id") == entry_id:
+                    entry["created_at"] = ex.get("created_at") or entry["created_at"]
                     styles[idx] = entry
                     replaced = True
                     break

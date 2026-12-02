@@ -11,6 +11,7 @@
   let allStyles = [];
   let allCategories = [];
   let isRollingStyle = false;
+  let editingStyleId = null;
 
   const I18N = {
     de: {
@@ -43,8 +44,13 @@
       import_ph: "Oder Fooocus JSON / A1111 styles.csv / zeilenweise Styles (.txt) hier einfügen...",
       license_notice: "⚖️ Mitgelieferte Styles basieren auf <strong>lllyasviel/Fooocus</strong> (<code>sdxl_styles/*.json</code>), lizenziert unter <strong>GNU GPL-3.0</strong>.",
       save_modal_title: "💾 Style in Bibliothek speichern",
+      edit_modal_title: "✏️ Style bearbeiten",
       lbl_title: "Style-Name",
       ph_title: "z. B. Moody 35mm Analog",
+      lbl_additional: "Style-Text (Additional Prompt)",
+      ph_additional: "Style-Prompt eingeben...",
+      lbl_negative: "Negativ-Prompt (optional)",
+      ph_negative: "Optionaler Negativ-Prompt...",
       lbl_category: "Kategorie",
       lbl_tags: "Tags (kommagetrennt, optional)",
       ph_tags: "z. B. film, moody, 35mm",
@@ -52,6 +58,7 @@
       btn_confirm_save: "💾 Speichern",
       btn_use: "Übernehmen",
       btn_fav_title: "Favorit umschalten",
+      btn_edit_title: "Eigenen Style bearbeiten",
       btn_del_title: "Eigenen Style löschen",
       src_user: "Eigene",
       src_fooocus: "Fooocus (GPL-3.0)",
@@ -65,6 +72,7 @@
       toast_need_add: "Bitte zuerst einen Additional Prompt / Style eingeben.",
       toast_save_err: "Speichern fehlgeschlagen.",
       toast_saved: "Style „{title}“ gespeichert!",
+      toast_updated: "Style „{title}“ aktualisiert!",
       toast_import_empty: "Bitte zuerst eine Datei wählen oder Styles einfügen.",
       toast_import_err: "Import fehlgeschlagen.",
       toast_import_ok: "Import abgeschlossen: {added} neu, {skipped} übersprungen.",
@@ -99,8 +107,13 @@
       import_ph: "Or paste Fooocus JSON / A1111 styles.csv / line-by-line styles (.txt) here...",
       license_notice: "⚖️ Built-in styles derived from <strong>lllyasviel/Fooocus</strong> (<code>sdxl_styles/*.json</code>), licensed under <strong>GNU GPL-3.0</strong>.",
       save_modal_title: "💾 Save Style to Library",
+      edit_modal_title: "✏️ Edit Style",
       lbl_title: "Style Name",
       ph_title: "e.g. Moody 35mm Analog",
+      lbl_additional: "Style Text (Additional Prompt)",
+      ph_additional: "Enter style prompt...",
+      lbl_negative: "Negative Prompt (optional)",
+      ph_negative: "Optional negative prompt...",
       lbl_category: "Category",
       lbl_tags: "Tags (comma-separated, optional)",
       ph_tags: "e.g. film, moody, 35mm",
@@ -108,6 +121,7 @@
       btn_confirm_save: "💾 Save",
       btn_use: "Use",
       btn_fav_title: "Toggle favorite",
+      btn_edit_title: "Edit custom style",
       btn_del_title: "Delete custom style",
       src_user: "Custom",
       src_fooocus: "Fooocus (GPL-3.0)",
@@ -121,6 +135,7 @@
       toast_need_add: "Please enter an Additional Prompt / Style first.",
       toast_save_err: "Save failed.",
       toast_saved: "Saved style “{title}”!",
+      toast_updated: "Updated style “{title}”!",
       toast_import_empty: "Please choose a file or paste styles first.",
       toast_import_err: "Import failed.",
       toast_import_ok: "Import complete: {added} added, {skipped} skipped.",
@@ -211,9 +226,13 @@
     const lic = $("styleLicenseNotice");
     if (lic) lic.innerHTML = tr("license_notice");
 
-    setTxt("styleSaveModalTitle", "save_modal_title");
+    setTxt("styleSaveModalTitle", editingStyleId ? "edit_modal_title" : "save_modal_title");
     setTxt("lblSaveStyleTitle", "lbl_title");
     setPh("txtSaveStyleTitle", "ph_title");
+    setTxt("lblSaveStyleAdditional", "lbl_additional");
+    setPh("txtSaveStyleAdditional", "ph_additional");
+    setTxt("lblSaveStyleNegative", "lbl_negative");
+    setPh("txtSaveStyleNegative", "ph_negative");
     setTxt("lblSaveStyleCategory", "lbl_category");
     setTxt("lblSaveStyleTags", "lbl_tags");
     setPh("txtSaveStyleTags", "ph_tags");
@@ -447,6 +466,13 @@
       actions.append(favBtn, useBtn);
 
       if (item.source === "user") {
+        const editBtn = document.createElement("button");
+        editBtn.type = "button";
+        editBtn.className = "btn-action prompt-tb-btn";
+        editBtn.textContent = "✏️";
+        editBtn.title = tr("btn_edit_title");
+        editBtn.addEventListener("click", () => openEditStyleModal(item));
+
         const delBtn = document.createElement("button");
         delBtn.type = "button";
         delBtn.className = "btn-action prompt-tb-btn";
@@ -470,7 +496,7 @@
             toast(tr("toast_del_err"), "error");
           }
         });
-        actions.appendChild(delBtn);
+        actions.append(editBtn, delBtn);
       }
 
       card.appendChild(actions);
@@ -479,7 +505,11 @@
   }
 
   function openModal(id) { const el = $(id); if (el) el.style.display = "flex"; }
-  function closeModal(id) { const el = $(id); if (el) el.style.display = "none"; }
+  function closeModal(id) {
+    const el = $(id);
+    if (el) el.style.display = "none";
+    if (id === "styleSaveModal") editingStyleId = null;
+  }
 
   async function openStyleDbModal() {
     applyTranslations();
@@ -498,6 +528,7 @@
       toast(tr("toast_need_add"), "error", 3000);
       return;
     }
+    editingStyleId = null;
     if (!allCategories.length) {
       try { await fetchStyleList(); } catch (_) {}
     }
@@ -505,7 +536,10 @@
     const negative = ($("txtNegPrompt")?.value || "").trim();
     if ($("txtSaveStyleTitle")) $("txtSaveStyleTitle").value = additional.slice(0, 44).replace(/[,.;:]+$/, "");
     if ($("txtSaveStyleTags")) $("txtSaveStyleTags").value = "";
+    if ($("fieldSaveStyleAdditional")) $("fieldSaveStyleAdditional").style.display = "none";
+    if ($("fieldSaveStyleNegative")) $("fieldSaveStyleNegative").style.display = "none";
     if ($("saveStylePreviewInfo")) {
+      $("saveStylePreviewInfo").style.display = "";
       const c = tr("chars");
       const emp = tr("empty_lbl");
       $("saveStylePreviewInfo").textContent = `Additional: ${additional.length} ${c} · Negative: ${negative ? `${negative.length} ${c}` : emp}`;
@@ -513,9 +547,37 @@
     openModal("styleSaveModal");
   }
 
+  async function openEditStyleModal(item) {
+    if (!item || !item.id) return;
+    editingStyleId = item.id;
+    if (!allCategories.length) {
+      try { await fetchStyleList(); } catch (_) {}
+    }
+    applyTranslations();
+    if ($("txtSaveStyleTitle")) $("txtSaveStyleTitle").value = item.title || "";
+    if ($("txtSaveStyleAdditional")) $("txtSaveStyleAdditional").value = item.additional || "";
+    if ($("txtSaveStyleNegative")) $("txtSaveStyleNegative").value = item.negative || "";
+    if ($("txtSaveStyleTags")) $("txtSaveStyleTags").value = Array.isArray(item.tags) ? item.tags.join(", ") : "";
+    const catSel = $("selSaveStyleCategory");
+    if (catSel && item.category) {
+      if (![...catSel.options].some((o) => o.value === item.category)) {
+        const opt = document.createElement("option");
+        opt.value = item.category;
+        opt.textContent = item.category;
+        catSel.appendChild(opt);
+      }
+      catSel.value = item.category;
+    }
+    if ($("fieldSaveStyleAdditional")) $("fieldSaveStyleAdditional").style.display = "";
+    if ($("fieldSaveStyleNegative")) $("fieldSaveStyleNegative").style.display = "";
+    if ($("saveStylePreviewInfo")) $("saveStylePreviewInfo").style.display = "none";
+    openModal("styleSaveModal");
+  }
+
   async function saveCurrentStyle() {
-    const additional = ($("txtAdditionalPrompt")?.value || "").trim();
-    const negative = ($("txtNegPrompt")?.value || "").trim();
+    const isEditing = Boolean(editingStyleId);
+    const additional = ((isEditing ? $("txtSaveStyleAdditional")?.value : $("txtAdditionalPrompt")?.value) || "").trim();
+    const negative = ((isEditing ? $("txtSaveStyleNegative")?.value : $("txtNegPrompt")?.value) || "").trim();
     const title = ($("txtSaveStyleTitle")?.value || "").trim();
     const category = $("selSaveStyleCategory")?.value || "Custom Styles";
     const tags = ($("txtSaveStyleTags")?.value || "").trim();
@@ -525,16 +587,23 @@
       return;
     }
 
+    const payload = { title, category, tags, additional, negative };
+    if (isEditing) payload.id = editingStyleId;
+
     try {
       const res = await fetch("/api/styles/save", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title, category, tags, additional, negative }),
+        body: JSON.stringify(payload),
       });
       const data = await res.json();
       if (!res.ok || !data.ok) throw new Error(data.error || tr("toast_save_err"));
       closeModal("styleSaveModal");
-      toast(tr("toast_saved", { title: data.entry.title }), "success");
+      await fetchStyleList();
+      if ($("styleDbModal")?.style.display !== "none") {
+        renderStyleList();
+      }
+      toast(tr(isEditing ? "toast_updated" : "toast_saved", { title: data.entry.title }), "success");
     } catch (err) {
       toast(err.message, "error");
     }

@@ -1,4 +1,4 @@
-# thomo.ART StudioCockpit (v2.49 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v2.50 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -153,6 +153,8 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
 
 ## 📝 Recent Changes (Changelog)
 
+* **v2.50:**
+  * **Style Library — Edit Custom Styles (`web/style_library.js`, `web/index.html`, `modules/style_library.py`):** Added a **`✏️` Edit** button for custom styles in the **Style Library** modal to edit title, style text (Additional Prompt), Negative Prompt, category, and tags and save changes in-place while preserving list order.
 * **v2.49 (includes v2.39 – v2.49):**
   * **Image Studio — Civitai-Ready PNG Export & Drop Fix (`server.py`, `web/index.html`, `web/app.js`):** Added **🏷️ Civitai Export** (editable A1111 `parameters` modal, `TASamplerPreset`/`TAModelPreset`/`LoraManager` resolution, non-blocking AutoV2 SHA256 hashing with native WSL/Windows `comfy_root` detection, **Keep ComfyUI workflow** off by default, native Save As + centered theme-matched saved dialog) and **Auto-embed Civitai metadata** in **💾 Export** (with DE/EN `(?)` help), plus scoped `#dropOverlay` handlers to `#moduleImageView`.
   * **VideoMaker — Opt-In Enhancements & Fixes (`modules/video_models.py`, `modules/video_comfy.py`, `modules/video_maker.py`, `web/index.html`, `web/video_module.js`):** Added optional **Pika H3 Flex (6-Step)** LoRA, opt-in `ComfyUI-sol-attn` H3 memory patches, **Retake Range (MiniMax H3 Stitch)**, Resolution & Format `?` help popover, `To VideoMaker` image adoption fix, and Morph duration/reset global handlers.
@@ -162,10 +164,11 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
   * **MusicMaker Changelog Root Lookup (`modules/music_maker/music_service.py`):** Fixed `_get_changelog()` to also check the project root directory (superseded by v2.38).
 * **v2.36:**
   * **MusicMaker Top-Layer `?` Tooltips & RVC/Applio Hint (`web/music/app.js`, `web/music/style.css`, `web/music/i18n.js`):** Switched `#globalTooltip` to `popover="manual"` so `?` tooltips render above open `<dialog>` modals (e.g. Settings), added hover + click-to-pin behavior matching the Image module's `.help-popover`, and clarified in `tip_voice_swap` that Applio is expected at `%LOCALAPPDATA%\Applio` (or `APPLIO_PATH`).
+<details>
+<summary>Older releases (v1.21 – v2.35)</summary>
+
 * **v2.35:**
   * **Fix `"DISABLED"` Prompt Collision (`server.py`):** Filtered out `TA Smart LLM Status` `ShowText|pysssss` nodes (`2115`, `2116` / `"DISABLED"`) in `handle_extract_image_params`, targeting node `1108` (`"Generated Prompt"`), following `KSampler.inputs.positive`, and skipping negative `CLIPTextEncode` nodes.
-<details>
-<summary>Older releases (v1.21 – v2.34)</summary>
 
 * **v2.34:**
   * **Load Generated Image2Prompt / LLM Prompts (`server.py`):** Updated `handle_extract_image_params` so **Load Parameters** prioritizes the generated prompt (`ShowText|pysssss`, sidecar `.txt`, or `CLIPTextEncode`) over `TAPromptHub` whenever `TAPromptController` is not `Manual Only` or `TASmartLLM` is enabled.
