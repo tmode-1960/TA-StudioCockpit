@@ -138,6 +138,22 @@ KNOWN_VIDEO_MODELS: Dict[str, dict] = {
         "recommended_for": ["8gb", "12gb", "16gb", "24gb"],
     },
 
+    # 6b. Optional Pika H3 Flex 6-Step LoRA
+    "pika_h3_flex_fl2va_v1_bf16.safetensors": {
+        "name": "pika_h3_flex_fl2va_v1_bf16.safetensors",
+        "title": "Pika H3 Flex FL2VA LoRA (6-Step Optional)",
+        "description": "Optionaler Pika H3 Flex LoRA-Adapter (6 Steps mit Video+Audio & flexibler Bewegung)",
+        "description_en": "Optional Pika H3 Flex LoRA adapter (6-step sampling with video+audio)",
+        "directory": "loras",
+        "alt_directories": ["loras"],
+        "comfy_category": "loras",
+        "size_gb": 1.96,
+        "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/loras/pika_h3_flex_fl2va_v1_bf16.safetensors",
+        "tier": "minimax_h3",
+        "optional": True,
+        "recommended_for": ["8gb", "12gb", "16gb", "24gb"],
+    },
+
     # 7. Optional lightweight alternative for low-end cards
     "wan2.1_t2v_1.3b_bf16.safetensors": {
         "name": "wan2.1_t2v_1.3b_bf16.safetensors",

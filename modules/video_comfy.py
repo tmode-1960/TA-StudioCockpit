@@ -2059,15 +2059,74 @@ class ComfyClient:
             fallback_keywords=["wav2vec2"],
         )
 
+        pika_flex_lora = _pick(
+            ["pika_h3_flex_fl2va_v1_bf16.safetensors"],
+            avail.get("loras", []),
+            "None",
+            fallback_keywords=["pika_h3_flex"],
+        )
+
         return {
             "unet": chosen_unet,
             "clip": chosen_clip,
             "vae": chosen_vae,
             "audio_vae": chosen_audio_vae,
             "lora": chosen_lora,
+            "pika_flex_lora": pika_flex_lora,
             "audio_encoder": chosen_audio_enc,
             "is_8step_unet": is_8step_unet,
         }
+
+    def _resolve_turbo_config(self, resolved: dict, turbo: bool = True, turbo_mode: str = "") -> Tuple[bool, str, int]:
+        """Resolve (use_turbo_lora, lora_name, steps) supporting optional Pika H3 Flex 6-step LoRA."""
+        mode = (turbo_mode or "").strip().lower()
+        if mode == "pika_flex":
+            pika_lora = resolved.get("pika_flex_lora", "None")
+            if pika_lora and pika_lora != "None":
+                return True, pika_lora, 6
+            print("[VideoMaker] Pika H3 Flex LoRA not found locally; falling back to standard 8-step turbo.")
+            mode = "turbo"
+
+        if mode == "quality" or not turbo:
+            return False, "None", 20
+
+        chosen_lora = resolved.get("lora", "None")
+        if resolved.get("is_8step_unet"):
+            return False, "None", 8
+        use_turbo_lora = bool(chosen_lora and chosen_lora != "None")
+        steps = 8 if use_turbo_lora else 20
+        return use_turbo_lora, chosen_lora, steps
+
+    def _inject_h3_memory_patches(
+        self,
+        wf: dict,
+        model_ref: list,
+        chunk_ffn: bool = False,
+        fused_mod: bool = False,
+    ) -> list:
+        """Optionally chain ComfyUI-sol-attn MiniMax H3 memory patches if enabled and installed."""
+        current = model_ref
+        if chunk_ffn and self.check_node_exists("MiniMaxH3ChunkFeedForward"):
+            wf["h3_chunk_ffn"] = {
+                "class_type": "MiniMaxH3ChunkFeedForward",
+                "inputs": {
+                    "model": current,
+                    "enabled": True,
+                    "chunks": 2,
+                    "min_tokens": 8192,
+                },
+            }
+            current = ["h3_chunk_ffn", 0]
+        if fused_mod and self.check_node_exists("MiniMaxH3FusedModulation"):
+            wf["h3_fused_mod"] = {
+                "class_type": "MiniMaxH3FusedModulation",
+                "inputs": {
+                    "model": current,
+                    "enabled": True,
+                },
+            }
+            current = ["h3_fused_mod", 0]
+        return current
 
     def ensure_minimax_vaes(
         self,
@@ -2276,6 +2335,7 @@ class ComfyClient:
         steps: int = 20,
         music_style: str = "",
         turbo: bool = True,
+        turbo_mode: str = "",
     ) -> dict:
         """Constructs an official MiniMax H3 Director storyboard workflow."""
         resolved = self.resolve_minimax_models()
@@ -2283,10 +2343,9 @@ class ComfyClient:
         chosen_clip = resolved["clip"]
         chosen_vae = resolved["vae"]
         chosen_audio_vae = resolved["audio_vae"]
-        chosen_lora = resolved.get("lora", "None")
-        use_turbo_lora = bool(turbo and not resolved.get("is_8step_unet") and chosen_lora and chosen_lora != "None")
-        if (turbo and resolved.get("is_8step_unet")) or use_turbo_lora:
-            steps = min(int(steps), 8)
+        use_turbo_lora, chosen_lora, steps = self._resolve_turbo_config(
+            resolved, turbo=turbo, turbo_mode=turbo_mode
+        )
 
         shots_list = []
         curr_t = 0.0
@@ -2515,6 +2574,7 @@ class ComfyClient:
         dest_path: str,
         music_style: str = "",
         turbo: bool = True,
+        turbo_mode: str = "",
         progress_callback: Optional[Callable[[int, str], None]] = None,
         cancel_check: Optional[Callable[[], bool]] = None,
     ) -> Tuple[bool, str]:
@@ -2559,6 +2619,7 @@ class ComfyClient:
             steps=20,
             music_style=music_style,
             turbo=turbo,
+            turbo_mode=turbo_mode,
         )
 
         if progress_callback:
@@ -2897,9 +2958,13 @@ class ComfyClient:
         first_frame_path: Optional[str] = None,
         last_frame_path: Optional[str] = None,
         turbo: bool = True,
+        turbo_mode: str = "",
         extra_lora: Optional[str] = None,
         extra_lora_strength: float = 0.85,
         refpacks: Optional[List[dict]] = None,
+        h3_chunk_ffn: bool = False,
+        h3_fused_mod: bool = False,
+        retake_stitch: Optional[dict] = None,
     ) -> dict:
         """Constructs a native ComfyUI MiniMax H3 image/text-to-video workflow."""
         resolved = self.resolve_minimax_models()
@@ -2907,11 +2972,9 @@ class ComfyClient:
         chosen_clip = resolved["clip"]
         chosen_vae = resolved["vae"]
         chosen_audio_vae = resolved["audio_vae"]
-        chosen_lora = resolved.get("lora", "None")
-        use_turbo_lora = bool(
-            turbo and not resolved.get("is_8step_unet") and chosen_lora and chosen_lora != "None"
+        use_turbo_lora, chosen_lora, steps = self._resolve_turbo_config(
+            resolved, turbo=turbo, turbo_mode=turbo_mode
         )
-        steps = 8 if (resolved.get("is_8step_unet") or use_turbo_lora) else 20
         length = max(17, int(round(duration * fps)))
         w = (width // 32) * 32
         h = (height // 32) * 32
@@ -3071,6 +3134,10 @@ class ComfyClient:
         else:
             sampler_model = model_out
 
+        sampler_model = self._inject_h3_memory_patches(
+            wf, sampler_model, chunk_ffn=h3_chunk_ffn, fused_mod=h3_fused_mod
+        )
+
         wf["9"] = {
             "class_type": "KSampler",
             "inputs": {
@@ -3106,15 +3173,42 @@ class ComfyClient:
             }
             has_audio = True
 
+        out_images_ref = ["10", 0]
+        out_audio_ref = ["11", 0] if has_audio else None
+        out_fps = float(fps)
+
+        if retake_stitch and self.check_node_exists("MiniMaxH3RetakeStitchCS"):
+            retake_info_json = json.dumps({
+                "base_video": retake_stitch["base_video"],
+                "timeline_fps": float(retake_stitch.get("timeline_fps", 24.0)),
+                "start_frame": int(retake_stitch.get("start_frame", 0)),
+                "length_frames": int(retake_stitch.get("length_frames", length)),
+                "base_frames": int(retake_stitch.get("base_frames", 0)),
+            })
+            stitch_inputs = {
+                "retake_info": retake_info_json,
+                "images": out_images_ref,
+                "keep_base_audio": bool(retake_stitch.get("keep_base_audio", False)),
+            }
+            if out_audio_ref:
+                stitch_inputs["audio"] = out_audio_ref
+            wf["retake_stitch"] = {
+                "class_type": "MiniMaxH3RetakeStitchCS",
+                "inputs": stitch_inputs,
+            }
+            out_images_ref = ["retake_stitch", 0]
+            out_audio_ref = ["retake_stitch", 1]
+            out_fps = 24.0
+
         # Video combining and saving (unique prefix prevents ComfyUI from caching SaveVideo after cleanup)
         qc_prefix = f"tA_VideoMaker/QuickClip_{uuid.uuid4().hex[:8]}"
         if self.check_node_exists("CreateVideo") and self.check_node_exists("SaveVideo"):
             create_inputs = {
-                "images": ["10", 0],
-                "fps": float(fps),
+                "images": out_images_ref,
+                "fps": out_fps,
             }
-            if has_audio:
-                create_inputs["audio"] = ["11", 0]
+            if out_audio_ref:
+                create_inputs["audio"] = out_audio_ref
             wf["12"] = {
                 "class_type": "CreateVideo",
                 "inputs": create_inputs,
@@ -3129,14 +3223,14 @@ class ComfyClient:
             }
         elif self.check_node_exists("VHS_VideoCombine"):
             vhs_inputs = {
-                "images": ["10", 0],
-                "frame_rate": float(fps),
+                "images": out_images_ref,
+                "frame_rate": out_fps,
                 "format": "video/h264-mp4",
                 "filename_prefix": qc_prefix,
                 "save_metadata": True,
             }
-            if has_audio:
-                vhs_inputs["audio"] = ["11", 0]
+            if out_audio_ref:
+                vhs_inputs["audio"] = out_audio_ref
             wf["12"] = {
                 "class_type": "VHS_VideoCombine",
                 "inputs": vhs_inputs,
@@ -3163,9 +3257,13 @@ class ComfyClient:
         first_frame_path: Optional[str] = None,
         last_frame_path: Optional[str] = None,
         turbo: bool = True,
+        turbo_mode: str = "",
         extra_lora: Optional[str] = None,
         extra_lora_strength: float = 0.85,
         refpacks: Optional[List[dict]] = None,
+        h3_chunk_ffn: bool = False,
+        h3_fused_mod: bool = False,
+        retake_stitch: Optional[dict] = None,
         progress_callback: Optional[Callable[[int, str], None]] = None,
         cancel_check: Optional[Callable[[], bool]] = None,
     ) -> Tuple[bool, str]:
@@ -3206,9 +3304,13 @@ class ComfyClient:
                 first_frame_path=first_frame_path,
                 last_frame_path=last_frame_path,
                 turbo=turbo,
+                turbo_mode=turbo_mode,
                 extra_lora=extra_lora,
                 extra_lora_strength=extra_lora_strength,
                 refpacks=refpacks,
+                h3_chunk_ffn=h3_chunk_ffn,
+                h3_fused_mod=h3_fused_mod,
+                retake_stitch=retake_stitch,
             )
         except Exception as ex:
             return False, f"Fehler beim Erstellen des Quick-Clip-Workflows: {ex}"
@@ -3295,6 +3397,115 @@ class ComfyClient:
         except Exception as ex:
             return False, f"Download des fertigen Clips fehlgeschlagen: {ex}"
 
+    def render_retake_stitch(
+        self,
+        base_video_path: str,
+        start_sec: float,
+        end_sec: float,
+        prompt: str,
+        resolution: str,
+        fps: int,
+        seed: int,
+        dest_path: str,
+        turbo: bool = True,
+        turbo_mode: str = "",
+        keep_base_audio: bool = False,
+        h3_chunk_ffn: bool = False,
+        h3_fused_mod: bool = False,
+        progress_callback: Optional[Callable[[int, str], None]] = None,
+        cancel_check: Optional[Callable[[], bool]] = None,
+    ) -> Tuple[bool, str]:
+        """Re-renders a selected time range of a video and splices it back via MiniMaxH3RetakeStitchCS."""
+        if not self.is_alive():
+            return False, "ComfyUI ist nicht erreichbar unter http://127.0.0.1:8188."
+        if not self.check_node_exists("MiniMaxH3RetakeStitchCS"):
+            return False, (
+                "ComfyUI Custom Node 'MiniMaxH3RetakeStitchCS' (ComfyUI-MiniMaxH3-Director) ist nicht installiert."
+            )
+        if not base_video_path or not os.path.isfile(base_video_path):
+            return False, f"Basis-Video nicht gefunden: {base_video_path}"
+
+        import subprocess
+        import tempfile
+
+        tl_fps = 24.0
+        base_frames = 0
+        try:
+            probe_cmd = [
+                "ffprobe", "-v", "error", "-select_streams", "v:0",
+                "-count_frames", "-show_entries", "stream=nb_read_frames,nb_frames,r_frame_rate",
+                "-of", "json", base_video_path,
+            ]
+            pr = subprocess.run(probe_cmd, capture_output=True, text=True, timeout=30)
+            if pr.returncode == 0:
+                pdata = json.loads(pr.stdout or "{}")
+                st = (pdata.get("streams") or [{}])[0]
+                rf = st.get("r_frame_rate", "24/1")
+                if "/" in rf:
+                    num, den = rf.split("/", 1)
+                    if float(den) > 0:
+                        tl_fps = float(num) / float(den)
+                base_frames = int(st.get("nb_read_frames") or st.get("nb_frames") or 0)
+        except Exception:
+            pass
+
+        if base_frames <= 0:
+            base_frames = max(24, int(round(max(end_sec, 1.0) * tl_fps)))
+
+        start_s = max(0.0, float(start_sec))
+        end_s = max(start_s + 0.75, float(end_sec))
+        start_frame = int(round(start_s * tl_fps))
+        length_frames = max(17, int(round((end_s - start_s) * tl_fps)))
+        retake_dur = max(0.75, length_frames / tl_fps)
+
+        if progress_callback:
+            progress_callback(3, "Extrahiere Anker-Frames für Retake...")
+
+        tmp_dir = tempfile.mkdtemp(prefix="ta_retake_")
+        ff_path = os.path.join(tmp_dir, "retake_first.png")
+        lf_path = os.path.join(tmp_dir, "retake_last.png")
+        try:
+            anchor_first_t = max(0.0, (start_frame - 1) / tl_fps)
+            anchor_last_t = max(anchor_first_t + 0.1, (start_frame + length_frames) / tl_fps)
+            subprocess.run(
+                ["ffmpeg", "-y", "-ss", f"{anchor_first_t:.3f}", "-i", base_video_path, "-vframes", "1", ff_path],
+                capture_output=True, timeout=20,
+            )
+            subprocess.run(
+                ["ffmpeg", "-y", "-ss", f"{anchor_last_t:.3f}", "-i", base_video_path, "-vframes", "1", lf_path],
+                capture_output=True, timeout=20,
+            )
+            uploaded_video = self.upload_image(base_video_path)
+            return self.render_native_quick_clip(
+                prompt=prompt,
+                duration=retake_dur,
+                fps=int(round(tl_fps)),
+                resolution=resolution,
+                seed=seed,
+                dest_path=dest_path,
+                first_frame_path=ff_path if os.path.isfile(ff_path) else None,
+                last_frame_path=lf_path if os.path.isfile(lf_path) else None,
+                turbo=turbo,
+                turbo_mode=turbo_mode,
+                h3_chunk_ffn=h3_chunk_ffn,
+                h3_fused_mod=h3_fused_mod,
+                retake_stitch={
+                    "base_video": uploaded_video,
+                    "timeline_fps": tl_fps,
+                    "start_frame": start_frame,
+                    "length_frames": length_frames,
+                    "base_frames": base_frames,
+                    "keep_base_audio": keep_base_audio,
+                },
+                progress_callback=progress_callback,
+                cancel_check=cancel_check,
+            )
+        finally:
+            try:
+                shutil.rmtree(tmp_dir, ignore_errors=True)
+            except Exception:
+                pass
+
     def build_native_long_clip_workflow(
         self,
         prompt: str,
@@ -3307,7 +3518,11 @@ class ComfyClient:
         last_frame_path: Optional[str] = None,
         audio_file_path: Optional[str] = None,
         turbo: bool = True,
+        turbo_mode: str = "",
         refpacks: Optional[List[dict]] = None,
+        h3_chunk_ffn: bool = False,
+        h3_fused_mod: bool = False,
+        retake_stitch: Optional[dict] = None,
     ) -> dict:
         """Constructs a native MiniMax H3 Long Clip workflow with optional audio-sync and turbo acceleration."""
         resolved = self.resolve_minimax_models()
@@ -3315,12 +3530,9 @@ class ComfyClient:
         chosen_clip = resolved["clip"]
         chosen_vae = resolved["vae"]
         chosen_audio_vae = resolved["audio_vae"]
-        chosen_lora = resolved["lora"]
-
-        if resolved.get("is_8step_unet") or turbo:
-            steps = 8
-        else:
-            steps = 20
+        use_turbo_lora, chosen_lora, steps = self._resolve_turbo_config(
+            resolved, turbo=turbo, turbo_mode=turbo_mode
+        )
 
         w = (width // 32) * 32
         h = (height // 32) * 32
@@ -3357,7 +3569,7 @@ class ComfyClient:
 
         model_out = ["1", 0]
         clip_out = ["2", 0]
-        if turbo and chosen_lora and chosen_lora != "None":
+        if use_turbo_lora:
             wf["1_lora"] = {
                 "class_type": "LoraLoader",
                 "inputs": {
@@ -3517,6 +3729,10 @@ class ComfyClient:
         else:
             sampler_model = model_out
 
+        sampler_model = self._inject_h3_memory_patches(
+            wf, sampler_model, chunk_ffn=h3_chunk_ffn, fused_mod=h3_fused_mod
+        )
+
         if refpacks:
             neg_cond = neg_cond_rp
         elif self.check_node_exists("ConditioningZeroOut"):
@@ -3624,7 +3840,11 @@ class ComfyClient:
         last_frame_path: Optional[str] = None,
         audio_file_path: Optional[str] = None,
         turbo: bool = True,
+        turbo_mode: str = "",
         refpacks: Optional[List[dict]] = None,
+        h3_chunk_ffn: bool = False,
+        h3_fused_mod: bool = False,
+        retake_stitch: Optional[dict] = None,
         progress_callback: Optional[Callable[[int, str], None]] = None,
         cancel_check: Optional[Callable[[], bool]] = None,
     ) -> Tuple[bool, str]:
@@ -3667,7 +3887,10 @@ class ComfyClient:
                     last_frame_path=last_frame_path,
                     audio_file_path=audio_file_path,
                     turbo=turbo,
+                    turbo_mode=turbo_mode,
                     refpacks=refpacks,
+                    h3_chunk_ffn=h3_chunk_ffn,
+                    h3_fused_mod=h3_fused_mod,
                 )
             except Exception as ex:
                 return False, f"Fehler beim Erstellen des Long-Clip-Workflows: {ex}"
@@ -3787,9 +4010,12 @@ class ComfyClient:
         subject_name: str = "",
         music_style: str = "",
         turbo: bool = True,
+        turbo_mode: str = "",
         extra_lora: Optional[str] = None,
         extra_lora_strength: float = 0.85,
         refpacks: Optional[List[dict]] = None,
+        h3_chunk_ffn: bool = False,
+        h3_fused_mod: bool = False,
         progress_callback: Optional[Callable[[int, str], None]] = None,
         cancel_check: Optional[Callable[[], bool]] = None,
     ) -> Tuple[bool, str]:
@@ -3813,9 +4039,12 @@ class ComfyClient:
                 first_frame_path=first_frame_path,
                 last_frame_path=last_frame_path,
                 turbo=turbo,
+                turbo_mode=turbo_mode,
                 extra_lora=extra_lora,
                 extra_lora_strength=extra_lora_strength,
                 refpacks=refpacks,
+                h3_chunk_ffn=h3_chunk_ffn,
+                h3_fused_mod=h3_fused_mod,
                 progress_callback=progress_callback,
                 cancel_check=cancel_check,
             )

@@ -1,4 +1,4 @@
-# thomo.ART StudioCockpit (v2.40 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v2.41 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -153,6 +153,8 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
 
 ## 📝 Recent Changes (Changelog)
 
+* **v2.41:**
+  * **VideoMaker Opt-In Enhancements (`modules/video_models.py`, `modules/video_comfy.py`, `modules/video_maker.py`, `web/index.html`, `web/video_module.js`):** Added optional **Pika H3 Flex (6-Step)** LoRA support (`pika_h3_flex_fl2va_v1_bf16.safetensors` with automatic 8-step fallback), opt-in `ComfyUI-sol-attn` H3 memory patches (`MiniMaxH3ChunkFeedForward`, `MiniMaxH3FusedModulation`), and opt-in **MiniMax H3 Retake Stitch** (`POST /api/video/retake`, visible in the Player tab when `MiniMaxH3RetakeStitchCS` is installed).
 * **v2.40:**
   * **Fix Stuck Image Drop Overlay (`web/app.js`):** Scoped the Image module's global `#dropOverlay` drag & drop handlers to `#moduleImageView`, added a capture-phase `drop` reset for child dropzones, and cleared `windowDragCounter` / `#dropOverlay` on `studio-module-changed` so dragging files in VideoMaker or other modules no longer leaves the "Drop Image Here" overlay stuck when switching back to **Images**.
 * **v2.39:**
@@ -161,10 +163,11 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
   * **Remove In-App Changelog from MusicMaker (`web/music/index.html`, `web/music/app.js`, `web/music/i18n.js`, `modules/music_maker/music_service.py`):** Removed the collapsible Changelog / Version History box, Markdown renderer, i18n strings, and `/api/changelog` endpoint from MusicMaker Settings (changelog and release notes are maintained on GitHub).
 * **v2.37:**
   * **MusicMaker Changelog Root Lookup (`modules/music_maker/music_service.py`):** Fixed `_get_changelog()` to also check the project root directory (superseded by v2.38).
+<details>
+<summary>Older releases (v1.21 – v2.36)</summary>
+
 * **v2.36:**
   * **MusicMaker Top-Layer `?` Tooltips & RVC/Applio Hint (`web/music/app.js`, `web/music/style.css`, `web/music/i18n.js`):** Switched `#globalTooltip` to `popover="manual"` so `?` tooltips render above open `<dialog>` modals (e.g. Settings), added hover + click-to-pin behavior matching the Image module's `.help-popover`, and clarified in `tip_voice_swap` that Applio is expected at `%LOCALAPPDATA%\Applio` (or `APPLIO_PATH`).
-<details>
-<summary>Older releases (v1.21 – v2.35)</summary>
 
 * **v2.35:**
   * **Fix `"DISABLED"` Prompt Collision (`server.py`):** Filtered out `TA Smart LLM Status` `ShowText|pysssss` nodes (`2115`, `2116` / `"DISABLED"`) in `handle_extract_image_params`, targeting node `1108` (`"Generated Prompt"`), following `KSampler.inputs.positive`, and skipping negative `CLIPTextEncode` nodes.

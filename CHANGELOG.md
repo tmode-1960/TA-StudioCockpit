@@ -2,6 +2,12 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.41] – 2026-12-02
+### VideoMaker Opt-In Enhancements (Pika H3 Flex, Sol-Attn H3 Memory Patches, Retake Stitch)
+- **Optional Pika H3 Flex 6-Step LoRA (`modules/video_models.py`, `modules/video_comfy.py`, `web/index.html`, `web/video_module.js`):** Registered `pika_h3_flex_fl2va_v1_bf16.safetensors` as an optional MiniMax H3 LoRA and added **⚡ Pika H3 Flex (6 Steps — Optional)** to `#vm_selTurboMode` with automatic fallback to the default 8-step turbo LoRA if not downloaded.
+- **Opt-In `ComfyUI-sol-attn` H3 Memory Patches (`modules/video_comfy.py`, `modules/video_maker.py`, `web/index.html`, `web/video_module.js`):** Added unchecked-by-default toggles for **H3 Chunk FeedForward** (`MiniMaxH3ChunkFeedForward`) and **H3 Fused Modulation** (`MiniMaxH3FusedModulation`), injected only when enabled and present in ComfyUI `/object_info`.
+- **Opt-In MiniMax H3 Retake Stitch (`modules/video_comfy.py`, `modules/video_maker.py`, `web/index.html`, `web/video_module.js`):** Added `POST /api/video/retake` (`render_retake_stitch`) and a **✂️ Retake Range (MiniMax H3 Stitch)** card in the VideoMaker Player tab (auto-shown only when `MiniMaxH3RetakeStitchCS` from `ComfyUI-MiniMaxH3-Director` is installed) to re-render and splice selected time ranges with anchor frames and optional original audio retention.
+
 ## [v2.40] – 2026-12-02
 ### Fix Stuck Image Drop Overlay After Drag-and-Drop in Other Modules
 - **Scoped Global Drag & Drop Overlay (`web/app.js`):** Restricted the Image module's global `dragenter` / `dragover` / `drop` overlay (`#dropOverlay`) to when `#moduleImageView` is active, added a capture-phase `drop` reset so child dropzones using `stopPropagation()` cannot leave the overlay stuck, and reset `windowDragCounter` / `#dropOverlay` on `studio-module-changed`.

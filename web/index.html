@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>thomo.ART StudioCockpit v2.40 (FLEXMOD Edition)</title>
+  <title>thomo.ART StudioCockpit v2.41 (FLEXMOD Edition)</title>
   <link rel="icon" type="image/png" href="/logo.png?v=1.45">
   <link rel="icon" href="/favicon.ico?v=1.45">
   <script>
@@ -1493,8 +1493,19 @@
         <span data-video-i18n="turboModeLabel">Sampling / Steps</span>
         <select id="vm_selTurboMode">
           <option value="turbo" selected data-video-i18n="turboMode8Steps">⚡ Turbo (8 Steps — Schnell)</option>
+          <option value="pika_flex" data-video-i18n="turboModePikaFlex">⚡ Pika H3 Flex (6 Steps — Optional)</option>
           <option value="quality" data-video-i18n="turboMode20Steps">🎬 Standard (20 Steps — Qualität)</option>
         </select>
+      </div>
+      <div id="vm_h3MemPatchesBox" style="margin-top:8px; padding-top:8px; border-top:1px dashed var(--line); display:flex; flex-direction:column; gap:4px;">
+        <label class="check" title="ComfyUI-sol-attn: Chunked MLP activations (saves peak VRAM, works without Triton)">
+          <input type="checkbox" id="vm_chkH3ChunkFfn">
+          <span style="font-size:11px;" data-video-i18n="h3ChunkFfnLabel">H3 Chunk FeedForward (Peak-VRAM ↓)</span>
+        </label>
+        <label class="check" title="ComfyUI-sol-attn: Fused AdaLN modulation (requires Triton runtime)">
+          <input type="checkbox" id="vm_chkH3FusedMod">
+          <span style="font-size:11px;" data-video-i18n="h3FusedModLabel">H3 Fused Modulation (Triton)</span>
+        </label>
       </div>
     </div>
 
@@ -2179,6 +2190,35 @@
           <input type="text" id="vm_bgmPath" data-video-i18n-placeholder="bgmPlaceholder" style="flex:1;">
           <button class="secondary" id="vm_btnReStitch" data-video-i18n="btnReStitch"></button>
         </div>
+      </div>
+
+      <div class="card" id="vm_retakeStitchCard" style="display:none; margin-top:14px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <h2 style="margin:0; font-size:14px;" data-video-i18n="retakeTitle">✂️ Retake Range (MiniMax H3 Stitch)</h2>
+          <span style="font-size:11px; color:var(--mute);" data-video-i18n="retakeBadge">Opt-in • ComfyUI-MiniMaxH3-Director</span>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:8px;">
+          <div class="field">
+            <span data-video-i18n="retakeStartSec">Start (Sek.)</span>
+            <input type="number" id="vm_retakeStartSec" min="0" step="0.25" value="0">
+          </div>
+          <div class="field">
+            <span data-video-i18n="retakeEndSec">Ende (Sek.)</span>
+            <input type="number" id="vm_retakeEndSec" min="0.75" step="0.25" value="3">
+          </div>
+        </div>
+        <div class="field" style="margin-bottom:8px;">
+          <span data-video-i18n="retakePromptLabel">Retake-Prompt (für diesen Abschnitt)</span>
+          <textarea id="vm_retakePrompt" rows="2" data-video-i18n-placeholder="retakePromptPlaceholder" placeholder="Was soll in diesem Abschnitt neu generiert werden?"></textarea>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+          <label class="check">
+            <input type="checkbox" id="vm_chkRetakeKeepAudio" checked>
+            <span style="font-size:12px;" data-video-i18n="retakeKeepAudio">Original-Audio behalten</span>
+          </label>
+          <button type="button" class="primary" id="vm_btnRunRetakeStitch" data-video-i18n="btnRunRetake">🎬 Bereich neu rendern (Retake)</button>
+        </div>
+        <div id="vm_retakeStatus" style="display:none; margin-top:8px; font-size:12px; color:var(--accent2);"></div>
       </div>
     </div>
 
@@ -3492,7 +3532,7 @@
   <!-- Toast Notification Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="/app.js?v=2.40"></script>
+  <script src="/app.js?v=2.41"></script>
   <script src="/gif_module.js?v=0.79"></script>
   <script src="/gallery_module.js?v=5"></script>
   <script src="/video_module.js?v=1.00"></script>

@@ -157,6 +157,17 @@ const I18N = {
     longTurboHint: "Reduces diffusion steps for maximum rendering speed",
     turboModeLabel: "Sampling / Steps",
     turboMode8Steps: "⚡ Turbo (8 Steps — Fast)",
+    turboModePikaFlex: "⚡ Pika H3 Flex (6 Steps — Optional)",
+    h3ChunkFfnLabel: "H3 Chunk FeedForward (Peak-VRAM ↓)",
+    h3FusedModLabel: "H3 Fused Modulation (Triton)",
+    retakeTitle: "✂️ Retake Range (MiniMax H3 Stitch)",
+    retakeBadge: "Opt-in • ComfyUI-MiniMaxH3-Director",
+    retakeStartSec: "Start (sec)",
+    retakeEndSec: "End (sec)",
+    retakePromptLabel: "Retake Prompt (for this range)",
+    retakePromptPlaceholder: "What should be regenerated in this section?",
+    retakeKeepAudio: "Keep original audio",
+    btnRunRetake: "🎬 Re-render Range (Retake)",
     turboMode20Steps: "🎬 Standard (20 Steps — Quality)",
     modeMorph: "🌀 Morph & Transform",
     tabMorph: "🌀 Morph & Transform",
@@ -523,6 +534,17 @@ const I18N = {
     longTurboHint: "Reduziert Schritte für maximale Render-Geschwindigkeit",
     turboModeLabel: "Sampling / Steps",
     turboMode8Steps: "⚡ Turbo (8 Steps — Schnell)",
+    turboModePikaFlex: "⚡ Pika H3 Flex (6 Steps — Optional)",
+    h3ChunkFfnLabel: "H3 Chunk FeedForward (Peak-VRAM ↓)",
+    h3FusedModLabel: "H3 Fused Modulation (Triton)",
+    retakeTitle: "✂️ Bereich neu rendern (MiniMax H3 Retake Stitch)",
+    retakeBadge: "Opt-in • ComfyUI-MiniMaxH3-Director",
+    retakeStartSec: "Start (Sek.)",
+    retakeEndSec: "Ende (Sek.)",
+    retakePromptLabel: "Retake-Prompt (für diesen Abschnitt)",
+    retakePromptPlaceholder: "Was soll in diesem Abschnitt neu generiert werden?",
+    retakeKeepAudio: "Original-Audio behalten",
+    btnRunRetake: "🎬 Bereich neu rendern (Retake)",
     turboMode20Steps: "🎬 Standard (20 Steps — Qualität)",
     modeMorph: "🌀 Morph & Transform",
     tabMorph: "🌀 Morph & Transform",
@@ -800,6 +822,17 @@ function applyI18n() {
 function isTurboMode() {
   const sel = vmGetEl("selTurboMode");
   return sel ? sel.value !== "quality" : true;
+}
+
+function getTurboMode() {
+  return vmGetEl("selTurboMode")?.value || "turbo";
+}
+
+function getH3MemPatchFlags() {
+  return {
+    h3_chunk_ffn: !!vmGetEl("chkH3ChunkFfn")?.checked,
+    h3_fused_mod: !!vmGetEl("chkH3FusedMod")?.checked,
+  };
 }
 
 function autoMatchResolutionAspect(imgUrl) {
@@ -1227,6 +1260,9 @@ function collectUiState() {
     autoUpscale: !!vmGetEl("chkAutoUpscale")?.checked,
     filmLut: vmGetEl("selFilmLut")?.value || "",
     fps: vmGetEl("selFps")?.value || "24",
+    turboMode: vmGetEl("selTurboMode")?.value || "turbo",
+    h3ChunkFfn: !!vmGetEl("chkH3ChunkFfn")?.checked,
+    h3FusedMod: !!vmGetEl("chkH3FusedMod")?.checked,
     videoSeed: vmGetEl("videoSeed")?.value || "424242",
     randomSeed: !!vmGetEl("chkRandomSeed")?.checked,
     storyboardTitle: vmGetEl("storyboardTitleInput")?.value || "",
@@ -1372,6 +1408,15 @@ function restoreUiState(customUi = null) {
     }
     if (ui.fps && vmGetEl("selFps")) {
       vmGetEl("selFps").value = ui.fps;
+    }
+    if (ui.turboMode && vmGetEl("selTurboMode")) {
+      vmGetEl("selTurboMode").value = ui.turboMode;
+    }
+    if (typeof ui.h3ChunkFfn === "boolean" && vmGetEl("chkH3ChunkFfn")) {
+      vmGetEl("chkH3ChunkFfn").checked = ui.h3ChunkFfn;
+    }
+    if (typeof ui.h3FusedMod === "boolean" && vmGetEl("chkH3FusedMod")) {
+      vmGetEl("chkH3FusedMod").checked = ui.h3FusedMod;
     }
     if (ui.videoSeed !== undefined && vmGetEl("videoSeed")) {
       vmGetEl("videoSeed").value = ui.videoSeed;
@@ -1848,6 +1893,10 @@ async function pollStatus() {
       if (statusEl) statusEl.className = "status ok";
       if (statusTextEl) statusTextEl.textContent = t("comfyConnected");
       state.directorNodeReady = Boolean(data.minimax_node_installed);
+      const retakeCard = vmGetEl("retakeStitchCard");
+      if (retakeCard) {
+        retakeCard.style.display = data.has_retake_stitch ? "block" : "none";
+      }
 
       if (data.minimax_node_installed === false && !state.autoFixAttempted) {
         state.autoFixAttempted = true;
@@ -3121,9 +3170,11 @@ async function renderQuickClip() {
         audio_start: parseFloat(vmGetEl("quickAudioStartSec")?.value) || 0.0,
         audio_volume: state.quickClip.audio_volume ?? 1.0,
         turbo: isTurboMode(),
+        turbo_mode: getTurboMode(),
         auto_upscale: !!vmGetEl("chkAutoUpscale")?.checked,
         upscale_engine: vmGetEl("selUpscaleEngine")?.value || "ffmpeg",
         refpacks: Array.isArray(state.quickClip.refpacks) ? state.quickClip.refpacks : [],
+        ...getH3MemPatchFlags(),
       })
     });
     const data = await res.json();
@@ -3986,7 +4037,9 @@ async function renderLongClip() {
         audio_start: parseFloat(vmGetEl("longAudioStartSec")?.value) || 0.0,
         audio_volume: state.longClip.audio_volume ?? 1.0,
         turbo: turbo,
+        turbo_mode: getTurboMode(),
         refpacks: Array.isArray(state.longClip.refpacks) ? state.longClip.refpacks : [],
+        ...getH3MemPatchFlags(),
       })
     });
     const data = await res.json();
@@ -4553,6 +4606,69 @@ function initEventListeners() {
   }
   vmGetEl("btnStitch").addEventListener("click", stitchAllScenes);
   vmGetEl("btnReStitch").addEventListener("click", stitchAllScenes);
+  const btnRunRetakeStitch = vmGetEl("btnRunRetakeStitch");
+  if (btnRunRetakeStitch) {
+    btnRunRetakeStitch.addEventListener("click", async () => {
+      const player = vmGetEl("studioVideoPlayer");
+      const src = player?.getAttribute("src") || player?.currentSrc || "";
+      if (!src) {
+        showToast(currentLang === "de" ? "Bitte zuerst ein Video im Player laden." : "Please load a video in the player first.", "warning");
+        return;
+      }
+      const startSec = parseFloat(vmGetEl("retakeStartSec")?.value) || 0;
+      const endSec = parseFloat(vmGetEl("retakeEndSec")?.value) || 3;
+      const prompt = (vmGetEl("retakePrompt")?.value || "").trim();
+      const keepAudio = !!vmGetEl("chkRetakeKeepAudio")?.checked;
+      const statusEl = vmGetEl("retakeStatus");
+      if (endSec <= startSec + 0.5) {
+        showToast(currentLang === "de" ? "Ende muss mindestens 0.5s nach Start liegen." : "End must be at least 0.5s after Start.", "warning");
+        return;
+      }
+      btnRunRetakeStitch.disabled = true;
+      if (statusEl) {
+        statusEl.style.display = "block";
+        statusEl.textContent = currentLang === "de" ? "⏳ Retake Stitch läuft..." : "⏳ Running Retake Stitch...";
+      }
+      try {
+        const res = await fetch("/api/video/retake", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            video_url: src.replace(window.location.origin, "").split("?")[0],
+            start_sec: startSec,
+            end_sec: endSec,
+            prompt,
+            resolution: vmGetEl("selResolution")?.value || "720p",
+            fps: parseInt(vmGetEl("selFps")?.value || "24", 10),
+            seed: getEffectiveVideoSeed(),
+            turbo: isTurboMode(),
+            turbo_mode: getTurboMode(),
+            keep_base_audio: keepAudio,
+            ...getH3MemPatchFlags(),
+          }),
+        });
+        const data = await res.json();
+        if (data.ok && data.video_url) {
+          if (player) {
+            player.src = `${data.video_url}?t=${Date.now()}`;
+            player.load();
+          }
+          if (statusEl) {
+            statusEl.textContent = currentLang === "de" ? "✅ Retake Stitch abgeschlossen!" : "✅ Retake Stitch completed!";
+          }
+          showToast(currentLang === "de" ? "Retake Stitch abgeschlossen!" : "Retake Stitch completed!", "success");
+        } else {
+          if (statusEl) statusEl.textContent = `❌ ${data.error || "Retake failed"}`;
+          showToast(data.error || "Retake failed", "error");
+        }
+      } catch (err) {
+        if (statusEl) statusEl.textContent = `❌ ${err}`;
+        showToast(String(err), "error");
+      } finally {
+        btnRunRetakeStitch.disabled = false;
+      }
+    });
+  }
   const btnOpenOutputFolderPlayer = vmGetEl("btnOpenOutputFolderPlayer");
   if (btnOpenOutputFolderPlayer) {
     btnOpenOutputFolderPlayer.addEventListener("click", async () => {
@@ -5099,6 +5215,8 @@ function initEventListeners() {
     "selFilmLut",
     "selFps",
     "selTurboMode",
+    "chkH3ChunkFfn",
+    "chkH3FusedMod",
     "videoSeed",
     "chkRandomSeed",
     "storyboardTitleInput",
@@ -5276,11 +5394,13 @@ async function renderMorphClip() {
         last_frame: state.morphClip.last_frame,
         auto_sound: !!vmGetEl("chkMorphAudio")?.checked,
         turbo: isTurboMode(),
+        turbo_mode: getTurboMode(),
         morph_mode: true,
         lora_strength: loraStrength,
         end_hold: parseFloat(vmGetEl("morphEndHold")?.value) || 0,
         auto_upscale: !!vmGetEl("chkAutoUpscale")?.checked,
         upscale_engine: vmGetEl("selUpscaleEngine")?.value || "ffmpeg",
+        ...getH3MemPatchFlags(),
       }),
     });
     const data = await res.json();

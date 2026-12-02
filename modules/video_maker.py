@@ -744,13 +744,20 @@ def handle_get(handler, path: str, parsed) -> bool:
                 "source": local_hw["source"],
             }
 
-        node_installed = _get_comfy().check_minimax_director_node() if alive else False
+        comfy = _get_comfy()
+        node_installed = comfy.check_minimax_director_node() if alive else False
+        has_retake_stitch = comfy.check_node_exists("MiniMaxH3RetakeStitchCS") if alive else False
+        has_h3_chunk_ffn = comfy.check_node_exists("MiniMaxH3ChunkFeedForward") if alive else False
+        has_h3_fused_mod = comfy.check_node_exists("MiniMaxH3FusedModulation") if alive else False
         ffmpeg_ok = is_ffmpeg_available()
 
         _send_json(handler, {
             "comfy_alive": alive,
             "hardware": hw,
             "minimax_node_installed": node_installed,
+            "has_retake_stitch": has_retake_stitch,
+            "has_h3_chunk_ffn": has_h3_chunk_ffn,
+            "has_h3_fused_mod": has_h3_fused_mod,
             "ffmpeg_available": ffmpeg_ok,
         })
         return
@@ -1186,6 +1193,93 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
             _send_json(handler, {"ok": False, "error": msg}, status=500)
         return
 
+    elif path == "/api/video/retake":
+        if active_job["is_running"]:
+            _send_json(handler, {"ok": False, "error": msg_job_running()}, status=400)
+            return
+
+        video_url = (body.get("video_url") or "").strip()
+        base_video_path = None
+        if video_url.startswith("/api/video/output/"):
+            rel = urllib.parse.unquote(video_url[len("/api/video/output/"):].lstrip("/\\"))
+            cand = os.path.join(get_output_dir(), os.path.basename(rel))
+            if os.path.isfile(cand):
+                base_video_path = cand
+        elif video_url and os.path.isfile(video_url):
+            base_video_path = video_url
+
+        if not base_video_path:
+            _send_json(handler, {"ok": False, "error": "Basis-Video nicht gefunden."}, status=400)
+            return
+
+        if not _get_comfy().is_alive():
+            _send_json(handler, {"ok": False, "error": msg_comfy_offline()}, status=400)
+            return
+
+        start_sec = float(body.get("start_sec", 0.0))
+        end_sec = float(body.get("end_sec", 3.0))
+        prompt = body.get("prompt", "")
+        resolution = body.get("resolution", "720p")
+        fps = int(body.get("fps", 24))
+        seed = int(body.get("seed", 424242))
+        turbo = bool(body.get("turbo", True))
+        turbo_mode = body.get("turbo_mode", "")
+        keep_base_audio = bool(body.get("keep_base_audio", False))
+        h3_chunk_ffn = bool(body.get("h3_chunk_ffn", False))
+        h3_fused_mod = bool(body.get("h3_fused_mod", False))
+
+        base_stem = os.path.splitext(os.path.basename(base_video_path))[0]
+        clip_name = sanitize_video_title(f"{base_stem}_retake", default_prefix="retake_clip")
+        clip_path = os.path.join(get_output_dir(), clip_name)
+        t_start = time.time()
+
+        active_job["is_running"] = True
+        active_job["type"] = "retake_stitch"
+        active_job["stage"] = "Retake Stitch..."
+        active_job["progress"] = 0
+        active_job["progress_pct"] = 0
+        active_job["error"] = None
+        active_job["cancel_requested"] = False
+        active_job["start_time"] = t_start
+
+        try:
+            def _retake_progress(pct, msg):
+                active_job["progress"] = pct
+                active_job["progress_pct"] = pct
+                active_job["stage"] = msg
+
+            def _retake_cancel():
+                return active_job.get("cancel_requested", False)
+
+            ok, out_path = _get_comfy().render_retake_stitch(
+                base_video_path=base_video_path,
+                start_sec=start_sec,
+                end_sec=end_sec,
+                prompt=prompt,
+                resolution=resolution,
+                fps=fps,
+                seed=seed,
+                dest_path=clip_path,
+                turbo=turbo,
+                turbo_mode=turbo_mode,
+                keep_base_audio=keep_base_audio,
+                h3_chunk_ffn=h3_chunk_ffn,
+                h3_fused_mod=h3_fused_mod,
+                progress_callback=_retake_progress,
+                cancel_check=_retake_cancel,
+            )
+            if ok and os.path.isfile(out_path):
+                _send_json(handler, {
+                    "ok": True,
+                    "video_url": f"/api/video/output/{os.path.basename(out_path)}",
+                    "path": out_path,
+                })
+            else:
+                _send_json(handler, {"ok": False, "error": out_path or "Retake Stitch fehlgeschlagen."}, status=500)
+        finally:
+            active_job["is_running"] = False
+        return
+
     elif path == "/api/video/render_scene":
         scene_id = body.get("scene_id", 1)
         prompt = body.get("prompt", "")
@@ -1357,9 +1451,12 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
                         first_frame_path=first_frame,
                         last_frame_path=last_frame,
                         turbo=bool(body.get("turbo", True)),
+                        turbo_mode=body.get("turbo_mode", ""),
                         extra_lora=extra_lora,
                         extra_lora_strength=lora_strength,
                         refpacks=refpacks,
+                        h3_chunk_ffn=bool(body.get("h3_chunk_ffn", False)),
+                        h3_fused_mod=bool(body.get("h3_fused_mod", False)),
                         progress_callback=_quick_progress,
                         cancel_check=_quick_cancel,
                     )
@@ -1540,7 +1637,10 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
                         last_frame_path=last_frame,
                         audio_file_path=trimmed_audio or resolved_audio,
                         turbo=turbo,
+                        turbo_mode=body.get("turbo_mode", ""),
                         refpacks=refpacks,
+                        h3_chunk_ffn=bool(body.get("h3_chunk_ffn", False)),
+                        h3_fused_mod=bool(body.get("h3_fused_mod", False)),
                         progress_callback=_long_progress,
                         cancel_check=_long_cancel,
                     )
