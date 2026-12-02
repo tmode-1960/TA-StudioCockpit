@@ -2,6 +2,11 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.48] – 2026-12-02
+### Image Studio: Non-Blocking Civitai Export Preview & Safe Asset Scan
+- **Instant Preview + Background Hashing (`server.py`, `web/app.js`):** Updated `GET /api/civitai_preview` to use `cached_hashes_only=True` so the Civitai Export modal opens immediately without blocking on multi-GB SHA256 hashing, and added `GET /api/civitai_hash_status` plus background polling (`⏳ Computing hash…`) that updates the badge and `parameters` textarea once hashing completes.
+- **Safe Directory Scan Guards (`server.py`):** Prevented `_candidate_model_base_dirs()` from ever adding drive/filesystem roots and capped `_find_local_asset_file()` `os.walk()` depth (max 3 levels) and file count (max 5,000) so asset lookup can never hang.
+
 ## [v2.47] – 2026-12-02
 ### Image Studio: Automatic WSL & Windows `comfy_root` Model Path Detection for Civitai Hashes
 - **Shared ComfyUI Path Detection (`server.py`):** Updated `_candidate_model_base_dirs()` to reuse `StudioHandler._resolve_comfy_paths()` and `StudioHandler._parse_extra_model_paths_yaml_text()` (with 60s caching and `wslpath -w` / `/mnt/<drive>/` conversion) so AutoV2 SHA256 hashes are automatically resolved for both native Windows and WSL ComfyUI setups without requiring `extra_models_dir` to be configured manually.

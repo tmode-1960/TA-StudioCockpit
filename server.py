@@ -41,7 +41,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "2.47"
+APP_VERSION = "2.48"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -1320,6 +1320,10 @@ def _candidate_model_base_dirs() -> list[str]:
         if not p or not os.path.isdir(p):
             return
         norm = os.path.normpath(p)
+        # Never scan a filesystem/drive root (e.g. "E:\" or "/")
+        _, tail = os.path.splitdrive(norm)
+        if tail in ("", "\\", "/"):
+            return
         if norm not in bases:
             bases.append(norm)
 
@@ -1375,10 +1379,16 @@ def _candidate_model_base_dirs() -> list[str]:
                             continue
                         if sub.startswith("/"):
                             p_win = _wsl_to_win_path(sub)
-                            found.extend([p_win, os.path.dirname(p_win)])
+                            if os.path.basename(p_win).lower() == k:
+                                found.append(os.path.dirname(p_win))
+                            else:
+                                found.append(p_win)
                         elif bp:
                             p_win = os.path.normpath(os.path.join(bp, sub))
-                            found.extend([p_win, os.path.dirname(p_win)])
+                            if os.path.basename(p_win).lower() == k:
+                                found.append(os.path.dirname(p_win))
+                            else:
+                                found.append(p_win)
         return found
 
     if comfy_dir:
@@ -1466,15 +1476,24 @@ def _find_local_asset_file(asset_name: str, subdirs: tuple[str, ...]) -> str | N
                 for ext in exts:
                     if os.path.isfile(direct + ext):
                         return direct + ext
-            for root, _, files in os.walk(sub_dir):
+            base_depth = sub_dir.rstrip(os.sep).count(os.sep)
+            seen_count = 0
+            for root, dirs, files in os.walk(sub_dir, followlinks=False):
+                if root.rstrip(os.sep).count(os.sep) - base_depth >= 3:
+                    dirs[:] = []
                 for fname in files:
+                    seen_count += 1
                     fl = fname.lower()
                     if fl == base_name.lower() or os.path.splitext(fl)[0] == stem:
                         return os.path.join(root, fname)
+                    if seen_count >= 5000:
+                        break
+                if seen_count >= 5000:
+                    break
     return None
 
 
-def _get_autov2_hash(file_path: str | None) -> str:
+def _get_autov2_hash(file_path: str | None, cache_only: bool = False) -> str:
     """Compute (and cache) the 10-char AutoV2 SHA256 hash used by Civitai."""
     if not file_path or not os.path.isfile(file_path):
         return ""
@@ -1500,6 +1519,9 @@ def _get_autov2_hash(file_path: str | None) -> str:
             cached_hash = str(entry.get("autov2", "") or "")
             if cached_hash:
                 return cached_hash
+
+    if cache_only:
+        return ""
 
     try:
         h = hashlib.sha256()
@@ -1591,7 +1613,12 @@ def _resolve_model_filename_from_image(img_path: str, meta: dict) -> str:
     return re.sub(r"^\[[A-Za-z0-9_]+\]\s*", "", model_name)
 
 
-def build_civitai_parameters_text(img_path: str, meta: dict | None = None, compute_hashes: bool = True) -> dict:
+def build_civitai_parameters_text(
+    img_path: str,
+    meta: dict | None = None,
+    compute_hashes: bool = True,
+    cached_hashes_only: bool = False,
+) -> dict:
     """Build an AUTOMATIC1111-compatible parameters string for Civitai metadata ingestion."""
     if meta is None:
         meta = extract_image_metadata(img_path)
@@ -1614,6 +1641,7 @@ def build_civitai_parameters_text(img_path: str, meta: dict | None = None, compu
 
     loras = meta.get("loras") or []
     lora_hashes: dict[str, str] = {}
+    hash_pending = False
     for l_item in loras:
         if not isinstance(l_item, dict):
             continue
@@ -1626,9 +1654,12 @@ def build_civitai_parameters_text(img_path: str, meta: dict | None = None, compu
             pos_text = f"{pos_text} <lora:{lstem}:{weight}>".strip()
         if compute_hashes:
             lfile = _find_local_asset_file(lname, ("loras",))
-            lhash = _get_autov2_hash(lfile)
-            if lhash:
-                lora_hashes[lstem] = lhash
+            if lfile:
+                lhash = _get_autov2_hash(lfile, cache_only=cached_hashes_only)
+                if lhash:
+                    lora_hashes[lstem] = lhash
+                elif cached_hashes_only:
+                    hash_pending = True
 
     neg_text = str(meta.get("negative_prompt", "") or "").strip()
 
@@ -1638,7 +1669,10 @@ def build_civitai_parameters_text(img_path: str, meta: dict | None = None, compu
     model_hash = ""
     if compute_hashes and model_file:
         mpath = _find_local_asset_file(model_file, ("checkpoints", "unet", "diffusion_models"))
-        model_hash = _get_autov2_hash(mpath)
+        if mpath:
+            model_hash = _get_autov2_hash(mpath, cache_only=cached_hashes_only)
+            if not model_hash and cached_hashes_only:
+                hash_pending = True
 
     kv_parts: list[str] = []
     if meta.get("steps") is not None:
@@ -1680,6 +1714,7 @@ def build_civitai_parameters_text(img_path: str, meta: dict | None = None, compu
         "model_file": model_file,
         "model_hash": model_hash,
         "lora_hashes": lora_hashes,
+        "hash_pending": hash_pending,
         "has_workflow": bool(meta.get("has_workflow")),
     }
 
@@ -1894,6 +1929,9 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
             return
         elif path == "/api/civitai_preview":
             self.handle_civitai_preview(parsed.query)
+            return
+        elif path == "/api/civitai_hash_status":
+            self.handle_civitai_hash_status(parsed.query)
             return
         elif path.startswith("/view"):
             self.forward_to_comfy("GET", "view", parsed.query, None)
@@ -6055,7 +6093,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
         return filepath
 
     def handle_civitai_preview(self, query: str):
-        """Return parsed metadata and A1111 parameters preview for an output image."""
+        """Return parsed metadata and A1111 parameters preview immediately (computing uncached hashes in background)."""
         qp = urllib.parse.parse_qs(query or "")
         filename = (qp.get("filename") or [""])[0]
         filepath = self._resolve_output_filepath(filename)
@@ -6063,8 +6101,28 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
             self.send_json({"error": "Bilddatei nicht im Output-Ordner gefunden."}, status=404)
             return
         try:
-            info = build_civitai_parameters_text(filepath, compute_hashes=True)
+            info = build_civitai_parameters_text(filepath, compute_hashes=True, cached_hashes_only=True)
             info["filename"] = os.path.basename(filepath)
+            if info.get("hash_pending"):
+                threading.Thread(
+                    target=lambda p=filepath: build_civitai_parameters_text(p, compute_hashes=True, cached_hashes_only=False),
+                    daemon=True,
+                ).start()
+            self.send_json(info)
+        except Exception as exc:
+            self.send_json({"error": str(exc)}, status=500)
+
+    def handle_civitai_hash_status(self, query: str):
+        """Poll whether background AutoV2 hashes are cached and return updated parameters."""
+        qp = urllib.parse.parse_qs(query or "")
+        filename = (qp.get("filename") or [""])[0]
+        filepath = self._resolve_output_filepath(filename)
+        if not filepath:
+            self.send_json({"error": "Bilddatei nicht im Output-Ordner gefunden."}, status=404)
+            return
+        try:
+            info = build_civitai_parameters_text(filepath, compute_hashes=True, cached_hashes_only=True)
+            info["ready"] = not bool(info.get("hash_pending"))
             self.send_json(info)
         except Exception as exc:
             self.send_json({"error": str(exc)}, status=500)

@@ -1,4 +1,4 @@
-# thomo.ART StudioCockpit (v2.47 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v2.48 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -153,6 +153,8 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
 
 ## 📝 Recent Changes (Changelog)
 
+* **v2.48:**
+  * **Non-Blocking Civitai Export Preview (`server.py`, `web/app.js`):** Made `GET /api/civitai_preview` return immediately using cached hashes while computing uncached multi-GB AutoV2 SHA256 hashes in the background (polled via `GET /api/civitai_hash_status`), and guarded `_candidate_model_base_dirs()` / `_find_local_asset_file()` against drive-root or deep directory walks.
 * **v2.47:**
   * **Automatic WSL & Windows `comfy_root` Detection for Civitai Hashes (`server.py`):** Updated `_candidate_model_base_dirs()` to reuse `StudioHandler._resolve_comfy_paths()` and `_parse_extra_model_paths_yaml_text()` (with `wslpath -w` / `/mnt/<drive>/` mapping and 60s caching) so AutoV2 model/LoRA hashes work out of the box on both native Windows and WSL ComfyUI setups without changing settings.
 * **v2.46:**
@@ -161,10 +163,11 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
   * **Centered Theme-Matched Civitai Export Dialog (`server.py`, `web/index.html`, `web/app.js`):** Replaced the Edge WebView2 top-right download popup on Civitai PNG export with a native Save As dialog (`save_mode: "dialog"`) and a centered, theme-matched confirmation modal (`#civitaiSavedModal`) with **Show in Folder**, **Open File**, and **Open Civitai Upload** buttons.
 * **v2.44:**
   * **Image Studio Export Label & `(?)` Help (`web/index.html`, `web/app.js`):** Shortened the `chkCivitaiAutoEmbed` checkbox label in the **💾 Export** tab and updated the Tuning/Export `(?)` help popover (DE/EN) to explain Civitai metadata auto-embedding and **🏷️ Civitai Export**.
+<details>
+<summary>Older releases (v1.21 – v2.43)</summary>
+
 * **v2.43:**
   * **Image Studio Civitai-Ready PNG Export (`server.py`, `web/index.html`, `web/app.js`):** Added a **🏷️ Civitai Export** button and modal (with editable A1111 `parameters` preview, cached AutoV2 model/LoRA SHA256 hashes, optional ComfyUI workflow retention, clipboard copy, and `*_civitai.png` download via `/api/civitai_preview` & `/api/civitai_export`), plus an **Auto-embed Civitai metadata** toggle (`civitai_auto_embed`) in the **💾 Export** tab.
-<details>
-<summary>Older releases (v1.21 – v2.42)</summary>
 
 * **v2.42:**
   * **VideoMaker `?` Help Popover & `To VideoMaker` Fix (`modules/video_maker.py`, `web/index.html`, `web/video_module.js`):** Added a `?` help popover (DE/EN) to the VideoMaker **Resolution & Format** card explaining all settings & H3 memory patches, fixed `/api/video/adopt_studio_image` to resolve Image Studio's `output_dir` (with client-side upload fallback), and populated **Quick Clip**, **Long Clip**, **Morph**, and **Lipsync** when clicking **To VideoMaker**.

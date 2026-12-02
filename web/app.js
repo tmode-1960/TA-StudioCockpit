@@ -430,7 +430,8 @@
       civitai_btn_open_file: "🖼️ Datei öffnen",
       btn_close: "Schließen",
       toast_civitai_no_file: "Bitte zuerst ein generiertes Bild aus der Ausgabe auswählen.",
-      toast_civitai_loading: "Lese Bild-Metadaten & berechne Hashes…",
+      toast_civitai_loading: "Lese Bild-Metadaten…",
+      civitai_hash_computing: "⏳ Hash wird berechnet…",
       toast_civitai_downloaded: "Civitai-ready PNG heruntergeladen.",
       toast_civitai_copied: "Civitai-Metadaten in die Zwischenablage kopiert.",
       toast_civitai_error: "Civitai-Export fehlgeschlagen.",
@@ -1107,7 +1108,8 @@
       civitai_btn_open_file: "🖼️ Open File",
       btn_close: "Close",
       toast_civitai_no_file: "Please select a generated output image first.",
-      toast_civitai_loading: "Reading image metadata & computing hashes…",
+      toast_civitai_loading: "Reading image metadata…",
+      civitai_hash_computing: "⏳ Computing hash…",
       toast_civitai_downloaded: "Civitai-ready PNG downloaded.",
       toast_civitai_copied: "Civitai metadata copied to clipboard.",
       toast_civitai_error: "Civitai export failed.",
@@ -6997,6 +6999,28 @@
   const btnCivitaiOpenUpload = document.getElementById("btnCivitaiOpenUpload");
   const btnCivitaiDownloadPng = document.getElementById("btnCivitaiDownloadPng");
   let activeCivitaiRelFile = "";
+  let civitaiHashPollTimer = null;
+
+  function renderCivitaiMetaBadges(data) {
+    if (!civitaiMetaSummary || !data) return;
+    const badges = [];
+    if (data.model_name) {
+      const h = data.model_hash ? ` [${data.model_hash}]` : "";
+      badges.push(`<span class="value-badge">Model: ${escapeHtml(data.model_name + h)}</span>`);
+    }
+    if (data.hash_pending) {
+      badges.push(`<span class="value-badge">${t("civitai_hash_computing", "⏳ Hash wird berechnet…")}</span>`);
+    }
+    const m = data.meta || {};
+    if (m.steps != null) badges.push(`<span class="value-badge">Steps: ${m.steps}</span>`);
+    if (m.sampler) badges.push(`<span class="value-badge">Sampler: ${escapeHtml(m.sampler)}</span>`);
+    if (m.cfg != null) badges.push(`<span class="value-badge">CFG: ${m.cfg}</span>`);
+    if (m.seed != null) badges.push(`<span class="value-badge">Seed: ${m.seed}</span>`);
+    if (data.width && data.height) badges.push(`<span class="value-badge">${data.width}×${data.height}</span>`);
+    const loraCount = Array.isArray(m.loras) ? m.loras.length : 0;
+    if (loraCount > 0) badges.push(`<span class="value-badge">LoRAs: ${loraCount}</span>`);
+    civitaiMetaSummary.innerHTML = badges.join(" ");
+  }
 
   function extractOutputRelFilename(srcUrl) {
     if (!srcUrl || typeof srcUrl !== "string") return "";
@@ -7010,6 +7034,10 @@
   }
 
   function closeCivitaiModal() {
+    if (civitaiHashPollTimer) {
+      clearInterval(civitaiHashPollTimer);
+      civitaiHashPollTimer = null;
+    }
     if (civitaiExportModal) civitaiExportModal.style.display = "none";
   }
 
@@ -7028,8 +7056,12 @@
         showToast(t("toast_civitai_no_file", "Bitte zuerst ein generiertes Bild aus der Ausgabe auswählen."), "warning", 3500);
         return;
       }
+      if (civitaiHashPollTimer) {
+        clearInterval(civitaiHashPollTimer);
+        civitaiHashPollTimer = null;
+      }
       activeCivitaiRelFile = rel;
-      if (civitaiMetaSummary) civitaiMetaSummary.innerHTML = `<span class="value-badge">${t("toast_civitai_loading", "Lese Bild-Metadaten & berechne Hashes…")}</span>`;
+      if (civitaiMetaSummary) civitaiMetaSummary.innerHTML = `<span class="value-badge">${t("toast_civitai_loading", "Lese Bild-Metadaten…")}</span>`;
       if (txtCivitaiParameters) txtCivitaiParameters.value = "";
       if (civitaiExportModal) civitaiExportModal.style.display = "flex";
 
@@ -7039,22 +7071,33 @@
         if (!resp.ok || data.error) {
           throw new Error(data.error || "Preview failed");
         }
-        if (txtCivitaiParameters) txtCivitaiParameters.value = data.parameters || "";
-        if (civitaiMetaSummary) {
-          const badges = [];
-          if (data.model_name) {
-            const h = data.model_hash ? ` [${data.model_hash}]` : "";
-            badges.push(`<span class="value-badge">Model: ${escapeHtml(data.model_name + h)}</span>`);
-          }
-          const m = data.meta || {};
-          if (m.steps != null) badges.push(`<span class="value-badge">Steps: ${m.steps}</span>`);
-          if (m.sampler) badges.push(`<span class="value-badge">Sampler: ${escapeHtml(m.sampler)}</span>`);
-          if (m.cfg != null) badges.push(`<span class="value-badge">CFG: ${m.cfg}</span>`);
-          if (m.seed != null) badges.push(`<span class="value-badge">Seed: ${m.seed}</span>`);
-          if (data.width && data.height) badges.push(`<span class="value-badge">${data.width}×${data.height}</span>`);
-          const loraCount = Array.isArray(m.loras) ? m.loras.length : 0;
-          if (loraCount > 0) badges.push(`<span class="value-badge">LoRAs: ${loraCount}</span>`);
-          civitaiMetaSummary.innerHTML = badges.join(" ");
+        const initialParams = data.parameters || "";
+        if (txtCivitaiParameters) txtCivitaiParameters.value = initialParams;
+        renderCivitaiMetaBadges(data);
+
+        if (data.hash_pending) {
+          let attempts = 0;
+          civitaiHashPollTimer = setInterval(async () => {
+            attempts += 1;
+            if (!civitaiExportModal || civitaiExportModal.style.display === "none" || attempts > 45) {
+              clearInterval(civitaiHashPollTimer);
+              civitaiHashPollTimer = null;
+              return;
+            }
+            try {
+              const pr = await fetch(`/api/civitai_hash_status?filename=${encodeURIComponent(rel)}`);
+              if (!pr.ok) return;
+              const pd = await pr.json();
+              if (pd && pd.ready) {
+                clearInterval(civitaiHashPollTimer);
+                civitaiHashPollTimer = null;
+                renderCivitaiMetaBadges(pd);
+                if (txtCivitaiParameters && txtCivitaiParameters.value === initialParams && pd.parameters) {
+                  txtCivitaiParameters.value = pd.parameters;
+                }
+              }
+            } catch (_) {}
+          }, 1500);
         }
       } catch (err) {
         if (civitaiMetaSummary) civitaiMetaSummary.innerHTML = "";
