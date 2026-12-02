@@ -2,56 +2,18 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
-## [v2.49] – 2026-12-02
-### Image Studio: Faster WSL Hashing, Non-Sticking Hash Badge & Workflow OFF Default
-- **Default `Keep ComfyUI workflow` to OFF (`web/index.html`):** Unchecked `#chkCivitaiKeepWorkflow` by default (Civitai reads the embedded A1111 `parameters` chunk directly without needing ComfyUI `prompt`/`workflow` chunks).
-- **Faster Hashing & Clean Poll Exit (`server.py`, `web/app.js`):** Added in-flight hash deduplication (`_CIVITAI_HASH_INFLIGHT`), native `wsl sha256sum` for `\\wsl.localhost\` paths (plus 16 MB read chunks on Windows), and `computing` status reporting so `⏳ Computing hash…` clears cleanly once done or finished.
+## [v2.49] – 2026-12-02 *(Consolidated v2.39 – v2.49)*
+### Image Studio: Civitai-Ready PNG Export & Drag-and-Drop Fix
+- **Civitai-Ready PNG Export & Metadata Builder (`server.py`, `web/index.html`, `web/app.js`):**
+  - Added a **🏷️ Civitai Export** button next to **Download** and an editable preview modal (`#civitaiExportModal`) powered by `GET /api/civitai_preview`, `GET /api/civitai_hash_status`, and `POST /api/civitai_export`.
+  - Automatically builds an A1111-compatible `parameters` PNG chunk from `extract_image_metadata()` (resolving `TASamplerPreset` & `TAModelPreset` names/files, stripping `[D]`/`[U]`/`[C]` tags, supporting `Lora Loader (LoraManager)`, mapping ComfyUI samplers to A1111 names, and cleaning prompt commas).
+  - Computes and caches AutoV2 SHA256 hashes (`data/civitai_hash_cache.json`) non-blockingly in the background with in-flight deduplication, native `wsl sha256sum` for `\\wsl.localhost\` paths, and automatic `comfy_root` / `extra_model_paths.yaml` detection for both native Windows and WSL setups.
+  - Defaults **Keep ComfyUI workflow** to OFF, uses a native Save As dialog (`save_mode: "dialog"`) followed by a centered, theme-matched confirmation modal (`#civitaiSavedModal`) with **Show in Folder**, **Open File** (`POST /api/civitai_open_file`), and **Open Civitai Upload**, plus an **Auto-embed Civitai metadata into PNG** toggle (`civitai_auto_embed`) in the **💾 Export** tab and updated DE/EN `(?)` help.
+- **Scoped Image Drop Overlay (`web/app.js`):** Restricted `#dropOverlay` drag & drop handlers to `#moduleImageView` and cleared overlay state on `drop` and `studio-module-changed` so dragging files in other modules never leaves the overlay stuck.
 
-## [v2.48] – 2026-12-02
-### Image Studio: Non-Blocking Civitai Export Preview & Safe Asset Scan
-- **Instant Preview + Background Hashing (`server.py`, `web/app.js`):** Updated `GET /api/civitai_preview` to use `cached_hashes_only=True` so the Civitai Export modal opens immediately without blocking on multi-GB SHA256 hashing, and added `GET /api/civitai_hash_status` plus background polling (`⏳ Computing hash…`) that updates the badge and `parameters` textarea once hashing completes.
-- **Safe Directory Scan Guards (`server.py`):** Prevented `_candidate_model_base_dirs()` from ever adding drive/filesystem roots and capped `_find_local_asset_file()` `os.walk()` depth (max 3 levels) and file count (max 5,000) so asset lookup can never hang.
-
-## [v2.47] – 2026-12-02
-### Image Studio: Automatic WSL & Windows `comfy_root` Model Path Detection for Civitai Hashes
-- **Shared ComfyUI Path Detection (`server.py`):** Updated `_candidate_model_base_dirs()` to reuse `StudioHandler._resolve_comfy_paths()` and `StudioHandler._parse_extra_model_paths_yaml_text()` (with 60s caching and `wslpath -w` / `/mnt/<drive>/` conversion) so AutoV2 SHA256 hashes are automatically resolved for both native Windows and WSL ComfyUI setups without requiring `extra_models_dir` to be configured manually.
-
-## [v2.46] – 2026-12-02
-### Image Studio: Fix Civitai Metadata Detection for `TASamplerPreset` & `TAModelPreset`
-- **Preset & LoRA Resolution (`server.py`):** Updated `extract_image_metadata()` to resolve `TASamplerPreset` nodes (from live ComfyUI `/ta_sampler_presets/list` or `DEFAULT_SAMPLER_PRESETS`) so `Steps`, `Sampler`, `Schedule type`, and `CFG scale` are always populated for Civitai's A1111 parser, added `Lora Loader (LoraManager)` support, and updated `_resolve_model_filename_from_image()` + `_candidate_model_base_dirs()` to resolve `TAModelPreset` filenames (stripping `[D]`/`[U]`/`[C]` tags) and WSL `extra_model_paths.yaml` `/mnt/<drive>/` paths for AutoV2 hashing.
-- **Prompt Formatting (`server.py`):** Cleaned up comma joining between `positive_prompt` and `additional_prompt` in `build_civitai_parameters_text()`.
-
-## [v2.45] – 2026-12-02
-### Image Studio: Centered Theme-Matched Civitai Export Confirmation Dialog
-- **Native Save As + Centered Themed Saved Modal (`server.py`, `web/index.html`, `web/app.js`):** Replaced the browser blob download (which triggered Edge WebView2's un-themed top-right Downloads flyout) with a native Save As dialog (`save_mode: "dialog"` in `POST /api/civitai_export`) followed by a centered, theme-matched `#civitaiSavedModal` showing the saved file path with **Show in Folder**, **Open File** (`POST /api/civitai_open_file`), and **Open Civitai Upload** actions.
-
-## [v2.44] – 2026-12-02
-### Image Studio: Export Help & Label Cleanup
-- **Cleaner Civitai Auto-Embed Label & `(?)` Help (`web/index.html`, `web/app.js`):** Shortened the `chkCivitaiAutoEmbed` label in the **💾 Export** tab (removed `(A1111 parameters)` for single-line fit) and expanded the Tuning/Export `(?)` help popover (`help_tuning_html`, DE/EN) to document automatic Civitai metadata embedding and the **🏷️ Civitai Export** button.
-
-## [v2.43] – 2026-12-02
-### Image Studio: Civitai-Ready PNG Export & Auto-Embed Metadata
-- **Civitai Metadata Builder & AutoV2 Hash Cache (`server.py`):** Added `build_civitai_parameters_text()`, `embed_civitai_parameters_in_png()`, `_find_local_asset_file()`, and cached AutoV2 SHA256 hashing (`data/civitai_hash_cache.json`) to format Image Studio generation metadata (positive/additional/negative prompts, steps, A1111-mapped sampler, scheduler, CFG, seed, size, model/LoRA names & AutoV2 hashes) into an AUTOMATIC1111-compatible `parameters` PNG chunk.
-- **Civitai Export Modal & Auto-Embed Option (`server.py`, `web/index.html`, `web/app.js`):** Added `GET /api/civitai_preview` and `POST /api/civitai_export`, a **🏷️ Civitai Export** button next to **Download** (opening an editable metadata preview modal with optional ComfyUI workflow chunk retention, clipboard copy, Civitai upload shortcut, and `*_civitai.png` download), and an **Auto-embed Civitai metadata (`parameters`)** checkbox (`civitai_auto_embed`) in the **💾 Export** tab.
-
-## [v2.42] – 2026-12-02
-### VideoMaker `?` Help Popover & Fix `To VideoMaker` Image Transfer
-- **Resolution & Format `?` Help Popover (`web/index.html`, `web/video_module.js`):** Added a `.help-circle-btn` (`?`) and `.help-popover` (DE/EN via `data-video-i18n-html`) to the VideoMaker **Resolution & Format** card header explaining Profile & VRAM, Auto-Upscale, Film LUT, FPS, Sampling/Steps (including Pika H3 Flex), and the `sol-attn` H3 memory patches.
-- **Fix `To VideoMaker` Image Adoption (`modules/video_maker.py`, `web/video_module.js`):** Updated `/api/video/adopt_studio_image` to also search Image Studio's `output_dir` (`server.get_output_dir()`) for `/output/...` and `?filename=...` references, added a client-side `fetch` + `uploadImageFile` fallback in `window.sendImageToVideoMaker` (for `blob:`/`data:` or fallback URLs), and populated **Quick Clip**, **Long Clip**, **Morph & Transform**, and **Lipsync & Avatar** simultaneously.
-
-## [v2.41] – 2026-12-02
-### VideoMaker Opt-In Enhancements (Pika H3 Flex, Sol-Attn H3 Memory Patches, Retake Stitch)
-- **Optional Pika H3 Flex 6-Step LoRA (`modules/video_models.py`, `modules/video_comfy.py`, `web/index.html`, `web/video_module.js`):** Registered `pika_h3_flex_fl2va_v1_bf16.safetensors` as an optional MiniMax H3 LoRA and added **⚡ Pika H3 Flex (6 Steps — Optional)** to `#vm_selTurboMode` with automatic fallback to the default 8-step turbo LoRA if not downloaded.
-- **Opt-In `ComfyUI-sol-attn` H3 Memory Patches (`modules/video_comfy.py`, `modules/video_maker.py`, `web/index.html`, `web/video_module.js`):** Added unchecked-by-default toggles for **H3 Chunk FeedForward** (`MiniMaxH3ChunkFeedForward`) and **H3 Fused Modulation** (`MiniMaxH3FusedModulation`), injected only when enabled and present in ComfyUI `/object_info`.
-- **Opt-In MiniMax H3 Retake Stitch (`modules/video_comfy.py`, `modules/video_maker.py`, `web/index.html`, `web/video_module.js`):** Added `POST /api/video/retake` (`render_retake_stitch`) and a **✂️ Retake Range (MiniMax H3 Stitch)** card in the VideoMaker Player tab (auto-shown only when `MiniMaxH3RetakeStitchCS` from `ComfyUI-MiniMaxH3-Director` is installed) to re-render and splice selected time ranges with anchor frames and optional original audio retention.
-
-## [v2.40] – 2026-12-02
-### Fix Stuck Image Drop Overlay After Drag-and-Drop in Other Modules
-- **Scoped Global Drag & Drop Overlay (`web/app.js`):** Restricted the Image module's global `dragenter` / `dragover` / `drop` overlay (`#dropOverlay`) to when `#moduleImageView` is active, added a capture-phase `drop` reset so child dropzones using `stopPropagation()` cannot leave the overlay stuck, and reset `windowDragCounter` / `#dropOverlay` on `studio-module-changed`.
-
-## [v2.39] – 2026-12-02
-### Fix VideoMaker Morph Duration & Frame Reset Buttons
-- **Global Handler Export (`web/video_module.js`):** Exposed `setMorphDuration`, `setMorphEndHold`, and `resetMorphFrame` on `window` so the `3s` / `5s` / `8s` / `10s` Duration preset buttons, `0s` / `1s` / `1.5s` / `2s` / `3s` Hold End Frame preset buttons, and frame remove (`×`) buttons in the VideoMaker Morph tab work when clicked from inline `onclick` handlers.
+### VideoMaker: Opt-In Enhancements, Help Popover & Fixes
+- **Opt-In Pika H3 Flex, `sol-attn` Patches & Retake Stitch (`modules/video_models.py`, `modules/video_comfy.py`, `modules/video_maker.py`, `web/index.html`, `web/video_module.js`):** Added optional **Pika H3 Flex (6-Step)** LoRA support with 8-step fallback, opt-in `ComfyUI-sol-attn` H3 memory patches (`MiniMaxH3ChunkFeedForward`, `MiniMaxH3FusedModulation`), and **✂️ Retake Range (MiniMax H3 Stitch)** (`POST /api/video/retake`).
+- **Resolution & Format `?` Help & `To VideoMaker` Fix (`modules/video_maker.py`, `web/index.html`, `web/video_module.js`):** Added a DE/EN `?` help popover to the Resolution & Format card, fixed `/api/video/adopt_studio_image` to resolve Image Studio's `output_dir` (with client upload fallback), populated Quick Clip / Long Clip / Morph / Lipsync on **To VideoMaker**, and exposed `setMorphDuration`, `setMorphEndHold`, and `resetMorphFrame` on `window`.
 
 ## [v2.38] – 2026-12-01
 ### Remove In-App Changelog from MusicMaker

@@ -153,48 +153,19 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
 
 ## 📝 Recent Changes (Changelog)
 
-* **v2.49:**
-  * **Faster WSL Hashing, Non-Sticking Hash Badge & Workflow OFF Default (`server.py`, `web/index.html`, `web/app.js`):** Unchecked **Keep ComfyUI workflow** by default in the Civitai Export modal, added in-flight hash deduplication plus native `wsl sha256sum` / 16 MB chunks for large models, and ensured `⏳ Computing hash…` always clears cleanly when hashing completes.
-* **v2.48:**
-  * **Non-Blocking Civitai Export Preview (`server.py`, `web/app.js`):** Made `GET /api/civitai_preview` return immediately using cached hashes while computing uncached multi-GB AutoV2 SHA256 hashes in the background (polled via `GET /api/civitai_hash_status`), and guarded `_candidate_model_base_dirs()` / `_find_local_asset_file()` against drive-root or deep directory walks.
-* **v2.47:**
-  * **Automatic WSL & Windows `comfy_root` Detection for Civitai Hashes (`server.py`):** Updated `_candidate_model_base_dirs()` to reuse `StudioHandler._resolve_comfy_paths()` and `_parse_extra_model_paths_yaml_text()` (with `wslpath -w` / `/mnt/<drive>/` mapping and 60s caching) so AutoV2 model/LoRA hashes work out of the box on both native Windows and WSL ComfyUI setups without changing settings.
-* **v2.46:**
-  * **Fix Civitai Metadata Detection for `TASamplerPreset` & `TAModelPreset` (`server.py`):** Resolved `TASamplerPreset` (`Steps`, `Sampler`, `Schedule type`, `CFG scale`) and `TAModelPreset` model filenames (including `[D]`/`[U]`/`[C]` prefix stripping, `Lora Loader (LoraManager)` support, and WSL `extra_model_paths.yaml` `/mnt/<drive>/` mapping for AutoV2 hashes) so Civitai detects all prompts, generation settings, and resources on upload.
-* **v2.45:**
-  * **Centered Theme-Matched Civitai Export Dialog (`server.py`, `web/index.html`, `web/app.js`):** Replaced the Edge WebView2 top-right download popup on Civitai PNG export with a native Save As dialog (`save_mode: "dialog"`) and a centered, theme-matched confirmation modal (`#civitaiSavedModal`) with **Show in Folder**, **Open File**, and **Open Civitai Upload** buttons.
-<details>
-<summary>Older releases (v1.21 – v2.44)</summary>
-
-* **v2.44:**
-  * **Image Studio Export Label & `(?)` Help (`web/index.html`, `web/app.js`):** Shortened the `chkCivitaiAutoEmbed` checkbox label in the **💾 Export** tab and updated the Tuning/Export `(?)` help popover (DE/EN) to explain Civitai metadata auto-embedding and **🏷️ Civitai Export**.
-
-* **v2.43:**
-  * **Image Studio Civitai-Ready PNG Export (`server.py`, `web/index.html`, `web/app.js`):** Added a **🏷️ Civitai Export** button and modal (with editable A1111 `parameters` preview, cached AutoV2 model/LoRA SHA256 hashes, optional ComfyUI workflow retention, clipboard copy, and `*_civitai.png` download via `/api/civitai_preview` & `/api/civitai_export`), plus an **Auto-embed Civitai metadata** toggle (`civitai_auto_embed`) in the **💾 Export** tab.
-
-* **v2.42:**
-  * **VideoMaker `?` Help Popover & `To VideoMaker` Fix (`modules/video_maker.py`, `web/index.html`, `web/video_module.js`):** Added a `?` help popover (DE/EN) to the VideoMaker **Resolution & Format** card explaining all settings & H3 memory patches, fixed `/api/video/adopt_studio_image` to resolve Image Studio's `output_dir` (with client-side upload fallback), and populated **Quick Clip**, **Long Clip**, **Morph**, and **Lipsync** when clicking **To VideoMaker**.
-
-* **v2.41:**
-  * **VideoMaker Opt-In Enhancements (`modules/video_models.py`, `modules/video_comfy.py`, `modules/video_maker.py`, `web/index.html`, `web/video_module.js`):** Added optional **Pika H3 Flex (6-Step)** LoRA support (`pika_h3_flex_fl2va_v1_bf16.safetensors` with automatic 8-step fallback), opt-in `ComfyUI-sol-attn` H3 memory patches (`MiniMaxH3ChunkFeedForward`, `MiniMaxH3FusedModulation`), and opt-in **MiniMax H3 Retake Stitch** (`POST /api/video/retake`, visible in the Player tab when `MiniMaxH3RetakeStitchCS` is installed).
-
-* **v2.40:**
-  * **Fix Stuck Image Drop Overlay (`web/app.js`):** Scoped the Image module's global `#dropOverlay` drag & drop handlers to `#moduleImageView`, added a capture-phase `drop` reset for child dropzones, and cleared `windowDragCounter` / `#dropOverlay` on `studio-module-changed` so dragging files in VideoMaker or other modules no longer leaves the "Drop Image Here" overlay stuck when switching back to **Images**.
-
-* **v2.39:**
-  * **Fix VideoMaker Morph Duration & Frame Reset Buttons (`web/video_module.js`):** Exposed `setMorphDuration`, `setMorphEndHold`, and `resetMorphFrame` on `window` so the Duration (`3s`/`5s`/`8s`/`10s`), Hold End Frame (`0s`–`3s`), and frame remove (`×`) buttons in the VideoMaker Morph tab respond to clicks.
-
+* **v2.49 (includes v2.39 – v2.49):**
+  * **Image Studio — Civitai-Ready PNG Export & Drop Fix (`server.py`, `web/index.html`, `web/app.js`):** Added **🏷️ Civitai Export** (editable A1111 `parameters` modal, `TASamplerPreset`/`TAModelPreset`/`LoraManager` resolution, non-blocking AutoV2 SHA256 hashing with native WSL/Windows `comfy_root` detection, **Keep ComfyUI workflow** off by default, native Save As + centered theme-matched saved dialog) and **Auto-embed Civitai metadata** in **💾 Export** (with DE/EN `(?)` help), plus scoped `#dropOverlay` handlers to `#moduleImageView`.
+  * **VideoMaker — Opt-In Enhancements & Fixes (`modules/video_models.py`, `modules/video_comfy.py`, `modules/video_maker.py`, `web/index.html`, `web/video_module.js`):** Added optional **Pika H3 Flex (6-Step)** LoRA, opt-in `ComfyUI-sol-attn` H3 memory patches, **Retake Range (MiniMax H3 Stitch)**, Resolution & Format `?` help popover, `To VideoMaker` image adoption fix, and Morph duration/reset global handlers.
 * **v2.38:**
   * **Remove In-App Changelog from MusicMaker (`web/music/index.html`, `web/music/app.js`, `web/music/i18n.js`, `modules/music_maker/music_service.py`):** Removed the collapsible Changelog / Version History box, Markdown renderer, i18n strings, and `/api/changelog` endpoint from MusicMaker Settings (changelog and release notes are maintained on GitHub).
-
 * **v2.37:**
   * **MusicMaker Changelog Root Lookup (`modules/music_maker/music_service.py`):** Fixed `_get_changelog()` to also check the project root directory (superseded by v2.38).
-
 * **v2.36:**
   * **MusicMaker Top-Layer `?` Tooltips & RVC/Applio Hint (`web/music/app.js`, `web/music/style.css`, `web/music/i18n.js`):** Switched `#globalTooltip` to `popover="manual"` so `?` tooltips render above open `<dialog>` modals (e.g. Settings), added hover + click-to-pin behavior matching the Image module's `.help-popover`, and clarified in `tip_voice_swap` that Applio is expected at `%LOCALAPPDATA%\Applio` (or `APPLIO_PATH`).
-
 * **v2.35:**
   * **Fix `"DISABLED"` Prompt Collision (`server.py`):** Filtered out `TA Smart LLM Status` `ShowText|pysssss` nodes (`2115`, `2116` / `"DISABLED"`) in `handle_extract_image_params`, targeting node `1108` (`"Generated Prompt"`), following `KSampler.inputs.positive`, and skipping negative `CLIPTextEncode` nodes.
+<details>
+<summary>Older releases (v1.21 – v2.34)</summary>
 
 * **v2.34:**
   * **Load Generated Image2Prompt / LLM Prompts (`server.py`):** Updated `handle_extract_image_params` so **Load Parameters** prioritizes the generated prompt (`ShowText|pysssss`, sidecar `.txt`, or `CLIPTextEncode`) over `TAPromptHub` whenever `TAPromptController` is not `Manual Only` or `TASmartLLM` is enabled.
