@@ -414,6 +414,21 @@
       empty_state_hint: "Wähle dein Modell-Preset, passe die Prompts an und drücke auf \"Bild generieren\".",
       btn_download: "📥 Download",
       btn_download_title: "Bild herunterladen",
+      btn_civitai_export: "🏷️ Civitai Export",
+      btn_civitai_export_title: "Als Civitai-ready PNG mit Model, Prompt, Seed & Hashes exportieren",
+      civitai_auto_embed: "🏷️ Civitai-Metadaten (A1111 parameters) automatisch in PNG einbetten",
+      civitai_modal_title: "Civitai-ready PNG Export",
+      civitai_modal_desc: "Bettet Prompt, Negative Prompt, Model, Seed, Steps, Sampler, CFG, LoRAs und AutoV2-Hashes im A1111-Format in das PNG ein, sodass Civitai beim Hochladen alle Felder automatisch erkennt.",
+      civitai_params_label: "Eingebetteter A1111 „parameters“-Block (editierbar):",
+      civitai_keep_workflow: "ComfyUI-Workflow (prompt / workflow Chunks) zusätzlich im PNG behalten",
+      civitai_btn_copy: "📋 Metadaten kopieren",
+      civitai_btn_open: "🌐 Civitai Upload öffnen",
+      civitai_btn_download: "📥 Civitai-PNG herunterladen",
+      toast_civitai_no_file: "Bitte zuerst ein generiertes Bild aus der Ausgabe auswählen.",
+      toast_civitai_loading: "Lese Bild-Metadaten & berechne Hashes…",
+      toast_civitai_downloaded: "Civitai-ready PNG heruntergeladen.",
+      toast_civitai_copied: "Civitai-Metadaten in die Zwischenablage kopiert.",
+      toast_civitai_error: "Civitai-Export fehlgeschlagen.",
       btn_copy_prompt: "📋 Prompt kopieren",
       btn_copy_prompt_title: "Prompt kopieren",
       btn_reuse_seed: "🔄 Seed übernehmen",
@@ -1071,6 +1086,21 @@
       empty_state_hint: "Choose your model preset, tune your prompts and press \"Generate Image\".",
       btn_download: "📥 Download",
       btn_download_title: "Download image",
+      btn_civitai_export: "🏷️ Civitai Export",
+      btn_civitai_export_title: "Export as Civitai-ready PNG with model, prompt, seed & hashes",
+      civitai_auto_embed: "🏷️ Auto-embed Civitai metadata (A1111 parameters) into PNG",
+      civitai_modal_title: "Civitai-ready PNG Export",
+      civitai_modal_desc: "Embeds prompt, negative prompt, model, seed, steps, sampler, CFG, LoRAs, and AutoV2 hashes in A1111 format into the PNG so Civitai auto-populates all fields on upload.",
+      civitai_params_label: "Embedded A1111 'parameters' block (editable):",
+      civitai_keep_workflow: "Keep ComfyUI workflow (prompt / workflow chunks) inside PNG",
+      civitai_btn_copy: "📋 Copy metadata",
+      civitai_btn_open: "🌐 Open Civitai Upload",
+      civitai_btn_download: "📥 Download Civitai PNG",
+      toast_civitai_no_file: "Please select a generated output image first.",
+      toast_civitai_loading: "Reading image metadata & computing hashes…",
+      toast_civitai_downloaded: "Civitai-ready PNG downloaded.",
+      toast_civitai_copied: "Civitai metadata copied to clipboard.",
+      toast_civitai_error: "Civitai export failed.",
       btn_copy_prompt: "📋 Copy Prompt",
       btn_copy_prompt_title: "Copy prompt to clipboard",
       btn_reuse_seed: "🔄 Use Seed",
@@ -2357,6 +2387,7 @@
 
   // Export Settings Elements (Tab: Export)
   const chkSaveTxtMain = document.getElementById("chkSaveTxtMain");
+  const chkCivitaiAutoEmbed = document.getElementById("chkCivitaiAutoEmbed");
   const chkExtraSave = document.getElementById("chkExtraSave");
   const extraSaveOptions = document.getElementById("extraSaveOptions");
   const selExtraSaveFormat = document.getElementById("selExtraSaveFormat");
@@ -2768,6 +2799,16 @@
       });
     }
   });
+  if (chkCivitaiAutoEmbed) {
+    chkCivitaiAutoEmbed.addEventListener("change", () => {
+      saveStateDebounced();
+      fetch("/api/config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ civitai_auto_embed: Boolean(chkCivitaiAutoEmbed.checked) }),
+      }).catch(() => {});
+    });
+  }
   [
     inpExtraSaveSubfolder, inpFnOutputFolder, inpFnSubfolder,
     inpFnPrefix, inpFnWfVersion, inpFnUpscaledSuffix, inpFnDelimiter, inpFnDateFormat
@@ -5325,6 +5366,7 @@
       seedvr2_cache_model: chkSeedVR2Cache ? chkSeedVR2Cache.checked : false,
       save_format: selSaveFormat ? selSaveFormat.value : "webp",
       save_txt_main: chkSaveTxtMain ? chkSaveTxtMain.checked : false,
+      civitai_auto_embed: chkCivitaiAutoEmbed ? chkCivitaiAutoEmbed.checked : false,
       extra_save_enabled: chkExtraSave ? chkExtraSave.checked : false,
       extra_save_format: selExtraSaveFormat ? selExtraSaveFormat.value : "webp",
       extra_save_quality: selExtraSaveQuality ? selExtraSaveQuality.value : "95",
@@ -5613,6 +5655,7 @@
     updateSeedVR2UI();
     if (selSaveFormat && s.save_format) selSaveFormat.value = s.save_format;
     if (chkSaveTxtMain && s.save_txt_main !== undefined) chkSaveTxtMain.checked = Boolean(s.save_txt_main);
+    if (chkCivitaiAutoEmbed && s.civitai_auto_embed !== undefined) chkCivitaiAutoEmbed.checked = Boolean(s.civitai_auto_embed);
     if (chkExtraSave && s.extra_save_enabled !== undefined) {
       chkExtraSave.checked = Boolean(s.extra_save_enabled);
       updateExtraSaveVisibility();
@@ -6929,6 +6972,138 @@
       a.href = mainPreview.src;
       a.download = `tA-Studio-${Date.now()}.png`;
       a.click();
+    });
+  }
+
+  // Civitai-ready PNG Export Modal
+  const btnCivitaiExport = document.getElementById("btnCivitaiExport");
+  const civitaiExportModal = document.getElementById("civitaiExportModal");
+  const btnCloseCivitaiModal = document.getElementById("btnCloseCivitaiModal");
+  const btnCancelCivitaiModal = document.getElementById("btnCancelCivitaiModal");
+  const txtCivitaiParameters = document.getElementById("txtCivitaiParameters");
+  const chkCivitaiKeepWorkflow = document.getElementById("chkCivitaiKeepWorkflow");
+  const civitaiMetaSummary = document.getElementById("civitaiMetaSummary");
+  const btnCivitaiCopyMeta = document.getElementById("btnCivitaiCopyMeta");
+  const btnCivitaiOpenUpload = document.getElementById("btnCivitaiOpenUpload");
+  const btnCivitaiDownloadPng = document.getElementById("btnCivitaiDownloadPng");
+  let activeCivitaiRelFile = "";
+
+  function extractOutputRelFilename(srcUrl) {
+    if (!srcUrl || typeof srcUrl !== "string") return "";
+    try {
+      const u = new URL(srcUrl, window.location.origin);
+      if (u.pathname.startsWith("/output/")) {
+        return decodeURIComponent(u.pathname.slice("/output/".length));
+      }
+    } catch (_) {}
+    return "";
+  }
+
+  function closeCivitaiModal() {
+    if (civitaiExportModal) civitaiExportModal.style.display = "none";
+  }
+
+  if (btnCloseCivitaiModal) btnCloseCivitaiModal.addEventListener("click", closeCivitaiModal);
+  if (btnCancelCivitaiModal) btnCancelCivitaiModal.addEventListener("click", closeCivitaiModal);
+  if (civitaiExportModal) {
+    civitaiExportModal.addEventListener("click", (e) => {
+      if (e.target === civitaiExportModal) closeCivitaiModal();
+    });
+  }
+
+  if (btnCivitaiExport) {
+    btnCivitaiExport.addEventListener("click", async () => {
+      const rel = extractOutputRelFilename(mainPreview ? mainPreview.src : "");
+      if (!rel) {
+        showToast(t("toast_civitai_no_file", "Bitte zuerst ein generiertes Bild aus der Ausgabe auswählen."), "warning", 3500);
+        return;
+      }
+      activeCivitaiRelFile = rel;
+      if (civitaiMetaSummary) civitaiMetaSummary.innerHTML = `<span class="value-badge">${t("toast_civitai_loading", "Lese Bild-Metadaten & berechne Hashes…")}</span>`;
+      if (txtCivitaiParameters) txtCivitaiParameters.value = "";
+      if (civitaiExportModal) civitaiExportModal.style.display = "flex";
+
+      try {
+        const resp = await fetch(`/api/civitai_preview?filename=${encodeURIComponent(rel)}`);
+        const data = await resp.json();
+        if (!resp.ok || data.error) {
+          throw new Error(data.error || "Preview failed");
+        }
+        if (txtCivitaiParameters) txtCivitaiParameters.value = data.parameters || "";
+        if (civitaiMetaSummary) {
+          const badges = [];
+          if (data.model_name) {
+            const h = data.model_hash ? ` [${data.model_hash}]` : "";
+            badges.push(`<span class="value-badge">Model: ${escapeHtml(data.model_name + h)}</span>`);
+          }
+          const m = data.meta || {};
+          if (m.steps != null) badges.push(`<span class="value-badge">Steps: ${m.steps}</span>`);
+          if (m.sampler) badges.push(`<span class="value-badge">Sampler: ${escapeHtml(m.sampler)}</span>`);
+          if (m.cfg != null) badges.push(`<span class="value-badge">CFG: ${m.cfg}</span>`);
+          if (m.seed != null) badges.push(`<span class="value-badge">Seed: ${m.seed}</span>`);
+          if (data.width && data.height) badges.push(`<span class="value-badge">${data.width}×${data.height}</span>`);
+          const loraCount = Array.isArray(m.loras) ? m.loras.length : 0;
+          if (loraCount > 0) badges.push(`<span class="value-badge">LoRAs: ${loraCount}</span>`);
+          civitaiMetaSummary.innerHTML = badges.join(" ");
+        }
+      } catch (err) {
+        if (civitaiMetaSummary) civitaiMetaSummary.innerHTML = "";
+        showToast(`${t("toast_civitai_error", "Civitai-Export fehlgeschlagen.")} (${err.message || err})`, "error", 4500);
+      }
+    });
+  }
+
+  if (btnCivitaiCopyMeta) {
+    btnCivitaiCopyMeta.addEventListener("click", async () => {
+      const txt = txtCivitaiParameters ? txtCivitaiParameters.value : "";
+      if (!txt.trim()) return;
+      try {
+        await navigator.clipboard.writeText(txt);
+        showToast(t("toast_civitai_copied", "Civitai-Metadaten in die Zwischenablage kopiert."), "success", 2500);
+      } catch (_) {}
+    });
+  }
+
+  if (btnCivitaiOpenUpload) {
+    btnCivitaiOpenUpload.addEventListener("click", () => {
+      window.open("https://civitai.com/posts/create", "_blank", "noopener");
+    });
+  }
+
+  if (btnCivitaiDownloadPng) {
+    btnCivitaiDownloadPng.addEventListener("click", async () => {
+      if (!activeCivitaiRelFile) return;
+      btnCivitaiDownloadPng.disabled = true;
+      try {
+        const resp = await fetch("/api/civitai_export", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            filename: activeCivitaiRelFile,
+            keep_workflow: chkCivitaiKeepWorkflow ? chkCivitaiKeepWorkflow.checked : true,
+            parameters: txtCivitaiParameters ? txtCivitaiParameters.value : "",
+          }),
+        });
+        if (!resp.ok) {
+          let errMsg = "Export failed";
+          try { const j = await resp.json(); errMsg = j.error || errMsg; } catch (_) {}
+          throw new Error(errMsg);
+        }
+        const blob = await resp.blob();
+        const url = URL.createObjectURL(blob);
+        const baseName = activeCivitaiRelFile.split("/").pop().replace(/\.[^.]+$/, "");
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `${baseName || "image"}_civitai.png`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+        showToast(t("toast_civitai_downloaded", "Civitai-ready PNG heruntergeladen."), "success", 3000);
+        closeCivitaiModal();
+      } catch (err) {
+        showToast(`${t("toast_civitai_error", "Civitai-Export fehlgeschlagen.")} (${err.message || err})`, "error", 4500);
+      } finally {
+        btnCivitaiDownloadPng.disabled = false;
+      }
     });
   }
 

@@ -14,6 +14,7 @@ import argparse
 import base64
 import ctypes
 import glob
+import hashlib
 import http.server
 import io
 import json
@@ -40,7 +41,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "2.42"
+APP_VERSION = "2.43"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -199,6 +200,7 @@ def load_config() -> dict:
         "ollama_url": OLLAMA_URL,
         "language": "en",
         "confirm_close": True,
+        "civitai_auto_embed": False,
         "deleted_default_model_presets": [],
         "deleted_default_sampler_presets": [],
     }
@@ -345,7 +347,7 @@ ALLOWED_CONFIG_KEYS = {
     "language", "theme_base", "theme_accent", "theme_custom_accent", "confirm_close",
     "deleted_default_model_presets", "deleted_default_sampler_presets",
     "custom_res_presets", "ui_state", "comfy_dir", "last_i2i_dir", "window",
-    "llm_provider", "ollama_model", "gemini_model",
+    "llm_provider", "ollama_model", "gemini_model", "civitai_auto_embed",
 }
 
 
@@ -1218,6 +1220,334 @@ def extract_image_metadata(img_path: str) -> dict:
     return meta
 
 
+_CIVITAI_HASH_LOCK = threading.Lock()
+_COMFY_TO_A1111_SAMPLERS = {
+    "euler": "Euler",
+    "euler_ancestral": "Euler a",
+    "heun": "Heun",
+    "heunpp2": "HeunPP2",
+    "dpm_2": "DPM2",
+    "dpm_2_ancestral": "DPM2 a",
+    "lms": "LMS",
+    "dpm_fast": "DPM fast",
+    "dpm_adaptive": "DPM adaptive",
+    "dpmpp_2s_ancestral": "DPM++ 2S a",
+    "dpmpp_sde": "DPM++ SDE",
+    "dpmpp_sde_gpu": "DPM++ SDE",
+    "dpmpp_2m": "DPM++ 2M",
+    "dpmpp_2m_sde": "DPM++ 2M SDE",
+    "dpmpp_2m_sde_gpu": "DPM++ 2M SDE",
+    "dpmpp_3m_sde": "DPM++ 3M SDE",
+    "dpmpp_3m_sde_gpu": "DPM++ 3M SDE",
+    "ddim": "DDIM",
+    "uni_pc": "UniPC",
+    "uni_pc_bh2": "UniPC",
+    "lcm": "LCM",
+    "ipndm": "IPNDM",
+    "deis": "DEIS",
+    "res_multistep": "RES Multistep",
+    "er_sde": "ER SDE",
+}
+
+
+def _candidate_model_base_dirs() -> list[str]:
+    """Return candidate local directories containing ComfyUI model subfolders."""
+    cfg = load_config()
+    bases: list[str] = []
+
+    def _add_base(path_str: str):
+        p = str(path_str or "").strip()
+        if not p or not os.path.isdir(p):
+            return
+        norm = os.path.normpath(p)
+        if norm not in bases:
+            bases.append(norm)
+
+    extra_dir = str(cfg.get("extra_models_dir", "") or "").strip()
+    if extra_dir:
+        _add_base(os.path.join(extra_dir, "models"))
+        _add_base(extra_dir)
+
+    comfy_dir = str(cfg.get("comfy_dir", "") or "").strip()
+    if comfy_dir:
+        _add_base(os.path.join(comfy_dir, "models"))
+        _add_base(comfy_dir)
+
+    out_dir = get_output_dir()
+    if out_dir and os.path.isdir(out_dir):
+        comfy_root = os.path.dirname(os.path.abspath(out_dir))
+        _add_base(os.path.join(comfy_root, "models"))
+
+    return bases
+
+
+def _find_local_asset_file(asset_name: str, subdirs: tuple[str, ...]) -> str | None:
+    """Locate a local model/LoRA file by name across known model directories."""
+    raw = str(asset_name or "").strip().replace("\\", "/")
+    if not raw:
+        return None
+    base_name = raw.split("/")[-1]
+    stem = os.path.splitext(base_name)[0].lower()
+    exts = (".safetensors", ".ckpt", ".pt", ".gguf", ".sft", ".bin")
+
+    for base_dir in _candidate_model_base_dirs():
+        for sub in subdirs:
+            sub_dir = os.path.join(base_dir, sub)
+            if not os.path.isdir(sub_dir):
+                continue
+            direct = os.path.normpath(os.path.join(sub_dir, raw.replace("/", os.sep)))
+            if os.path.isfile(direct):
+                return direct
+            if not os.path.splitext(direct)[1]:
+                for ext in exts:
+                    if os.path.isfile(direct + ext):
+                        return direct + ext
+            for root, _, files in os.walk(sub_dir):
+                for fname in files:
+                    fl = fname.lower()
+                    if fl == base_name.lower() or os.path.splitext(fl)[0] == stem:
+                        return os.path.join(root, fname)
+    return None
+
+
+def _get_autov2_hash(file_path: str | None) -> str:
+    """Compute (and cache) the 10-char AutoV2 SHA256 hash used by Civitai."""
+    if not file_path or not os.path.isfile(file_path):
+        return ""
+    try:
+        st = os.stat(file_path)
+    except OSError:
+        return ""
+    norm_key = os.path.normcase(os.path.abspath(file_path))
+    cache_path = os.path.join(DATA_ROOT, "civitai_hash_cache.json")
+
+    with _CIVITAI_HASH_LOCK:
+        cache: dict[str, Any] = {}
+        if os.path.isfile(cache_path):
+            try:
+                with open(cache_path, "r", encoding="utf-8") as f:
+                    loaded = json.load(f)
+                    if isinstance(loaded, dict):
+                        cache = loaded
+            except Exception:
+                cache = {}
+        entry = cache.get(norm_key)
+        if isinstance(entry, dict) and entry.get("size") == st.st_size and entry.get("mtime_ns") == st.st_mtime_ns:
+            cached_hash = str(entry.get("autov2", "") or "")
+            if cached_hash:
+                return cached_hash
+
+    try:
+        h = hashlib.sha256()
+        with open(file_path, "rb") as f:
+            while True:
+                chunk = f.read(4 * 1024 * 1024)
+                if not chunk:
+                    break
+                h.update(chunk)
+        autov2 = h.hexdigest()[:10]
+    except OSError:
+        return ""
+
+    with _CIVITAI_HASH_LOCK:
+        cache = {}
+        if os.path.isfile(cache_path):
+            try:
+                with open(cache_path, "r", encoding="utf-8") as f:
+                    loaded = json.load(f)
+                    if isinstance(loaded, dict):
+                        cache = loaded
+            except Exception:
+                cache = {}
+        cache[norm_key] = {"size": st.st_size, "mtime_ns": st.st_mtime_ns, "autov2": autov2}
+        try:
+            os.makedirs(DATA_ROOT, exist_ok=True)
+            with open(cache_path, "w", encoding="utf-8") as f:
+                json.dump(cache, f, indent=2)
+        except Exception:
+            pass
+    return autov2
+
+
+def _resolve_model_filename_from_image(img_path: str, meta: dict) -> str:
+    """Resolve the underlying checkpoint/unet filename from embedded prompt JSON or presets."""
+    try:
+        with Image.open(img_path) as im:
+            raw_prompt = im.info.get("prompt")
+        if raw_prompt and isinstance(raw_prompt, str):
+            pdata = json.loads(raw_prompt)
+            for n in pdata.values():
+                if not isinstance(n, dict):
+                    continue
+                ct = n.get("class_type", "")
+                inp = n.get("inputs", {})
+                if ct in ("CheckpointLoaderSimple", "CheckpointLoader", "UNETLoader", "UnetLoaderGGUF", "CheckpointLoaderNF4", "DiffusionModelLoader"):
+                    cand = inp.get("ckpt_name") or inp.get("unet_name") or inp.get("model_name") or inp.get("gguf_name") or ""
+                    if isinstance(cand, str) and cand.strip():
+                        return cand.strip()
+    except Exception:
+        pass
+
+    model_name = str(meta.get("model", "") or "").strip()
+    if model_name:
+        presets_cache = os.path.join(DATA_ROOT, "model_presets_cache.json")
+        if os.path.isfile(presets_cache):
+            try:
+                with open(presets_cache, "r", encoding="utf-8") as f:
+                    plist = json.load(f)
+                if isinstance(plist, list):
+                    for p in plist:
+                        if isinstance(p, dict) and str(p.get("name", "")).strip().lower() == model_name.lower():
+                            for k in ("unet_name", "ckpt_name", "model_name", "gguf_name", "diffusion_model", "file"):
+                                v = p.get(k)
+                                if isinstance(v, str) and v.strip():
+                                    return v.strip()
+            except Exception:
+                pass
+    return model_name
+
+
+def build_civitai_parameters_text(img_path: str, meta: dict | None = None, compute_hashes: bool = True) -> dict:
+    """Build an AUTOMATIC1111-compatible parameters string for Civitai metadata ingestion."""
+    if meta is None:
+        meta = extract_image_metadata(img_path)
+
+    width, height = 0, 0
+    try:
+        with Image.open(img_path) as im:
+            width, height = im.size
+    except Exception:
+        pass
+
+    pos_parts: list[str] = []
+    pos = str(meta.get("positive_prompt", "") or "").strip()
+    add_p = str(meta.get("additional_prompt", "") or "").strip()
+    if pos:
+        pos_parts.append(pos)
+    if add_p and add_p not in pos:
+        pos_parts.append(add_p)
+    pos_text = ", ".join(pos_parts)
+
+    loras = meta.get("loras") or []
+    lora_hashes: dict[str, str] = {}
+    for l_item in loras:
+        if not isinstance(l_item, dict):
+            continue
+        lname = str(l_item.get("name", "") or "").strip()
+        if not lname:
+            continue
+        lstem = os.path.splitext(os.path.basename(lname.replace("\\", "/")))[0]
+        weight = l_item.get("weight", 1.0)
+        if f"<lora:{lstem}:" not in pos_text.lower() and f"<lora:{lname}:" not in pos_text.lower():
+            pos_text = f"{pos_text} <lora:{lstem}:{weight}>".strip()
+        if compute_hashes:
+            lfile = _find_local_asset_file(lname, ("loras",))
+            lhash = _get_autov2_hash(lfile)
+            if lhash:
+                lora_hashes[lstem] = lhash
+
+    neg_text = str(meta.get("negative_prompt", "") or "").strip()
+
+    model_display = str(meta.get("model", "") or "").strip()
+    model_file = _resolve_model_filename_from_image(img_path, meta)
+    model_stem = os.path.splitext(os.path.basename(model_file.replace("\\", "/")))[0] if model_file else model_display
+    model_hash = ""
+    if compute_hashes and model_file:
+        mpath = _find_local_asset_file(model_file, ("checkpoints", "unet", "diffusion_models"))
+        model_hash = _get_autov2_hash(mpath)
+
+    kv_parts: list[str] = []
+    if meta.get("steps") is not None:
+        kv_parts.append(f"Steps: {int(meta['steps'])}")
+    sampler_raw = str(meta.get("sampler", "") or "").strip()
+    if sampler_raw:
+        sampler_disp = _COMFY_TO_A1111_SAMPLERS.get(sampler_raw.lower(), sampler_raw)
+        kv_parts.append(f"Sampler: {sampler_disp}")
+    scheduler_raw = str(meta.get("scheduler", "") or "").strip()
+    if scheduler_raw:
+        kv_parts.append(f"Schedule type: {scheduler_raw}")
+    if meta.get("cfg") is not None:
+        kv_parts.append(f"CFG scale: {meta['cfg']}")
+    if meta.get("seed") is not None:
+        kv_parts.append(f"Seed: {int(meta['seed'])}")
+    if width and height:
+        kv_parts.append(f"Size: {width}x{height}")
+    if model_hash:
+        kv_parts.append(f"Model hash: {model_hash}")
+    if model_stem or model_display:
+        kv_parts.append(f"Model: {model_stem or model_display}")
+    if lora_hashes:
+        lh_str = ", ".join(f"{k}: {v}" for k, v in lora_hashes.items())
+        kv_parts.append(f'Lora hashes: "{lh_str}"')
+    kv_parts.append(f"Version: tA-Studio-Cockpit {APP_VERSION}")
+
+    lines: list[str] = [pos_text] if pos_text else []
+    if neg_text:
+        lines.append(f"Negative prompt: {neg_text}")
+    if kv_parts:
+        lines.append(", ".join(kv_parts))
+
+    return {
+        "parameters": "\n".join(lines).strip(),
+        "meta": meta,
+        "width": width,
+        "height": height,
+        "model_name": model_stem or model_display,
+        "model_file": model_file,
+        "model_hash": model_hash,
+        "lora_hashes": lora_hashes,
+        "has_workflow": bool(meta.get("has_workflow")),
+    }
+
+
+def embed_civitai_parameters_in_png(
+    src_path: str,
+    parameters_text: str,
+    keep_workflow: bool = True,
+    dst_path: str | None = None,
+) -> bytes:
+    """Write A1111 parameters text into a PNG (preserving ComfyUI chunks if keep_workflow=True)."""
+    with Image.open(src_path) as src:
+        fmt = (src.format or "").upper()
+        png_info = PngImagePlugin.PngInfo()
+        if keep_workflow and fmt == "PNG" and src.info:
+            for k, v in src.info.items():
+                if isinstance(k, str) and isinstance(v, str) and k != "parameters":
+                    png_info.add_text(k, v)
+        if parameters_text:
+            png_info.add_text("parameters", parameters_text)
+        out_img = src.copy()
+        if out_img.mode not in ("RGB", "RGBA", "L", "LA"):
+            out_img = out_img.convert("RGBA" if "A" in out_img.getbands() else "RGB")
+
+    buf = io.BytesIO()
+    out_img.save(buf, format="PNG", pnginfo=png_info)
+    png_bytes = buf.getvalue()
+    if dst_path:
+        with open(dst_path, "wb") as f:
+            f.write(png_bytes)
+    return png_bytes
+
+
+def _apply_civitai_metadata_to_files(file_paths: list[str], params: dict) -> None:
+    """Optionally embed Civitai A1111 parameters into newly generated PNG files."""
+    if not (bool(params.get("civitai_auto_embed", False)) or bool(load_config().get("civitai_auto_embed", False))):
+        return
+    for raw_path in dict.fromkeys(file_paths):
+        if not raw_path:
+            continue
+        fpath = os.path.abspath(raw_path)
+        if not fpath.lower().endswith(".png") or not os.path.isfile(fpath):
+            continue
+        try:
+            info = build_civitai_parameters_text(fpath, compute_hashes=True)
+            params_txt = info.get("parameters", "")
+            if params_txt:
+                embed_civitai_parameters_in_png(fpath, params_txt, keep_workflow=True, dst_path=fpath)
+        except Exception as exc:
+            print(f"[CivitaiMeta] Failed for {fpath}: {exc}")
+
+
 def get_wt_wsl_profile() -> str | None:
     """Finds the WSL Ubuntu profile name configured in Windows Terminal settings."""
     try:
@@ -1378,6 +1708,9 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
         elif path in ("/api/workflow/loras", "/api/loras"):
             self.handle_workflow_loras()
             return
+        elif path == "/api/civitai_preview":
+            self.handle_civitai_preview(parsed.query)
+            return
         elif path.startswith("/view"):
             self.forward_to_comfy("GET", "view", parsed.query, None)
             return
@@ -1435,6 +1768,9 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
             return
         elif path == "/api/cancel_generation":
             self.handle_cancel_generation()
+            return
+        elif path == "/api/civitai_export":
+            self.handle_civitai_export(post_body)
             return
         elif path == "/api/free_vram":
             self.handle_free_vram()
@@ -3497,6 +3833,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                         auto_overlay_files.append(os.path.join(out_dir, new_image.replace("/", os.sep)))
                     if auto_overlay_files:
                         _apply_auto_text_overlays(auto_overlay_files, params)
+                        _apply_civitai_metadata_to_files(auto_overlay_files, params)
                         for _out_p in dict.fromkeys(auto_overlay_files):
                             _sync_sidecar_txt_mtime(_out_p)
 
@@ -5515,6 +5852,72 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
         self.end_headers()
         with open(filepath, "rb") as f:
             self.wfile.write(f.read())
+
+    def _resolve_output_filepath(self, filename: str) -> str | None:
+        """Resolve a relative /output/ filename safely inside the configured output directory."""
+        out_dir = get_output_dir()
+        if not out_dir or not filename:
+            return None
+        clean = urllib.parse.unquote(str(filename)).split("?", 1)[0]
+        if clean.startswith("/output/"):
+            clean = clean[len("/output/"):]
+        rel = clean.lstrip("/\\").replace("/", os.sep)
+        filepath = os.path.normpath(os.path.join(out_dir, rel))
+        if not _is_path_within(out_dir, filepath) or not os.path.isfile(filepath):
+            return None
+        return filepath
+
+    def handle_civitai_preview(self, query: str):
+        """Return parsed metadata and A1111 parameters preview for an output image."""
+        qp = urllib.parse.parse_qs(query or "")
+        filename = (qp.get("filename") or [""])[0]
+        filepath = self._resolve_output_filepath(filename)
+        if not filepath:
+            self.send_json({"error": "Bilddatei nicht im Output-Ordner gefunden."}, status=404)
+            return
+        try:
+            info = build_civitai_parameters_text(filepath, compute_hashes=True)
+            info["filename"] = os.path.basename(filepath)
+            self.send_json(info)
+        except Exception as exc:
+            self.send_json({"error": str(exc)}, status=500)
+
+    def handle_civitai_export(self, post_body: bytes | None):
+        """Return a PNG binary with embedded A1111 parameters for Civitai upload."""
+        try:
+            payload = json.loads(post_body.decode("utf-8")) if post_body else {}
+        except Exception:
+            self.send_json({"error": "Ungültiger JSON-Body."}, status=400)
+            return
+
+        filename = str(payload.get("filename", "") or "")
+        filepath = self._resolve_output_filepath(filename)
+        if not filepath:
+            self.send_json({"error": "Bilddatei nicht im Output-Ordner gefunden."}, status=404)
+            return
+
+        keep_workflow = bool(payload.get("keep_workflow", True))
+        custom_params = payload.get("parameters")
+        try:
+            if isinstance(custom_params, str) and custom_params.strip():
+                params_txt = custom_params.strip()
+            else:
+                params_txt = build_civitai_parameters_text(filepath, compute_hashes=True).get("parameters", "")
+            png_bytes = embed_civitai_parameters_in_png(filepath, params_txt, keep_workflow=keep_workflow)
+        except Exception as exc:
+            self.send_json({"error": str(exc)}, status=500)
+            return
+
+        stem = os.path.splitext(os.path.basename(filepath))[0]
+        dl_name = f"{stem}_civitai.png"
+        self.send_response(200)
+        self.send_header("Content-Type", "image/png")
+        self.send_header("Content-Disposition", f'attachment; filename="{dl_name}"')
+        self.send_header("Cache-Control", "no-store")
+        self._send_cors_origin_header()
+        self.send_header("Content-Length", str(len(png_bytes)))
+        self.end_headers()
+        self.wfile.write(png_bytes)
 
     def handle_history(self):
         """Scans OUTPUT_DIR recursively for recently generated PNG, JPG, and WEBP files with prompt metadata."""

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>thomo.ART StudioCockpit v2.42 (FLEXMOD Edition)</title>
+  <title>thomo.ART StudioCockpit v2.43 (FLEXMOD Edition)</title>
   <link rel="icon" type="image/png" href="/logo.png?v=1.45">
   <link rel="icon" href="/favicon.ico?v=1.45">
   <script>
@@ -569,6 +569,12 @@
               <label class="switch-label">
                 <input type="checkbox" id="chkSaveTxtMain">
                 <span data-i18n="save_txt_main">📄 Prompt als .txt-Datei mitspeichern</span>
+              </label>
+            </div>
+            <div class="field-group" style="margin-top: 6px;">
+              <label class="switch-label">
+                <input type="checkbox" id="chkCivitaiAutoEmbed">
+                <span data-i18n="civitai_auto_embed">🏷️ Civitai-Metadaten (A1111 parameters) automatisch in PNG einbetten</span>
               </label>
             </div>
           </div>
@@ -1382,6 +1388,7 @@
         <div class="viewer-actions-row">
           <div class="action-group">
             <button class="btn-action btn-compact-icon" id="btnDownload" data-compact-icon="📥" title="Bild herunterladen" data-i18n-title="btn_download_title"><span class="btn-label" data-i18n="btn_download">📥 Download</span></button>
+            <button class="btn-action btn-compact-icon" id="btnCivitaiExport" data-compact-icon="🏷️" title="Als Civitai-ready PNG mit Model, Prompt, Seed & Hashes exportieren" data-i18n-title="btn_civitai_export_title"><span class="btn-label" data-i18n="btn_civitai_export">🏷️ Civitai Export</span></button>
             <button class="btn-action btn-compact-icon" id="btnCopyPrompt" data-compact-icon="📋" title="Prompt kopieren" data-i18n-title="btn_copy_prompt_title"><span class="btn-label" data-i18n="btn_copy_prompt">📋 Prompt kopieren</span></button>
             <button class="btn-action btn-compact-short" id="btnReuseSeed" data-compact-label="🔄 Seed" title="Seed in Eingabe übernehmen" data-i18n-title="btn_reuse_seed_title"><span class="btn-label" data-i18n="btn_reuse_seed">🔄 Seed übernehmen</span></button>
             <button class="btn-action btn-highlight" id="btnApplyAllParams" title="Alle Parameter dieses Bildes (Prompts, Model, Sampler, Seed, Pixaroma-Auflösung, LoRAs) ins Cockpit laden" data-i18n-title="btn_apply_all_title" data-i18n="btn_apply_all">⚡ Parameter laden</button>
@@ -2956,6 +2963,43 @@
     </div>
   </div>
 
+  <!-- Civitai Export Modal -->
+  <div class="modal-overlay" id="civitaiExportModal" style="display:none; z-index: 11500;">
+    <div class="modal-card" style="width: 620px; max-width: 94vw;">
+      <div class="modal-header">
+        <h3 style="display: flex; align-items: center; gap: 8px;">
+          <span>🏷️</span>
+          <span data-i18n="civitai_modal_title">Civitai-ready PNG Export</span>
+        </h3>
+        <button class="modal-close" id="btnCloseCivitaiModal">✕</button>
+      </div>
+      <div class="modal-body" style="display: flex; flex-direction: column; gap: 10px;">
+        <p style="color: var(--mute); font-size: 12px; line-height: 1.45; margin: 0;" data-i18n="civitai_modal_desc">
+          Bettet Prompt, Negative Prompt, Model, Seed, Steps, Sampler, CFG, LoRAs und AutoV2-Hashes im A1111-Format in das PNG ein, sodass Civitai beim Hochladen alle Felder automatisch erkennt.
+        </p>
+        <div id="civitaiMetaSummary" style="display: flex; flex-wrap: wrap; gap: 6px; font-size: 11px;"></div>
+        <div class="field-group" style="margin: 0;">
+          <label for="txtCivitaiParameters" style="font-size: 11px; color: var(--mute); margin-bottom: 4px; display: block;" data-i18n="civitai_params_label">Eingebetteter A1111 „parameters“-Block (editierbar):</label>
+          <textarea id="txtCivitaiParameters" rows="8" style="width: 100%; box-sizing: border-box; font-family: monospace; font-size: 11.5px; line-height: 1.4; resize: vertical; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 8px;"></textarea>
+        </div>
+        <label class="switch-label" style="font-size: 12px;">
+          <input type="checkbox" id="chkCivitaiKeepWorkflow" checked>
+          <span data-i18n="civitai_keep_workflow">ComfyUI-Workflow (prompt / workflow Chunks) zusätzlich im PNG behalten</span>
+        </label>
+      </div>
+      <div class="modal-footer" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; padding: 12px 18px; border-top: 1px solid var(--line); background: var(--panel2);">
+        <div style="display: flex; gap: 8px;">
+          <button type="button" class="btn-action" id="btnCivitaiCopyMeta" style="padding: 7px 12px; font-size: 12px;" data-i18n="civitai_btn_copy">📋 Metadaten kopieren</button>
+          <button type="button" class="btn-action" id="btnCivitaiOpenUpload" style="padding: 7px 12px; font-size: 12px;" data-i18n="civitai_btn_open">🌐 Civitai Upload öffnen</button>
+        </div>
+        <div style="display: flex; gap: 8px;">
+          <button type="button" class="btn-action" id="btnCancelCivitaiModal" style="padding: 7px 14px; font-size: 12px;" data-i18n="btn_cancel">Abbrechen</button>
+          <button type="button" class="btn-action" id="btnCivitaiDownloadPng" style="background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; padding: 7px 16px; font-size: 12px;" data-i18n="civitai_btn_download">📥 Civitai-PNG herunterladen</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- ComfyUI Offline Prompt Modal -->
   <div class="modal-overlay" id="comfyOfflineModal" style="display:none;">
     <div class="modal-card" style="width: 440px;">
@@ -3538,7 +3582,7 @@
   <!-- Toast Notification Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="/app.js?v=2.42"></script>
+  <script src="/app.js?v=2.43"></script>
   <script src="/gif_module.js?v=0.79"></script>
   <script src="/gallery_module.js?v=5"></script>
   <script src="/video_module.js?v=1.00"></script>

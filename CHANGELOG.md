@@ -2,6 +2,11 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.43] – 2026-12-02
+### Image Studio: Civitai-Ready PNG Export & Auto-Embed Metadata
+- **Civitai Metadata Builder & AutoV2 Hash Cache (`server.py`):** Added `build_civitai_parameters_text()`, `embed_civitai_parameters_in_png()`, `_find_local_asset_file()`, and cached AutoV2 SHA256 hashing (`data/civitai_hash_cache.json`) to format Image Studio generation metadata (positive/additional/negative prompts, steps, A1111-mapped sampler, scheduler, CFG, seed, size, model/LoRA names & AutoV2 hashes) into an AUTOMATIC1111-compatible `parameters` PNG chunk.
+- **Civitai Export Modal & Auto-Embed Option (`server.py`, `web/index.html`, `web/app.js`):** Added `GET /api/civitai_preview` and `POST /api/civitai_export`, a **🏷️ Civitai Export** button next to **Download** (opening an editable metadata preview modal with optional ComfyUI workflow chunk retention, clipboard copy, Civitai upload shortcut, and `*_civitai.png` download), and an **Auto-embed Civitai metadata (`parameters`)** checkbox (`civitai_auto_embed`) in the **💾 Export** tab.
+
 ## [v2.42] – 2026-12-02
 ### VideoMaker `?` Help Popover & Fix `To VideoMaker` Image Transfer
 - **Resolution & Format `?` Help Popover (`web/index.html`, `web/video_module.js`):** Added a `.help-circle-btn` (`?`) and `.help-popover` (DE/EN via `data-video-i18n-html`) to the VideoMaker **Resolution & Format** card header explaining Profile & VRAM, Auto-Upscale, Film LUT, FPS, Sampling/Steps (including Pika H3 Flex), and the `sol-attn` H3 memory patches.
