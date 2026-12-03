@@ -2,6 +2,17 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.52] – 2026-12-03
+### Modular Prompt Builder, AI Option Extraction & AI Style Pick
+- **Modular Prompt Builder (`modules/prompt_library.py`, `web/prompt_library.js`, `web/index.html`, `web/style.css`):**
+  - Added **🧩 Builder** (`#promptBuilderModal`) to the Prompt Hub toolbar with customizable categories, option chips, live prompt assembly, and a rule-based tag dependency engine (`provides`, `requires_all` / AND, `requires_any` / OR, `excludes` / NOT) backed by `data/prompt_builder.json` (`GET /api/prompts/builder`, `POST /api/prompts/builder/save`, `POST /api/prompts/builder/reset`).
+  - Added **🔀 Merge JSON** (`POST /api/prompts/builder/merge`) supporting both native Cockpit Builder JSONs and external `Prompt_Creator_Custom.json` / `builderCategories` libraries, plus JSON export.
+- **AI Option Extraction (`modules/prompt_library.py`, `web/prompt_library.js`, `web/index.html`):**
+  - Added **🪄 Extract** inside the Prompt Library modal (`POST /api/prompts/extract`) using the Cockpit's configured LLM (LM Studio / Ollama / Gemini / OpenRouter, text or vision image) via a shared `call_configured_llm()` helper to decompose prompts or reference images into reviewable Builder building blocks.
+- **AI Style Pick (`modules/style_library.py`, `web/style_library.js`, `web/index.html`, `server.py`):**
+  - Added **✨ AI Pick** (`#styleAiPickModal`, `POST /api/styles/recommend`) to the Styles toolbar to recommend 3 matching styles from the loaded style catalog for the current positive prompt (with automatic offline keyword fallback).
+  - Zero changes to `workflows/TA-FLEXMOD-LLM_v2.93.json` or existing Prompt/Style workflows.
+
 ## [v2.50] – 2026-12-02
 ### Style Library: Edit Custom Styles
 - **Inline Edit Button & Modal (`web/style_library.js`, `web/index.html`, `modules/style_library.py`):**

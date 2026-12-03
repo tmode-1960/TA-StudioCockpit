@@ -252,7 +252,7 @@ def generate_wildcard_prompt(category: str = "") -> dict:
     }
 
 
-def _extract_llm_json(text: str) -> dict | None:
+def _parse_json_object(text: str) -> dict | None:
     if not text:
         return None
     # Strip Qwen / DeepSeek <think>...</think> reasoning blocks if present
@@ -264,10 +264,23 @@ def _extract_llm_json(text: str) -> dict | None:
     if m:
         try:
             obj = json.loads(m.group(0))
-            if isinstance(obj, dict) and str(obj.get("positive") or obj.get("prompt") or "").strip():
+            if isinstance(obj, dict):
                 return obj
         except Exception:
             pass
+    return None
+
+
+def _extract_llm_json(text: str) -> dict | None:
+    if not text:
+        return None
+    obj = _parse_json_object(text)
+    if obj and str(obj.get("positive") or obj.get("prompt") or "").strip():
+        return obj
+    cleaned = re.sub(r"<think>[\s\S]*?</think>", "", text, flags=re.IGNORECASE).strip()
+    if cleaned.startswith("```"):
+        cleaned = re.sub(r"^```[a-zA-Z]*\s*", "", cleaned)
+        cleaned = re.sub(r"\s*```$", "", cleaned)
     # Fallback: treat raw text as positive prompt
     if len(cleaned) > 10:
         return {"positive": cleaned, "additional": "", "negative": ""}
@@ -310,10 +323,185 @@ def _unload_lmstudio_models() -> None:
         pass
 
 
-def generate_llm_random_prompt(category: str = "", hint: str = "", selected_model: str = "") -> dict:
+def _strip_data_url_prefix(image_base64: str) -> tuple[str, str]:
+    raw = str(image_base64 or "").strip()
+    mime = "image/png"
+    if raw.startswith("data:") and "," in raw:
+        header, b64 = raw.split(",", 1)
+        m = re.match(r"data:([^;]+)", header, flags=re.IGNORECASE)
+        if m:
+            mime = m.group(1).strip() or "image/png"
+        return b64.strip(), mime
+    return raw, mime
+
+
+def call_configured_llm(
+    system_msg: str,
+    user_msg: str,
+    *,
+    image_base64: str = "",
+    selected_model: str = "",
+    temperature: float = 0.7,
+    max_tokens: int = 1200,
+) -> tuple[str | None, str]:
+    """Call the configured Cockpit LLM (LM Studio / Ollama / Gemini / OpenRouter), optionally with an image."""
     cfg = _GET_CONFIG() if callable(_GET_CONFIG) else {}
     cloud_keys = _GET_CLOUD_KEYS() if callable(_GET_CLOUD_KEYS) else {}
 
+    provider = str(cfg.get("llm_provider") or "").lower()
+    comfy_url = str(cfg.get("comfy_url") or "http://127.0.0.1:8188").strip().rstrip("/")
+    raw_lms = str(cfg.get("lms_url") or "http://127.0.0.1:1234").strip().rstrip("/")
+    lms_url = raw_lms if raw_lms.endswith("/v1") else f"{raw_lms}/v1"
+    ollama_url = str(cfg.get("ollama_url") or "http://127.0.0.1:11434").rstrip("/")
+    ollama_model = str(cfg.get("ollama_model") or "").strip()
+    gemini_model = str(cfg.get("gemini_model") or "gemini-2.5-flash").strip()
+    gemini_key = cloud_keys.get("GEMINI_API_KEY") or ""
+    openrouter_key = cloud_keys.get("OPENROUTER_API_KEY") or ""
+    vram_freed = False
+    b64_clean, b64_mime = _strip_data_url_prefix(image_base64)
+
+    def _ensure_vram_freed() -> None:
+        nonlocal vram_freed
+        if not vram_freed:
+            _free_comfy_vram(comfy_url)
+            vram_freed = True
+
+    def _try_openai_compat(base_url: str, model_name: str, api_key: str = "", is_local: bool = True) -> tuple[str | None, str]:
+        if is_local:
+            _ensure_vram_freed()
+        url = f"{base_url}/chat/completions"
+        if b64_clean:
+            user_content: Any = [
+                {"type": "text", "text": user_msg},
+                {"type": "image_url", "image_url": {"url": f"data:{b64_mime};base64,{b64_clean}"}},
+            ]
+        else:
+            user_content = user_msg
+        payload: dict[str, Any] = {
+            "messages": [
+                {"role": "system", "content": system_msg},
+                {"role": "user", "content": user_content},
+            ],
+            "temperature": temperature,
+            "max_tokens": max_tokens,
+        }
+        if model_name:
+            payload["model"] = model_name
+        headers = {"Content-Type": "application/json"}
+        if api_key:
+            headers["Authorization"] = f"Bearer {api_key}"
+        req = urllib.request.Request(url, data=json.dumps(payload).encode("utf-8"), headers=headers, method="POST")
+        try:
+            with urllib.request.urlopen(req, timeout=180 if is_local else 35) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            content = data.get("choices", [{}])[0].get("message", {}).get("content", "")
+            return (content or None), (model_name or "LM Studio")
+        finally:
+            if is_local and ("127.0.0.1:1234" in base_url or "localhost:1234" in base_url):
+                _unload_lmstudio_models()
+
+    def _try_ollama(explicit_model: str = "") -> tuple[str | None, str]:
+        _ensure_vram_freed()
+        model = explicit_model or ollama_model
+        if not model:
+            req_tags = urllib.request.Request(f"{ollama_url}/api/tags", method="GET")
+            with urllib.request.urlopen(req_tags, timeout=4) as resp:
+                tags = json.loads(resp.read().decode("utf-8"))
+                models = tags.get("models") or []
+                if models:
+                    model = str(models[0].get("name") or "")
+        if not model:
+            return None, ""
+        user_entry: dict[str, Any] = {"role": "user", "content": user_msg}
+        if b64_clean:
+            user_entry["images"] = [b64_clean]
+        payload = {
+            "model": model,
+            "messages": [
+                {"role": "system", "content": system_msg},
+                user_entry,
+            ],
+            "stream": False,
+            "keep_alive": 0,
+            "options": {"temperature": temperature, "num_predict": max_tokens},
+        }
+        req = urllib.request.Request(
+            f"{ollama_url}/api/chat",
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=180) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        content = (data.get("message") or {}).get("content") or data.get("response") or ""
+        return (content or None), f"Ollama ({model})"
+
+    def _try_gemini(explicit_model: str = "") -> tuple[str | None, str]:
+        if not gemini_key:
+            return None, ""
+        safe_model = re.sub(r"[^a-zA-Z0-9._-]", "", explicit_model or gemini_model) or "gemini-2.5-flash"
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{safe_model}:generateContent?key={urllib.parse.quote(gemini_key)}"
+        parts: list[dict[str, Any]] = [{"text": f"{system_msg}\n\n{user_msg}"}]
+        if b64_clean:
+            parts.append({"inline_data": {"mime_type": b64_mime, "data": b64_clean}})
+        payload = {
+            "contents": [{"parts": parts}],
+            "generationConfig": {"temperature": temperature, "maxOutputTokens": max_tokens},
+        }
+        req = urllib.request.Request(
+            url,
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=35) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        cands = data.get("candidates") or []
+        txt = cands[0].get("content", {}).get("parts", [{}])[0].get("text", "") if cands else ""
+        return (txt or None), f"Gemini ({safe_model})"
+
+    attempts: list[Callable[[], tuple[str | None, str]]] = []
+    sel = (selected_model or "").strip()
+    if "/" in sel:
+        sel_prefix, sel_name = sel.split("/", 1)
+        sel_low = sel_prefix.strip().lower()
+        sel_name = re.sub(r"\s*\[[^\]]+\]\s*$", "", sel_name).strip()
+        if sel_low in ("lmstudio", "lm studio") and sel_name:
+            attempts.append(lambda m=sel_name: _try_openai_compat(lms_url, m))
+        elif sel_low == "ollama" and sel_name:
+            attempts.append(lambda m=sel_name: _try_ollama(m))
+        elif sel_low == "gemini" and sel_name and gemini_key:
+            attempts.append(lambda m=sel_name: _try_gemini(m))
+        elif sel_low == "openrouter" and sel_name and openrouter_key:
+            attempts.append(lambda m=sel_name: _try_openai_compat("https://openrouter.ai/api/v1", m, openrouter_key, is_local=False))
+
+    if provider == "ollama":
+        attempts.extend([_try_ollama, lambda: _try_openai_compat(lms_url, ""), _try_gemini])
+    elif provider == "gemini":
+        attempts.extend([_try_gemini, lambda: _try_openai_compat(lms_url, ""), _try_ollama])
+    elif provider == "openrouter" and openrouter_key:
+        attempts.append(lambda: _try_openai_compat("https://openrouter.ai/api/v1", "openrouter/auto", openrouter_key, is_local=False))
+    else:
+        attempts.extend([
+            lambda: _try_openai_compat(lms_url, ""),
+            _try_ollama,
+            _try_gemini,
+        ])
+        if openrouter_key:
+            attempts.append(lambda: _try_openai_compat("https://openrouter.ai/api/v1", "openrouter/auto", openrouter_key, is_local=False))
+
+    for fn in attempts:
+        try:
+            text, used_model = fn()
+            if text and str(text).strip():
+                return str(text).strip(), used_model
+        except Exception:
+            continue
+
+    return None, ""
+
+
+def generate_llm_random_prompt(category: str = "", hint: str = "", selected_model: str = "") -> dict:
     cat_label = category.strip() if category and category not in ("all", "favorites", "user") else random.choice(DEFAULT_CATEGORIES)
     hint_line = f" Optional creative theme/hint: {hint.strip()}." if hint and hint.strip() else ""
     seed_word = random.choice([
@@ -336,168 +524,26 @@ def generate_llm_random_prompt(category: str = "", hint: str = "", selected_mode
         "Create a fresh, cohesive prompt now."
     )
 
-    provider = str(cfg.get("llm_provider") or "").lower()
-    comfy_url = str(cfg.get("comfy_url") or "http://127.0.0.1:8188").strip().rstrip("/")
-    raw_lms = str(cfg.get("lms_url") or "http://127.0.0.1:1234").strip().rstrip("/")
-    lms_url = raw_lms if raw_lms.endswith("/v1") else f"{raw_lms}/v1"
-    ollama_url = str(cfg.get("ollama_url") or "http://127.0.0.1:11434").rstrip("/")
-    ollama_model = str(cfg.get("ollama_model") or "").strip()
-    gemini_model = str(cfg.get("gemini_model") or "gemini-2.5-flash").strip()
-    gemini_key = cloud_keys.get("GEMINI_API_KEY") or ""
-    openrouter_key = cloud_keys.get("OPENROUTER_API_KEY") or ""
-    vram_freed = False
-
-    def _ensure_vram_freed() -> None:
-        nonlocal vram_freed
-        if not vram_freed:
-            _free_comfy_vram(comfy_url)
-            vram_freed = True
-
-    def _try_openai_compat(base_url: str, model_name: str, api_key: str = "", is_local: bool = True) -> tuple[dict | None, str]:
-        if is_local:
-            _ensure_vram_freed()
-        url = f"{base_url}/chat/completions"
-        payload: dict[str, Any] = {
-            "messages": [
-                {"role": "system", "content": system_msg},
-                {"role": "user", "content": user_msg},
-            ],
-            "temperature": 0.95,
-            "max_tokens": 700,
-        }
-        if model_name:
-            payload["model"] = model_name
-        headers = {"Content-Type": "application/json"}
-        if api_key:
-            headers["Authorization"] = f"Bearer {api_key}"
-        req = urllib.request.Request(url, data=json.dumps(payload).encode("utf-8"), headers=headers, method="POST")
-        try:
-            with urllib.request.urlopen(req, timeout=180 if is_local else 35) as resp:
-                data = json.loads(resp.read().decode("utf-8"))
-            content = data.get("choices", [{}])[0].get("message", {}).get("content", "")
-            parsed = _extract_llm_json(content)
-            return parsed, model_name or "LM Studio"
-        finally:
-            if is_local and "127.0.0.1:1234" in base_url or "localhost:1234" in base_url:
-                _unload_lmstudio_models()
-
-    def _try_ollama(explicit_model: str = "") -> tuple[dict | None, str]:
-        _ensure_vram_freed()
-        model = explicit_model or ollama_model
-        if not model:
-            req_tags = urllib.request.Request(f"{ollama_url}/api/tags", method="GET")
-            with urllib.request.urlopen(req_tags, timeout=4) as resp:
-                tags = json.loads(resp.read().decode("utf-8"))
-                models = tags.get("models") or []
-                if models:
-                    model = str(models[0].get("name") or "")
-        if not model:
-            return None, ""
-        payload = {
-            "model": model,
-            "messages": [
-                {"role": "system", "content": system_msg},
-                {"role": "user", "content": user_msg},
-            ],
-            "stream": False,
-            "keep_alive": 0,
-            "options": {"temperature": 0.95},
-        }
-        req = urllib.request.Request(
-            f"{ollama_url}/api/chat",
-            data=json.dumps(payload).encode("utf-8"),
-            headers={"Content-Type": "application/json"},
-            method="POST",
-        )
-        with urllib.request.urlopen(req, timeout=180) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
-        content = (data.get("message") or {}).get("content") or data.get("response") or ""
-        return _extract_llm_json(content), f"Ollama ({model})"
-
-    def _try_gemini() -> tuple[dict | None, str]:
-        if not gemini_key:
-            return None, ""
-        safe_model = re.sub(r"[^a-zA-Z0-9._-]", "", gemini_model) or "gemini-2.5-flash"
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{safe_model}:generateContent?key={urllib.parse.quote(gemini_key)}"
-        payload = {
-            "contents": [{"parts": [{"text": f"{system_msg}\n\n{user_msg}"}]}],
-            "generationConfig": {"temperature": 0.95},
-        }
-        req = urllib.request.Request(
-            url,
-            data=json.dumps(payload).encode("utf-8"),
-            headers={"Content-Type": "application/json"},
-            method="POST",
-        )
-        with urllib.request.urlopen(req, timeout=25) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
-        cands = data.get("candidates") or []
-        txt = ""
-        if cands:
-            txt = cands[0].get("content", {}).get("parts", [{}])[0].get("text", "")
-        return _extract_llm_json(txt), f"Gemini ({safe_model})"
-
-    # Order of attempts: prioritize explicitly selected UI model (e.g. LMStudio/..., Ollama/..., Gemini/..., OpenRouter/...)
-    attempts: list[Callable[[], tuple[dict | None, str]]] = []
-    sel = (selected_model or "").strip()
-    if "/" in sel:
-        sel_prefix, sel_name = sel.split("/", 1)
-        sel_low = sel_prefix.strip().lower()
-        sel_name = re.sub(r"\s*\[[^\]]+\]\s*$", "", sel_name).strip()
-        if sel_low in ("lmstudio", "lm studio") and sel_name:
-            attempts.append(lambda m=sel_name: _try_openai_compat(lms_url, m))
-        elif sel_low == "ollama" and sel_name:
-            attempts.append(lambda m=sel_name: _try_ollama(m))
-        elif sel_low == "gemini" and sel_name and gemini_key:
-            def _try_selected_gemini(m=sel_name):
-                safe_m = re.sub(r"[^a-zA-Z0-9._-]", "", m) or "gemini-2.5-flash"
-                url = f"https://generativelanguage.googleapis.com/v1beta/models/{safe_m}:generateContent?key={urllib.parse.quote(gemini_key)}"
-                payload = {
-                    "contents": [{"parts": [{"text": f"{system_msg}\n\n{user_msg}"}]}],
-                    "generationConfig": {"temperature": 0.95},
-                }
-                req = urllib.request.Request(url, data=json.dumps(payload).encode("utf-8"), headers={"Content-Type": "application/json"}, method="POST")
-                with urllib.request.urlopen(req, timeout=35) as resp:
-                    data = json.loads(resp.read().decode("utf-8"))
-                cands = data.get("candidates") or []
-                txt = cands[0].get("content", {}).get("parts", [{}])[0].get("text", "") if cands else ""
-                return _extract_llm_json(txt), f"Gemini ({safe_m})"
-            attempts.append(_try_selected_gemini)
-        elif sel_low == "openrouter" and sel_name and openrouter_key:
-            attempts.append(lambda m=sel_name: _try_openai_compat("https://openrouter.ai/api/v1", m, openrouter_key, is_local=False))
-
-    if provider == "ollama":
-        attempts.extend([_try_ollama, lambda: _try_openai_compat(lms_url, ""), _try_gemini])
-    elif provider == "gemini":
-        attempts.extend([_try_gemini, lambda: _try_openai_compat(lms_url, ""), _try_ollama])
-    elif provider == "openrouter" and openrouter_key:
-        attempts.append(lambda: _try_openai_compat("https://openrouter.ai/api/v1", "openrouter/auto", openrouter_key, is_local=False))
-    else:
-        # Auto: try LM Studio -> Ollama -> Gemini -> OpenRouter
-        attempts.extend([
-            lambda: _try_openai_compat(lms_url, ""),
-            _try_ollama,
-            _try_gemini,
-        ])
-        if openrouter_key:
-            attempts.append(lambda: _try_openai_compat("https://openrouter.ai/api/v1", "openrouter/auto", openrouter_key, is_local=False))
-
-    for fn in attempts:
-        try:
-            res, used_model = fn()
-            if res and str(res.get("positive") or res.get("prompt") or "").strip():
-                return {
-                    "title": str(res.get("title") or f"AI: {cat_label}").strip(),
-                    "category": cat_label,
-                    "positive": str(res.get("positive") or res.get("prompt") or "").strip(),
-                    "additional": str(res.get("additional") or "").strip(),
-                    "negative": str(res.get("negative") or "").strip(),
-                    "mode": "llm",
-                    "model": used_model,
-                    "fallback": False,
-                }
-        except Exception:
-            continue
+    raw_text, used_model = call_configured_llm(
+        system_msg,
+        user_msg,
+        selected_model=selected_model,
+        temperature=0.95,
+        max_tokens=700,
+    )
+    if raw_text:
+        res = _extract_llm_json(raw_text)
+        if res and str(res.get("positive") or res.get("prompt") or "").strip():
+            return {
+                "title": str(res.get("title") or f"AI: {cat_label}").strip(),
+                "category": cat_label,
+                "positive": str(res.get("positive") or res.get("prompt") or "").strip(),
+                "additional": str(res.get("additional") or "").strip(),
+                "negative": str(res.get("negative") or "").strip(),
+                "mode": "llm",
+                "model": used_model,
+                "fallback": False,
+            }
 
     # Clean fallback to wildcard generator if no LLM is online
     fb = generate_wildcard_prompt(cat_label)
@@ -505,7 +551,332 @@ def generate_llm_random_prompt(category: str = "", hint: str = "", selected_mode
     return fb
 
 
+# ---------------------------------------------------------------------------
+# Modular Prompt Builder (Categories, Options, Tag Rules, Merge & AI Extract)
+# ---------------------------------------------------------------------------
+
+def _builder_path() -> str:
+    return os.path.join(_data_dir(), "prompt_builder.json")
+
+
+def _normalize_tag_list(raw: Any) -> list[str]:
+    if isinstance(raw, list):
+        items = raw
+    else:
+        items = re.split(r"[,;\n]+", str(raw or ""))
+    seen: set[str] = set()
+    out: list[str] = []
+    for item in items:
+        tag = re.sub(r"[^A-Z0-9_]+", "_", str(item or "").strip().upper()).strip("_")
+        if tag and tag not in seen:
+            seen.add(tag)
+            out.append(tag)
+    return out
+
+
+def _default_builder_doc() -> dict[str, Any]:
+    """Starter template demonstrating categories, groups, and AND/OR/NOT tag rules."""
+    return {
+        "version": 1,
+        "categories": [
+            {"id": "subject", "name": "Subject", "provides": []},
+            {"id": "demographics", "name": "Age & Presentation", "provides": []},
+            {"id": "outfit", "name": "Outfit & Clothing", "provides": []},
+            {"id": "pose", "name": "Pose & Action", "provides": []},
+            {"id": "setting", "name": "Setting & Environment", "provides": []},
+            {"id": "lighting", "name": "Lighting & Mood", "provides": []},
+            {"id": "camera", "name": "Camera & Framing", "provides": []},
+        ],
+        "options": {
+            "subject": {
+                "Portrait Woman": {"prompt": "a striking woman", "group": "Human", "provides": ["HUMAN", "FEMALE"], "requires_all": [], "requires_any": [], "excludes": []},
+                "Portrait Man": {"prompt": "a charismatic man", "group": "Human", "provides": ["HUMAN", "MALE"], "requires_all": [], "requires_any": [], "excludes": []},
+                "Cybernetic Android": {"prompt": "a sleek biomechanical android with subtle glowing seams", "group": "Sci-Fi", "provides": ["SCIFI", "NON_HUMAN"], "requires_all": [], "requires_any": [], "excludes": []},
+                "Elven Ranger": {"prompt": "an agile elven ranger with pointed ears", "group": "Fantasy", "provides": ["FANTASY", "HUMAN_LIKE"], "requires_all": [], "requires_any": [], "excludes": []},
+            },
+            "demographics": {
+                "Young Adult": {"prompt": "in their mid-20s", "group": "Age", "provides": ["ADULT"], "requires_all": [], "requires_any": ["HUMAN", "HUMAN_LIKE"], "excludes": ["NON_HUMAN"]},
+                "Mature": {"prompt": "in their 40s, subtle character lines, poised expression", "group": "Age", "provides": ["ADULT"], "requires_all": [], "requires_any": ["HUMAN", "HUMAN_LIKE"], "excludes": ["NON_HUMAN"]},
+                "Weathered Elder": {"prompt": "elderly, deeply weathered features, wise gaze", "group": "Age", "provides": ["ADULT"], "requires_all": [], "requires_any": ["HUMAN", "HUMAN_LIKE"], "excludes": ["NON_HUMAN"]},
+            },
+            "outfit": {
+                "Tailored Trench Coat": {"prompt": "wearing a structured dark wool trench coat", "group": "Modern", "provides": [], "requires_all": [], "requires_any": [], "excludes": []},
+                "Flowing Kimono": {"prompt": "wearing an intricately patterned silk kimono", "group": "Traditional", "provides": [], "requires_all": [], "requires_any": [], "excludes": []},
+                "Evening Gown": {"prompt": "wearing an elegant floor-length evening gown", "group": "Formal", "provides": [], "requires_all": ["ADULT"], "requires_any": ["FEMALE"], "excludes": ["MALE"]},
+                "Armored Cloak": {"prompt": "wearing weathered leather armor and a hooded travel cloak", "group": "Fantasy", "provides": [], "requires_all": [], "requires_any": ["FANTASY"], "excludes": []},
+                "Techwear Jacket": {"prompt": "wearing matte black tactical techwear with subtle neon piping", "group": "Sci-Fi", "provides": [], "requires_all": [], "requires_any": ["SCIFI", "HUMAN"], "excludes": []},
+            },
+            "pose": {
+                "Calm Eye Contact": {"prompt": "looking directly toward the camera with a calm, confident expression", "group": "Portrait", "provides": [], "requires_all": [], "requires_any": [], "excludes": []},
+                "Walking Through Scene": {"prompt": "captured mid-stride walking naturally through the scene", "group": "Dynamic", "provides": [], "requires_all": [], "requires_any": [], "excludes": []},
+                "Over-the-Shoulder Glance": {"prompt": "glancing back over the shoulder", "group": "Portrait", "provides": [], "requires_all": [], "requires_any": [], "excludes": []},
+            },
+            "setting": {
+                "Rainy Neon Alley": {"prompt": "in a rain-slicked neon-lit city alley at night with wet reflections", "group": "Urban", "provides": ["NIGHT"], "requires_all": [], "requires_any": [], "excludes": []},
+                "Misty Mountain Bridge": {"prompt": "standing on a weathered suspension bridge above a misty mountain gorge", "group": "Nature", "provides": ["OUTDOOR"], "requires_all": [], "requires_any": [], "excludes": []},
+                "Sunlit Minimalist Studio": {"prompt": "in a sunlit minimalist loft studio with soft linen curtains", "group": "Indoor", "provides": ["INDOOR"], "requires_all": [], "requires_any": [], "excludes": []},
+                "Ancient Forest Ruins": {"prompt": "among moss-covered stone ruins in an ancient forest", "group": "Fantasy", "provides": ["OUTDOOR"], "requires_all": [], "requires_any": [], "excludes": []},
+            },
+            "lighting": {
+                "Golden Hour Rim Light": {"prompt": "warm golden hour sunlight with soft rim lighting", "group": "Natural", "provides": [], "requires_all": [], "requires_any": [], "excludes": ["NIGHT"]},
+                "Volumetric Mist & Softbox": {"prompt": "soft diffused directional lighting through gentle atmospheric haze", "group": "Cinematic", "provides": [], "requires_all": [], "requires_any": [], "excludes": []},
+                "Neon Cyan & Magenta": {"prompt": "dramatic cyan and magenta neon reflections on skin and fabric", "group": "Night", "provides": [], "requires_all": [], "requires_any": [], "excludes": []},
+            },
+            "camera": {
+                "85mm f/1.8 Portrait": {"prompt": "shot on 85mm f/1.8 lens, shallow depth of field, creamy bokeh", "group": "Lens", "provides": [], "requires_all": [], "requires_any": [], "excludes": []},
+                "35mm Environmental": {"prompt": "shot on 35mm cinema lens, natural perspective, crisp micro-contrast", "group": "Lens", "provides": [], "requires_all": [], "requires_any": [], "excludes": []},
+                "Full Body Wide Shot": {"prompt": "full body framing from head to toe, balanced composition", "group": "Framing", "provides": [], "requires_all": [], "requires_any": [], "excludes": []},
+            },
+        },
+    }
+
+
+def _normalize_builder_option(raw: Any) -> dict[str, Any]:
+    if isinstance(raw, str):
+        return {"prompt": raw.strip(), "group": "", "provides": [], "requires_all": [], "requires_any": [], "excludes": []}
+    if not isinstance(raw, dict):
+        return {"prompt": "", "group": "", "provides": [], "requires_all": [], "requires_any": [], "excludes": []}
+    return {
+        "prompt": str(raw.get("prompt") or "").strip(),
+        "group": str(raw.get("group") or "").strip(),
+        "provides": _normalize_tag_list(raw.get("provides")),
+        "requires_all": _normalize_tag_list(raw.get("requires_all") or raw.get("requiresAll")),
+        "requires_any": _normalize_tag_list(raw.get("requires_any") or raw.get("requiresAny")),
+        "excludes": _normalize_tag_list(raw.get("excludes")),
+    }
+
+
+def _normalize_builder_doc(raw: Any) -> dict[str, Any]:
+    if not isinstance(raw, dict):
+        return _default_builder_doc()
+    raw_cats = raw.get("categories")
+    raw_opts = raw.get("options")
+    if not isinstance(raw_cats, list) or not raw_cats:
+        return _default_builder_doc()
+
+    categories: list[dict[str, Any]] = []
+    seen_ids: set[str] = set()
+    for c in raw_cats:
+        if not isinstance(c, dict):
+            continue
+        cid = re.sub(r"[^a-zA-Z0-9_-]+", "_", str(c.get("id") or c.get("name") or "").strip()).strip("_")
+        name = str(c.get("name") or cid).strip()
+        if not cid or not name or cid in seen_ids:
+            continue
+        seen_ids.add(cid)
+        cat_obj: dict[str, Any] = {
+            "id": cid,
+            "name": name,
+            "provides": _normalize_tag_list(c.get("provides")),
+        }
+        if c.get("parent_id"):
+            cat_obj["parent_id"] = str(c.get("parent_id")).strip()
+        if c.get("parent_option"):
+            cat_obj["parent_option"] = str(c.get("parent_option")).strip()
+        categories.append(cat_obj)
+
+    options: dict[str, dict[str, dict[str, Any]]] = {}
+    if isinstance(raw_opts, dict):
+        for cid, opt_map in raw_opts.items():
+            if cid not in seen_ids or not isinstance(opt_map, dict):
+                continue
+            cleaned_map: dict[str, dict[str, Any]] = {}
+            for opt_name, opt_val in opt_map.items():
+                oname = str(opt_name or "").strip()
+                if not oname:
+                    continue
+                cleaned_map[oname] = _normalize_builder_option(opt_val)
+            options[cid] = cleaned_map
+
+    for c in categories:
+        options.setdefault(c["id"], {})
+
+    return {"version": 1, "categories": categories, "options": options}
+
+
+def load_builder_doc() -> dict[str, Any]:
+    with _FILE_LOCK:
+        raw = _read_json_safe(_builder_path(), None)
+        if not raw:
+            return _default_builder_doc()
+        return _normalize_builder_doc(raw)
+
+
+def save_builder_doc(doc: dict[str, Any]) -> dict[str, Any]:
+    norm = _normalize_builder_doc(doc)
+    with _FILE_LOCK:
+        _write_json_atomic(_builder_path(), norm)
+    return norm
+
+
+def _merge_builder_docs(base_doc: dict[str, Any], incoming_raw: Any) -> tuple[dict[str, Any], int, int]:
+    """Merge our native builder JSON OR CEA808 Prompt_Creator_Custom / Add_On_Library JSON into base_doc."""
+    base = _normalize_builder_doc(base_doc)
+    if not isinstance(incoming_raw, dict):
+        raise ValueError("JSON root must be an object.")
+
+    added_cats = 0
+    added_opts = 0
+    cat_by_id = {c["id"]: c for c in base["categories"]}
+    cat_by_name = {c["name"].lower(): c["id"] for c in base["categories"]}
+
+    def _ensure_cat(cid: str, name: str, provides: list[str] | None = None) -> str:
+        nonlocal added_cats
+        clean_id = re.sub(r"[^a-zA-Z0-9_-]+", "_", str(cid or name).strip()).strip("_") or f"cat_{len(base['categories']) + 1}"
+        clean_name = str(name or clean_id).strip()
+        if clean_id in cat_by_id:
+            return clean_id
+        if clean_name.lower() in cat_by_name:
+            return cat_by_name[clean_name.lower()]
+        cat_obj = {"id": clean_id, "name": clean_name, "provides": _normalize_tag_list(provides or [])}
+        base["categories"].append(cat_obj)
+        base["options"].setdefault(clean_id, {})
+        cat_by_id[clean_id] = cat_obj
+        cat_by_name[clean_name.lower()] = clean_id
+        added_cats += 1
+        return clean_id
+
+    def _add_opt(cid: str, opt_name: str, opt_data: dict[str, Any]) -> None:
+        nonlocal added_opts
+        oname = str(opt_name or "").strip()
+        if not oname:
+            return
+        target = base["options"].setdefault(cid, {})
+        if oname not in target:
+            target[oname] = _normalize_builder_option(opt_data)
+            added_opts += 1
+
+    # Format 1: Native tA-Studio-Cockpit builder JSON { categories: [...], options: {...} }
+    if isinstance(incoming_raw.get("categories"), list) and isinstance(incoming_raw.get("options"), dict):
+        id_remap: dict[str, str] = {}
+        for c in incoming_raw["categories"]:
+            if isinstance(c, dict):
+                old_id = str(c.get("id") or c.get("name") or "").strip()
+                new_id = _ensure_cat(old_id, str(c.get("name") or old_id), c.get("provides"))
+                id_remap[old_id] = new_id
+        for old_cid, opt_map in incoming_raw["options"].items():
+            if not isinstance(opt_map, dict):
+                continue
+            target_cid = id_remap.get(old_cid) or _ensure_cat(old_cid, old_cid.replace("_", " ").title())
+            for oname, oval in opt_map.items():
+                _add_opt(target_cid, oname, _normalize_builder_option(oval))
+        return base, added_cats, added_opts
+
+    # Format 2: CEA808 builder library JSON (builderCategories + customEdits + builderTagRules + builderOptionGroups)
+    if isinstance(incoming_raw.get("builderCategories"), list) or isinstance(incoming_raw.get("customEdits"), dict):
+        id_remap = {}
+        cat_tags = incoming_raw.get("builderCategoryTagRules") or {}
+        for c in (incoming_raw.get("builderCategories") or []):
+            if isinstance(c, dict):
+                old_id = str(c.get("id") or "").strip()
+                prov = (cat_tags.get(old_id) or {}).get("provides") or []
+                new_id = _ensure_cat(old_id, str(c.get("name") or old_id), prov)
+                id_remap[old_id] = new_id
+        tag_rules = incoming_raw.get("builderTagRules") or {}
+        opt_groups = incoming_raw.get("builderOptionGroups") or {}
+        for old_cid, opt_map in (incoming_raw.get("customEdits") or {}).items():
+            if not isinstance(opt_map, dict):
+                continue
+            target_cid = id_remap.get(old_cid) or _ensure_cat(old_cid, old_cid.replace("_", " ").title())
+            for oname, oprompt in opt_map.items():
+                rule = tag_rules.get(f"{old_cid}::{oname}") or {}
+                grp = (opt_groups.get(old_cid) or {}).get(oname) or ""
+                _add_opt(target_cid, oname, {
+                    "prompt": str(oprompt or ""),
+                    "group": str(grp or ""),
+                    "provides": rule.get("provides") or [],
+                    "requires_all": rule.get("requiresAll") or [],
+                    "requires_any": rule.get("requiresAny") or [],
+                    "excludes": rule.get("excludes") or [],
+                })
+        return base, added_cats, added_opts
+
+    # Format 3: Flat category->options dictionary (e.g. Prompt_Creator_Custom.json)
+    for raw_cid, opt_map in incoming_raw.items():
+        if not isinstance(opt_map, dict) or not opt_map:
+            continue
+        pretty = str(raw_cid).replace("_", " ").strip().title()
+        target_cid = _ensure_cat(str(raw_cid), pretty)
+        for oname, oval in opt_map.items():
+            if isinstance(oval, str):
+                _add_opt(target_cid, oname, {"prompt": oval})
+            elif isinstance(oval, dict):
+                _add_opt(target_cid, oname, _normalize_builder_option(oval))
+    return base, added_cats, added_opts
+
+
+def extract_prompt_options(
+    text: str = "",
+    image_base64: str = "",
+    categories: list[dict] | None = None,
+    selected_model: str = "",
+) -> dict[str, Any]:
+    """Use the configured Cockpit LLM (text or vision) to extract reusable builder options."""
+    doc = load_builder_doc()
+    cat_list = categories if categories else [{"id": c["id"], "name": c["name"]} for c in doc["categories"]]
+    cat_lines = "\n".join(f"- {c.get('id')}: {c.get('name')}" for c in cat_list if c.get("id"))
+
+    system_msg = (
+        "/no_think\n"
+        "You extract concrete, reusable image-generation prompt building blocks. "
+        "Return ONLY valid JSON in this exact shape:\n"
+        '{"options":[{"category_id":"valid_id","name":"Short Name","prompt":"reusable descriptive phrase",'
+        '"group":"optional subgroup","provides":[],"requires_all":[],"requires_any":[],"excludes":[]}]}\n'
+        f"Valid category_id values (never invent new IDs):\n{cat_lines}\n"
+        "Split distinct details into separate reusable choices (subject, outfit, pose, setting, lighting, camera, style). "
+        "Keep wording faithful and concise. Return at most 15 options."
+    )
+    if image_base64:
+        hint = f"\nAdditional context from user: {text.strip()}" if text.strip() else ""
+        user_msg = f"Inspect this image and extract reusable prompt building blocks into the valid categories.{hint}"
+    else:
+        user_msg = f"Extract reusable prompt building blocks from this prompt:\n\n{text.strip()}"
+
+    raw_reply, used_model = call_configured_llm(
+        system_msg,
+        user_msg,
+        image_base64=image_base64,
+        selected_model=selected_model,
+        temperature=0.35,
+        max_tokens=1800,
+    )
+    if not raw_reply:
+        return {"ok": False, "error": "Kein LLM erreichbar (LM Studio, Ollama oder Cloud-Key prüfen)."}
+
+    parsed = _parse_json_object(raw_reply)
+    raw_opts = (parsed or {}).get("options") if isinstance(parsed, dict) else None
+    if not isinstance(raw_opts, list):
+        return {"ok": False, "error": "Das LLM hat keine gültige JSON-Optionsliste zurückgegeben."}
+
+    valid_ids = {str(c.get("id")) for c in cat_list}
+    cleaned: list[dict[str, Any]] = []
+    for item in raw_opts[:20]:
+        if not isinstance(item, dict):
+            continue
+        cid = str(item.get("category_id") or "").strip()
+        name = str(item.get("name") or "").strip()
+        prompt = str(item.get("prompt") or "").strip()
+        if not name or not prompt:
+            continue
+        cleaned.append({
+            "category_id": cid if cid in valid_ids else (cat_list[0]["id"] if cat_list else ""),
+            "name": name,
+            "prompt": prompt,
+            "group": str(item.get("group") or "").strip(),
+            "provides": _normalize_tag_list(item.get("provides")),
+            "requires_all": _normalize_tag_list(item.get("requires_all")),
+            "requires_any": _normalize_tag_list(item.get("requires_any")),
+            "excludes": _normalize_tag_list(item.get("excludes")),
+        })
+
+    return {"ok": True, "options": cleaned, "model": used_model}
+
+
 def handle_get(handler: Any, path: str, parsed: urllib.parse.ParseResult) -> bool:
+    if path == "/api/prompts/builder":
+        handler.send_json({"ok": True, "doc": load_builder_doc()})
+        return True
+
     if path == "/api/prompts/list":
         data = load_all_prompts()
         handler.send_json(data)
@@ -578,6 +949,50 @@ def handle_post(handler: Any, path: str, parsed: urllib.parse.ParseResult, post_
         selected_model = str(payload.get("selected_model") or "").strip()
         result = generate_llm_random_prompt(category=category, hint=hint, selected_model=selected_model)
         handler.send_json(result)
+        return True
+
+    if path == "/api/prompts/builder/save":
+        doc = payload.get("doc") if isinstance(payload.get("doc"), dict) else payload
+        saved = save_builder_doc(doc)
+        handler.send_json({"ok": True, "doc": saved})
+        return True
+
+    if path == "/api/prompts/builder/reset":
+        saved = save_builder_doc(_default_builder_doc())
+        handler.send_json({"ok": True, "doc": saved})
+        return True
+
+    if path == "/api/prompts/builder/merge":
+        raw_content = payload.get("content")
+        try:
+            incoming = json.loads(raw_content) if isinstance(raw_content, str) else raw_content
+            merged, added_cats, added_opts = _merge_builder_docs(load_builder_doc(), incoming)
+            saved = save_builder_doc(merged)
+            handler.send_json({
+                "ok": True,
+                "doc": saved,
+                "added_categories": added_cats,
+                "added_options": added_opts,
+            })
+        except Exception as exc:
+            handler.send_json({"ok": False, "error": f"Merge-Fehler: {exc}"}, status=400)
+        return True
+
+    if path == "/api/prompts/extract":
+        text = str(payload.get("text") or "").strip()
+        image_base64 = str(payload.get("image_base64") or "").strip()
+        if not text and not image_base64:
+            handler.send_json({"ok": False, "error": "Bitte Prompt-Text eingeben oder Bild auswählen."}, status=400)
+            return True
+        cats = payload.get("categories") if isinstance(payload.get("categories"), list) else None
+        selected_model = str(payload.get("selected_model") or "").strip()
+        res = extract_prompt_options(
+            text=text,
+            image_base64=image_base64,
+            categories=cats,
+            selected_model=selected_model,
+        )
+        handler.send_json(res, status=200 if res.get("ok") else 503)
         return True
 
     if path == "/api/prompts/save":

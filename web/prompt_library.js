@@ -789,16 +789,520 @@
       window.location.href = "/api/prompts/export?scope=user";
     });
 
-    for (const modalId of ["promptDbModal", "promptSaveModal"]) {
+    for (const modalId of ["promptDbModal", "promptSaveModal", "promptBuilderModal"]) {
       $(modalId)?.addEventListener("click", (e) => {
         if (e.target && e.target.id === modalId) closeModal(modalId);
       });
     }
 
+    initBuilderAndExtract();
+
     // Apply initial language and react immediately when <html lang="..."> changes
     applyTranslations();
     const obs = new MutationObserver(() => applyTranslations());
     obs.observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
+  }
+
+  // -------------------------------------------------------------------------
+  // Modular Prompt Builder (Categories, Tag Rules, Merge) & AI Extraction
+  // -------------------------------------------------------------------------
+  let builderDoc = null;
+  let builderSelections = {}; // { catId: [optName, ...] }
+  let extractedDrafts = [];
+
+  function parseTagList(str) {
+    return [...new Set(
+      String(str || "")
+        .split(/[,;\n]+/)
+        .map((t) => t.trim().toUpperCase().replace(/[^A-Z0-9_]+/g, "_").replace(/^_+|_+$/g, ""))
+        .filter(Boolean)
+    )];
+  }
+
+  function tagRuleAllows(opt, activeTags) {
+    const reqAll = opt?.requires_all || [];
+    const reqAny = opt?.requires_any || [];
+    const excl = opt?.excludes || [];
+    return (
+      reqAll.every((t) => activeTags.has(t)) &&
+      (!reqAny.length || reqAny.some((t) => activeTags.has(t))) &&
+      !excl.some((t) => activeTags.has(t))
+    );
+  }
+
+  function computeActiveTags() {
+    const tags = new Set();
+    if (!builderDoc) return tags;
+    const cats = builderDoc.categories || [];
+    const optsMap = builderDoc.options || {};
+    let changed = true;
+    let passes = 0;
+    while (changed && passes++ < cats.length + 12) {
+      changed = false;
+      for (const cat of cats) {
+        const selList = builderSelections[cat.id] || [];
+        if (selList.length) {
+          for (const t of cat.provides || []) {
+            if (!tags.has(t)) { tags.add(t); changed = true; }
+          }
+        }
+        for (const name of selList) {
+          const opt = optsMap[cat.id]?.[name];
+          if (!opt || !tagRuleAllows(opt, tags)) continue;
+          for (const t of opt.provides || []) {
+            if (!tags.has(t)) { tags.add(t); changed = true; }
+          }
+        }
+      }
+    }
+    return tags;
+  }
+
+  function assembleBuilderPrompt() {
+    if (!builderDoc) return "";
+    const parts = [];
+    for (const cat of builderDoc.categories || []) {
+      for (const name of builderSelections[cat.id] || []) {
+        const p = (builderDoc.options?.[cat.id]?.[name]?.prompt || "").trim();
+        if (p) parts.push(p.replace(/[,\s]+$/, ""));
+      }
+    }
+    return parts.join(", ");
+  }
+
+  function updateBuilderPreview() {
+    const preview = $("txtPbPreview");
+    const countEl = $("pbPreviewCount");
+    if (!preview) return;
+    const assembled = assembleBuilderPrompt();
+    preview.value = assembled;
+    const words = assembled ? assembled.split(/\s+/).filter(Boolean).length : 0;
+    if (countEl) countEl.textContent = `${words} Wörter`;
+  }
+
+  function renderBuilder() {
+    if (!builderDoc) return;
+    const activeTags = computeActiveTags();
+    const query = ($("txtPbSearch")?.value || "").trim().toLowerCase();
+    const hideLocked = !!$("chkPbHideLocked")?.checked;
+
+    const tagsBar = $("pbActiveTagsBar");
+    if (tagsBar) {
+      tagsBar.replaceChildren();
+      const lbl = document.createElement("span");
+      lbl.textContent = "Aktive Tags:";
+      tagsBar.appendChild(lbl);
+      if (!activeTags.size) {
+        const none = document.createElement("span");
+        none.textContent = "keine (wähle Bausteine)";
+        tagsBar.appendChild(none);
+      } else {
+        for (const t of activeTags) {
+          const b = document.createElement("span");
+          b.className = "pb-tag-badge";
+          b.textContent = t;
+          tagsBar.appendChild(b);
+        }
+      }
+    }
+
+    const cats = builderDoc.categories || [];
+    let totalOpts = 0;
+    const listEl = $("pbCategoriesList");
+    if (!listEl) return;
+    const openIds = new Set([...listEl.querySelectorAll("details.pb-cat-card[open]")].map((d) => d.dataset.catId));
+    listEl.replaceChildren();
+
+    for (const cat of cats) {
+      const catOpts = builderDoc.options?.[cat.id] || {};
+      const entries = Object.entries(catOpts);
+      totalOpts += entries.length;
+
+      const filtered = entries.filter(([name, opt]) => {
+        const allowed = tagRuleAllows(opt, activeTags) || (builderSelections[cat.id] || []).includes(name);
+        if (hideLocked && !allowed) return false;
+        if (!query) return true;
+        return (
+          cat.name.toLowerCase().includes(query) ||
+          name.toLowerCase().includes(query) ||
+          (opt.prompt || "").toLowerCase().includes(query) ||
+          (opt.group || "").toLowerCase().includes(query)
+        );
+      });
+
+      if (query && !filtered.length && !cat.name.toLowerCase().includes(query)) continue;
+
+      const details = document.createElement("details");
+      details.className = "pb-cat-card";
+      details.dataset.catId = cat.id;
+      if (openIds.size ? openIds.has(cat.id) : true) details.open = true;
+
+      const summary = document.createElement("summary");
+      const titleSpan = document.createElement("span");
+      const selCount = (builderSelections[cat.id] || []).length;
+      titleSpan.textContent = `${cat.name} (${filtered.length})${selCount ? ` · ${selCount} aktiv` : ""}`;
+
+      const actWrap = document.createElement("span");
+      actWrap.className = "pb-cat-actions";
+      const btnAddOpt = document.createElement("button");
+      btnAddOpt.type = "button";
+      btnAddOpt.className = "btn-action prompt-tb-btn";
+      btnAddOpt.textContent = "+ Option";
+      btnAddOpt.addEventListener("click", (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        openPbOptionEditor(cat.id, null);
+      });
+      const btnDelCat = document.createElement("button");
+      btnDelCat.type = "button";
+      btnDelCat.className = "btn-action prompt-tb-btn";
+      btnDelCat.textContent = "🗑";
+      btnDelCat.title = "Kategorie löschen";
+      btnDelCat.addEventListener("click", async (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        if (!confirm(`Kategorie „${cat.name}“ und alle Optionen darin löschen?`)) return;
+        builderDoc.categories = builderDoc.categories.filter((c) => c.id !== cat.id);
+        delete builderDoc.options[cat.id];
+        delete builderSelections[cat.id];
+        await persistBuilderDoc();
+        renderBuilder();
+      });
+      actWrap.append(btnAddOpt, btnDelCat);
+      summary.append(titleSpan, actWrap);
+      details.appendChild(summary);
+
+      const grid = document.createElement("div");
+      grid.className = "pb-options-grid";
+      for (const [optName, opt] of filtered) {
+        const isSel = (builderSelections[cat.id] || []).includes(optName);
+        const allowed = tagRuleAllows(opt, activeTags) || isSel;
+
+        const wrap = document.createElement("div");
+        wrap.className = `pb-opt-chip-wrap${isSel ? " selected" : ""}${!allowed ? " locked" : ""}`;
+        const rulesText = [
+          opt.provides?.length ? `+${opt.provides.join(",")}` : "",
+          opt.requires_all?.length ? `AND:${opt.requires_all.join(",")}` : "",
+          opt.requires_any?.length ? `OR:${opt.requires_any.join(",")}` : "",
+          opt.excludes?.length ? `NOT:${opt.excludes.join(",")}` : "",
+        ].filter(Boolean).join(" | ");
+        wrap.title = `${opt.prompt || ""}${rulesText ? `\n[${rulesText}]` : ""}`;
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "pb-opt-chip-btn";
+        btn.textContent = opt.group ? `${opt.group}: ${optName}` : optName;
+        btn.disabled = !allowed;
+        btn.addEventListener("click", () => {
+          const cur = builderSelections[cat.id] || [];
+          if (cur.includes(optName)) {
+            builderSelections[cat.id] = cur.filter((x) => x !== optName);
+          } else {
+            builderSelections[cat.id] = [...cur, optName];
+          }
+          renderBuilder();
+        });
+
+        const editBtn = document.createElement("button");
+        editBtn.type = "button";
+        editBtn.className = "pb-opt-chip-edit";
+        editBtn.textContent = "✎";
+        editBtn.title = "Option bearbeiten";
+        editBtn.addEventListener("click", () => openPbOptionEditor(cat.id, optName));
+
+        wrap.append(btn, editBtn);
+        grid.appendChild(wrap);
+      }
+      details.appendChild(grid);
+      listEl.appendChild(details);
+    }
+
+    if ($("pbStatsBadge")) {
+      $("pbStatsBadge").textContent = `${cats.length} Kategorien · ${totalOpts} Bausteine`;
+    }
+    updateBuilderPreview();
+  }
+
+  async function persistBuilderDoc() {
+    if (!builderDoc) return;
+    try {
+      const res = await fetch("/api/prompts/builder/save", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ doc: builderDoc }),
+      });
+      const data = await res.json();
+      if (data?.ok && data.doc) builderDoc = data.doc;
+    } catch (e) {
+      toast("Builder konnte nicht gespeichert werden.", "error");
+    }
+  }
+
+  function openPbCategoryEditor() {
+    const panel = $("pbEditorPanel");
+    if (!panel) return;
+    panel.style.display = "flex";
+    panel.innerHTML = `
+      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+        <input type="text" id="txtPbNewCatName" placeholder="Kategorie-Name (z. B. Accessories)" style="flex:1; min-width:180px;">
+        <input type="text" id="txtPbNewCatTags" placeholder="Vergibt Tags (optional, kommagetrennt)" style="flex:1; min-width:180px;">
+        <button type="button" class="btn-action" id="btnPbSaveNewCat" style="background:var(--accent); color:#fff; border-color:var(--accent);">Speichern</button>
+        <button type="button" class="btn-action" id="btnPbCancelEdit">Abbrechen</button>
+      </div>`;
+    $("btnPbCancelEdit")?.addEventListener("click", () => { panel.style.display = "none"; });
+    $("btnPbSaveNewCat")?.addEventListener("click", async () => {
+      const name = ($("txtPbNewCatName")?.value || "").trim();
+      if (!name) return toast("Bitte Kategorie-Namen eingeben.", "error");
+      const id = name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "") || `cat_${Date.now()}`;
+      if ((builderDoc.categories || []).some((c) => c.id === id)) {
+        return toast("Diese Kategorie-ID existiert bereits.", "error");
+      }
+      builderDoc.categories.push({ id, name, provides: parseTagList($("txtPbNewCatTags")?.value) });
+      builderDoc.options[id] = builderDoc.options[id] || {};
+      panel.style.display = "none";
+      await persistBuilderDoc();
+      renderBuilder();
+    });
+  }
+
+  function openPbOptionEditor(catId, existingName) {
+    const panel = $("pbEditorPanel");
+    if (!panel) return;
+    const cur = existingName ? builderDoc.options?.[catId]?.[existingName] : null;
+    panel.style.display = "flex";
+    panel.innerHTML = `
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <input type="text" id="txtPbOptName" placeholder="Options-Name" value="${(existingName || "").replace(/"/g, "&quot;")}">
+        <input type="text" id="txtPbOptGroup" placeholder="Untergruppe (optional)" value="${(cur?.group || "").replace(/"/g, "&quot;")}">
+      </div>
+      <textarea id="txtPbOptPrompt" rows="2" placeholder="Prompt-Text dieses Bausteins...">${cur?.prompt || ""}</textarea>
+      <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:6px;">
+        <input type="text" id="txtPbOptProvides" placeholder="Vergibt Tags (z.B. ADULT, SCIFI)" value="${(cur?.provides || []).join(", ")}">
+        <input type="text" id="txtPbOptReqAll" placeholder="Erfordert ALLE (AND)" value="${(cur?.requires_all || []).join(", ")}">
+        <input type="text" id="txtPbOptReqAny" placeholder="Erfordert EINS (OR)" value="${(cur?.requires_any || []).join(", ")}">
+        <input type="text" id="txtPbOptExcl" placeholder="Verbietet (NOT)" value="${(cur?.excludes || []).join(", ")}">
+      </div>
+      <div style="display:flex; gap:8px; justify-content:flex-end;">
+        ${existingName ? `<button type="button" class="btn-action" id="btnPbDelOpt" style="margin-right:auto;">🗑 Löschen</button>` : ""}
+        <button type="button" class="btn-action" id="btnPbCancelOpt">Abbrechen</button>
+        <button type="button" class="btn-action" id="btnPbSaveOpt" style="background:var(--accent); color:#fff; border-color:var(--accent);">💾 Speichern</button>
+      </div>`;
+    $("btnPbCancelOpt")?.addEventListener("click", () => { panel.style.display = "none"; });
+    $("btnPbDelOpt")?.addEventListener("click", async () => {
+      delete builderDoc.options[catId][existingName];
+      builderSelections[catId] = (builderSelections[catId] || []).filter((x) => x !== existingName);
+      panel.style.display = "none";
+      await persistBuilderDoc();
+      renderBuilder();
+    });
+    $("btnPbSaveOpt")?.addEventListener("click", async () => {
+      const name = ($("txtPbOptName")?.value || "").trim();
+      const prompt = ($("txtPbOptPrompt")?.value || "").trim();
+      if (!name || !prompt) return toast("Name und Prompt-Text erforderlich.", "error");
+      builderDoc.options[catId] = builderDoc.options[catId] || {};
+      if (existingName && existingName !== name) delete builderDoc.options[catId][existingName];
+      builderDoc.options[catId][name] = {
+        prompt,
+        group: ($("txtPbOptGroup")?.value || "").trim(),
+        provides: parseTagList($("txtPbOptProvides")?.value),
+        requires_all: parseTagList($("txtPbOptReqAll")?.value),
+        requires_any: parseTagList($("txtPbOptReqAny")?.value),
+        excludes: parseTagList($("txtPbOptExcl")?.value),
+      };
+      panel.style.display = "none";
+      await persistBuilderDoc();
+      renderBuilder();
+    });
+  }
+
+  async function openBuilderModal() {
+    openModal("promptBuilderModal");
+    if (!builderDoc) {
+      try {
+        const res = await fetch("/api/prompts/builder");
+        const data = await res.json();
+        if (data?.ok && data.doc) builderDoc = data.doc;
+      } catch (e) {
+        toast("Builder konnte nicht geladen werden.", "error");
+      }
+    }
+    renderBuilder();
+  }
+
+  async function runPromptExtract() {
+    const btn = $("btnRunPromptExtract");
+    const status = $("promptExtractStatus");
+    const resBox = $("promptExtractResults");
+    const actBox = $("promptExtractActions");
+    const text = ($("txtPromptExtractSource")?.value || "").trim();
+    const imgFile = $("filePromptExtractImg")?.files?.[0];
+    if (!text && !imgFile) {
+      return toast("Bitte Prompt-Text einfügen oder ein Bild wählen.", "error");
+    }
+    let image_base64 = "";
+    if (imgFile) {
+      image_base64 = await new Promise((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = () => resolve(String(r.result || ""));
+        r.onerror = () => reject(new Error("Bild konnte nicht gelesen werden."));
+        r.readAsDataURL(imgFile);
+      });
+    }
+    if (btn) btn.disabled = true;
+    if (status) status.textContent = imgFile ? "Analysiere Bild mit Vision-LLM…" : "Zerlege Prompt mit KI…";
+    if (resBox) { resBox.style.display = "none"; resBox.replaceChildren(); }
+    if (actBox) actBox.style.display = "none";
+
+    try {
+      const selectedModel = ($("selLLMModel")?.value || $("llmModelTriggerLabel")?.textContent || "").trim();
+      const resp = await fetch("/api/prompts/extract", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text, image_base64, selected_model: selectedModel }),
+      });
+      const data = await resp.json();
+      if (!resp.ok || !data?.ok) {
+        if (status) status.textContent = data?.error || "Extraktion fehlgeschlagen.";
+        return;
+      }
+      extractedDrafts = (data.options || []).map((o) => ({ ...o, checked: true }));
+      if (!extractedDrafts.length) {
+        if (status) status.textContent = "Keine Bausteine erkannt.";
+        return;
+      }
+      if (status) status.textContent = `${extractedDrafts.length} Bausteine erkannt (${data.model || "LLM"}). Prüfen und übernehmen:`;
+      if (resBox) {
+        for (const item of extractedDrafts) {
+          const row = document.createElement("label");
+          row.className = "pb-extract-row";
+          const chk = document.createElement("input");
+          chk.type = "checkbox";
+          chk.checked = true;
+          chk.addEventListener("change", () => { item.checked = chk.checked; });
+          const catEl = document.createElement("strong");
+          catEl.textContent = item.category_id || "subject";
+          const nameEl = document.createElement("span");
+          nameEl.textContent = item.name;
+          const promptEl = document.createElement("span");
+          promptEl.style.color = "var(--mute)";
+          promptEl.textContent = item.prompt;
+          row.append(chk, catEl, nameEl, promptEl);
+          resBox.appendChild(row);
+        }
+        resBox.style.display = "flex";
+      }
+      if (actBox) actBox.style.display = "flex";
+    } catch (e) {
+      if (status) status.textContent = "Fehler bei der KI-Extraktion.";
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  async function saveExtractedToBuilder() {
+    const chosen = extractedDrafts.filter((x) => x.checked);
+    if (!chosen.length) return toast("Keine Bausteine ausgewählt.", "error");
+    if (!builderDoc) {
+      const r = await fetch("/api/prompts/builder");
+      const d = await r.json();
+      if (d?.doc) builderDoc = d.doc;
+    }
+    if (!builderDoc) return;
+    let added = 0;
+    for (const item of chosen) {
+      const cid = item.category_id || builderDoc.categories[0]?.id || "subject";
+      builderDoc.options[cid] = builderDoc.options[cid] || {};
+      builderDoc.options[cid][item.name] = {
+        prompt: item.prompt,
+        group: item.group || "",
+        provides: item.provides || [],
+        requires_all: item.requires_all || [],
+        requires_any: item.requires_any || [],
+        excludes: item.excludes || [],
+      };
+      added++;
+    }
+    await persistBuilderDoc();
+    toast(`${added} Bausteine in den Prompt Builder übernommen!`, "success");
+    if ($("promptExtractPanel")) $("promptExtractPanel").style.display = "none";
+  }
+
+  function initBuilderAndExtract() {
+    $("btnOpenPromptBuilder")?.addEventListener("click", openBuilderModal);
+    $("btnPromptBuilderClose")?.addEventListener("click", () => closeModal("promptBuilderModal"));
+    $("txtPbSearch")?.addEventListener("input", renderBuilder);
+    $("chkPbHideLocked")?.addEventListener("change", renderBuilder);
+    $("btnPbAddCategory")?.addEventListener("click", openPbCategoryEditor);
+    $("btnPbClearSel")?.addEventListener("click", () => { builderSelections = {}; renderBuilder(); });
+    $("btnPbToggleMerge")?.addEventListener("click", () => {
+      const p = $("pbMergePanel");
+      if (p) p.style.display = p.style.display === "none" ? "flex" : "none";
+    });
+    $("filePbMerge")?.addEventListener("change", async (e) => {
+      const f = e.target.files?.[0];
+      if (f && $("txtPbMergeContent")) $("txtPbMergeContent").value = await f.text();
+    });
+    $("btnPbRunMerge")?.addEventListener("click", async () => {
+      const content = ($("txtPbMergeContent")?.value || "").trim();
+      if (!content) return toast("Bitte JSON-Datei wählen oder einfügen.", "error");
+      const res = await fetch("/api/prompts/builder/merge", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data?.ok) return toast(data?.error || "Merge fehlgeschlagen.", "error");
+      builderDoc = data.doc;
+      if ($("pbMergePanel")) $("pbMergePanel").style.display = "none";
+      renderBuilder();
+      toast(`Merge OK: +${data.added_categories} Kategorien, +${data.added_options} Bausteine`, "success");
+    });
+    $("btnPbResetDefault")?.addEventListener("click", async () => {
+      if (!confirm("Builder auf die Standard-Vorlage zurücksetzen?")) return;
+      const res = await fetch("/api/prompts/builder/reset", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+      const data = await res.json();
+      if (data?.ok) {
+        builderDoc = data.doc;
+        builderSelections = {};
+        renderBuilder();
+        toast("Standard-Vorlage wiederhergestellt.", "success");
+      }
+    });
+    $("btnPbExport")?.addEventListener("click", () => {
+      if (!builderDoc) return;
+      const blob = new Blob([JSON.stringify(builderDoc, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "ta_prompt_builder.json";
+      a.click();
+    });
+    $("btnPbApplyPositive")?.addEventListener("click", () => {
+      const text = ($("txtPbPreview")?.value || "").trim();
+      if (!text) return toast("Bitte zuerst Bausteine auswählen.", "error");
+      applyPromptToHub({ positive: text, title: "Builder" });
+      closeModal("promptBuilderModal");
+    });
+    $("btnPbAppendPositive")?.addEventListener("click", () => {
+      const text = ($("txtPbPreview")?.value || "").trim();
+      if (!text) return toast("Bitte zuerst Bausteine auswählen.", "error");
+      const posEl = $("txtPositive");
+      const cur = (posEl?.value || "").trim().replace(/[,\s]+$/, "");
+      const combined = cur ? `${cur}, ${text}` : text;
+      applyPromptToHub({ positive: combined, title: "Builder" });
+      closeModal("promptBuilderModal");
+    });
+
+    $("btnTogglePromptExtract")?.addEventListener("click", () => {
+      const p = $("promptExtractPanel");
+      if (!p) return;
+      const show = p.style.display === "none";
+      p.style.display = show ? "flex" : "none";
+      if (show && $("txtPromptExtractSource") && !$("txtPromptExtractSource").value.trim()) {
+        $("txtPromptExtractSource").value = ($("txtPositive")?.value || "").trim();
+      }
+    });
+    $("btnRunPromptExtract")?.addEventListener("click", runPromptExtract);
+    $("btnExtractSaveToBuilder")?.addEventListener("click", saveExtractedToBuilder);
   }
 
   if (document.readyState === "loading") {

@@ -719,15 +719,83 @@
       window.location.href = "/api/styles/export";
     });
 
-    for (const modalId of ["styleDbModal", "styleSaveModal"]) {
+    for (const modalId of ["styleDbModal", "styleSaveModal", "styleAiPickModal"]) {
       $(modalId)?.addEventListener("click", (e) => {
         if (e.target && e.target.id === modalId) closeModal(modalId);
       });
     }
 
+    $("btnAiPickStyle")?.addEventListener("click", openAiStylePick);
+    $("btnStyleAiPickClose")?.addEventListener("click", () => closeModal("styleAiPickModal"));
+
     fetchStyleList().then(() => applyTranslations()).catch(() => applyTranslations());
     const obs = new MutationObserver(() => applyTranslations());
     obs.observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
+  }
+
+  async function openAiStylePick() {
+    const promptText = ($("txtPositive")?.value || "").trim();
+    if (!promptText) {
+      return toast("Bitte zuerst eine Haupt-Bildidee (Positive Prompt) eingeben.", "error");
+    }
+    openModal("styleAiPickModal");
+    const status = $("styleAiPickStatus");
+    const results = $("styleAiPickResults");
+    if (status) status.textContent = "⏳ Suche 3 passende Styles zu deinem Motiv…";
+    if (results) results.replaceChildren();
+
+    try {
+      const selectedModel = ($("selLLMModel")?.value || $("llmModelTriggerLabel")?.textContent || "").trim();
+      const resp = await fetch("/api/styles/recommend", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prompt: promptText, selected_model: selectedModel }),
+      });
+      const data = await resp.json();
+      if (!resp.ok || !data?.ok) {
+        if (status) status.textContent = data?.error || "Keine Empfehlung verfügbar.";
+        return;
+      }
+      if (status) {
+        status.textContent = data.fallback
+          ? "Offline-Keyword-Vorschläge (kein LLM aktiv):"
+          : `Empfohlen von ${data.model || "KI"}:`;
+      }
+      if (results) {
+        for (const st of data.picks || []) {
+          const card = document.createElement("div");
+          card.className = "ai-style-pick-card";
+          const head = document.createElement("div");
+          head.style.cssText = "display:flex; justify-content:space-between; align-items:center; gap:8px;";
+          const title = document.createElement("strong");
+          title.textContent = `${st.title} (${st.category || ""})`;
+          const applyBtn = document.createElement("button");
+          applyBtn.type = "button";
+          applyBtn.className = "btn-action";
+          applyBtn.style.cssText = "background:var(--accent); color:#fff; border-color:var(--accent);";
+          applyBtn.textContent = "Übernehmen";
+          applyBtn.addEventListener("click", () => {
+            applyStyleToHub(st);
+            closeModal("styleAiPickModal");
+            toast(tr("toast_applied").replace("{title}", st.title || ""), "success");
+          });
+          head.append(title, applyBtn);
+
+          const reason = document.createElement("div");
+          reason.style.cssText = "font-size:12px; color:var(--text);";
+          reason.textContent = st.reason || "";
+
+          const prev = document.createElement("div");
+          prev.style.cssText = "font-size:11px; color:var(--mute);";
+          prev.textContent = st.additional || "";
+
+          card.append(head, reason, prev);
+          results.appendChild(card);
+        }
+      }
+    } catch (e) {
+      if (status) status.textContent = "Fehler beim Laden der Style-Empfehlungen.";
+    }
   }
 
   if (document.readyState === "loading") {

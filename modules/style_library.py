@@ -20,17 +20,23 @@ import threading
 import time
 import urllib.parse
 import uuid
-from typing import Any
+from typing import Any, Callable
 
 DATA_ROOT = ""
 BUNDLE_DIR = ""
+_LLM_CALL_FN: Callable[..., tuple[str | None, str]] | None = None
 _FILE_LOCK = threading.RLock()
 
 
-def init_module(data_root: str, bundle_dir: str) -> None:
-    global DATA_ROOT, BUNDLE_DIR
+def init_module(
+    data_root: str,
+    bundle_dir: str,
+    llm_call_fn: Callable[..., tuple[str | None, str]] | None = None,
+) -> None:
+    global DATA_ROOT, BUNDLE_DIR, _LLM_CALL_FN
     DATA_ROOT = data_root
     BUNDLE_DIR = bundle_dir
+    _LLM_CALL_FN = llm_call_fn
     os.makedirs(_packs_dir(), exist_ok=True)
 
 
@@ -390,4 +396,84 @@ def handle_post(handler: Any, path: str, parsed: urllib.parse.ParseResult, post_
         handler.send_json({"ok": True, "added": added, "skipped": skipped, "format": fmt})
         return True
 
+    if path == "/api/styles/recommend":
+        prompt_text = str(payload.get("prompt") or "").strip()
+        if not prompt_text:
+            handler.send_json({"ok": False, "error": "Bitte zuerst ein Motiv / Positive Prompt eingeben."}, status=400)
+            return True
+        selected_model = str(payload.get("selected_model") or "").strip()
+        handler.send_json(recommend_styles(prompt_text, selected_model=selected_model))
+        return True
+
     return False
+
+
+def recommend_styles(prompt_text: str, selected_model: str = "", limit: int = 3) -> dict[str, Any]:
+    """Recommend top N matching styles from the loaded style catalog using the configured LLM (with keyword fallback)."""
+    all_styles = load_all_styles().get("styles") or []
+    if not all_styles:
+        return {"ok": False, "error": "Keine Styles geladen."}
+
+    by_id = {s["id"]: s for s in all_styles if s.get("id")}
+    # Compact catalog lines for LLM context
+    catalog_lines = "\n".join(
+        f"{s['id']} | {s.get('category', '')} | {s.get('title', '')}"
+        for s in all_styles[:350]
+    )
+
+    if callable(_LLM_CALL_FN):
+        system_msg = (
+            "/no_think\n"
+            "You recommend visual styles from a style catalog to match a user's image prompt. "
+            "Pick 3 distinct, complementary styles from the catalog. "
+            'Return ONLY valid JSON: {"picks":[{"id":"exact_style_id","reason":"short 1-sentence reason"}]}.'
+        )
+        user_msg = (
+            f"Image prompt:\n{prompt_text}\n\n"
+            f"Available styles (id | category | title):\n{catalog_lines}\n\n"
+            "Choose 3 exact style IDs from the list above."
+        )
+        raw_reply, used_model = _LLM_CALL_FN(
+            system_msg,
+            user_msg,
+            selected_model=selected_model,
+            temperature=0.35,
+            max_tokens=500,
+        )
+        if raw_reply:
+            cleaned = re.sub(r"<think>[\s\S]*?</think>", "", raw_reply, flags=re.IGNORECASE).strip()
+            m = re.search(r"\{[\s\S]*\}", cleaned)
+            if m:
+                try:
+                    parsed = json.loads(m.group(0))
+                    picks_out: list[dict[str, Any]] = []
+                    seen_ids: set[str] = set()
+                    for item in (parsed.get("picks") or []):
+                        if not isinstance(item, dict):
+                            continue
+                        sid = str(item.get("id") or "").strip()
+                        if sid in by_id and sid not in seen_ids:
+                            seen_ids.add(sid)
+                            picks_out.append({**by_id[sid], "reason": str(item.get("reason") or "").strip()})
+                        if len(picks_out) >= limit:
+                            break
+                    if picks_out:
+                        return {"ok": True, "picks": picks_out, "model": used_model, "fallback": False}
+                except Exception:
+                    pass
+
+    # Keyword-overlap fallback if no LLM is reachable
+    words = {w for w in re.findall(r"[a-zA-Z0-9]{3,}", prompt_text.lower())}
+    scored: list[tuple[int, dict[str, Any]]] = []
+    for s in all_styles:
+        hay = f"{s.get('title', '')} {s.get('category', '')} {s.get('additional', '')}".lower()
+        score = sum(1 for w in words if w in hay)
+        if score > 0:
+            scored.append((score, s))
+    scored.sort(key=lambda x: x[0], reverse=True)
+    picks = [{**s, "reason": "Keyword-Treffer (Offline-Fallback)"} for _, s in scored[:limit]]
+    if len(picks) < limit:
+        pool = [s for s in all_styles if s["id"] not in {p["id"] for p in picks}]
+        for s in random.sample(pool, min(limit - len(picks), len(pool))):
+            picks.append({**s, "reason": "Zufallsvorschlag (Offline-Fallback)"})
+    return {"ok": True, "picks": picks, "model": "Offline-Fallback", "fallback": True}
