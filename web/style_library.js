@@ -17,8 +17,7 @@
     de: {
       btn_random: "🎨 Styles",
       btn_random_title: "Zufälligen Stil in Additional Prompt laden (Haupt-Prompt bleibt unverändert)",
-      mode_title: "Stil-Kategorie oder Aus",
-      mode_off: "Aus",
+      mode_title: "Stil-Kategorie für Zufalls-Stil",
       mode_all: "Alle Styles",
       auto_title: "Bei jedem Klick auf BILD GENERIEREN automatisch einen neuen Stil würfeln",
       btn_db: "🎨 Library",
@@ -90,8 +89,7 @@
     en: {
       btn_random: "🎨 Styles",
       btn_random_title: "Roll a random style into Additional Prompt (keeps Main Prompt untouched)",
-      mode_title: "Style category or Off",
-      mode_off: "Off",
+      mode_title: "Style category for random roll",
       mode_all: "All Styles",
       auto_title: "Automatically roll a new random style on every GENERATE IMAGE click",
       btn_db: "🎨 Library",
@@ -203,17 +201,8 @@
   }
 
   function syncStyleControlsState() {
-    const mode = $("selRandomStyleCategory")?.value || "all";
-    const isOff = mode === "off";
     const btn = $("btnRandomStyle");
-    const chk = $("chkAutoRandomStyle");
-    const lbl = $("lblAutoRandomStyle");
-    if (btn && !isRollingStyle) btn.disabled = isOff;
-    if (chk) chk.disabled = isOff;
-    if (lbl) {
-      lbl.style.opacity = isOff ? "0.45" : "";
-      lbl.style.pointerEvents = isOff ? "none" : "";
-    }
+    if (btn) btn.disabled = isRollingStyle;
   }
 
   function applyTranslations() {
@@ -303,12 +292,10 @@
     if (randSel) {
       const prev = randSel.value || localStorage.getItem("ta_random_style_cat") || "all";
       randSel.innerHTML = "";
-      for (const [val, label] of [["off", tr("mode_off")], ["all", tr("mode_all")]]) {
-        const opt = document.createElement("option");
-        opt.value = val;
-        opt.textContent = label;
-        randSel.appendChild(opt);
-      }
+      const allOpt = document.createElement("option");
+      allOpt.value = "all";
+      allOpt.textContent = tr("mode_all");
+      randSel.appendChild(allOpt);
       for (const cat of allCategories) {
         const opt = document.createElement("option");
         opt.value = cat;
@@ -359,7 +346,6 @@
   async function triggerRandomStyle(overrideCategory = "") {
     if (isRollingStyle) return;
     const cat = overrideCategory || ($("selRandomStyleCategory")?.value || "all");
-    if (cat === "off") return;
 
     const btn = $("btnRandomStyle");
     isRollingStyle = true;
@@ -684,8 +670,8 @@
     }
 
     window.taMaybeAutoRollStyle = async () => {
-      const m = $("selRandomStyleCategory")?.value || "off";
-      if (m !== "off" && $("chkAutoRandomStyle")?.checked) {
+      if ($("chkAutoRandomStyle")?.checked) {
+        const m = $("selRandomStyleCategory")?.value || "all";
         await triggerRandomStyle(m);
       }
     };

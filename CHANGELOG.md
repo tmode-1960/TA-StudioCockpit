@@ -2,6 +2,12 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.63] – 2026-12-03
+### Remove Redundant "Off" Mode from Prompt & Style Randomizers
+- **Always-Enabled Randomizer Controls (`web/index.html`, `web/prompt_library.js`, `web/style_library.js`):**
+  - Removed the `Off` / `Aus` option from `#selRandomPromptMode` and `#selRandomStyleCategory` so **🎲 Prompts**, **🎨 Styles**, and the **Auto** checkboxes are always directly usable and the dropdowns strictly select the source/category.
+  - Updated `taOnWorkflowLLMEnabled()` and `prompt_library.js` auto-roll handlers so enabling Workflow-LLM only unchecks **Auto** (`#chkAutoRandomPrompt`) instead of disabling the randomizer dropdown, while clicking **🎲 Prompts** or enabling **Auto** disables Workflow-LLM (`ensureWorkflowLLMOff()`).
+
 ## [v2.62] – 2026-12-03
 ### Improve AI Style Pick Context Sizing, Keyword Scoring & Fallback Reporting
 - **Compact Candidate Catalog & Whole-Word Scoring (`modules/style_library.py`):**

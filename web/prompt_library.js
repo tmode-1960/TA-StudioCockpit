@@ -14,7 +14,6 @@
       btn_random: "🎲 Prompts",
       btn_random_title: "Zufälligen Prompt generieren oder aus Datenbank laden",
       mode_title: "Quelle für Zufalls-Prompt",
-      mode_off: "Aus",
       mode_db: "Datenbank",
       mode_wildcard: "Bausteine",
       mode_llm: "KI (LLM)",
@@ -146,7 +145,6 @@
       btn_random: "🎲 Prompts",
       btn_random_title: "Generate a random prompt or pick one from the database",
       mode_title: "Random prompt source",
-      mode_off: "Off",
       mode_db: "Database",
       mode_wildcard: "Wildcards",
       mode_llm: "AI (LLM)",
@@ -298,20 +296,9 @@
   }
 
   function syncRandomControlsState() {
-    const mode = $("selRandomPromptMode")?.value || "db";
-    const isOff = mode === "off";
     const btn = $("btnRandomPrompt");
-    const chk = $("chkAutoRandomPrompt");
-    const lbl = $("lblAutoRandomPrompt");
-    if (btn && !isGeneratingRandom) {
-      btn.disabled = isOff;
-    }
-    if (chk) {
-      chk.disabled = isOff;
-    }
-    if (lbl) {
-      lbl.style.opacity = isOff ? "0.45" : "";
-      lbl.style.pointerEvents = isOff ? "none" : "";
+    if (btn) {
+      btn.disabled = isGeneratingRandom;
     }
   }
 
@@ -353,7 +340,6 @@
     const modeSel = $("selRandomPromptMode");
     if (modeSel) {
       for (const opt of modeSel.options) {
-        if (opt.value === "off") opt.textContent = tr("mode_off");
         if (opt.value === "db") opt.textContent = tr("mode_db");
         if (opt.value === "wildcard") opt.textContent = tr("mode_wildcard");
         if (opt.value === "llm") {
@@ -556,7 +542,7 @@
     if (isGeneratingRandom) return;
     const modeSel = $("selRandomPromptMode");
     const mode = modeSel ? modeSel.value : "db";
-    if (mode === "off") return;
+    ensureWorkflowLLMOff();
     const btn = $("btnRandomPrompt");
     const category =
       overrideCategory ||
@@ -871,6 +857,7 @@
 
   function init() {
     const modeSel = $("selRandomPromptMode");
+    const autoChk = $("chkAutoRandomPrompt");
     if (modeSel) {
       const savedMode = localStorage.getItem("ta_random_prompt_mode");
       if (savedMode && [...modeSel.options].some((o) => o.value === savedMode)) {
@@ -881,31 +868,31 @@
       modeSel.addEventListener("change", () => {
         localStorage.setItem("ta_random_prompt_mode", modeSel.value);
         syncRandomControlsState();
-        if (modeSel.value !== "off") {
+        if (autoChk?.checked) {
           ensureWorkflowLLMOff();
         }
       });
     }
 
     window.taOnWorkflowLLMEnabled = () => {
-      if (modeSel && modeSel.value !== "off") {
-        modeSel.value = "off";
-        localStorage.setItem("ta_random_prompt_mode", "off");
-        syncRandomControlsState();
+      if (autoChk && autoChk.checked) {
+        autoChk.checked = false;
+        localStorage.setItem("ta_auto_random_prompt", "0");
       }
     };
 
-    const autoChk = $("chkAutoRandomPrompt");
     if (autoChk) {
       autoChk.checked = localStorage.getItem("ta_auto_random_prompt") === "1";
       autoChk.addEventListener("change", () => {
         localStorage.setItem("ta_auto_random_prompt", autoChk.checked ? "1" : "0");
+        if (autoChk.checked) {
+          ensureWorkflowLLMOff();
+        }
       });
     }
 
     window.taMaybeAutoRollPrompt = async () => {
-      const m = $("selRandomPromptMode")?.value || "off";
-      if (m !== "off" && $("chkAutoRandomPrompt")?.checked) {
+      if ($("chkAutoRandomPrompt")?.checked) {
         await triggerRandomPrompt("");
       }
     };

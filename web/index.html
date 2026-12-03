@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>thomo.ART StudioCockpit v2.62 (FLEXMOD Edition)</title>
+  <title>thomo.ART StudioCockpit v2.63 (FLEXMOD Edition)</title>
   <link rel="icon" type="image/png" href="/logo.png?v=1.45">
   <link rel="icon" href="/favicon.ico?v=1.45">
   <script>
@@ -924,7 +924,6 @@
           <div class="prompt-random-group">
             <button type="button" class="btn-action prompt-tb-btn" id="btnRandomPrompt" title="Zufälligen Prompt generieren oder aus Datenbank laden">🎲 Prompts</button>
             <select id="selRandomPromptMode" class="prompt-mode-select" title="Quelle für Zufalls-Prompt">
-              <option value="off">Aus</option>
               <option value="db">Datenbank</option>
               <option value="wildcard">Bausteine</option>
               <option value="llm">KI (LLM)</option>
@@ -945,8 +944,7 @@
         <div class="prompt-hub-toolbar" id="styleHubToolbar" style="margin-top:6px;">
           <div class="prompt-random-group">
             <button type="button" class="btn-action prompt-tb-btn" id="btnRandomStyle" title="Zufälligen Stil in Additional Prompt laden">🎨 Styles</button>
-            <select id="selRandomStyleCategory" class="prompt-mode-select" title="Stil-Kategorie oder Aus">
-              <option value="off">Aus</option>
+            <select id="selRandomStyleCategory" class="prompt-mode-select" title="Stil-Kategorie für Zufalls-Stil">
               <option value="all">Alle Styles</option>
             </select>
             <label class="prompt-auto-toggle" id="lblAutoRandomStyle" title="Bei jedem Klick auf GENERATE IMAGE automatisch einen neuen Stil würfeln">
@@ -3718,7 +3716,7 @@
   <!-- Toast Notification Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="/app.js?v=2.62"></script>
+  <script src="/app.js?v=2.63"></script>
   <script src="/gif_module.js?v=0.79"></script>
   <script src="/gallery_module.js?v=5"></script>
   <script src="/video_module.js?v=1.00"></script>

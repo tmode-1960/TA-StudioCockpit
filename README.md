@@ -1,4 +1,4 @@
-# thomo.ART StudioCockpit (v2.62 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v2.63 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -153,6 +153,9 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
 
 ## 📝 Recent Changes (Changelog)
 
+* **v2.63:**
+  * **Prompt & Style Randomizers — Remove Redundant "Off" Mode (`web/index.html`, `web/prompt_library.js`, `web/style_library.js`):** Removed the `Off`/`Aus` option from `#selRandomPromptMode` and `#selRandomStyleCategory` so **🎲 Prompts**, **🎨 Styles**, and **Auto** are always directly usable; enabling Workflow-LLM now simply unchecks **Auto** instead of locking the prompt randomizer.
+
 * **v2.62:**
   * **AI Style Pick Improvements (`modules/style_library.py`, `web/style_library.js`):** Reduced the LLM candidate catalog to a compact, pre-scored & category-diverse subset (max 90 styles) for smaller local context windows, replaced naive substring fallback matching with stopword-filtered whole-word scoring (`title`/`category`/`tags` weighted higher than `additional`), and distinguished `no_llm` vs. `bad_response` (`tried_model`) in the status header.
 
@@ -166,11 +169,11 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
   * **LLM Model Persistence & Vision Validation (`web/app.js`, `server.py`):** Prevented `checkLLMStatus()`, `setLLMMode()`, and `loadLLMModelsFromComfy()` from overwriting saved local `T2I`/`I2I` models with cloud models (e.g. `Gemini/...`) or `data.models[0]` during transient local server timeouts, preferred local/vision defaults, fixed `restoreState` ordering, added a `⚠️ Not a Vision Model` badge warning in `I2I` mode when a non-vision model is selected, and increased the local LLM health-check timeout to `2.0s`.
   * **Modular Prompt Builder, AI Extract & AI Style Pick (`modules/prompt_library.py`, `modules/style_library.py`, `web/prompt_library.js`, `web/style_library.js`, `web/index.html`, `server.py`):** Added **🧩 Builder** (categories, option chips, `AND`/`OR`/`NOT` tag rules, JSON merge/export with Cancel button), **🪄 Extract** (text/image → Builder blocks via configured Cockpit LLM), **✨ AI Pick** (top-3 matching style recommendations with offline fallback), full DE/EN localization, `#txtPrompt` selector fix, and a **"Remember this choice"** checkbox (`confirm_close: false` via `/api/config`) in the Close Cockpit modal.
 
+<details>
+<summary>Older releases (v1.21 – v2.50)</summary>
+
 * **v2.50:**
   * **Style Library — Edit Custom Styles (`web/style_library.js`, `web/index.html`, `modules/style_library.py`):** Added a **`✏️` Edit** button for custom styles in the **Style Library** modal to edit title, style text (Additional Prompt), Negative Prompt, category, and tags and save changes in-place while preserving list order.
-
-<details>
-<summary>Older releases (v1.21 – v2.49)</summary>
 
 * **v2.49 (includes v2.39 – v2.49):**
   * **Image Studio — Civitai-Ready PNG Export & Drop Fix (`server.py`, `web/index.html`, `web/app.js`):** Added **🏷️ Civitai Export** (editable A1111 `parameters` modal, `TASamplerPreset`/`TAModelPreset`/`LoraManager` resolution, non-blocking AutoV2 SHA256 hashing with native WSL/Windows `comfy_root` detection, **Keep ComfyUI workflow** off by default, native Save As + centered theme-matched saved dialog) and **Auto-embed Civitai metadata** in **💾 Export** (with DE/EN `(?)` help), plus scoped `#dropOverlay` handlers to `#moduleImageView`.
