@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>thomo.ART StudioCockpit v2.55 (FLEXMOD Edition)</title>
+  <title>thomo.ART StudioCockpit v2.56 (FLEXMOD Edition)</title>
   <link rel="icon" type="image/png" href="/logo.png?v=1.45">
   <link rel="icon" href="/favicon.ico?v=1.45">
   <script>
@@ -3066,6 +3066,10 @@
         <p style="color: var(--text); font-size: 13px; line-height: 1.5; margin: 0;" data-i18n="app_close_modal_desc">
           Möchtest du thomo.ART StudioCockpit wirklich schließen?
         </p>
+        <label style="display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 12px; color: var(--mute); cursor: pointer; user-select: none;">
+          <input type="checkbox" id="chkRememberAppClose">
+          <span data-i18n="app_close_remember_chk">Merke dir diese Entscheidung (nicht mehr nachfragen)</span>
+        </label>
       </div>
       <div class="modal-footer" style="display: flex; justify-content: flex-end; gap: 10px; padding: 12px 18px; border-top: 1px solid var(--line); background: var(--panel2);">
         <button type="button" class="btn-action" id="btnCancelAppClose" style="padding: 7px 14px; font-size: 13px;" data-i18n="btn_cancel">Abbrechen</button>
@@ -3665,6 +3669,7 @@
           <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
             <input type="file" id="filePbMerge" accept=".json" style="font-size:12px;">
             <button type="button" class="btn-action" id="btnPbRunMerge" style="background:var(--accent); color:#fff; border-color:var(--accent);">🔀 Zusammenführen</button>
+            <button type="button" class="btn-action" id="btnPbCancelMerge">Abbrechen</button>
             <button type="button" class="btn-action" id="btnPbResetDefault" style="margin-left:auto;" title="Auf Standard-Vorlage zurücksetzen">♻️ Standard-Vorlage</button>
           </div>
           <textarea id="txtPbMergeContent" placeholder="Eigenes Builder-JSON oder kompatible Kategorien-JSON-Bibliothek hier einfügen..." style="min-height:66px; font-size:12px;"></textarea>
@@ -3712,7 +3717,7 @@
   <!-- Toast Notification Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="/app.js?v=2.55"></script>
+  <script src="/app.js?v=2.56"></script>
   <script src="/gif_module.js?v=0.79"></script>
   <script src="/gallery_module.js?v=5"></script>
   <script src="/video_module.js?v=1.00"></script>

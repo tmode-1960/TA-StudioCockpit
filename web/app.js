@@ -550,6 +550,7 @@
       settings_confirm_close: "Sicherheitsabfrage beim Schließen des Cockpits anzeigen",
       app_close_modal_title: "Cockpit schließen?",
       app_close_modal_desc: "Möchtest du thomo.ART StudioCockpit wirklich schließen?",
+      app_close_remember_chk: "Merke dir diese Entscheidung (nicht mehr nachfragen)",
       app_close_confirm_btn: "Schließen",
       card_pc_delimiter_toggle_title: "Delimiter ein-/ausklappen",
       plato_key_toggle_title: "Plato's Key ein-/ausklappen",
@@ -1228,6 +1229,7 @@
       settings_confirm_close: "Show confirmation dialog when closing Cockpit",
       app_close_modal_title: "Close Cockpit?",
       app_close_modal_desc: "Do you really want to close thomo.ART StudioCockpit?",
+      app_close_remember_chk: "Remember this choice (don't ask again)",
       app_close_confirm_btn: "Close",
       card_pc_delimiter_toggle_title: "Toggle Delimiter field",
       plato_key_toggle_title: "Toggle Plato's Key",
@@ -9780,13 +9782,16 @@
   const btnCloseAppCloseModal = document.getElementById("btnCloseAppCloseModal");
   const btnCancelAppClose = document.getElementById("btnCancelAppClose");
   const btnConfirmAppClose = document.getElementById("btnConfirmAppClose");
+  const chkRememberAppClose = document.getElementById("chkRememberAppClose");
 
   function hideAppCloseModal() {
     if (confirmAppCloseModal) confirmAppCloseModal.style.display = "none";
+    if (chkRememberAppClose) chkRememberAppClose.checked = false;
   }
 
   window.__requestCloseConfirm = () => {
     if (!confirmAppCloseModal) return false;
+    if (chkRememberAppClose) chkRememberAppClose.checked = false;
     confirmAppCloseModal.style.display = "flex";
     btnCancelAppClose?.focus();
     return true;
@@ -9797,9 +9802,20 @@
   confirmAppCloseModal?.addEventListener("click", (e) => {
     if (e.target === confirmAppCloseModal) hideAppCloseModal();
   });
-  btnConfirmAppClose?.addEventListener("click", () => {
+  btnConfirmAppClose?.addEventListener("click", async () => {
     window.__studioUpdating = true;
+    const remember = !!(chkRememberAppClose && chkRememberAppClose.checked);
     hideAppCloseModal();
+    if (remember) {
+      if (chkConfirmClose) chkConfirmClose.checked = false;
+      try {
+        await fetch("/api/save_config", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ confirm_close: false }),
+        });
+      } catch (_) {}
+    }
     fetch("/api/app/confirm_close", { method: "POST" }).catch(() => {});
   });
   document.addEventListener("keydown", (e) => {

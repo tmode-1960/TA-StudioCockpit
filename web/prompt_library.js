@@ -405,6 +405,7 @@
     setTxt("btnPbClearSel", "pb_clear_sel");
     setTitle("btnPbClearSel", "pb_clear_sel_title");
     setTxt("btnPbRunMerge", "pb_run_merge");
+    setTxt("btnPbCancelMerge", "btn_cancel");
     setTxt("btnPbResetDefault", "pb_reset_default");
     setTitle("btnPbResetDefault", "pb_reset_default_title");
     setPh("txtPbMergeContent", "pb_merge_ph");
@@ -1409,6 +1410,10 @@
     $("btnPbToggleMerge")?.addEventListener("click", () => {
       const p = $("pbMergePanel");
       if (p) p.style.display = p.style.display === "none" ? "flex" : "none";
+    });
+    $("btnPbCancelMerge")?.addEventListener("click", () => {
+      const p = $("pbMergePanel");
+      if (p) p.style.display = "none";
     });
     $("filePbMerge")?.addEventListener("change", async (e) => {
       const f = e.target.files?.[0];

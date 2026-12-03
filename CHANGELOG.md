@@ -2,6 +2,11 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.56] – 2026-12-03
+### Merge Panel Cancel & Close Confirmation "Remember Choice"
+- **Prompt Builder Merge Panel (`web/index.html`, `web/prompt_library.js`):** Added a **Cancel / Abbrechen** button (`#btnPbCancelMerge`) inside `#pbMergePanel` to close the merge panel directly.
+- **Close Cockpit Confirmation (`web/index.html`, `web/app.js`):** Added a **"Remember this choice (don't ask again)"** / **"Merke dir diese Entscheidung (nicht mehr nachfragen)"** checkbox (`#chkRememberAppClose`) that persists `confirm_close: false` via `/api/save_config` when confirmed.
+
 ## [v2.55] – 2026-12-03
 ### Clean Up Merge UI Wording
 - **Prompt Builder Merge UI (`web/index.html`, `web/prompt_library.js`):** Replaced third-party tool references in the **🔀 Merge JSON** tooltip and placeholder with neutral wording (*compatible JSON library*).
