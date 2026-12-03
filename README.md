@@ -1,4 +1,4 @@
-# thomo.ART StudioCockpit (v2.52 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v2.53 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -153,6 +153,8 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
 
 ## 📝 Recent Changes (Changelog)
 
+* **v2.53:**
+  * **Fix Positive Prompt Selector (`web/style_library.js`, `web/prompt_library.js`):** Fixed `#txtPrompt` DOM lookup in **✨ AI Pick**, Builder **➕ Anhängen**, and **🪄 Extract** so they properly read the Main Image Idea (Positive Prompt) input.
 * **v2.52:**
   * **Modular Prompt Builder, AI Extract & AI Style Pick (`modules/prompt_library.py`, `modules/style_library.py`, `web/prompt_library.js`, `web/style_library.js`, `web/index.html`, `server.py`):** Added **🧩 Builder** (categories, options, `AND`/`OR`/`NOT` tag rules, JSON merge/export incl. `Prompt_Creator_Custom.json` compatibility), **🪄 Extract** (text/image → Builder blocks via configured Cockpit LLM), and **✨ AI Pick** (top-3 matching style recommendations with offline fallback), with zero changes to `TA-FLEXMOD-LLM_v2.93.json`.
 * **v2.50:**
@@ -162,10 +164,11 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
   * **VideoMaker — Opt-In Enhancements & Fixes (`modules/video_models.py`, `modules/video_comfy.py`, `modules/video_maker.py`, `web/index.html`, `web/video_module.js`):** Added optional **Pika H3 Flex (6-Step)** LoRA, opt-in `ComfyUI-sol-attn` H3 memory patches, **Retake Range (MiniMax H3 Stitch)**, Resolution & Format `?` help popover, `To VideoMaker` image adoption fix, and Morph duration/reset global handlers.
 * **v2.38:**
   * **Remove In-App Changelog from MusicMaker (`web/music/index.html`, `web/music/app.js`, `web/music/i18n.js`, `modules/music_maker/music_service.py`):** Removed the collapsible Changelog / Version History box, Markdown renderer, i18n strings, and `/api/changelog` endpoint from MusicMaker Settings (changelog and release notes are maintained on GitHub).
+<details>
+<summary>Older releases (v1.21 – v2.37)</summary>
+
 * **v2.37:**
   * **MusicMaker Changelog Root Lookup (`modules/music_maker/music_service.py`):** Fixed `_get_changelog()` to also check the project root directory (superseded by v2.38).
-<details>
-<summary>Older releases (v1.21 – v2.36)</summary>
 
 * **v2.36:**
   * **MusicMaker Top-Layer `?` Tooltips & RVC/Applio Hint (`web/music/app.js`, `web/music/style.css`, `web/music/i18n.js`):** Switched `#globalTooltip` to `popover="manual"` so `?` tooltips render above open `<dialog>` modals (e.g. Settings), added hover + click-to-pin behavior matching the Image module's `.help-popover`, and clarified in `tip_voice_swap` that Applio is expected at `%LOCALAPPDATA%\Applio` (or `APPLIO_PATH`).

@@ -1285,7 +1285,7 @@
     $("btnPbAppendPositive")?.addEventListener("click", () => {
       const text = ($("txtPbPreview")?.value || "").trim();
       if (!text) return toast("Bitte zuerst Bausteine auswählen.", "error");
-      const posEl = $("txtPositive");
+      const posEl = $("txtPrompt");
       const cur = (posEl?.value || "").trim().replace(/[,\s]+$/, "");
       const combined = cur ? `${cur}, ${text}` : text;
       applyPromptToHub({ positive: combined, title: "Builder" });
@@ -1298,7 +1298,7 @@
       const show = p.style.display === "none";
       p.style.display = show ? "flex" : "none";
       if (show && $("txtPromptExtractSource") && !$("txtPromptExtractSource").value.trim()) {
-        $("txtPromptExtractSource").value = ($("txtPositive")?.value || "").trim();
+        $("txtPromptExtractSource").value = ($("txtPrompt")?.value || "").trim();
       }
     });
     $("btnRunPromptExtract")?.addEventListener("click", runPromptExtract);

@@ -734,7 +734,7 @@
   }
 
   async function openAiStylePick() {
-    const promptText = ($("txtPositive")?.value || "").trim();
+    const promptText = ($("txtPrompt")?.value || "").trim();
     if (!promptText) {
       return toast("Bitte zuerst eine Haupt-Bildidee (Positive Prompt) eingeben.", "error");
     }

@@ -2,6 +2,10 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.53] – 2026-12-03
+### Fix Positive Prompt Selector (`#txtPrompt`)
+- **AI Style Pick, Builder Append & AI Extract (`web/style_library.js`, `web/prompt_library.js`):** Fixed the DOM selector from `#txtPositive` to `#txtPrompt` so **✨ AI Pick**, **➕ Anhängen**, and **🪄 Extract** properly read the Main Image Idea (Positive Prompt) field.
+
 ## [v2.52] – 2026-12-03
 ### Modular Prompt Builder, AI Option Extraction & AI Style Pick
 - **Modular Prompt Builder (`modules/prompt_library.py`, `web/prompt_library.js`, `web/index.html`, `web/style.css`):**
