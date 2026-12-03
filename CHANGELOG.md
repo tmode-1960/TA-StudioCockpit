@@ -2,6 +2,10 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.57] – 2026-12-03
+### Fix Close Confirmation Persistence Endpoint
+- **Close Cockpit Remember Choice (`web/app.js`):** Fixed the config endpoint from `/api/save_config` to `/api/config` so checking **"Remember this choice (don't ask again)"** properly persists `confirm_close: false` across restarts.
+
 ## [v2.56] – 2026-12-03
 ### Merge Panel Cancel & Close Confirmation "Remember Choice"
 - **Prompt Builder Merge Panel (`web/index.html`, `web/prompt_library.js`):** Added a **Cancel / Abbrechen** button (`#btnPbCancelMerge`) inside `#pbMergePanel` to close the merge panel directly.

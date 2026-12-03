@@ -9809,7 +9809,7 @@
     if (remember) {
       if (chkConfirmClose) chkConfirmClose.checked = false;
       try {
-        await fetch("/api/save_config", {
+        await fetch("/api/config", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ confirm_close: false }),
