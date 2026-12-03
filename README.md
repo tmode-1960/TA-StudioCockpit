@@ -290,6 +290,7 @@ StudioCockpit is actively developed — your feedback, workflow ideas, and bug r
   * **[Plenio Music Production System](https://github.com/jplenio/Plenio-Music-Production-System)** — Reference templates and concepts behind the **MusicMaker** module.
   * **VideoMaker Workflow Base:** Built around ComfyUI **MiniMax H3 / Wan 2.2** video & lipsync workflows (including `minimaxH3Lipsync_v41.json` as reference).
   * **[BExplains ComfyUI-RefPacks](https://github.com/BExplains/ComfyUI-RefPacks) & [ComfyUI-MiniMax-H3-RefPacks](https://github.com/BExplains/ComfyUI-MiniMax-H3-RefPacks):** Optional reusable VAE-cached reference packs & role-aware MiniMax H3 prompting support in VideoMaker.
+  * **CEA808 (Prompt Creator):** Inspiration behind the **Modular Prompt Builder**, rule-based tag dependency system (`AND`/`OR`/`NOT`), **AI Block Extraction**, and **AI Style Pick** concepts.
 * **Core Ecosystem & Backends:** ComfyUI, MiniMax H3, Wan 2.2, Wav2Vec2, Eclipse, Demucs, `YuE2-Song`, `faster-whisper`, Applio (RVC), and FFmpeg.
 * **Special Thanks:** **CodexMundi** for testing and valuable feedback.
 
