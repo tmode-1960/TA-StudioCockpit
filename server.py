@@ -41,7 +41,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "2.57"
+APP_VERSION = "2.59"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -3071,7 +3071,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
 
         try:
             req = urllib.request.Request(f"{lms_url}/v1/models", headers={"User-Agent": "tA-StudioCockpit"})
-            with urllib.request.urlopen(req, timeout=1.0) as resp:
+            with urllib.request.urlopen(req, timeout=2.0) as resp:
                 if resp.status == 200:
                     lms_ok = True
         except Exception:
@@ -3079,7 +3079,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
 
         try:
             req = urllib.request.Request(f"{ollama_url}/api/tags", headers={"User-Agent": "tA-StudioCockpit"})
-            with urllib.request.urlopen(req, timeout=1.0) as resp:
+            with urllib.request.urlopen(req, timeout=2.0) as resp:
                 if resp.status == 200:
                     ollama_ok = True
         except Exception:

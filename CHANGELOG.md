@@ -2,6 +2,13 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.59] – 2026-12-03
+### Fix LLM Model Persistence & Image2Prompt Vision Validation
+- **Prevent Silent Model Overwrites (`web/app.js`):** Stopped `checkLLMStatus()`, `setLLMMode()`, and `loadLLMModelsFromComfy()` from overwriting the user's saved/remembered `t2i` and `i2i` models with cloud models (e.g. `Gemini/...`) or `data.models[0]` whenever the local LLM server is temporarily offline or busy.
+- **Prefer Local & Vision-Capable Defaults (`web/app.js`):** Added `isLocalLLMModel()` and `findBestDefaultLLMModel()` so auto-selected defaults prefer local (`LMStudio/` / `Ollama/`) models over cloud providers, and `Image2Prompt (I2I)` only defaults to vision-capable models.
+- **Restore State Ordering & Vision Badge Warning (`web/app.js`):** Seeded `llmModelsByMode[targetLLMMode]` from `s.llm_model` before calling `setLLMMode()` during state restore, and updated `updateLLMModelBadge()` to show an amber `⚠️ Kein Vision-Modell` / `⚠️ Not a Vision Model` warning in `Image2Prompt (I2I)` mode if a non-vision model is selected (instead of falsely displaying `● Vision Model (Online)`).
+- **Local LLM Status Check Timeout (`server.py`):** Increased `handle_check_llm()` HTTP timeout for LM Studio and Ollama from `1.0s` to `2.0s` to reduce false-offline detections while large models are loading.
+
 ## [v2.57] – 2026-12-03
 ### Fix Close Confirmation Persistence Endpoint
 - **Close Cockpit Remember Choice (`web/app.js`):** Fixed the config endpoint from `/api/save_config` to `/api/config` so checking **"Remember this choice (don't ask again)"** properly persists `confirm_close: false` across restarts.

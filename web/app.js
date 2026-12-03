@@ -358,6 +358,7 @@
       badge_llm_ready_inactive: "Bereit (Inaktiv)",
       badge_llm_text_model: "Text-Modell",
       badge_llm_vision_model: "Vision-Modell",
+      badge_llm_not_vision: "⚠️ Kein Vision-Modell",
       badge_llm_source_local: "🖥️ Lokal",
       badge_llm_source_cloud: "☁️ Cloud",
       llm_model_search_placeholder: "🔍 Modell suchen...",
@@ -1037,6 +1038,7 @@
       badge_llm_ready_inactive: "Ready (Inactive)",
       badge_llm_text_model: "Text Model",
       badge_llm_vision_model: "Vision Model",
+      badge_llm_not_vision: "⚠️ Not a Vision Model",
       badge_llm_source_local: "🖥️ Local",
       badge_llm_source_cloud: "☁️ Cloud",
       llm_model_search_placeholder: "🔍 Search model...",
@@ -4696,16 +4698,34 @@
     return Boolean(status.lm_studio || status.ollama || status.cloud);
   }
 
+  function isLocalLLMModel(modelName) {
+    const { key } = getLLMModelProviderInfo(modelName);
+    return key === "lm_studio" || key === "ollama";
+  }
+
+  function findBestDefaultLLMModel(mode = currentLLMMode, opts = null) {
+    const list = opts || (selLLMModel ? Array.from(selLLMModel.options) : []);
+    if (!list.length) return "";
+    if (mode === "i2i") {
+      const localVision = list.find(o => isLocalLLMModel(o.value) && isVisionModel(o.value));
+      if (localVision) return localVision.value;
+      const anyVision = list.find(o => isVisionModel(o.value));
+      if (anyVision) return anyVision.value;
+      return "";
+    }
+    const localText = list.find(o => isLocalLLMModel(o.value) && !isVisionModel(o.value));
+    if (localText) return localText.value;
+    const anyLocal = list.find(o => isLocalLLMModel(o.value));
+    if (anyLocal) return anyLocal.value;
+    const anyText = list.find(o => !isVisionModel(o.value));
+    return anyText ? anyText.value : list[0].value;
+  }
+
   function findBestAvailableLLMModel(mode = currentLLMMode, status = lastLLMStatus) {
     if (!selLLMModel || !selLLMModel.options.length) return "";
     const availableOpts = Array.from(selLLMModel.options).filter(o => isLLMModelAvailable(o.value, status));
     if (availableOpts.length === 0) return "";
-    if (mode === "i2i") {
-      const visionOpt = availableOpts.find(o => isVisionModel(o.value));
-      return visionOpt ? visionOpt.value : availableOpts[0].value;
-    }
-    const textOpt = availableOpts.find(o => !isVisionModel(o.value));
-    return textOpt ? textOpt.value : availableOpts[0].value;
+    return findBestDefaultLLMModel(mode, availableOpts);
   }
 
   function updateLLMModelBadge(status = lastLLMStatus) {
@@ -4747,11 +4767,16 @@
     }
 
     if (modelAvail) {
-      const typeName = (currentLLMMode === "i2i")
-        ? t("badge_llm_vision_model", "Vision-Modell")
-        : t("badge_llm_text_model", "Text-Modell");
-      llmModelBadge.textContent = `● ${typeName} (${t("badge_llm_online", "Online")})`;
-      llmModelBadge.style.color = "#4ade80";
+      if (currentLLMMode === "i2i" && selectedModel && !isVisionModel(selectedModel)) {
+        llmModelBadge.textContent = t("badge_llm_not_vision", "⚠️ Kein Vision-Modell");
+        llmModelBadge.style.color = "#f59e0b";
+      } else {
+        const typeName = (currentLLMMode === "i2i")
+          ? t("badge_llm_vision_model", "Vision-Modell")
+          : t("badge_llm_text_model", "Text-Modell");
+        llmModelBadge.textContent = `● ${typeName} (${t("badge_llm_online", "Online")})`;
+        llmModelBadge.style.color = "#4ade80";
+      }
     } else if (reachable && selectedModel) {
       llmModelBadge.textContent = t("badge_llm_provider_offline", "⚠️ {provider} offline!").replace("{provider}", providerLabel);
       llmModelBadge.style.color = "var(--danger)";
@@ -4816,29 +4841,20 @@
         llmPromptResultGroup.style.display = "none";
       }
     }
-    // Restore per-mode remembered model, or pick an appropriate default only if none is remembered yet
+    // Restore per-mode remembered model; never overwrite an explicit user choice just because its server is offline
     if (selLLMModel && selLLMModel.options.length > 0) {
       if (mode === "t2i" || mode === "i2i") {
         const remembered = llmModelsByMode[mode];
         const hasRemembered = remembered && Array.from(selLLMModel.options).some(o => o.value === remembered);
-        if (hasRemembered && (!hasLLMStatusChecked || isLLMModelAvailable(remembered, lastLLMStatus))) {
+        if (hasRemembered) {
           selLLMModel.value = remembered;
         } else {
           const bestAvail = hasLLMStatusChecked ? findBestAvailableLLMModel(mode, lastLLMStatus) : "";
-          if (bestAvail) {
-            selLLMModel.value = bestAvail;
-          } else if (hasRemembered) {
-            selLLMModel.value = remembered;
-          } else if (!remembered) {
-            if (mode === "i2i") {
-              const visionOpt = Array.from(selLLMModel.options).find(o => isVisionModel(o.value));
-              selLLMModel.value = visionOpt ? visionOpt.value : selLLMModel.options[0].value;
-            } else {
-              const textOpt = Array.from(selLLMModel.options).find(o => !isVisionModel(o.value));
-              selLLMModel.value = textOpt ? textOpt.value : selLLMModel.options[0].value;
-            }
+          const fallback = bestAvail || findBestDefaultLLMModel(mode) || selLLMModel.options[0].value;
+          selLLMModel.value = fallback;
+          if (mode !== "i2i" || isVisionModel(selLLMModel.value)) {
+            llmModelsByMode[mode] = selLLMModel.value;
           }
-          llmModelsByMode[mode] = selLLMModel.value;
         }
       }
     }
@@ -5257,14 +5273,14 @@
           if (currentVal && data.models.includes(currentVal)) {
             selLLMModel.value = currentVal;
           } else if (data.models.length > 0) {
-            selLLMModel.value = data.models[0];
-          }
-          if (hasLLMStatusChecked && !isLLMModelAvailable(selLLMModel.value, lastLLMStatus)) {
-            const bestAvail = findBestAvailableLLMModel(currentLLMMode, lastLLMStatus);
-            if (bestAvail) selLLMModel.value = bestAvail;
+            const bestAvail = hasLLMStatusChecked ? findBestAvailableLLMModel(currentLLMMode, lastLLMStatus) : "";
+            const fallback = bestAvail || findBestDefaultLLMModel(currentLLMMode) || data.models[0];
+            selLLMModel.value = fallback;
           }
           if ((currentLLMMode === "t2i" || currentLLMMode === "i2i") && !llmModelsByMode[currentLLMMode] && selLLMModel.value) {
-            llmModelsByMode[currentLLMMode] = selLLMModel.value;
+            if (currentLLMMode !== "i2i" || isVisionModel(selLLMModel.value)) {
+              llmModelsByMode[currentLLMMode] = selLLMModel.value;
+            }
           }
           updateLLMSourceBadge();
           updateLLMModelBadge();
@@ -5493,13 +5509,11 @@
         i2i: s.llm_models_by_mode.i2i || "",
       };
     }
-    if (s.llm_mode) {
-      setLLMMode(s.llm_mode);
-    } else if (s.smart_llm) {
-      setLLMMode("t2i");
-    } else {
-      setLLMMode("off");
+    const targetLLMMode = s.llm_mode || (s.smart_llm ? "t2i" : "off");
+    if ((targetLLMMode === "t2i" || targetLLMMode === "i2i") && !llmModelsByMode[targetLLMMode] && s.llm_model) {
+      llmModelsByMode[targetLLMMode] = s.llm_model;
     }
+    setLLMMode(targetLLMMode);
     const restoredModel = ((currentLLMMode === "t2i" || currentLLMMode === "i2i") && llmModelsByMode[currentLLMMode]) || s.llm_model;
     if (restoredModel && selLLMModel) {
       selLLMModel.value = restoredModel;
@@ -7528,17 +7542,17 @@
         const reachable = Boolean(data.reachable);
         updateLLMModeAvailability(reachable);
 
-        // On initial check or while LLM is off, auto-switch away from an offline model if another provider is available
-        if (reachable && selLLMModel && selLLMModel.options.length > 0 && !isLLMModelAvailable(selLLMModel.value, data)) {
-          if (firstCheck || currentLLMMode === "off") {
-            const bestAvail = findBestAvailableLLMModel(currentLLMMode, data);
-            if (bestAvail && bestAvail !== selLLMModel.value) {
-              selLLMModel.value = bestAvail;
-              if (currentLLMMode === "t2i" || currentLLMMode === "i2i") {
+        // Only auto-select a model if none is currently selected; never overwrite an explicit user selection
+        if (reachable && selLLMModel && selLLMModel.options.length > 0 && !selLLMModel.value) {
+          const bestAvail = findBestAvailableLLMModel(currentLLMMode, data);
+          if (bestAvail) {
+            selLLMModel.value = bestAvail;
+            if ((currentLLMMode === "t2i" || currentLLMMode === "i2i") && !llmModelsByMode[currentLLMMode]) {
+              if (currentLLMMode !== "i2i" || isVisionModel(bestAvail)) {
                 llmModelsByMode[currentLLMMode] = bestAvail;
               }
-              updateLLMSourceBadge();
             }
+            updateLLMSourceBadge();
           }
         }
 

@@ -1,4 +1,4 @@
-# thomo.ART StudioCockpit (v2.57 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v2.59 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -153,6 +153,8 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
 
 ## 📝 Recent Changes (Changelog)
 
+* **v2.59:**
+  * **LLM Model Persistence & Vision Validation (`web/app.js`, `server.py`):** Prevented `checkLLMStatus()`, `setLLMMode()`, and `loadLLMModelsFromComfy()` from overwriting saved local `T2I`/`I2I` models with cloud models (e.g. `Gemini/...`) or `data.models[0]` during transient local server timeouts, preferred local/vision defaults, fixed `restoreState` ordering, added a `⚠️ Not a Vision Model` badge warning in `I2I` mode when a non-vision model is selected, and increased the local LLM health-check timeout to `2.0s`.
 * **v2.57:**
   * **Fix Close Remember Choice Endpoint (`web/app.js`):** Fixed the config endpoint to `/api/config` so `confirm_close: false` persists properly across restarts.
 * **v2.56:**
@@ -161,10 +163,11 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
   * **Clean Up Merge UI Wording (`web/index.html`, `web/prompt_library.js`):** Replaced third-party references in the **🔀 Merge JSON** tooltip and placeholder with neutral wording.
 * **v2.54:**
   * **Full DE/EN Localization (`web/prompt_library.js`, `web/style_library.js`):** Added full German and English translations for **🧩 Builder**, **🪄 Extract**, and **✨ AI Pick** modals, buttons, tooltips, placeholders, and status messages.
+<details>
+<summary>Older releases (v1.21 – v2.53)</summary>
+
 * **v2.53:**
   * **Fix Positive Prompt Selector (`web/style_library.js`, `web/prompt_library.js`):** Fixed `#txtPrompt` DOM lookup in **✨ AI Pick**, Builder **➕ Anhängen**, and **🪄 Extract** so they properly read the Main Image Idea (Positive Prompt) input.
-<details>
-<summary>Older releases (v1.21 – v2.52)</summary>
 
 * **v2.52:**
   * **Modular Prompt Builder, AI Extract & AI Style Pick (`modules/prompt_library.py`, `modules/style_library.py`, `web/prompt_library.js`, `web/style_library.js`, `web/index.html`, `server.py`):** Added **🧩 Builder** (categories, options, `AND`/`OR`/`NOT` tag rules, JSON merge/export incl. `Prompt_Creator_Custom.json` compatibility), **🪄 Extract** (text/image → Builder blocks via configured Cockpit LLM), and **✨ AI Pick** (top-3 matching style recommendations with offline fallback), with zero changes to `TA-FLEXMOD-LLM_v2.93.json`.
