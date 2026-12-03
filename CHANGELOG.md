@@ -2,6 +2,10 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.61] – 2026-12-03
+### Add Cancel Button to AI Extract Panel
+- **AI Extract Panel (`web/index.html`, `web/prompt_library.js`):** Added a localized **Cancel / Abbrechen** button (`#btnExtractCancel`) in `#promptExtractPanel` to close the extraction panel directly.
+
 ## [v2.60] – 2026-12-03
 ### Fix LM Studio Model ID Resolution in AI Extract / AI Pick
 - **LM Studio Live Model Matching (`modules/prompt_library.py`):** Added `_resolve_lmstudio_model()` inside `call_configured_llm()` to query LM Studio's `/v1/models` endpoint and match ComfyUI/Cockpit model names (including `/` vs `_` differences) against live model IDs instead of failing with `Kein LLM erreichbar` when a model ID format differs or no model is preloaded.

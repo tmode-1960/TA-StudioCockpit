@@ -388,6 +388,7 @@
     const extTitle = $("promptExtractPanel")?.querySelector("strong");
     if (extTitle) extTitle.textContent = tr("ext_panel_title");
     setTxt("btnRunPromptExtract", "ext_analyze");
+    setTxt("btnExtractCancel", "btn_cancel");
     setPh("txtPromptExtractSource", "ext_ph");
     setTxt("btnExtractSaveToBuilder", "ext_save_btn");
 
@@ -1479,6 +1480,9 @@
       }
     });
     $("btnRunPromptExtract")?.addEventListener("click", runPromptExtract);
+    $("btnExtractCancel")?.addEventListener("click", () => {
+      if ($("promptExtractPanel")) $("promptExtractPanel").style.display = "none";
+    });
     $("btnExtractSaveToBuilder")?.addEventListener("click", saveExtractedToBuilder);
   }
 
