@@ -1,4 +1,4 @@
-# thomo.ART StudioCockpit (v2.54 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v2.55 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -153,6 +153,8 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
 
 ## 📝 Recent Changes (Changelog)
 
+* **v2.55:**
+  * **Clean Up Merge UI Wording (`web/index.html`, `web/prompt_library.js`):** Replaced third-party references in the **🔀 Merge JSON** tooltip and placeholder with neutral wording.
 * **v2.54:**
   * **Full DE/EN Localization (`web/prompt_library.js`, `web/style_library.js`):** Added full German and English translations for **🧩 Builder**, **🪄 Extract**, and **✨ AI Pick** modals, buttons, tooltips, placeholders, and status messages.
 * **v2.53:**
@@ -161,11 +163,12 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
   * **Modular Prompt Builder, AI Extract & AI Style Pick (`modules/prompt_library.py`, `modules/style_library.py`, `web/prompt_library.js`, `web/style_library.js`, `web/index.html`, `server.py`):** Added **🧩 Builder** (categories, options, `AND`/`OR`/`NOT` tag rules, JSON merge/export incl. `Prompt_Creator_Custom.json` compatibility), **🪄 Extract** (text/image → Builder blocks via configured Cockpit LLM), and **✨ AI Pick** (top-3 matching style recommendations with offline fallback), with zero changes to `TA-FLEXMOD-LLM_v2.93.json`.
 * **v2.50:**
   * **Style Library — Edit Custom Styles (`web/style_library.js`, `web/index.html`, `modules/style_library.py`):** Added a **`✏️` Edit** button for custom styles in the **Style Library** modal to edit title, style text (Additional Prompt), Negative Prompt, category, and tags and save changes in-place while preserving list order.
+<details>
+<summary>Older releases (v1.21 – v2.49)</summary>
+
 * **v2.49 (includes v2.39 – v2.49):**
   * **Image Studio — Civitai-Ready PNG Export & Drop Fix (`server.py`, `web/index.html`, `web/app.js`):** Added **🏷️ Civitai Export** (editable A1111 `parameters` modal, `TASamplerPreset`/`TAModelPreset`/`LoraManager` resolution, non-blocking AutoV2 SHA256 hashing with native WSL/Windows `comfy_root` detection, **Keep ComfyUI workflow** off by default, native Save As + centered theme-matched saved dialog) and **Auto-embed Civitai metadata** in **💾 Export** (with DE/EN `(?)` help), plus scoped `#dropOverlay` handlers to `#moduleImageView`.
   * **VideoMaker — Opt-In Enhancements & Fixes (`modules/video_models.py`, `modules/video_comfy.py`, `modules/video_maker.py`, `web/index.html`, `web/video_module.js`):** Added optional **Pika H3 Flex (6-Step)** LoRA, opt-in `ComfyUI-sol-attn` H3 memory patches, **Retake Range (MiniMax H3 Stitch)**, Resolution & Format `?` help popover, `To VideoMaker` image adoption fix, and Morph duration/reset global handlers.
-<details>
-<summary>Older releases (v1.21 – v2.38)</summary>
 
 * **v2.38:**
   * **Remove In-App Changelog from MusicMaker (`web/music/index.html`, `web/music/app.js`, `web/music/i18n.js`, `modules/music_maker/music_service.py`):** Removed the collapsible Changelog / Version History box, Markdown renderer, i18n strings, and `/api/changelog` endpoint from MusicMaker Settings (changelog and release notes are maintained on GitHub).

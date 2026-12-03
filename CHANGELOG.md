@@ -2,6 +2,10 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.55] – 2026-12-03
+### Clean Up Merge UI Wording
+- **Prompt Builder Merge UI (`web/index.html`, `web/prompt_library.js`):** Replaced third-party tool references in the **🔀 Merge JSON** tooltip and placeholder with neutral wording (*compatible JSON library*).
+
 ## [v2.54] – 2026-12-03
 ### Full DE/EN Localization for Builder, AI Extract & AI Style Pick
 - **i18n (`web/prompt_library.js`, `web/style_library.js`):** Added full German and English translations for **🧩 Builder**, **🪄 Extract**, and **✨ AI Pick** modals, buttons, tooltips, placeholders, and toast/status messages so switching the UI language to English updates all new panels immediately.
