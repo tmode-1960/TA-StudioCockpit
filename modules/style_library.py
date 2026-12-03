@@ -408,6 +408,107 @@ def handle_post(handler: Any, path: str, parsed: urllib.parse.ParseResult, post_
     return False
 
 
+_STYLE_STOPWORDS = frozenset({
+    # English & German function words
+    "the", "and", "with", "for", "from", "that", "this", "into", "onto", "against",
+    "above", "below", "her", "his", "she", "they", "their", "are", "was", "were",
+    "has", "have", "had", "very", "more", "some", "most", "also", "just", "only",
+    "like", "such", "over", "under", "around", "between", "through", "across",
+    "without", "while", "where", "when", "which", "what", "not", "but", "out",
+    "der", "die", "das", "und", "mit", "für", "von", "aus", "ein", "eine",
+    "einer", "einem", "einen", "auf", "bei", "nach", "über", "unter", "vor",
+    "hinter", "neben", "zwischen", "durch", "ohne", "gegen", "bis", "zum", "zur",
+    "vom", "ins", "ans", "sehr",
+    # Generic prompt / style filler words that match almost every style description
+    "background", "style", "art", "image", "illustration", "detailed", "ultra",
+    "hyper", "high", "quality", "resolution", "color", "colors", "light", "lights",
+    "lighting", "dark", "bright", "soft", "dramatic", "cinematic", "scene", "shot",
+    "view", "portrait", "character", "subject", "woman", "man", "girl", "boy",
+    "person", "young", "long", "short", "eyes", "hair", "white", "black", "blue",
+    "red", "green", "yellow", "orange", "purple", "pink", "gold", "silver",
+    "glowing", "luminous", "vibrant", "intricate", "patterns", "pattern", "line",
+    "lines", "textures", "texture", "rendering", "effect", "effects", "mood",
+    "atmosphere", "composition", "frame", "framing", "aesthetic", "look", "theme",
+    "elements", "wears", "wearing", "floating", "head", "bild", "stil",
+    "hintergrund", "licht", "dunkel", "hell", "farben", "farbe",
+})
+
+
+def _tokenize_words(text: str) -> list[str]:
+    return [w for w in re.findall(r"[a-zA-Z0-9]{3,}", (text or "").lower())]
+
+
+def _score_styles_by_keywords(prompt_text: str, all_styles: list[dict[str, Any]]) -> list[tuple[int, int, dict[str, Any]]]:
+    """Score styles by whole-word keyword overlap, prioritizing title/category over long descriptions."""
+    raw_words = _tokenize_words(prompt_text)
+    words = {w for w in raw_words if w not in _STYLE_STOPWORDS}
+    if not words:
+        words = set(raw_words)
+    if not words:
+        return []
+
+    scored: list[tuple[int, int, dict[str, Any]]] = []
+    for s in all_styles:
+        title_words = set(_tokenize_words(str(s.get("title") or "")))
+        cat_words = set(_tokenize_words(str(s.get("category") or "")))
+        tag_words = set(_tokenize_words(" ".join(s.get("tags") or [])))
+        add_words = set(_tokenize_words(str(s.get("additional") or "")))
+
+        title_hits = len(words & title_words)
+        cat_hits = len(words & (cat_words | tag_words))
+        add_hits = min(len(words & add_words), 4)  # Cap description hits so long styles don't dominate
+
+        score = title_hits * 6 + cat_hits * 4 + add_hits
+        if score > 0:
+            # Secondary sort key favors title/category hits over pure description hits
+            scored.append((score, title_hits + cat_hits, s))
+
+    scored.sort(key=lambda x: (x[0], x[1], -len(str(x[2].get("additional") or ""))), reverse=True)
+    return scored
+
+
+def _build_candidate_catalog(
+    all_styles: list[dict[str, Any]],
+    scored: list[tuple[int, int, dict[str, Any]]],
+    max_candidates: int = 90,
+) -> list[dict[str, Any]]:
+    """Select a compact, diverse subset of styles so the prompt fits comfortably in local LLM context windows."""
+    candidates: list[dict[str, Any]] = []
+    seen_ids: set[str] = set()
+
+    for _, _, s in scored[:60]:
+        sid = s.get("id")
+        if sid and sid not in seen_ids:
+            seen_ids.add(sid)
+            candidates.append(s)
+
+    # Round-robin across categories for diversity up to max_candidates
+    by_cat: dict[str, list[dict[str, Any]]] = {}
+    for s in all_styles:
+        sid = s.get("id")
+        if sid and sid not in seen_ids:
+            cat = str(s.get("category") or "Other")
+            by_cat.setdefault(cat, []).append(s)
+
+    cat_queues = list(by_cat.values())
+    idx = 0
+    while len(candidates) < max_candidates and cat_queues:
+        next_queues: list[list[dict[str, Any]]] = []
+        for q in cat_queues:
+            if idx < len(q) and len(candidates) < max_candidates:
+                s = q[idx]
+                sid = s.get("id")
+                if sid and sid not in seen_ids:
+                    seen_ids.add(sid)
+                    candidates.append(s)
+                if idx + 1 < len(q):
+                    next_queues.append(q)
+        cat_queues = next_queues
+        idx += 1
+
+    return candidates
+
+
 def recommend_styles(prompt_text: str, selected_model: str = "", limit: int = 3) -> dict[str, Any]:
     """Recommend top N matching styles from the loaded style catalog using the configured LLM (with keyword fallback)."""
     all_styles = load_all_styles().get("styles") or []
@@ -415,11 +516,18 @@ def recommend_styles(prompt_text: str, selected_model: str = "", limit: int = 3)
         return {"ok": False, "error": "Keine Styles geladen."}
 
     by_id = {s["id"]: s for s in all_styles if s.get("id")}
-    # Compact catalog lines for LLM context
+    by_id_lower = {s["id"].lower(): s for s in all_styles if s.get("id")}
+    by_title_lower = {str(s.get("title") or "").strip().lower(): s for s in all_styles if s.get("title")}
+
+    scored = _score_styles_by_keywords(prompt_text, all_styles)
+    candidates = _build_candidate_catalog(all_styles, scored, max_candidates=90)
     catalog_lines = "\n".join(
         f"{s['id']} | {s.get('category', '')} | {s.get('title', '')}"
-        for s in all_styles[:350]
+        for s in candidates
     )
+
+    fallback_reason = "no_llm"
+    tried_model = ""
 
     if callable(_LLM_CALL_FN):
         system_msg = (
@@ -440,8 +548,11 @@ def recommend_styles(prompt_text: str, selected_model: str = "", limit: int = 3)
             temperature=0.35,
             max_tokens=500,
         )
+        tried_model = used_model or ""
         if raw_reply:
+            fallback_reason = "bad_response"
             cleaned = re.sub(r"<think>[\s\S]*?</think>", "", raw_reply, flags=re.IGNORECASE).strip()
+            cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", cleaned, flags=re.IGNORECASE).strip()
             m = re.search(r"\{[\s\S]*\}", cleaned)
             if m:
                 try:
@@ -451,10 +562,15 @@ def recommend_styles(prompt_text: str, selected_model: str = "", limit: int = 3)
                     for item in (parsed.get("picks") or []):
                         if not isinstance(item, dict):
                             continue
-                        sid = str(item.get("id") or "").strip()
-                        if sid in by_id and sid not in seen_ids:
-                            seen_ids.add(sid)
-                            picks_out.append({**by_id[sid], "reason": str(item.get("reason") or "").strip()})
+                        raw_id = str(item.get("id") or "").strip()
+                        matched = (
+                            by_id.get(raw_id)
+                            or by_id_lower.get(raw_id.lower())
+                            or by_title_lower.get(raw_id.lower())
+                        )
+                        if matched and matched["id"] not in seen_ids:
+                            seen_ids.add(matched["id"])
+                            picks_out.append({**matched, "reason": str(item.get("reason") or "").strip()})
                         if len(picks_out) >= limit:
                             break
                     if picks_out:
@@ -462,18 +578,16 @@ def recommend_styles(prompt_text: str, selected_model: str = "", limit: int = 3)
                 except Exception:
                     pass
 
-    # Keyword-overlap fallback if no LLM is reachable
-    words = {w for w in re.findall(r"[a-zA-Z0-9]{3,}", prompt_text.lower())}
-    scored: list[tuple[int, dict[str, Any]]] = []
-    for s in all_styles:
-        hay = f"{s.get('title', '')} {s.get('category', '')} {s.get('additional', '')}".lower()
-        score = sum(1 for w in words if w in hay)
-        if score > 0:
-            scored.append((score, s))
-    scored.sort(key=lambda x: x[0], reverse=True)
-    picks = [{**s, "reason": "Keyword-Treffer (Offline-Fallback)"} for _, s in scored[:limit]]
+    picks = [{**s, "reason": "Keyword-Treffer (Fallback)"} for _, _, s in scored[:limit]]
     if len(picks) < limit:
         pool = [s for s in all_styles if s["id"] not in {p["id"] for p in picks}]
         for s in random.sample(pool, min(limit - len(picks), len(pool))):
-            picks.append({**s, "reason": "Zufallsvorschlag (Offline-Fallback)"})
-    return {"ok": True, "picks": picks, "model": "Offline-Fallback", "fallback": True}
+            picks.append({**s, "reason": "Zufallsvorschlag (Fallback)"})
+    return {
+        "ok": True,
+        "picks": picks,
+        "model": "Offline-Fallback",
+        "fallback": True,
+        "fallback_reason": fallback_reason,
+        "tried_model": tried_model,
+    }

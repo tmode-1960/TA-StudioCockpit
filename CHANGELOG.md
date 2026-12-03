@@ -2,6 +2,13 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.62] – 2026-12-03
+### Improve AI Style Pick Context Sizing, Keyword Scoring & Fallback Reporting
+- **Compact Candidate Catalog & Whole-Word Scoring (`modules/style_library.py`):**
+  - Replaced the unranked 350-style LLM catalog dump with `_build_candidate_catalog()` (up to 90 pre-scored and category-diverse styles) so **✨ AI Pick** fits comfortably inside smaller local LLM context windows (e.g. 4096 tokens).
+  - Replaced substring matching (`w in hay`) with `_score_styles_by_keywords()` using whole-word tokenization, DE/EN + generic prompt stopword filtering, weighted `title`/`category`/`tags` matches, and capped `additional` description hits, plus case-insensitive ID/title matching and markdown fence stripping for LLM JSON replies.
+- **Accurate Fallback Status (`modules/style_library.py`, `web/style_library.js`):** Returned `fallback_reason` (`no_llm` vs. `bad_response`) and `tried_model` so the modal distinguishes unreachable LLMs from invalid/unparseable LLM responses instead of always claiming `no LLM active`.
+
 ## [v2.61] – 2026-12-03
 ### Add Cancel Button to AI Extract Panel
 - **AI Extract Panel (`web/index.html`, `web/prompt_library.js`):** Added a localized **Cancel / Abbrechen** button (`#btnExtractCancel`) in `#promptExtractPanel` to close the extraction panel directly.

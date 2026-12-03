@@ -82,7 +82,8 @@
       ai_need_pos: "Bitte zuerst eine Haupt-Bildidee (Positive Prompt) eingeben.",
       ai_loading: "⏳ Suche 3 passende Styles zu deinem Motiv…",
       ai_none: "Keine Empfehlung verfügbar.",
-      ai_fallback: "Offline-Keyword-Vorschläge (kein LLM aktiv):",
+      ai_fallback: "Kein LLM erreichbar – Keyword-Fallback:",
+      ai_fallback_bad: "LLM ({model}) lieferte keine gültige Auswahl – Keyword-Fallback:",
       ai_recommended_by: "Empfohlen von {model}:",
       ai_error: "Fehler beim Laden der Style-Empfehlungen.",
     },
@@ -154,7 +155,8 @@
       ai_need_pos: "Please enter a Main Image Idea (Positive Prompt) first.",
       ai_loading: "⏳ Finding 3 matching styles for your prompt…",
       ai_none: "No recommendations available.",
-      ai_fallback: "Offline keyword suggestions (no LLM active):",
+      ai_fallback: "No LLM reachable – keyword fallback:",
+      ai_fallback_bad: "LLM ({model}) returned an invalid selection – keyword fallback:",
       ai_recommended_by: "Recommended by {model}:",
       ai_error: "Failed to load style recommendations.",
     },
@@ -778,9 +780,13 @@
         return;
       }
       if (status) {
-        status.textContent = data.fallback
-          ? tr("ai_fallback")
-          : tr("ai_recommended_by", { model: data.model || "AI" });
+        if (data.fallback) {
+          status.textContent = data.fallback_reason === "bad_response"
+            ? tr("ai_fallback_bad", { model: data.tried_model || "LLM" })
+            : tr("ai_fallback");
+        } else {
+          status.textContent = tr("ai_recommended_by", { model: data.model || "AI" });
+        }
       }
       if (results) {
         for (const st of data.picks || []) {
