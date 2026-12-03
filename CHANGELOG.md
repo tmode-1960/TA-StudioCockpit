@@ -2,44 +2,24 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
-## [v2.59] – 2026-12-03
-### Fix LLM Model Persistence & Image2Prompt Vision Validation
+## [v2.59] – 2026-12-03 *(Consolidated v2.52 – v2.59)*
+### LLM Model Persistence & Image2Prompt Vision Validation
 - **Prevent Silent Model Overwrites (`web/app.js`):** Stopped `checkLLMStatus()`, `setLLMMode()`, and `loadLLMModelsFromComfy()` from overwriting the user's saved/remembered `t2i` and `i2i` models with cloud models (e.g. `Gemini/...`) or `data.models[0]` whenever the local LLM server is temporarily offline or busy.
 - **Prefer Local & Vision-Capable Defaults (`web/app.js`):** Added `isLocalLLMModel()` and `findBestDefaultLLMModel()` so auto-selected defaults prefer local (`LMStudio/` / `Ollama/`) models over cloud providers, and `Image2Prompt (I2I)` only defaults to vision-capable models.
 - **Restore State Ordering & Vision Badge Warning (`web/app.js`):** Seeded `llmModelsByMode[targetLLMMode]` from `s.llm_model` before calling `setLLMMode()` during state restore, and updated `updateLLMModelBadge()` to show an amber `⚠️ Kein Vision-Modell` / `⚠️ Not a Vision Model` warning in `Image2Prompt (I2I)` mode if a non-vision model is selected (instead of falsely displaying `● Vision Model (Online)`).
 - **Local LLM Status Check Timeout (`server.py`):** Increased `handle_check_llm()` HTTP timeout for LM Studio and Ollama from `1.0s` to `2.0s` to reduce false-offline detections while large models are loading.
 
-## [v2.57] – 2026-12-03
-### Fix Close Confirmation Persistence Endpoint
-- **Close Cockpit Remember Choice (`web/app.js`):** Fixed the config endpoint from `/api/save_config` to `/api/config` so checking **"Remember this choice (don't ask again)"** properly persists `confirm_close: false` across restarts.
-
-## [v2.56] – 2026-12-03
-### Merge Panel Cancel & Close Confirmation "Remember Choice"
-- **Prompt Builder Merge Panel (`web/index.html`, `web/prompt_library.js`):** Added a **Cancel / Abbrechen** button (`#btnPbCancelMerge`) inside `#pbMergePanel` to close the merge panel directly.
-- **Close Cockpit Confirmation (`web/index.html`, `web/app.js`):** Added a **"Remember this choice (don't ask again)"** / **"Merke dir diese Entscheidung (nicht mehr nachfragen)"** checkbox (`#chkRememberAppClose`) that persists `confirm_close: false` via `/api/save_config` when confirmed.
-
-## [v2.55] – 2026-12-03
-### Clean Up Merge UI Wording
-- **Prompt Builder Merge UI (`web/index.html`, `web/prompt_library.js`):** Replaced third-party tool references in the **🔀 Merge JSON** tooltip and placeholder with neutral wording (*compatible JSON library*).
-
-## [v2.54] – 2026-12-03
-### Full DE/EN Localization for Builder, AI Extract & AI Style Pick
-- **i18n (`web/prompt_library.js`, `web/style_library.js`):** Added full German and English translations for **🧩 Builder**, **🪄 Extract**, and **✨ AI Pick** modals, buttons, tooltips, placeholders, and toast/status messages so switching the UI language to English updates all new panels immediately.
-
-## [v2.53] – 2026-12-03
-### Fix Positive Prompt Selector (`#txtPrompt`)
-- **AI Style Pick, Builder Append & AI Extract (`web/style_library.js`, `web/prompt_library.js`):** Fixed the DOM selector from `#txtPositive` to `#txtPrompt` so **✨ AI Pick**, **➕ Anhängen**, and **🪄 Extract** properly read the Main Image Idea (Positive Prompt) field.
-
-## [v2.52] – 2026-12-03
 ### Modular Prompt Builder, AI Option Extraction & AI Style Pick
 - **Modular Prompt Builder (`modules/prompt_library.py`, `web/prompt_library.js`, `web/index.html`, `web/style.css`):**
   - Added **🧩 Builder** (`#promptBuilderModal`) to the Prompt Hub toolbar with customizable categories, option chips, live prompt assembly, and a rule-based tag dependency engine (`provides`, `requires_all` / AND, `requires_any` / OR, `excludes` / NOT) backed by `data/prompt_builder.json` (`GET /api/prompts/builder`, `POST /api/prompts/builder/save`, `POST /api/prompts/builder/reset`).
-  - Added **🔀 Merge JSON** (`POST /api/prompts/builder/merge`) supporting both native Cockpit Builder JSONs and external `Prompt_Creator_Custom.json` / `builderCategories` libraries, plus JSON export.
+  - Added **🔀 Merge JSON** (`POST /api/prompts/builder/merge`) with a **Cancel / Abbrechen** button (`#btnPbCancelMerge`), supporting native Cockpit Builder JSONs and external `builderCategories` libraries, plus JSON export.
 - **AI Option Extraction (`modules/prompt_library.py`, `web/prompt_library.js`, `web/index.html`):**
   - Added **🪄 Extract** inside the Prompt Library modal (`POST /api/prompts/extract`) using the Cockpit's configured LLM (LM Studio / Ollama / Gemini / OpenRouter, text or vision image) via a shared `call_configured_llm()` helper to decompose prompts or reference images into reviewable Builder building blocks.
 - **AI Style Pick (`modules/style_library.py`, `web/style_library.js`, `web/index.html`, `server.py`):**
   - Added **✨ AI Pick** (`#styleAiPickModal`, `POST /api/styles/recommend`) to the Styles toolbar to recommend 3 matching styles from the loaded style catalog for the current positive prompt (with automatic offline keyword fallback).
   - Zero changes to `workflows/TA-FLEXMOD-LLM_v2.93.json` or existing Prompt/Style workflows.
+- **Prompt Selector, Localization & Close Confirmation (`web/style_library.js`, `web/prompt_library.js`, `web/index.html`, `web/app.js`):**
+  - Fixed `#txtPrompt` DOM lookup in **✨ AI Pick**, Builder **➕ Anhängen**, and **🪄 Extract**, added full DE/EN localization for all new Builder/Extract/AI Pick panels, and added a **"Remember this choice (don't ask again)"** checkbox (`#chkRememberAppClose`) in the Close Cockpit modal persisting `confirm_close: false` via `/api/config`.
 
 ## [v2.50] – 2026-12-02
 ### Style Library: Edit Custom Styles

@@ -153,24 +153,9 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
 
 ## 📝 Recent Changes (Changelog)
 
-* **v2.59:**
+* **v2.59 (includes v2.52 – v2.59):**
   * **LLM Model Persistence & Vision Validation (`web/app.js`, `server.py`):** Prevented `checkLLMStatus()`, `setLLMMode()`, and `loadLLMModelsFromComfy()` from overwriting saved local `T2I`/`I2I` models with cloud models (e.g. `Gemini/...`) or `data.models[0]` during transient local server timeouts, preferred local/vision defaults, fixed `restoreState` ordering, added a `⚠️ Not a Vision Model` badge warning in `I2I` mode when a non-vision model is selected, and increased the local LLM health-check timeout to `2.0s`.
-* **v2.57:**
-  * **Fix Close Remember Choice Endpoint (`web/app.js`):** Fixed the config endpoint to `/api/config` so `confirm_close: false` persists properly across restarts.
-* **v2.56:**
-  * **Merge Panel Cancel & Close Remember Choice (`web/index.html`, `web/prompt_library.js`, `web/app.js`):** Added a **Cancel** button (`#btnPbCancelMerge`) to the Prompt Builder Merge panel and a **"Remember this choice (don't ask again)"** checkbox (`#chkRememberAppClose`) in the Close Cockpit modal (persisting `confirm_close: false`).
-* **v2.55:**
-  * **Clean Up Merge UI Wording (`web/index.html`, `web/prompt_library.js`):** Replaced third-party references in the **🔀 Merge JSON** tooltip and placeholder with neutral wording.
-* **v2.54:**
-  * **Full DE/EN Localization (`web/prompt_library.js`, `web/style_library.js`):** Added full German and English translations for **🧩 Builder**, **🪄 Extract**, and **✨ AI Pick** modals, buttons, tooltips, placeholders, and status messages.
-<details>
-<summary>Older releases (v1.21 – v2.53)</summary>
-
-* **v2.53:**
-  * **Fix Positive Prompt Selector (`web/style_library.js`, `web/prompt_library.js`):** Fixed `#txtPrompt` DOM lookup in **✨ AI Pick**, Builder **➕ Anhängen**, and **🪄 Extract** so they properly read the Main Image Idea (Positive Prompt) input.
-
-* **v2.52:**
-  * **Modular Prompt Builder, AI Extract & AI Style Pick (`modules/prompt_library.py`, `modules/style_library.py`, `web/prompt_library.js`, `web/style_library.js`, `web/index.html`, `server.py`):** Added **🧩 Builder** (categories, options, `AND`/`OR`/`NOT` tag rules, JSON merge/export incl. `Prompt_Creator_Custom.json` compatibility), **🪄 Extract** (text/image → Builder blocks via configured Cockpit LLM), and **✨ AI Pick** (top-3 matching style recommendations with offline fallback), with zero changes to `TA-FLEXMOD-LLM_v2.93.json`.
+  * **Modular Prompt Builder, AI Extract & AI Style Pick (`modules/prompt_library.py`, `modules/style_library.py`, `web/prompt_library.js`, `web/style_library.js`, `web/index.html`, `server.py`):** Added **🧩 Builder** (categories, option chips, `AND`/`OR`/`NOT` tag rules, JSON merge/export with Cancel button), **🪄 Extract** (text/image → Builder blocks via configured Cockpit LLM), **✨ AI Pick** (top-3 matching style recommendations with offline fallback), full DE/EN localization, `#txtPrompt` selector fix, and a **"Remember this choice"** checkbox (`confirm_close: false` via `/api/config`) in the Close Cockpit modal.
 
 * **v2.50:**
   * **Style Library — Edit Custom Styles (`web/style_library.js`, `web/index.html`, `modules/style_library.py`):** Added a **`✏️` Edit** button for custom styles in the **Style Library** modal to edit title, style text (Additional Prompt), Negative Prompt, category, and tags and save changes in-place while preserving list order.
@@ -184,6 +169,8 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
 
 * **v2.37:**
   * **MusicMaker Changelog Root Lookup (`modules/music_maker/music_service.py`):** Fixed `_get_changelog()` to also check the project root directory (superseded by v2.38).
+<details>
+<summary>Older releases (v1.21 – v2.36)</summary>
 
 * **v2.36:**
   * **MusicMaker Top-Layer `?` Tooltips & RVC/Applio Hint (`web/music/app.js`, `web/music/style.css`, `web/music/i18n.js`):** Switched `#globalTooltip` to `popover="manual"` so `?` tooltips render above open `<dialog>` modals (e.g. Settings), added hover + click-to-pin behavior matching the Image module's `.help-popover`, and clarified in `tip_voice_swap` that Applio is expected at `%LOCALAPPDATA%\Applio` (or `APPLIO_PATH`).
