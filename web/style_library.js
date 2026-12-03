@@ -76,6 +76,15 @@
       toast_import_empty: "Bitte zuerst eine Datei wählen oder Styles einfügen.",
       toast_import_err: "Import fehlgeschlagen.",
       toast_import_ok: "Import abgeschlossen: {added} neu, {skipped} übersprungen.",
+      btn_ai_pick: "✨ AI Pick",
+      btn_ai_pick_title: "KI schlägt 3 passende Styles zu deinem Motiv vor",
+      ai_pick_title: "KI-Style-Empfehlung",
+      ai_need_pos: "Bitte zuerst eine Haupt-Bildidee (Positive Prompt) eingeben.",
+      ai_loading: "⏳ Suche 3 passende Styles zu deinem Motiv…",
+      ai_none: "Keine Empfehlung verfügbar.",
+      ai_fallback: "Offline-Keyword-Vorschläge (kein LLM aktiv):",
+      ai_recommended_by: "Empfohlen von {model}:",
+      ai_error: "Fehler beim Laden der Style-Empfehlungen.",
     },
     en: {
       btn_random: "🎨 Styles",
@@ -139,6 +148,15 @@
       toast_import_empty: "Please choose a file or paste styles first.",
       toast_import_err: "Import failed.",
       toast_import_ok: "Import complete: {added} added, {skipped} skipped.",
+      btn_ai_pick: "✨ AI Pick",
+      btn_ai_pick_title: "Let AI suggest 3 matching styles for your prompt",
+      ai_pick_title: "AI Style Recommendations",
+      ai_need_pos: "Please enter a Main Image Idea (Positive Prompt) first.",
+      ai_loading: "⏳ Finding 3 matching styles for your prompt…",
+      ai_none: "No recommendations available.",
+      ai_fallback: "Offline keyword suggestions (no LLM active):",
+      ai_recommended_by: "Recommended by {model}:",
+      ai_error: "Failed to load style recommendations.",
     },
   };
 
@@ -207,6 +225,9 @@
     setTitle("lblAutoRandomStyle", "auto_title");
     setTxt("btnOpenStyleDb", "btn_db");
     setTitle("btnOpenStyleDb", "btn_db_title");
+    setTxt("btnAiPickStyle", "btn_ai_pick");
+    setTitle("btnAiPickStyle", "btn_ai_pick_title");
+    setTxt("styleAiPickTitle", "ai_pick_title");
     setTxt("btnResetAdditionalPrompt", "btn_reset_add");
     setTitle("btnResetAdditionalPrompt", "btn_reset_add_title");
     setTxt("btnSaveStyleToDb", "btn_save");
@@ -736,12 +757,12 @@
   async function openAiStylePick() {
     const promptText = ($("txtPrompt")?.value || "").trim();
     if (!promptText) {
-      return toast("Bitte zuerst eine Haupt-Bildidee (Positive Prompt) eingeben.", "error");
+      return toast(tr("ai_need_pos"), "error");
     }
     openModal("styleAiPickModal");
     const status = $("styleAiPickStatus");
     const results = $("styleAiPickResults");
-    if (status) status.textContent = "⏳ Suche 3 passende Styles zu deinem Motiv…";
+    if (status) status.textContent = tr("ai_loading");
     if (results) results.replaceChildren();
 
     try {
@@ -753,13 +774,13 @@
       });
       const data = await resp.json();
       if (!resp.ok || !data?.ok) {
-        if (status) status.textContent = data?.error || "Keine Empfehlung verfügbar.";
+        if (status) status.textContent = data?.error || tr("ai_none");
         return;
       }
       if (status) {
         status.textContent = data.fallback
-          ? "Offline-Keyword-Vorschläge (kein LLM aktiv):"
-          : `Empfohlen von ${data.model || "KI"}:`;
+          ? tr("ai_fallback")
+          : tr("ai_recommended_by", { model: data.model || "AI" });
       }
       if (results) {
         for (const st of data.picks || []) {
@@ -773,11 +794,11 @@
           applyBtn.type = "button";
           applyBtn.className = "btn-action";
           applyBtn.style.cssText = "background:var(--accent); color:#fff; border-color:var(--accent);";
-          applyBtn.textContent = "Übernehmen";
+          applyBtn.textContent = tr("btn_use");
           applyBtn.addEventListener("click", () => {
             applyStyleToHub(st);
             closeModal("styleAiPickModal");
-            toast(tr("toast_applied").replace("{title}", st.title || ""), "success");
+            toast(tr("toast_applied", { title: st.title || "" }), "success");
           });
           head.append(title, applyBtn);
 
@@ -794,7 +815,7 @@
         }
       }
     } catch (e) {
-      if (status) status.textContent = "Fehler beim Laden der Style-Empfehlungen.";
+      if (status) status.textContent = tr("ai_error");
     }
   }
 

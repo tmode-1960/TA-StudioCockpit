@@ -2,6 +2,10 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.54] – 2026-12-03
+### Full DE/EN Localization for Builder, AI Extract & AI Style Pick
+- **i18n (`web/prompt_library.js`, `web/style_library.js`):** Added full German and English translations for **🧩 Builder**, **🪄 Extract**, and **✨ AI Pick** modals, buttons, tooltips, placeholders, and toast/status messages so switching the UI language to English updates all new panels immediately.
+
 ## [v2.53] – 2026-12-03
 ### Fix Positive Prompt Selector (`#txtPrompt`)
 - **AI Style Pick, Builder Append & AI Extract (`web/style_library.js`, `web/prompt_library.js`):** Fixed the DOM selector from `#txtPositive` to `#txtPrompt` so **✨ AI Pick**, **➕ Anhängen**, and **🪄 Extract** properly read the Main Image Idea (Positive Prompt) field.

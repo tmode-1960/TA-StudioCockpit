@@ -74,6 +74,73 @@
       toast_random_pick_err: "Zufallsauswahl fehlgeschlagen.",
       toast_wf_llm_off: "Workflow-LLM (T2I/I2I) auf Aus gesetzt, damit dein Prompt 1:1 verwendet wird.",
       loading_llm: "⏳ KI...",
+      btn_builder: "🧩 Builder",
+      btn_builder_title: "Modularer Prompt-Baukasten mit Kategorien & Tag-Regeln",
+      btn_extract: "🪄 Extract",
+      btn_extract_title: "Prompt-Text oder Bild per KI in Builder-Bausteine zerlegen",
+      ext_panel_title: "🪄 KI-Baustein-Extraktion (Text oder Bild → Builder)",
+      ext_analyze: "✨ Analysieren",
+      ext_ph: "Prompt-Text hier einfügen (oder leer lassen und oben ein Bild wählen)...",
+      ext_save_btn: "➕ Auswahl in Builder übernehmen",
+      ext_need_input: "Bitte Prompt-Text einfügen oder ein Bild wählen.",
+      ext_img_read_err: "Bild konnte nicht gelesen werden.",
+      ext_analyzing_img: "Analysiere Bild mit Vision-LLM…",
+      ext_analyzing_txt: "Zerlege Prompt mit KI…",
+      ext_failed: "Extraktion fehlgeschlagen.",
+      ext_none_found: "Keine Bausteine erkannt.",
+      ext_found: "{count} Bausteine erkannt ({model}). Prüfen und übernehmen:",
+      ext_error: "Fehler bei der KI-Extraktion.",
+      ext_none_sel: "Keine Bausteine ausgewählt.",
+      ext_saved: "{count} Bausteine in den Prompt Builder übernommen!",
+      pb_modal_title: "Modularer Prompt-Baukasten",
+      pb_search_ph: "Kategorien oder Bausteine filtern...",
+      pb_hide_locked: "Gesperrte ausblenden",
+      pb_add_cat: "➕ Kategorie",
+      pb_add_cat_title: "Neue Kategorie anlegen",
+      pb_merge_btn: "🔀 Merge JSON",
+      pb_merge_title: "Builder-JSON oder CEA808-Library zusammenführen",
+      pb_export_title: "Builder als JSON exportieren",
+      pb_clear_sel: "↺ Reset Auswahl",
+      pb_clear_sel_title: "Aktuelle Auswahl zurücksetzen",
+      pb_run_merge: "🔀 Zusammenführen",
+      pb_reset_default: "♻️ Standard-Vorlage",
+      pb_reset_default_title: "Auf Standard-Vorlage zurücksetzen",
+      pb_merge_ph: "Eigenes Builder-JSON oder CEA808 Prompt_Creator_Custom / Add-On JSON hier einfügen...",
+      pb_preview_title: "Vorschau (Positive Prompt)",
+      pb_preview_ph: "Wähle oben Bausteine aus...",
+      pb_append_btn: "➕ Anhängen",
+      pb_append_title: "An bestehenden Positive Prompt anhängen",
+      pb_apply_btn: "✅ In Positive übernehmen",
+      pb_words: "{count} Wörter",
+      pb_active_tags: "Aktive Tags:",
+      pb_no_tags: "keine (wähle Bausteine)",
+      pb_active_count: "{count} aktiv",
+      pb_add_opt: "+ Option",
+      pb_del_cat_title: "Kategorie löschen",
+      pb_del_cat_confirm: "Kategorie „{name}“ und alle Optionen darin löschen?",
+      pb_edit_opt_title: "Option bearbeiten",
+      pb_stats: "{cats} Kategorien · {opts} Bausteine",
+      pb_save_err: "Builder konnte nicht gespeichert werden.",
+      pb_load_err: "Builder konnte nicht geladen werden.",
+      pb_cat_name_ph: "Kategorie-Name (z. B. Accessories)",
+      pb_cat_tags_ph: "Vergibt Tags (optional, kommagetrennt)",
+      pb_cat_need_name: "Bitte Kategorie-Namen eingeben.",
+      pb_cat_exists: "Diese Kategorie-ID existiert bereits.",
+      pb_opt_name_ph: "Options-Name",
+      pb_opt_group_ph: "Untergruppe (optional)",
+      pb_opt_prompt_ph: "Prompt-Text dieses Bausteins...",
+      pb_opt_provides_ph: "Vergibt Tags (z.B. ADULT, SCIFI)",
+      pb_opt_req_all_ph: "Erfordert ALLE (AND)",
+      pb_opt_req_any_ph: "Erfordert EINS (OR)",
+      pb_opt_excl_ph: "Verbietet (NOT)",
+      pb_opt_del: "🗑 Löschen",
+      pb_opt_need_fields: "Name und Prompt-Text erforderlich.",
+      pb_merge_need_json: "Bitte JSON-Datei wählen oder einfügen.",
+      pb_merge_err: "Merge fehlgeschlagen.",
+      pb_merge_ok: "Merge OK: +{cats} Kategorien, +{opts} Bausteine",
+      pb_reset_confirm: "Builder auf die Standard-Vorlage zurücksetzen?",
+      pb_reset_ok: "Standard-Vorlage wiederhergestellt.",
+      pb_need_sel: "Bitte zuerst Bausteine auswählen.",
     },
     en: {
       btn_random: "🎲 Prompts",
@@ -139,6 +206,73 @@
       toast_random_pick_err: "Random selection failed.",
       toast_wf_llm_off: "Switched workflow LLM (T2I/I2I) to Off so your selected prompt is used as-is.",
       loading_llm: "⏳ AI...",
+      btn_builder: "🧩 Builder",
+      btn_builder_title: "Modular Prompt Builder with categories & tag rules",
+      btn_extract: "🪄 Extract",
+      btn_extract_title: "Decompose a prompt or image into Builder blocks via AI",
+      ext_panel_title: "🪄 AI Block Extraction (Text or Image → Builder)",
+      ext_analyze: "✨ Analyze",
+      ext_ph: "Paste prompt text here (or leave empty and choose an image above)...",
+      ext_save_btn: "➕ Add Selected to Builder",
+      ext_need_input: "Please paste prompt text or choose an image.",
+      ext_img_read_err: "Could not read image file.",
+      ext_analyzing_img: "Analyzing image with Vision LLM…",
+      ext_analyzing_txt: "Extracting building blocks with AI…",
+      ext_failed: "Extraction failed.",
+      ext_none_found: "No building blocks detected.",
+      ext_found: "{count} blocks detected ({model}). Review and add:",
+      ext_error: "Error during AI extraction.",
+      ext_none_sel: "No blocks selected.",
+      ext_saved: "Added {count} blocks to Prompt Builder!",
+      pb_modal_title: "Modular Prompt Builder",
+      pb_search_ph: "Filter categories or blocks...",
+      pb_hide_locked: "Hide locked",
+      pb_add_cat: "➕ Category",
+      pb_add_cat_title: "Add new category",
+      pb_merge_btn: "🔀 Merge JSON",
+      pb_merge_title: "Merge Builder JSON or CEA808 library",
+      pb_export_title: "Export Builder as JSON",
+      pb_clear_sel: "↺ Clear Selection",
+      pb_clear_sel_title: "Clear current selection",
+      pb_run_merge: "🔀 Merge",
+      pb_reset_default: "♻️ Default Template",
+      pb_reset_default_title: "Reset to default template",
+      pb_merge_ph: "Paste custom Builder JSON or CEA808 Prompt_Creator_Custom / Add-On JSON here...",
+      pb_preview_title: "Preview (Positive Prompt)",
+      pb_preview_ph: "Select building blocks above...",
+      pb_append_btn: "➕ Append",
+      pb_append_title: "Append to existing Positive Prompt",
+      pb_apply_btn: "✅ Apply to Positive",
+      pb_words: "{count} words",
+      pb_active_tags: "Active Tags:",
+      pb_no_tags: "none (select blocks)",
+      pb_active_count: "{count} active",
+      pb_add_opt: "+ Option",
+      pb_del_cat_title: "Delete category",
+      pb_del_cat_confirm: "Delete category “{name}” and all options inside it?",
+      pb_edit_opt_title: "Edit option",
+      pb_stats: "{cats} categories · {opts} blocks",
+      pb_save_err: "Could not save Builder.",
+      pb_load_err: "Could not load Builder.",
+      pb_cat_name_ph: "Category name (e.g. Accessories)",
+      pb_cat_tags_ph: "Provides tags (optional, comma-separated)",
+      pb_cat_need_name: "Please enter a category name.",
+      pb_cat_exists: "This category ID already exists.",
+      pb_opt_name_ph: "Option name",
+      pb_opt_group_ph: "Subgroup (optional)",
+      pb_opt_prompt_ph: "Prompt text for this block...",
+      pb_opt_provides_ph: "Provides tags (e.g. ADULT, SCIFI)",
+      pb_opt_req_all_ph: "Requires ALL (AND)",
+      pb_opt_req_any_ph: "Requires ANY (OR)",
+      pb_opt_excl_ph: "Excludes (NOT)",
+      pb_opt_del: "🗑 Delete",
+      pb_opt_need_fields: "Name and prompt text are required.",
+      pb_merge_need_json: "Please choose or paste a JSON file.",
+      pb_merge_err: "Merge failed.",
+      pb_merge_ok: "Merge OK: +{cats} categories, +{opts} blocks",
+      pb_reset_confirm: "Reset Builder to the default template?",
+      pb_reset_ok: "Restored default template.",
+      pb_need_sel: "Please select blocks first.",
     },
   };
 
@@ -229,6 +363,8 @@
       }
     }
     syncRandomControlsState();
+    setTxt("btnOpenPromptBuilder", "btn_builder");
+    setTitle("btnOpenPromptBuilder", "btn_builder_title");
     setTxt("btnOpenPromptDb", "btn_db");
     setTitle("lblAutoRandomPrompt", "auto_title");
     setTitle("btnOpenPromptDb", "btn_db_title");
@@ -241,10 +377,46 @@
     setPh("txtPromptDbSearch", "search_ph");
     setTxt("btnPromptDbRandomPick", "btn_random");
     setTitle("btnPromptDbRandomPick", "btn_db_random_title");
+    setTxt("btnTogglePromptExtract", "btn_extract");
+    setTitle("btnTogglePromptExtract", "btn_extract_title");
     setTxt("btnTogglePromptImport", "btn_import");
     setTitle("btnTogglePromptImport", "btn_import_title");
     setTxt("btnExportUserPrompts", "btn_export");
     setTitle("btnExportUserPrompts", "btn_export_title");
+
+    // Extract Panel
+    const extTitle = $("promptExtractPanel")?.querySelector("strong");
+    if (extTitle) extTitle.textContent = tr("ext_panel_title");
+    setTxt("btnRunPromptExtract", "ext_analyze");
+    setPh("txtPromptExtractSource", "ext_ph");
+    setTxt("btnExtractSaveToBuilder", "ext_save_btn");
+
+    // Builder Modal
+    setTxt("pbModalTitle", "pb_modal_title");
+    setPh("txtPbSearch", "pb_search_ph");
+    const hideLockedSpan = $("chkPbHideLocked")?.parentElement?.querySelector("span");
+    if (hideLockedSpan) hideLockedSpan.textContent = tr("pb_hide_locked");
+    setTxt("btnPbAddCategory", "pb_add_cat");
+    setTitle("btnPbAddCategory", "pb_add_cat_title");
+    setTxt("btnPbToggleMerge", "pb_merge_btn");
+    setTitle("btnPbToggleMerge", "pb_merge_title");
+    setTxt("btnPbExport", "btn_export");
+    setTitle("btnPbExport", "pb_export_title");
+    setTxt("btnPbClearSel", "pb_clear_sel");
+    setTitle("btnPbClearSel", "pb_clear_sel_title");
+    setTxt("btnPbRunMerge", "pb_run_merge");
+    setTxt("btnPbResetDefault", "pb_reset_default");
+    setTitle("btnPbResetDefault", "pb_reset_default_title");
+    setPh("txtPbMergeContent", "pb_merge_ph");
+    const pbPrevTitle = $("promptBuilderModal")?.querySelector(".pb-preview-box strong");
+    if (pbPrevTitle) pbPrevTitle.textContent = tr("pb_preview_title");
+    setPh("txtPbPreview", "pb_preview_ph");
+    setTxt("btnPbAppendPositive", "pb_append_btn");
+    setTitle("btnPbAppendPositive", "pb_append_title");
+    setTxt("btnPbApplyPositive", "pb_apply_btn");
+    if (builderDoc && $("promptBuilderModal")?.style.display !== "none") {
+      renderBuilder();
+    }
 
     const keepSpan = $("chkPromptKeepEmpty")?.parentElement?.querySelector("span");
     if (keepSpan) keepSpan.textContent = tr("keep_empty");
@@ -877,7 +1049,7 @@
     const assembled = assembleBuilderPrompt();
     preview.value = assembled;
     const words = assembled ? assembled.split(/\s+/).filter(Boolean).length : 0;
-    if (countEl) countEl.textContent = `${words} Wörter`;
+    if (countEl) countEl.textContent = tr("pb_words", { count: words });
   }
 
   function renderBuilder() {
@@ -890,11 +1062,11 @@
     if (tagsBar) {
       tagsBar.replaceChildren();
       const lbl = document.createElement("span");
-      lbl.textContent = "Aktive Tags:";
+      lbl.textContent = tr("pb_active_tags");
       tagsBar.appendChild(lbl);
       if (!activeTags.size) {
         const none = document.createElement("span");
-        none.textContent = "keine (wähle Bausteine)";
+        none.textContent = tr("pb_no_tags");
         tagsBar.appendChild(none);
       } else {
         for (const t of activeTags) {
@@ -940,14 +1112,14 @@
       const summary = document.createElement("summary");
       const titleSpan = document.createElement("span");
       const selCount = (builderSelections[cat.id] || []).length;
-      titleSpan.textContent = `${cat.name} (${filtered.length})${selCount ? ` · ${selCount} aktiv` : ""}`;
+      titleSpan.textContent = `${cat.name} (${filtered.length})${selCount ? ` · ${tr("pb_active_count", { count: selCount })}` : ""}`;
 
       const actWrap = document.createElement("span");
       actWrap.className = "pb-cat-actions";
       const btnAddOpt = document.createElement("button");
       btnAddOpt.type = "button";
       btnAddOpt.className = "btn-action prompt-tb-btn";
-      btnAddOpt.textContent = "+ Option";
+      btnAddOpt.textContent = tr("pb_add_opt");
       btnAddOpt.addEventListener("click", (ev) => {
         ev.preventDefault();
         ev.stopPropagation();
@@ -957,11 +1129,11 @@
       btnDelCat.type = "button";
       btnDelCat.className = "btn-action prompt-tb-btn";
       btnDelCat.textContent = "🗑";
-      btnDelCat.title = "Kategorie löschen";
+      btnDelCat.title = tr("pb_del_cat_title");
       btnDelCat.addEventListener("click", async (ev) => {
         ev.preventDefault();
         ev.stopPropagation();
-        if (!confirm(`Kategorie „${cat.name}“ und alle Optionen darin löschen?`)) return;
+        if (!confirm(tr("pb_del_cat_confirm", { name: cat.name }))) return;
         builderDoc.categories = builderDoc.categories.filter((c) => c.id !== cat.id);
         delete builderDoc.options[cat.id];
         delete builderSelections[cat.id];
@@ -1007,7 +1179,7 @@
         editBtn.type = "button";
         editBtn.className = "pb-opt-chip-edit";
         editBtn.textContent = "✎";
-        editBtn.title = "Option bearbeiten";
+        editBtn.title = tr("pb_edit_opt_title");
         editBtn.addEventListener("click", () => openPbOptionEditor(cat.id, optName));
 
         wrap.append(btn, editBtn);
@@ -1018,7 +1190,7 @@
     }
 
     if ($("pbStatsBadge")) {
-      $("pbStatsBadge").textContent = `${cats.length} Kategorien · ${totalOpts} Bausteine`;
+      $("pbStatsBadge").textContent = tr("pb_stats", { cats: cats.length, opts: totalOpts });
     }
     updateBuilderPreview();
   }
@@ -1034,7 +1206,7 @@
       const data = await res.json();
       if (data?.ok && data.doc) builderDoc = data.doc;
     } catch (e) {
-      toast("Builder konnte nicht gespeichert werden.", "error");
+      toast(tr("pb_save_err"), "error");
     }
   }
 
@@ -1044,18 +1216,18 @@
     panel.style.display = "flex";
     panel.innerHTML = `
       <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-        <input type="text" id="txtPbNewCatName" placeholder="Kategorie-Name (z. B. Accessories)" style="flex:1; min-width:180px;">
-        <input type="text" id="txtPbNewCatTags" placeholder="Vergibt Tags (optional, kommagetrennt)" style="flex:1; min-width:180px;">
-        <button type="button" class="btn-action" id="btnPbSaveNewCat" style="background:var(--accent); color:#fff; border-color:var(--accent);">Speichern</button>
-        <button type="button" class="btn-action" id="btnPbCancelEdit">Abbrechen</button>
+        <input type="text" id="txtPbNewCatName" placeholder="${esc(tr("pb_cat_name_ph"))}" style="flex:1; min-width:180px;">
+        <input type="text" id="txtPbNewCatTags" placeholder="${esc(tr("pb_cat_tags_ph"))}" style="flex:1; min-width:180px;">
+        <button type="button" class="btn-action" id="btnPbSaveNewCat" style="background:var(--accent); color:#fff; border-color:var(--accent);">${esc(tr("btn_confirm_save"))}</button>
+        <button type="button" class="btn-action" id="btnPbCancelEdit">${esc(tr("btn_cancel"))}</button>
       </div>`;
     $("btnPbCancelEdit")?.addEventListener("click", () => { panel.style.display = "none"; });
     $("btnPbSaveNewCat")?.addEventListener("click", async () => {
       const name = ($("txtPbNewCatName")?.value || "").trim();
-      if (!name) return toast("Bitte Kategorie-Namen eingeben.", "error");
+      if (!name) return toast(tr("pb_cat_need_name"), "error");
       const id = name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "") || `cat_${Date.now()}`;
       if ((builderDoc.categories || []).some((c) => c.id === id)) {
-        return toast("Diese Kategorie-ID existiert bereits.", "error");
+        return toast(tr("pb_cat_exists"), "error");
       }
       builderDoc.categories.push({ id, name, provides: parseTagList($("txtPbNewCatTags")?.value) });
       builderDoc.options[id] = builderDoc.options[id] || {};
@@ -1072,20 +1244,20 @@
     panel.style.display = "flex";
     panel.innerHTML = `
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-        <input type="text" id="txtPbOptName" placeholder="Options-Name" value="${(existingName || "").replace(/"/g, "&quot;")}">
-        <input type="text" id="txtPbOptGroup" placeholder="Untergruppe (optional)" value="${(cur?.group || "").replace(/"/g, "&quot;")}">
+        <input type="text" id="txtPbOptName" placeholder="${esc(tr("pb_opt_name_ph"))}" value="${esc(existingName || "")}">
+        <input type="text" id="txtPbOptGroup" placeholder="${esc(tr("pb_opt_group_ph"))}" value="${esc(cur?.group || "")}">
       </div>
-      <textarea id="txtPbOptPrompt" rows="2" placeholder="Prompt-Text dieses Bausteins...">${cur?.prompt || ""}</textarea>
+      <textarea id="txtPbOptPrompt" rows="2" placeholder="${esc(tr("pb_opt_prompt_ph"))}">${esc(cur?.prompt || "")}</textarea>
       <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:6px;">
-        <input type="text" id="txtPbOptProvides" placeholder="Vergibt Tags (z.B. ADULT, SCIFI)" value="${(cur?.provides || []).join(", ")}">
-        <input type="text" id="txtPbOptReqAll" placeholder="Erfordert ALLE (AND)" value="${(cur?.requires_all || []).join(", ")}">
-        <input type="text" id="txtPbOptReqAny" placeholder="Erfordert EINS (OR)" value="${(cur?.requires_any || []).join(", ")}">
-        <input type="text" id="txtPbOptExcl" placeholder="Verbietet (NOT)" value="${(cur?.excludes || []).join(", ")}">
+        <input type="text" id="txtPbOptProvides" placeholder="${esc(tr("pb_opt_provides_ph"))}" value="${esc((cur?.provides || []).join(", "))}">
+        <input type="text" id="txtPbOptReqAll" placeholder="${esc(tr("pb_opt_req_all_ph"))}" value="${esc((cur?.requires_all || []).join(", "))}">
+        <input type="text" id="txtPbOptReqAny" placeholder="${esc(tr("pb_opt_req_any_ph"))}" value="${esc((cur?.requires_any || []).join(", "))}">
+        <input type="text" id="txtPbOptExcl" placeholder="${esc(tr("pb_opt_excl_ph"))}" value="${esc((cur?.excludes || []).join(", "))}">
       </div>
       <div style="display:flex; gap:8px; justify-content:flex-end;">
-        ${existingName ? `<button type="button" class="btn-action" id="btnPbDelOpt" style="margin-right:auto;">🗑 Löschen</button>` : ""}
-        <button type="button" class="btn-action" id="btnPbCancelOpt">Abbrechen</button>
-        <button type="button" class="btn-action" id="btnPbSaveOpt" style="background:var(--accent); color:#fff; border-color:var(--accent);">💾 Speichern</button>
+        ${existingName ? `<button type="button" class="btn-action" id="btnPbDelOpt" style="margin-right:auto;">${esc(tr("pb_opt_del"))}</button>` : ""}
+        <button type="button" class="btn-action" id="btnPbCancelOpt">${esc(tr("btn_cancel"))}</button>
+        <button type="button" class="btn-action" id="btnPbSaveOpt" style="background:var(--accent); color:#fff; border-color:var(--accent);">${esc(tr("btn_confirm_save"))}</button>
       </div>`;
     $("btnPbCancelOpt")?.addEventListener("click", () => { panel.style.display = "none"; });
     $("btnPbDelOpt")?.addEventListener("click", async () => {
@@ -1098,7 +1270,7 @@
     $("btnPbSaveOpt")?.addEventListener("click", async () => {
       const name = ($("txtPbOptName")?.value || "").trim();
       const prompt = ($("txtPbOptPrompt")?.value || "").trim();
-      if (!name || !prompt) return toast("Name und Prompt-Text erforderlich.", "error");
+      if (!name || !prompt) return toast(tr("pb_opt_need_fields"), "error");
       builderDoc.options[catId] = builderDoc.options[catId] || {};
       if (existingName && existingName !== name) delete builderDoc.options[catId][existingName];
       builderDoc.options[catId][name] = {
@@ -1123,7 +1295,7 @@
         const data = await res.json();
         if (data?.ok && data.doc) builderDoc = data.doc;
       } catch (e) {
-        toast("Builder konnte nicht geladen werden.", "error");
+        toast(tr("pb_load_err"), "error");
       }
     }
     renderBuilder();
@@ -1137,19 +1309,19 @@
     const text = ($("txtPromptExtractSource")?.value || "").trim();
     const imgFile = $("filePromptExtractImg")?.files?.[0];
     if (!text && !imgFile) {
-      return toast("Bitte Prompt-Text einfügen oder ein Bild wählen.", "error");
+      return toast(tr("ext_need_input"), "error");
     }
     let image_base64 = "";
     if (imgFile) {
       image_base64 = await new Promise((resolve, reject) => {
         const r = new FileReader();
         r.onload = () => resolve(String(r.result || ""));
-        r.onerror = () => reject(new Error("Bild konnte nicht gelesen werden."));
+        r.onerror = () => reject(new Error(tr("ext_img_read_err")));
         r.readAsDataURL(imgFile);
       });
     }
     if (btn) btn.disabled = true;
-    if (status) status.textContent = imgFile ? "Analysiere Bild mit Vision-LLM…" : "Zerlege Prompt mit KI…";
+    if (status) status.textContent = imgFile ? tr("ext_analyzing_img") : tr("ext_analyzing_txt");
     if (resBox) { resBox.style.display = "none"; resBox.replaceChildren(); }
     if (actBox) actBox.style.display = "none";
 
@@ -1162,15 +1334,15 @@
       });
       const data = await resp.json();
       if (!resp.ok || !data?.ok) {
-        if (status) status.textContent = data?.error || "Extraktion fehlgeschlagen.";
+        if (status) status.textContent = data?.error || tr("ext_failed");
         return;
       }
       extractedDrafts = (data.options || []).map((o) => ({ ...o, checked: true }));
       if (!extractedDrafts.length) {
-        if (status) status.textContent = "Keine Bausteine erkannt.";
+        if (status) status.textContent = tr("ext_none_found");
         return;
       }
-      if (status) status.textContent = `${extractedDrafts.length} Bausteine erkannt (${data.model || "LLM"}). Prüfen und übernehmen:`;
+      if (status) status.textContent = tr("ext_found", { count: extractedDrafts.length, model: data.model || "LLM" });
       if (resBox) {
         for (const item of extractedDrafts) {
           const row = document.createElement("label");
@@ -1193,7 +1365,7 @@
       }
       if (actBox) actBox.style.display = "flex";
     } catch (e) {
-      if (status) status.textContent = "Fehler bei der KI-Extraktion.";
+      if (status) status.textContent = tr("ext_error");
     } finally {
       if (btn) btn.disabled = false;
     }
@@ -1201,7 +1373,7 @@
 
   async function saveExtractedToBuilder() {
     const chosen = extractedDrafts.filter((x) => x.checked);
-    if (!chosen.length) return toast("Keine Bausteine ausgewählt.", "error");
+    if (!chosen.length) return toast(tr("ext_none_sel"), "error");
     if (!builderDoc) {
       const r = await fetch("/api/prompts/builder");
       const d = await r.json();
@@ -1223,7 +1395,7 @@
       added++;
     }
     await persistBuilderDoc();
-    toast(`${added} Bausteine in den Prompt Builder übernommen!`, "success");
+    toast(tr("ext_saved", { count: added }), "success");
     if ($("promptExtractPanel")) $("promptExtractPanel").style.display = "none";
   }
 
@@ -1244,28 +1416,28 @@
     });
     $("btnPbRunMerge")?.addEventListener("click", async () => {
       const content = ($("txtPbMergeContent")?.value || "").trim();
-      if (!content) return toast("Bitte JSON-Datei wählen oder einfügen.", "error");
+      if (!content) return toast(tr("pb_merge_need_json"), "error");
       const res = await fetch("/api/prompts/builder/merge", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ content }),
       });
       const data = await res.json();
-      if (!res.ok || !data?.ok) return toast(data?.error || "Merge fehlgeschlagen.", "error");
+      if (!res.ok || !data?.ok) return toast(data?.error || tr("pb_merge_err"), "error");
       builderDoc = data.doc;
       if ($("pbMergePanel")) $("pbMergePanel").style.display = "none";
       renderBuilder();
-      toast(`Merge OK: +${data.added_categories} Kategorien, +${data.added_options} Bausteine`, "success");
+      toast(tr("pb_merge_ok", { cats: data.added_categories, opts: data.added_options }), "success");
     });
     $("btnPbResetDefault")?.addEventListener("click", async () => {
-      if (!confirm("Builder auf die Standard-Vorlage zurücksetzen?")) return;
+      if (!confirm(tr("pb_reset_confirm"))) return;
       const res = await fetch("/api/prompts/builder/reset", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
       const data = await res.json();
       if (data?.ok) {
         builderDoc = data.doc;
         builderSelections = {};
         renderBuilder();
-        toast("Standard-Vorlage wiederhergestellt.", "success");
+        toast(tr("pb_reset_ok"), "success");
       }
     });
     $("btnPbExport")?.addEventListener("click", () => {
@@ -1278,13 +1450,13 @@
     });
     $("btnPbApplyPositive")?.addEventListener("click", () => {
       const text = ($("txtPbPreview")?.value || "").trim();
-      if (!text) return toast("Bitte zuerst Bausteine auswählen.", "error");
+      if (!text) return toast(tr("pb_need_sel"), "error");
       applyPromptToHub({ positive: text, title: "Builder" });
       closeModal("promptBuilderModal");
     });
     $("btnPbAppendPositive")?.addEventListener("click", () => {
       const text = ($("txtPbPreview")?.value || "").trim();
-      if (!text) return toast("Bitte zuerst Bausteine auswählen.", "error");
+      if (!text) return toast(tr("pb_need_sel"), "error");
       const posEl = $("txtPrompt");
       const cur = (posEl?.value || "").trim().replace(/[,\s]+$/, "");
       const combined = cur ? `${cur}, ${text}` : text;
