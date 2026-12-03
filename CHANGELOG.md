@@ -2,6 +2,10 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.60] – 2026-12-03
+### Fix LM Studio Model ID Resolution in AI Extract / AI Pick
+- **LM Studio Live Model Matching (`modules/prompt_library.py`):** Added `_resolve_lmstudio_model()` inside `call_configured_llm()` to query LM Studio's `/v1/models` endpoint and match ComfyUI/Cockpit model names (including `/` vs `_` differences) against live model IDs instead of failing with `Kein LLM erreichbar` when a model ID format differs or no model is preloaded.
+
 ## [v2.59] – 2026-12-03 *(Consolidated v2.52 – v2.59)*
 ### LLM Model Persistence & Image2Prompt Vision Validation
 - **Prevent Silent Model Overwrites (`web/app.js`):** Stopped `checkLLMStatus()`, `setLLMMode()`, and `loadLLMModelsFromComfy()` from overwriting the user's saved/remembered `t2i` and `i2i` models with cloud models (e.g. `Gemini/...`) or `data.models[0]` whenever the local LLM server is temporarily offline or busy.

@@ -366,9 +366,40 @@ def call_configured_llm(
             _free_comfy_vram(comfy_url)
             vram_freed = True
 
+    def _resolve_lmstudio_model(base_url: str, requested_name: str) -> str:
+        """Match a Cockpit/ComfyUI model name against LM Studio's live /v1/models IDs."""
+        try:
+            req_models = urllib.request.Request(f"{base_url}/models", method="GET")
+            with urllib.request.urlopen(req_models, timeout=2.5) as resp:
+                mdata = json.loads(resp.read().decode("utf-8"))
+            ids = [
+                str(m.get("id") or "").strip()
+                for m in (mdata.get("data") or [])
+                if isinstance(m, dict) and str(m.get("id") or "").strip()
+            ]
+            ids = [i for i in ids if "embed" not in i.lower()]
+            if not ids:
+                return requested_name
+            req_clean = (requested_name or "").strip()
+            if not req_clean:
+                return ids[0]
+            if req_clean in ids:
+                return req_clean
+            req_norm = req_clean.replace("/", "_").lower()
+            for mid in ids:
+                if mid.replace("/", "_").lower() == req_norm:
+                    return mid
+            for mid in ids:
+                if req_norm in mid.replace("/", "_").lower() or mid.replace("/", "_").lower() in req_norm:
+                    return mid
+            return ids[0]
+        except Exception:
+            return requested_name
+
     def _try_openai_compat(base_url: str, model_name: str, api_key: str = "", is_local: bool = True) -> tuple[str | None, str]:
         if is_local:
             _ensure_vram_freed()
+            model_name = _resolve_lmstudio_model(base_url, model_name)
         url = f"{base_url}/chat/completions"
         if b64_clean:
             user_content: Any = [
