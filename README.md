@@ -1,4 +1,4 @@
-# thomo.ART StudioCockpit (v2.64 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v2.65 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -164,6 +164,9 @@ Compare the output hash with the corresponding `.sha256` file attached to the re
 
 ## 📝 Recent Changes (Changelog)
 
+* **v2.65:**
+  * **Style Library — Multi-Select Style Mixer & AI Blend (`modules/style_library.py`, `web/style_library.js`, `web/index.html`, `web/style.css`):** Added a non-breaking **➕ Mix** toggle on style cards (up to 4 styles) with per-style weight selectors (`0.4×`–`1.4×`), **🔗 Combine** (weighted join + deduplicated Negative Prompts), and **✨ AI Mix** (`POST /api/styles/mix` to blend styles into a contradiction-free hybrid prompt with offline fallback).
+
 * **v2.64:**
   * **SHA-256 Checksum Docs & Auto-Updater Verification (`README.md`, `modules/updater.py`):** Added a collapsible **Check SHA-256 in PowerShell** (`Get-FileHash`) guide under *Option A: Standalone Windows Release*, and updated the built-in GitHub auto-updater to automatically download and verify the matching `.sha256` release asset before extracting updates.
 
@@ -176,11 +179,11 @@ Compare the output hash with the corresponding `.sha256` file attached to the re
 * **v2.61:**
   * **AI Extract Cancel Button (`web/index.html`, `web/prompt_library.js`):** Added a localized **Cancel / Abbrechen** button (`#btnExtractCancel`) inside `#promptExtractPanel` to close the panel directly.
 
+<details>
+<summary>Older releases (v1.21 – v2.60)</summary>
+
 * **v2.60:**
   * **LM Studio Model ID Resolution (`modules/prompt_library.py`):** Added `_resolve_lmstudio_model()` in `call_configured_llm()` to match Cockpit/ComfyUI model names against LM Studio's live `/v1/models` IDs (handling `/` vs `_` differences and JIT model loading) for **🪄 Extract** and **✨ AI Pick**.
-
-<details>
-<summary>Older releases (v1.21 – v2.59)</summary>
 
 * **v2.59 (includes v2.52 – v2.59):**
   * **LLM Model Persistence & Vision Validation (`web/app.js`, `server.py`):** Prevented `checkLLMStatus()`, `setLLMMode()`, and `loadLLMModelsFromComfy()` from overwriting saved local `T2I`/`I2I` models with cloud models (e.g. `Gemini/...`) or `data.models[0]` during transient local server timeouts, preferred local/vision defaults, fixed `restoreState` ordering, added a `⚠️ Not a Vision Model` badge warning in `I2I` mode when a non-vision model is selected, and increased the local LLM health-check timeout to `2.0s`.

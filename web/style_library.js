@@ -12,6 +12,9 @@
   let allCategories = [];
   let isRollingStyle = false;
   let editingStyleId = null;
+  let mixedStyles = [];
+  let isMixingStyles = false;
+  const MAX_MIX_STYLES = 4;
 
   const I18N = {
     de: {
@@ -85,6 +88,22 @@
       ai_fallback_bad: "LLM ({model}) lieferte keine gültige Auswahl – Keyword-Fallback:",
       ai_recommended_by: "Empfohlen von {model}:",
       ai_error: "Fehler beim Laden der Style-Empfehlungen.",
+      btn_mix_add: "➕ Mix",
+      btn_mix_added: "✓ Im Mix",
+      btn_mix_title: "Style zum Style-Mixer hinzufügen/entfernen (bis zu 4 Styles kombinieren)",
+      mixer_title: "🎨 Style Mixer ({count}/4)",
+      mixer_combine: "🔗 Kombinieren",
+      mixer_combine_title: "Ausgewählte Styles direkt (mit Gewichtung) zusammenfügen",
+      mixer_ai: "✨ AI Mix",
+      mixer_ai_title: "KI verschmilzt die ausgewählten Styles widerspruchsfrei zu einem Hybrid-Style",
+      mixer_clear: "Leeren",
+      mixer_need_two: "Bitte mindestens 2 Styles für den Mix auswählen.",
+      mixer_max_reached: "Maximal 4 Styles gleichzeitig im Style Mixer möglich.",
+      mixer_combined_toast: "{count} Styles kombiniert angewendet.",
+      mixer_ai_loading: "⏳ Mixe…",
+      mixer_ai_success: "✨ AI Mix ({model}) angewendet!",
+      mixer_ai_fallback: "Kein LLM erreichbar – gewichtete Kombination angewendet.",
+      mixer_ai_error: "Style Mix fehlgeschlagen.",
     },
     en: {
       btn_random: "🎨 Styles",
@@ -157,6 +176,22 @@
       ai_fallback_bad: "LLM ({model}) returned an invalid selection – keyword fallback:",
       ai_recommended_by: "Recommended by {model}:",
       ai_error: "Failed to load style recommendations.",
+      btn_mix_add: "➕ Mix",
+      btn_mix_added: "✓ Mixed",
+      btn_mix_title: "Add/remove style in Style Mixer (combine up to 4 styles)",
+      mixer_title: "🎨 Style Mixer ({count}/4)",
+      mixer_combine: "🔗 Combine",
+      mixer_combine_title: "Join selected styles directly (with weights)",
+      mixer_ai: "✨ AI Mix",
+      mixer_ai_title: "Let AI blend selected styles into one contradiction-free hybrid style",
+      mixer_clear: "Clear",
+      mixer_need_two: "Please select at least 2 styles to mix.",
+      mixer_max_reached: "Maximum 4 styles allowed in Style Mixer.",
+      mixer_combined_toast: "Applied {count} combined styles.",
+      mixer_ai_loading: "⏳ Mixing…",
+      mixer_ai_success: "✨ AI Mix ({model}) applied!",
+      mixer_ai_fallback: "No LLM reachable – applied weighted combination.",
+      mixer_ai_error: "Style Mix failed.",
     },
   };
 
@@ -251,6 +286,13 @@
     setTxt("btnStyleSaveCancel", "btn_cancel");
     setTxt("btnStyleSaveConfirm", "btn_confirm_save");
 
+    setTxt("btnStyleMixCombine", "mixer_combine");
+    setTitle("btnStyleMixCombine", "mixer_combine_title");
+    if (!isMixingStyles) setTxt("btnStyleMixAi", "mixer_ai");
+    setTitle("btnStyleMixAi", "mixer_ai_title");
+    setTxt("btnStyleMixClear", "mixer_clear");
+    renderStyleMixerBar();
+
     populateCategorySelects();
     syncStyleControlsState();
     if ($("styleDbModal")?.style.display !== "none" && allStyles.length) {
@@ -274,6 +316,181 @@
     if (applyNeg && txtNeg && entry.negative) {
       txtNeg.value = entry.negative;
       txtNeg.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+  }
+
+  function mergeNegativePrompts(negatives) {
+    const seen = new Set();
+    const tokens = [];
+    for (const neg of negatives) {
+      for (const rawPart of String(neg || "").split(",")) {
+        const tok = rawPart.trim();
+        if (!tok) continue;
+        const key = tok.toLowerCase();
+        if (!seen.has(key)) {
+          seen.add(key);
+          tokens.push(tok);
+        }
+      }
+    }
+    return tokens.join(", ");
+  }
+
+  function renderStyleMixerBar() {
+    const bar = $("styleMixerBar");
+    const chipsEl = $("styleMixerChips");
+    const titleEl = $("lblStyleMixerTitle");
+    const combineBtn = $("btnStyleMixCombine");
+    const aiBtn = $("btnStyleMixAi");
+    if (!bar || !chipsEl) return;
+
+    if (!mixedStyles.length) {
+      bar.style.display = "none";
+      chipsEl.innerHTML = "";
+      return;
+    }
+
+    bar.style.display = "flex";
+    if (titleEl) titleEl.textContent = tr("mixer_title", { count: mixedStyles.length });
+    if (combineBtn) combineBtn.disabled = mixedStyles.length < 2 || isMixingStyles;
+    if (aiBtn) {
+      aiBtn.disabled = mixedStyles.length < 2 || isMixingStyles;
+      aiBtn.textContent = isMixingStyles ? tr("mixer_ai_loading") : tr("mixer_ai");
+    }
+
+    chipsEl.innerHTML = "";
+    for (const entry of mixedStyles) {
+      const chip = document.createElement("div");
+      chip.className = "style-mixer-chip";
+
+      const nameSpan = document.createElement("span");
+      nameSpan.textContent = entry.title || "Style";
+
+      const weightSel = document.createElement("select");
+      weightSel.className = "style-mixer-weight";
+      for (const w of [0.4, 0.6, 0.8, 1.0, 1.2, 1.4]) {
+        const opt = document.createElement("option");
+        opt.value = String(w);
+        opt.textContent = `${w}×`;
+        if (Math.abs((entry.weight || 1.0) - w) < 0.05) opt.selected = true;
+        weightSel.appendChild(opt);
+      }
+      weightSel.addEventListener("change", () => {
+        entry.weight = parseFloat(weightSel.value) || 1.0;
+      });
+
+      const remBtn = document.createElement("button");
+      remBtn.type = "button";
+      remBtn.className = "style-mixer-chip-remove";
+      remBtn.textContent = "✕";
+      remBtn.addEventListener("click", () => {
+        mixedStyles = mixedStyles.filter((s) => s.id !== entry.id);
+        renderStyleMixerBar();
+        renderStyleList();
+      });
+
+      chip.append(nameSpan, weightSel, remBtn);
+      chipsEl.appendChild(chip);
+    }
+  }
+
+  function toggleMixStyle(item) {
+    const idx = mixedStyles.findIndex((s) => s.id === item.id);
+    if (idx >= 0) {
+      mixedStyles.splice(idx, 1);
+    } else {
+      if (mixedStyles.length >= MAX_MIX_STYLES) {
+        toast(tr("mixer_max_reached"), "info", 2600);
+        return;
+      }
+      mixedStyles.push({
+        id: item.id,
+        title: item.title,
+        additional: item.additional || "",
+        negative: item.negative || "",
+        weight: 1.0,
+      });
+    }
+    renderStyleMixerBar();
+    renderStyleList();
+  }
+
+  function clearMixedStyles() {
+    mixedStyles = [];
+    renderStyleMixerBar();
+    renderStyleList();
+  }
+
+  function combineMixedStyles() {
+    if (mixedStyles.length < 2) {
+      toast(tr("mixer_need_two"), "info", 2400);
+      return;
+    }
+    const parts = [];
+    for (const s of mixedStyles) {
+      const add = (s.additional || "").trim();
+      if (!add) continue;
+      const w = Number(s.weight || 1.0);
+      if (Math.abs(w - 1.0) < 0.05) {
+        parts.push(add);
+      } else {
+        parts.push(`(${add}:${w})`);
+      }
+    }
+    const mergedNeg = mergeNegativePrompts(mixedStyles.map((s) => s.negative).filter(Boolean));
+    applyStyleToHub({ additional: parts.join(", "), negative: mergedNeg });
+    closeModal("styleDbModal");
+    toast(tr("mixer_combined_toast", { count: mixedStyles.length }), "success", 2800);
+  }
+
+  async function aiMixSelectedStyles() {
+    if (isMixingStyles) return;
+    if (mixedStyles.length < 2) {
+      toast(tr("mixer_need_two"), "info", 2400);
+      return;
+    }
+    isMixingStyles = true;
+    renderStyleMixerBar();
+    try {
+      const promptText = ($("txtPosPrompt")?.value || "").trim();
+      const selectedModel = ($("selLLMModel")?.value || $("llmModelTriggerLabel")?.textContent || "").trim();
+      const resp = await fetch("/api/styles/mix", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          styles: mixedStyles.map((s) => ({
+            id: s.id,
+            title: s.title,
+            additional: s.additional,
+            negative: s.negative,
+            weight: s.weight,
+          })),
+          prompt: promptText,
+          selected_model: selectedModel,
+        }),
+      });
+      const data = await resp.json();
+      if (!resp.ok || !data?.ok) {
+        throw new Error(data?.error || tr("mixer_ai_error"));
+      }
+      applyStyleToHub({
+        additional: data.additional || "",
+        negative: data.negative || "",
+      });
+      closeModal("styleDbModal");
+      if (data.fallback) {
+        toast(tr("mixer_ai_fallback"), "info", 3500);
+      } else {
+        const msg = data.summary
+          ? `${tr("mixer_ai_success", { model: data.model || "AI" })} ${data.summary}`
+          : tr("mixer_ai_success", { model: data.model || "AI" });
+        toast(msg, "success", 4200);
+      }
+    } catch (err) {
+      toast(err.message || tr("mixer_ai_error"), "error");
+    } finally {
+      isMixingStyles = false;
+      renderStyleMixerBar();
     }
   }
 
@@ -390,6 +607,7 @@
 
     if (badgeEl) badgeEl.textContent = `${filtered.length} / ${allStyles.length} Styles`;
 
+    const prevScrollTop = listEl.scrollTop;
     listEl.innerHTML = "";
     if (!filtered.length) {
       const empty = document.createElement("div");
@@ -399,9 +617,12 @@
       return;
     }
 
+    const mixedIds = new Set(mixedStyles.map((s) => s.id));
+
     for (const item of filtered) {
+      const isMixed = mixedIds.has(item.id);
       const card = document.createElement("div");
-      card.className = "prompt-db-item";
+      card.className = isMixed ? "prompt-db-item is-mixed" : "prompt-db-item";
 
       const head = document.createElement("div");
       head.className = "prompt-db-item-head";
@@ -461,6 +682,13 @@
         } catch (_) {}
       });
 
+      const mixBtn = document.createElement("button");
+      mixBtn.type = "button";
+      mixBtn.className = isMixed ? "btn-action prompt-tb-btn btn-mix-active" : "btn-action prompt-tb-btn";
+      mixBtn.textContent = isMixed ? tr("btn_mix_added") : tr("btn_mix_add");
+      mixBtn.title = tr("btn_mix_title");
+      mixBtn.addEventListener("click", () => toggleMixStyle(item));
+
       const useBtn = document.createElement("button");
       useBtn.type = "button";
       useBtn.className = "btn-action prompt-tb-btn";
@@ -472,7 +700,7 @@
         toast(tr("toast_applied", { title: item.title }), "success", 2400);
       });
 
-      actions.append(favBtn, useBtn);
+      actions.append(favBtn, mixBtn, useBtn);
 
       if (item.source === "user") {
         const editBtn = document.createElement("button");
@@ -511,6 +739,7 @@
       card.appendChild(actions);
       listEl.appendChild(card);
     }
+    listEl.scrollTop = prevScrollTop;
   }
 
   function openModal(id) { const el = $(id); if (el) el.style.display = "flex"; }
@@ -698,6 +927,9 @@
     });
 
     $("btnStyleDbClose")?.addEventListener("click", () => closeModal("styleDbModal"));
+    $("btnStyleMixCombine")?.addEventListener("click", combineMixedStyles);
+    $("btnStyleMixAi")?.addEventListener("click", aiMixSelectedStyles);
+    $("btnStyleMixClear")?.addEventListener("click", clearMixedStyles);
     $("btnStyleSaveClose")?.addEventListener("click", () => closeModal("styleSaveModal"));
     $("btnStyleSaveCancel")?.addEventListener("click", () => closeModal("styleSaveModal"));
     $("btnStyleSaveConfirm")?.addEventListener("click", saveCurrentStyle);

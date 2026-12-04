@@ -405,6 +405,16 @@ def handle_post(handler: Any, path: str, parsed: urllib.parse.ParseResult, post_
         handler.send_json(recommend_styles(prompt_text, selected_model=selected_model))
         return True
 
+    if path == "/api/styles/mix":
+        raw_styles = payload.get("styles")
+        if not isinstance(raw_styles, list) or len(raw_styles) < 2:
+            handler.send_json({"ok": False, "error": "Bitte mindestens 2 Styles zum Mixen auswählen."}, status=400)
+            return True
+        prompt_text = str(payload.get("prompt") or "").strip()
+        selected_model = str(payload.get("selected_model") or "").strip()
+        handler.send_json(mix_styles(raw_styles[:4], prompt_text=prompt_text, selected_model=selected_model))
+        return True
+
     return False
 
 
@@ -586,6 +596,140 @@ def recommend_styles(prompt_text: str, selected_model: str = "", limit: int = 3)
     return {
         "ok": True,
         "picks": picks,
+        "model": "Offline-Fallback",
+        "fallback": True,
+        "fallback_reason": fallback_reason,
+        "tried_model": tried_model,
+    }
+
+
+def _merge_negative_prompts(negatives: list[str]) -> str:
+    """Merge comma-separated negative prompts while preserving order and removing duplicates."""
+    seen: set[str] = set()
+    tokens: list[str] = []
+    for neg in negatives:
+        for part in str(neg or "").split(","):
+            tok = part.strip()
+            if not tok:
+                continue
+            key = tok.lower()
+            if key not in seen:
+                seen.add(key)
+                tokens.append(tok)
+    return ", ".join(tokens)
+
+
+def _combine_styles_deterministic(items: list[dict[str, Any]]) -> str:
+    """Combine multiple style texts deterministically with optional ComfyUI/A1111 weight syntax."""
+    parts: list[str] = []
+    for item in items:
+        add = _clean_style_text(str(item.get("additional") or ""))
+        if not add:
+            continue
+        try:
+            weight = float(item.get("weight", 1.0))
+        except (TypeError, ValueError):
+            weight = 1.0
+        weight = max(0.2, min(1.8, weight))
+        if abs(weight - 1.0) < 0.05:
+            parts.append(add)
+        else:
+            parts.append(f"({add}:{weight:.2g})")
+    return ", ".join(parts)
+
+
+def mix_styles(
+    raw_styles: list[dict[str, Any]],
+    prompt_text: str = "",
+    selected_model: str = "",
+) -> dict[str, Any]:
+    """Blend 2-4 selected styles into a cohesive hybrid style prompt using the configured LLM (with deterministic fallback)."""
+    all_styles = load_all_styles().get("styles") or []
+    by_id = {s["id"]: s for s in all_styles if s.get("id")}
+
+    resolved: list[dict[str, Any]] = []
+    for item in raw_styles:
+        if not isinstance(item, dict):
+            continue
+        sid = str(item.get("id") or "").strip()
+        base = by_id.get(sid) if sid else None
+        title = str(item.get("title") or (base.get("title") if base else "") or "Style").strip()
+        additional = _clean_style_text(str(item.get("additional") or (base.get("additional") if base else "") or ""))
+        negative = _clean_style_text(str(item.get("negative") or (base.get("negative") if base else "") or ""))
+        try:
+            weight = float(item.get("weight", 1.0))
+        except (TypeError, ValueError):
+            weight = 1.0
+        weight = max(0.2, min(1.8, weight))
+        if additional:
+            resolved.append({
+                "id": sid,
+                "title": title,
+                "additional": additional,
+                "negative": negative,
+                "weight": weight,
+            })
+
+    if len(resolved) < 2:
+        return {"ok": False, "error": "Mindestens 2 gültige Styles mit Text erforderlich."}
+
+    merged_neg = _merge_negative_prompts([s["negative"] for s in resolved if s.get("negative")])
+    fallback_additional = _combine_styles_deterministic(resolved)
+    fallback_reason = "no_llm"
+    tried_model = ""
+
+    if callable(_LLM_CALL_FN):
+        style_blocks = "\n\n".join(
+            f"- Style {idx + 1}: {s['title']} (weight: {s['weight']:.2g})\n  Text: {s['additional']}"
+            for idx, s in enumerate(resolved)
+        )
+        subject_ctx = f"\n\nMain subject context (for harmony only, do NOT include the subject in the output):\n{prompt_text}" if prompt_text else ""
+        system_msg = (
+            "/no_think\n"
+            "You are an expert AI image prompt engineer. Blend the given visual styles into ONE cohesive, "
+            "contradiction-free Additional Prompt style description. "
+            "Respect each style's relative weight (higher weight = stronger influence, lower weight = subtle accent). "
+            "Resolve direct contradictions (e.g. 'zero colors' vs 'vibrant neon colors') creatively and harmoniously "
+            "instead of repeating conflicting rules. Keep the result concise (around 40-90 words), descriptive, "
+            "ready to append to a main subject prompt. "
+            'Return ONLY valid JSON: {"additional":"blended style prompt","summary":"short 1-sentence note on the blend"}.'
+        )
+        user_msg = f"Blend these {len(resolved)} styles:\n\n{style_blocks}{subject_ctx}"
+        raw_reply, used_model = _LLM_CALL_FN(
+            system_msg,
+            user_msg,
+            selected_model=selected_model,
+            temperature=0.45,
+            max_tokens=450,
+        )
+        tried_model = used_model or ""
+        if raw_reply:
+            fallback_reason = "bad_response"
+            cleaned = re.sub(r"<think>[\s\S]*?</think>", "", raw_reply, flags=re.IGNORECASE).strip()
+            cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", cleaned, flags=re.IGNORECASE).strip()
+            m = re.search(r"\{[\s\S]*\}", cleaned)
+            if m:
+                try:
+                    parsed = json.loads(m.group(0))
+                    blended = _clean_style_text(str(parsed.get("additional") or ""))
+                    summary = str(parsed.get("summary") or "").strip()
+                    if blended:
+                        return {
+                            "ok": True,
+                            "additional": blended,
+                            "negative": merged_neg,
+                            "summary": summary,
+                            "model": used_model,
+                            "fallback": False,
+                        }
+                except Exception:
+                    pass
+
+    return {
+        "ok": True,
+        "additional": fallback_additional,
+        "negative": merged_neg,
+        "summary": "",
         "model": "Offline-Fallback",
         "fallback": True,
         "fallback_reason": fallback_reason,

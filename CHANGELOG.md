@@ -2,6 +2,15 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.65] – 2026-12-04
+### Style Library — Multi-Select Style Mixer & AI Blend
+- **Non-Breaking Multi-Select Style Mixer (`web/index.html`, `web/style.css`, `web/style_library.js`):**
+  - Added a **➕ Mix / ✓ Mixed** toggle button on every style card in the **Style Library** modal (preserving the single-click **Use** workflow unchanged).
+  - Up to 4 styles can be added to the collapsible **🎨 Style Mixer** bar (`#styleMixerBar`), each with an individual weight selector (`0.4×` – `1.4×`) and remove button.
+  - Added **🔗 Combine** (deterministic weighted join + case-insensitive Negative Prompt deduplication) and **✨ AI Mix** (calls `/api/styles/mix` to blend selected styles into one contradiction-free hybrid style prompt).
+- **Backend Style Mix Endpoint (`modules/style_library.py`):**
+  - Added `POST /api/styles/mix` (`mix_styles()`, `_combine_styles_deterministic()`, `_merge_negative_prompts()`) using the configured Cockpit LLM with automatic weighted/deduplicated fallback when no LLM is reachable.
+
 ## [v2.64] – 2026-12-04
 ### SHA-256 Checksum Documentation & Auto-Updater Verification
 - **PowerShell SHA-256 Verification Guide (`README.md`):** Added a collapsible **Check SHA-256 in PowerShell** `<details>` section under *Option A: Standalone Windows Release* showing `Get-FileHash -Algorithm SHA256 -LiteralPath ".\tA-Studio-Cockpit_vX.XX_win64.zip"` and how to compare it against the `.sha256` release asset.
