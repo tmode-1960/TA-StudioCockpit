@@ -2,6 +2,8 @@
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
+![thomo.ART StudioCockpit — Integrated Studio Modules Showcase](assets/hero-showcase.gif)
+
 > **💬 Feedback & Community:** Have an idea, question, or bug report? Join **[GitHub Discussions](https://github.com/tmode-1960/TA-StudioCockpit/discussions)** or open an **[Issue](https://github.com/tmode-1960/TA-StudioCockpit/issues/new/choose)** — StudioCockpit is actively developed and early user feedback directly shapes new features!
 
 ---
