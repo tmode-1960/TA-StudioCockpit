@@ -104,6 +104,8 @@
       mixer_ai_success: "✨ AI Mix ({model}) angewendet!",
       mixer_ai_fallback: "Kein LLM erreichbar – gewichtete Kombination angewendet.",
       mixer_ai_error: "Style Mix fehlgeschlagen.",
+      mixer_llm_label: "🤖 LLM: {model}",
+      mixer_llm_none: "🤖 LLM: Auto / Standard",
     },
     en: {
       btn_random: "🎨 Styles",
@@ -192,6 +194,8 @@
       mixer_ai_success: "✨ AI Mix ({model}) applied!",
       mixer_ai_fallback: "No LLM reachable – applied weighted combination.",
       mixer_ai_error: "Style Mix failed.",
+      mixer_llm_label: "🤖 LLM: {model}",
+      mixer_llm_none: "🤖 LLM: Auto / Default",
     },
   };
 
@@ -342,6 +346,7 @@
     const titleEl = $("lblStyleMixerTitle");
     const combineBtn = $("btnStyleMixCombine");
     const aiBtn = $("btnStyleMixAi");
+    const llmBadge = $("styleMixerLlmBadge");
     if (!bar || !chipsEl) return;
 
     if (!mixedStyles.length) {
@@ -352,6 +357,12 @@
 
     bar.style.display = "flex";
     if (titleEl) titleEl.textContent = tr("mixer_title", { count: mixedStyles.length });
+    if (llmBadge) {
+      const modelLabel = ($("llmModelTriggerLabel")?.textContent || $("selLLMModel")?.value || "").trim();
+      llmBadge.style.display = "inline-block";
+      llmBadge.textContent = modelLabel ? tr("mixer_llm_label", { model: modelLabel }) : tr("mixer_llm_none");
+      llmBadge.title = modelLabel || "";
+    }
     if (combineBtn) combineBtn.disabled = mixedStyles.length < 2 || isMixingStyles;
     if (aiBtn) {
       aiBtn.disabled = mixedStyles.length < 2 || isMixingStyles;
@@ -930,6 +941,7 @@
     $("btnStyleMixCombine")?.addEventListener("click", combineMixedStyles);
     $("btnStyleMixAi")?.addEventListener("click", aiMixSelectedStyles);
     $("btnStyleMixClear")?.addEventListener("click", clearMixedStyles);
+    $("selLLMModel")?.addEventListener("change", renderStyleMixerBar);
     $("btnStyleSaveClose")?.addEventListener("click", () => closeModal("styleSaveModal"));
     $("btnStyleSaveCancel")?.addEventListener("click", () => closeModal("styleSaveModal"));
     $("btnStyleSaveConfirm")?.addEventListener("click", saveCurrentStyle);

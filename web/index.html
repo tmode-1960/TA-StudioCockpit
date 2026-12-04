@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>thomo.ART StudioCockpit v2.65 (FLEXMOD Edition)</title>
+  <title>thomo.ART StudioCockpit v2.66 (FLEXMOD Edition)</title>
   <link rel="icon" type="image/png" href="/logo.png?v=1.45">
   <link rel="icon" href="/favicon.ico?v=1.45">
   <script>
@@ -3593,7 +3593,10 @@
 
         <div id="styleMixerBar" class="style-mixer-bar" style="display:none;">
           <div class="style-mixer-head">
-            <span id="lblStyleMixerTitle" style="font-weight:600; font-size:12.5px;">🎨 Style Mixer</span>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; min-width:0;">
+              <span id="lblStyleMixerTitle" style="font-weight:600; font-size:12.5px;">🎨 Style Mixer</span>
+              <span id="styleMixerLlmBadge" style="display:none; font-size:11px; color:var(--mute); background:var(--panel, #181a24); border:1px solid var(--line); border-radius:999px; padding:2px 8px; max-width:260px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"></span>
+            </div>
             <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
               <button type="button" class="btn-action prompt-tb-btn" id="btnStyleMixCombine">🔗 Combine</button>
               <button type="button" class="btn-action prompt-tb-btn" id="btnStyleMixAi" style="background:var(--accent); color:#fff; border-color:var(--accent);">✨ AI Mix</button>
@@ -3728,7 +3731,7 @@
   <!-- Toast Notification Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="/app.js?v=2.65"></script>
+  <script src="/app.js?v=2.66"></script>
   <script src="/gif_module.js?v=0.79"></script>
   <script src="/gallery_module.js?v=5"></script>
   <script src="/video_module.js?v=1.00"></script>

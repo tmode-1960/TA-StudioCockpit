@@ -2,6 +2,10 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.66] – 2026-12-04
+### Style Mixer — Active LLM Badge
+- **Style Mixer Header (`web/index.html`, `web/style_library.js`):** Added a live `#styleMixerLlmBadge` pill in `#styleMixerBar` showing the currently selected Cockpit LLM (`🤖 LLM: <model>` / `Auto / Default`) so users can see before clicking **✨ AI Mix** which model will be used, updating automatically when `#selLLMModel` changes.
+
 ## [v2.65] – 2026-12-04
 ### Style Library — Multi-Select Style Mixer & AI Blend
 - **Non-Breaking Multi-Select Style Mixer (`web/index.html`, `web/style.css`, `web/style_library.js`):**

@@ -1,4 +1,4 @@
-# thomo.ART StudioCockpit (v2.65 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v2.66 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -166,6 +166,9 @@ Compare the output hash with the corresponding `.sha256` file attached to the re
 
 ## 📝 Recent Changes (Changelog)
 
+* **v2.66:**
+  * **Style Mixer — Active LLM Badge (`web/index.html`, `web/style_library.js`):** Added a live `#styleMixerLlmBadge` pill in the **🎨 Style Mixer** bar displaying the currently selected Cockpit LLM before clicking **✨ AI Mix**, syncing automatically on `#selLLMModel` changes.
+
 * **v2.65:**
   * **Style Library — Multi-Select Style Mixer & AI Blend (`modules/style_library.py`, `web/style_library.js`, `web/index.html`, `web/style.css`):** Added a non-breaking **➕ Mix** toggle on style cards (up to 4 styles) with per-style weight selectors (`0.4×`–`1.4×`), **🔗 Combine** (weighted join + deduplicated Negative Prompts), and **✨ AI Mix** (`POST /api/styles/mix` to blend styles into a contradiction-free hybrid prompt with offline fallback).
 
@@ -178,11 +181,11 @@ Compare the output hash with the corresponding `.sha256` file attached to the re
 * **v2.62:**
   * **AI Style Pick Improvements (`modules/style_library.py`, `web/style_library.js`):** Reduced the LLM candidate catalog to a compact, pre-scored & category-diverse subset (max 90 styles) for smaller local context windows, replaced naive substring fallback matching with stopword-filtered whole-word scoring (`title`/`category`/`tags` weighted higher than `additional`), and distinguished `no_llm` vs. `bad_response` (`tried_model`) in the status header.
 
+<details>
+<summary>Older releases (v1.21 – v2.61)</summary>
+
 * **v2.61:**
   * **AI Extract Cancel Button (`web/index.html`, `web/prompt_library.js`):** Added a localized **Cancel / Abbrechen** button (`#btnExtractCancel`) inside `#promptExtractPanel` to close the panel directly.
-
-<details>
-<summary>Older releases (v1.21 – v2.60)</summary>
 
 * **v2.60:**
   * **LM Studio Model ID Resolution (`modules/prompt_library.py`):** Added `_resolve_lmstudio_model()` in `call_configured_llm()` to match Cockpit/ComfyUI model names against LM Studio's live `/v1/models` IDs (handling `/` vs `_` differences and JIT model loading) for **🪄 Extract** and **✨ AI Pick**.
