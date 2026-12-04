@@ -2,6 +2,11 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.64] – 2026-12-04
+### SHA-256 Checksum Documentation & Auto-Updater Verification
+- **PowerShell SHA-256 Verification Guide (`README.md`):** Added a collapsible **Check SHA-256 in PowerShell** `<details>` section under *Option A: Standalone Windows Release* showing `Get-FileHash -Algorithm SHA256 -LiteralPath ".\tA-Studio-Cockpit_vX.XX_win64.zip"` and how to compare it against the `.sha256` release asset.
+- **Automatic `.sha256` Checksum Verification (`modules/updater.py`):** Updated `check_for_updates()` and `_run_install_worker()` to locate the matching `<asset>.sha256` asset on GitHub Releases, download and parse the expected SHA-256 digest (`_pick_checksum_asset()`, `_parse_sha256_text()`, `_verify_file_sha256()`), and verify the downloaded update archive before extraction (aborting on mismatch, while remaining backward-compatible if older releases have no `.sha256` asset).
+
 ## [v2.63] – 2026-12-03
 ### Remove Redundant "Off" Mode from Prompt & Style Randomizers
 - **Always-Enabled Randomizer Controls (`web/index.html`, `web/prompt_library.js`, `web/style_library.js`):**

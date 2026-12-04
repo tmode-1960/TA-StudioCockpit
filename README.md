@@ -1,4 +1,4 @@
-# thomo.ART StudioCockpit (v2.63 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v2.64 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -114,6 +114,17 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
 
 > **Note on Windows SmartScreen:** `StudioCockpit.exe` is unsigned, so Windows may show an *"Unknown publisher"* prompt on first launch — click *More info → Run anyway*.
 
+<details>
+<summary>Check SHA-256 in PowerShell</summary>
+
+```powershell
+Get-FileHash -Algorithm SHA256 -LiteralPath ".\tA-Studio-Cockpit_vX.XX_win64.zip"
+```
+
+Compare the output hash with the corresponding `.sha256` file attached to the release on [GitHub Releases](https://github.com/tmode-1960/TA-StudioCockpit/releases). The built-in auto-updater also verifies `.sha256` checksums automatically when present.
+
+</details>
+
 ### Option B: Running from Python Source
 1. Python **3.11+** (Windows) and Git.
 2. Clone the repository:
@@ -153,6 +164,9 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
 
 ## 📝 Recent Changes (Changelog)
 
+* **v2.64:**
+  * **SHA-256 Checksum Docs & Auto-Updater Verification (`README.md`, `modules/updater.py`):** Added a collapsible **Check SHA-256 in PowerShell** (`Get-FileHash`) guide under *Option A: Standalone Windows Release*, and updated the built-in GitHub auto-updater to automatically download and verify the matching `.sha256` release asset before extracting updates.
+
 * **v2.63:**
   * **Prompt & Style Randomizers — Remove Redundant "Off" Mode (`web/index.html`, `web/prompt_library.js`, `web/style_library.js`):** Removed the `Off`/`Aus` option from `#selRandomPromptMode` and `#selRandomStyleCategory` so **🎲 Prompts**, **🎨 Styles**, and **Auto** are always directly usable; enabling Workflow-LLM now simply unchecks **Auto** instead of locking the prompt randomizer.
 
@@ -165,12 +179,12 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
 * **v2.60:**
   * **LM Studio Model ID Resolution (`modules/prompt_library.py`):** Added `_resolve_lmstudio_model()` in `call_configured_llm()` to match Cockpit/ComfyUI model names against LM Studio's live `/v1/models` IDs (handling `/` vs `_` differences and JIT model loading) for **🪄 Extract** and **✨ AI Pick**.
 
+<details>
+<summary>Older releases (v1.21 – v2.59)</summary>
+
 * **v2.59 (includes v2.52 – v2.59):**
   * **LLM Model Persistence & Vision Validation (`web/app.js`, `server.py`):** Prevented `checkLLMStatus()`, `setLLMMode()`, and `loadLLMModelsFromComfy()` from overwriting saved local `T2I`/`I2I` models with cloud models (e.g. `Gemini/...`) or `data.models[0]` during transient local server timeouts, preferred local/vision defaults, fixed `restoreState` ordering, added a `⚠️ Not a Vision Model` badge warning in `I2I` mode when a non-vision model is selected, and increased the local LLM health-check timeout to `2.0s`.
   * **Modular Prompt Builder, AI Extract & AI Style Pick (`modules/prompt_library.py`, `modules/style_library.py`, `web/prompt_library.js`, `web/style_library.js`, `web/index.html`, `server.py`):** Added **🧩 Builder** (categories, option chips, `AND`/`OR`/`NOT` tag rules, JSON merge/export with Cancel button), **🪄 Extract** (text/image → Builder blocks via configured Cockpit LLM), **✨ AI Pick** (top-3 matching style recommendations with offline fallback), full DE/EN localization, `#txtPrompt` selector fix, and a **"Remember this choice"** checkbox (`confirm_close: false` via `/api/config`) in the Close Cockpit modal.
-
-<details>
-<summary>Older releases (v1.21 – v2.50)</summary>
 
 * **v2.50:**
   * **Style Library — Edit Custom Styles (`web/style_library.js`, `web/index.html`, `modules/style_library.py`):** Added a **`✏️` Edit** button for custom styles in the **Style Library** modal to edit title, style text (Additional Prompt), Negative Prompt, category, and tags and save changes in-place while preserving list order.

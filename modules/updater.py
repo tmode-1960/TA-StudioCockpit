@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -172,6 +173,10 @@ def check_for_updates(force: bool = False) -> dict:
     asset_name = str(asset.get("name") or "") if asset else ""
     asset_size = int(asset.get("size") or 0) if asset else 0
 
+    checksum_asset = _pick_checksum_asset(data.get("assets") or [], asset_name)
+    raw_sha256_url = str(checksum_asset.get("browser_download_url") or "") if checksum_asset else ""
+    sha256_url = raw_sha256_url if _is_allowed_download_url(raw_sha256_url) else ""
+
     payload = {
         "ok": True,
         "current_version": current_ver,
@@ -187,6 +192,7 @@ def check_for_updates(force: bool = False) -> dict:
         "asset_name": asset_name,
         "asset_size": asset_size,
         "download_url": download_url,
+        "sha256_url": sha256_url,
     }
 
     with _CACHE_LOCK:
@@ -238,6 +244,67 @@ def _find_extracted_root(extract_dir: str) -> str:
     return extract_dir
 
 
+def _pick_checksum_asset(assets: list[dict], target_asset_name: str) -> dict | None:
+    """Find the matching .sha256 asset for the selected release archive."""
+    if not isinstance(assets, list) or not target_asset_name:
+        return None
+    expected = f"{target_asset_name}.sha256".lower()
+    for asset in assets:
+        if str(asset.get("name", "")).strip().lower() == expected:
+            return asset
+    return None
+
+
+def _parse_sha256_text(text: str, expected_filename: str = "") -> str:
+    """Extract a 64-char hex SHA-256 digest from standard checksum file content."""
+    expected_base = os.path.basename(expected_filename).lower() if expected_filename else ""
+    fallback_hash = ""
+    for raw_line in str(text or "").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#"):
+            continue
+        match = re.match(r"^([0-9a-fA-F]{64})(?:\s+\*?(.+))?$", line)
+        if not match:
+            continue
+        digest = match.group(1).lower()
+        fname = os.path.basename((match.group(2) or "").strip()).lower()
+        if expected_base and fname == expected_base:
+            return digest
+        if not fallback_hash:
+            fallback_hash = digest
+    if not fallback_hash:
+        raise RuntimeError("Invalid SHA-256 checksum file.")
+    return fallback_hash
+
+
+def _verify_file_sha256(file_path: str, sha256_url: str, asset_name: str) -> None:
+    """Download the .sha256 asset from GitHub and verify the downloaded update file."""
+    if not _is_allowed_download_url(sha256_url):
+        raise RuntimeError("Untrusted SHA-256 checksum URL.")
+    req = urllib.request.Request(
+        sha256_url,
+        headers={"User-Agent": f"TA-StudioCockpit/{_STATE['app_version']}"},
+        method="GET",
+    )
+    with urllib.request.urlopen(req, timeout=20) as resp:
+        final_url = resp.geturl() or sha256_url
+        if not _is_allowed_download_url(final_url):
+            raise RuntimeError("Untrusted redirect target for SHA-256 checksum.")
+        raw_text = resp.read(4096).decode("utf-8", errors="replace")
+
+    expected_hash = _parse_sha256_text(raw_text, asset_name)
+    hasher = hashlib.sha256()
+    with open(file_path, "rb") as fh:
+        while True:
+            chunk = fh.read(65536)
+            if not chunk:
+                break
+            hasher.update(chunk)
+    actual_hash = hasher.hexdigest().lower()
+    if actual_hash != expected_hash:
+        raise RuntimeError(f"SHA-256 checksum mismatch for {asset_name}.")
+
+
 def _run_install_worker(info: dict) -> None:
     download_url = info.get("download_url", "")
     asset_name = info.get("asset_name", "update.zip")
@@ -283,6 +350,15 @@ def _run_install_worker(info: dict) -> None:
                     if total > 0:
                         pct = min(75, 5 + int((downloaded / total) * 70))
                         _set_install_state(progress=pct)
+
+        sha256_url = info.get("sha256_url", "")
+        if sha256_url:
+            _set_install_state(
+                status="downloading",
+                progress=77,
+                message="Verifying SHA-256 checksum…",
+            )
+            _verify_file_sha256(archive_path, sha256_url, asset_name)
 
         _set_install_state(
             status="extracting",
