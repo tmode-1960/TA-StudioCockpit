@@ -2,6 +2,13 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.69] – 2026-12-05
+### VideoMaker — Storyboard Keyframes (`NGContextImage`) & Scene UI Handler Fixes
+- **Director Storyboard Keyframe Fix (`modules/video_comfy.py`):**
+  - Updated `build_director_storyboard_workflow()` to use `"content": "composition"` instead of `"scene"` on `NGContextImage` start/end keyframe nodes, resolving ComfyUI's `Value not in list: content: 'scene'` prompt validation failure when rendering scenes or storyboards with Start/End frames.
+- **VideoMaker Inline UI Handler Exports (`web/video_module.js`):**
+  - Exposed inline-called Storyboard & VideoMaker handlers (`deleteScene`, `renderSingleScene`, `retakeSingleScene`, `updateScenePrompt`, `updateSceneField`, `updateSceneDuration`, `updateSceneContinuity`, `removeSceneFrame`, `triggerSceneImageUpload`, `analyzeSceneStartImage`, `generateSceneStartImage`, `playClip`, `resetQuickFrame`, `resetLongFrame`, `resetLipsyncFrame`, `resetLipsyncAudio`, `downloadOptionalModel`, `restartComfyUI`, `cancelActiveRender`, `loadExtensions`) from the IIFE scope onto `window` so scene delete, single-scene render, click-to-upload frame slots, and cancel/reset controls work without `ReferenceError`s.
+
 ## [v2.68] – 2026-12-05
 ### Stability, Range Streaming, Limits & Frontend Hardening
 - **DiscordGIF & MusicMaker Stability (`modules/discord_gif.py`, `modules/music_maker/music_service.py`):**

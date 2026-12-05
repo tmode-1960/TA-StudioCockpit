@@ -5727,4 +5727,28 @@ async function renderMorphClip() {
       renderScenes();
     }
   });
+
+  // Expose inline HTML onclick/onchange handlers from IIFE scope to window
+  Object.assign(window, {
+    deleteScene,
+    renderSingleScene,
+    retakeSingleScene,
+    updateScenePrompt,
+    updateSceneField,
+    updateSceneDuration,
+    updateSceneContinuity,
+    removeSceneFrame,
+    triggerSceneImageUpload,
+    analyzeSceneStartImage,
+    generateSceneStartImage,
+    playClip,
+    resetQuickFrame,
+    resetLongFrame,
+    resetLipsyncFrame,
+    resetLipsyncAudio,
+    downloadOptionalModel,
+    restartComfyUI,
+    cancelActiveRender,
+    loadExtensions,
+  });
 })();
