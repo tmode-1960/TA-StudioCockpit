@@ -1,4 +1,4 @@
-# thomo.ART StudioCockpit (v2.87 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v2.88 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -181,6 +181,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v2.88:**
+  * **Watermark Studio — Optional Prompt & Metadata Preservation (`web/index.html`, `web/gallery_module.js`, `modules/gallery_indexer.py`):** Added a `#chkGalWmKeepMeta` checkbox (unchecked by default so exported `*_wm` copies strip prompts/metadata unless opted in); when enabled, PNG text chunks (`PngInfo`) and JPEG/WebP `exif` data are preserved.
+
 * **v2.87:**
   * **Watermark Studio — Immediate Gallery Refresh (`modules/gallery_indexer.py`):** Reset `self._last_scan_ts = 0.0` in `watermark_items()` before `self.scan_and_index(force=False)` so the 2.5s scan cooldown no longer skips newly created `*_wm.<ext>` copies, making them appear in the Gallery immediately after clicking **Apply (Copy)**.
 
@@ -193,11 +196,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v2.75:**
   * **VideoMaker — Single-Scene Resolution, FPS & Seed Fix (`web/video_module.js`):** Fixed `renderSingleScene()` to read `selResolution`, `selFps`, and `getEffectiveVideoSeed()` instead of nonexistent element IDs (`selectResolution`/`selectFps`/`inputVideoSeed`), ensuring single-scene renders honor the chosen format, FPS, and seed.
 
+<details>
+<summary>Older releases (v1.21 – v2.74)</summary>
+
 * **v2.74:**
   * **MusicMaker — YuE2 Checkpoint Depth Check, Writable Folder Guard & `HF_ENDPOINT` Support (`modules/music_maker/music_service.py`, `web/music/app.js`, `TODO.md`):** Added safetensors header inspection for YuE2 checkpoint layer counts (warning on >28-layer checkpoints like 4.6B and blocking mismatched music/text halves), added reliable `_is_dir_writable()` probing to skip read-only ComfyUI model folders with clear error messages, added `HF_ENDPOINT` mirror support for Hugging Face model downloads, and added optional Plenio 2.0+ items (SSE stream, AAC/M4A export, `yue2-daw`) to `TODO.md`.
-
-<details>
-<summary>Older releases (v1.21 – v2.73)</summary>
 
 * **v2.73 (includes v2.69 – v2.73):**
   * **VideoMaker — Storyboard Keyframes, UI Handler Exports, Browse Buttons & Scene Persistence (`modules/video_comfy.py`, `web/index.html`, `web/video_module.js`):** Fixed `NGContextImage` prompt validation errors (`"content": "composition"` instead of `"scene"`), exported inline-called Storyboard/VideoMaker handlers (`deleteScene`, `renderSingleScene`, `triggerSceneImageUpload`, `removeSceneFrame`, `cancelActiveRender`, etc.) from the IIFE onto `window`, added compact left-aligned **📂 Browse / 📂 Durchsuchen** buttons directly below all VideoMaker image dropzones, and added `saved_at` timestamp sync + `pagehide` `keepalive` flushing so deleted/edited scenes persist reliably across restarts.

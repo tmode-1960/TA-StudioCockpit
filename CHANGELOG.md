@@ -2,6 +2,12 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.88] – 2026-12-05
+### Watermark Studio — Optionale Prompt- & Metadaten-Übernahme
+- **Metadata-Option (`web/index.html`, `web/gallery_module.js`, `modules/gallery_indexer.py`):**
+  - Neue Checkbox `#chkGalWmKeepMeta` („Prompt & Metadaten behalten (PNG/EXIF)“ / „Keep prompt & metadata (PNG/EXIF)“, standardmäßig deaktiviert = ohne Prompt).
+  - Bei aktivierter Option übernimmt `watermark_items()` vorhandene `im.text`-Chunks (`PngImagePlugin.PngInfo`) bei PNGs sowie `exif`-Daten bei JPEG/WebP in die erzeugte `*_wm.<ext>`-Kopie.
+
 ## [v2.87] – 2026-12-05
 ### Watermark Studio — Sofortige Galerie-Aktualisierung
 - **Gallery-Index-Fix (`modules/gallery_indexer.py`):**

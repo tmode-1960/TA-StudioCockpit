@@ -875,11 +875,12 @@ class GalleryIndexer:
         scale: float = 0.04,
         color: str = "#ffffff",
         font_name: str = "",
+        keep_metadata: bool = False,
     ) -> Dict[str, Any]:
         """Non-destructively apply a text or PNG-logo watermark to image items, saving *_wm.<ext> copies."""
         import base64
         import io
-        from PIL import Image, ImageDraw, ImageFont
+        from PIL import Image, ImageDraw, ImageFont, PngImagePlugin
 
         mode = (mode or "text").strip().lower()
         op = max(0.05, min(1.0, float(opacity)))
@@ -1002,10 +1003,28 @@ class GalleryIndexer:
                     parent_dir = os.path.dirname(full_path)
                     stem, orig_ext = os.path.splitext(os.path.basename(full_path))
                     dest_path = self._unique_dest(parent_dir, f"{stem}_wm{orig_ext}")
-                    if orig_ext.lower() in (".jpg", ".jpeg"):
-                        merged.convert("RGB").save(dest_path, quality=95)
+                    ext_l = orig_ext.lower()
+                    if ext_l in (".jpg", ".jpeg"):
+                        save_kw: Dict[str, Any] = {"quality": 95}
+                        if keep_metadata and im.info.get("exif"):
+                            save_kw["exif"] = im.info["exif"]
+                        merged.convert("RGB").save(dest_path, **save_kw)
+                    elif ext_l == ".png":
+                        save_kw = {}
+                        if keep_metadata:
+                            raw_text = getattr(im, "text", None) or {}
+                            if raw_text:
+                                png_info = PngImagePlugin.PngInfo()
+                                for k, v in raw_text.items():
+                                    if isinstance(k, str) and isinstance(v, str):
+                                        png_info.add_text(k, v)
+                                save_kw["pnginfo"] = png_info
+                        merged.save(dest_path, **save_kw)
                     else:
-                        merged.save(dest_path)
+                        save_kw = {}
+                        if keep_metadata and im.info.get("exif"):
+                            save_kw["exif"] = im.info["exif"]
+                        merged.save(dest_path, **save_kw)
                     outputs.append(os.path.relpath(dest_path, self.output_dir).replace("\\", "/"))
             except Exception:
                 continue
@@ -1398,6 +1417,7 @@ def handle_post(handler: Any, path: str, parsed: urllib.parse.ParseResult, post_
             scale=float(payload.get("scale", 0.04)),
             color=str(payload.get("color") or "#ffffff"),
             font_name=str(payload.get("font_name") or ""),
+            keep_metadata=bool(payload.get("keep_metadata", False)),
         )
         handler.send_json({"ok": True, **res})
         return True

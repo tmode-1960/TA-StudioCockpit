@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>thomo.ART StudioCockpit v2.87 (FLEXMOD Edition)</title>
+  <title>thomo.ART StudioCockpit v2.88 (FLEXMOD Edition)</title>
   <link rel="icon" type="image/png" href="/logo.png?v=1.45">
   <link rel="icon" href="/favicon.ico?v=1.45">
   <script>
@@ -3382,6 +3382,10 @@
                     <input type="range" id="rngGalWmScale" min="2" max="40" value="4" style="width:100%;">
                   </label>
                 </div>
+                <label style="display:flex; align-items:center; gap:8px; font-size:12px; cursor:pointer; margin-top:2px;">
+                  <input type="checkbox" id="chkGalWmKeepMeta">
+                  <span data-gal-i18n="wm_keep_meta">Prompt &amp; Metadaten behalten (PNG/EXIF)</span>
+                </label>
                 <div id="galWmProgressWrap" style="display:none; flex-direction:column; gap:5px; margin-top:4px;">
                   <div style="display:flex; justify-content:space-between; font-size:11px; opacity:0.85;">
                     <span id="galWmProgressText">Verarbeite…</span>
@@ -3848,7 +3852,7 @@
   <!-- Toast Notification Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="/app.js?v=2.87"></script>
+  <script src="/app.js?v=2.88"></script>
   <script src="/gif_module.js?v=0.79"></script>
   <script src="/gallery_module.js?v=6"></script>
   <script src="/video_module.js?v=1.00"></script>

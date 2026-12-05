@@ -67,6 +67,7 @@
       wm_color_lbl: "Farbe",
       wm_opacity_lbl: "Deckkraft",
       wm_scale_lbl: "Größe",
+      wm_keep_meta: "Prompt & Metadaten behalten (PNG/EXIF)",
       wm_cancel: "Abbrechen",
       wm_apply: "💧 Anwenden (Kopie)",
       btn_layout: "🎛️ Layout",
@@ -228,6 +229,7 @@
       wm_color_lbl: "Color",
       wm_opacity_lbl: "Opacity",
       wm_scale_lbl: "Size",
+      wm_keep_meta: "Keep prompt & metadata (PNG/EXIF)",
       wm_cancel: "Cancel",
       wm_apply: "💧 Apply (Copy)",
       btn_layout: "🎛️ Layout",
@@ -1836,6 +1838,7 @@
               color: $("inpGalWmColor")?.value || "#ffffff",
               opacity: (Number($("rngGalWmOpacity")?.value || 55)) / 100,
               scale: (Number($("rngGalWmScale")?.value || 4)) / 100,
+              keep_metadata: Boolean($("chkGalWmKeepMeta")?.checked),
             }),
           });
           if (resp.ok) doneCount++;
