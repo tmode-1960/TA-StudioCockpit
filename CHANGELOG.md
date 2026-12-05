@@ -2,6 +2,11 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.87] – 2026-12-05
+### Watermark Studio — Sofortige Galerie-Aktualisierung
+- **Gallery-Index-Fix (`modules/gallery_indexer.py`):**
+  - In `watermark_items()` wird vor `self.scan_and_index(force=False)` nun `self._last_scan_ts = 0.0` zurückgesetzt, damit der 2,5-Sekunden-Scan-Cooldown neu erzeugte `*_wm.<ext>`-Dateien nicht überspringt und diese nach **Anwenden (Kopie)** sofort in der Galerie sichtbar sind.
+
 ## [v2.86] – 2026-12-05
 ### Watermark Studio — Font-Auswahl im Text-Modus
 - **Font-Auswahl (`web/index.html`, `web/gallery_module.js`, `modules/gallery_indexer.py`):**

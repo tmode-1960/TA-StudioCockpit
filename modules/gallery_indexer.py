@@ -1012,6 +1012,7 @@ class GalleryIndexer:
 
         if outputs:
             print(f"[Gallery] Watermarked {len(outputs)} file(s): {outputs[0]}{' ...' if len(outputs) > 1 else ''}")
+            self._last_scan_ts = 0.0
             self.scan_and_index(force=False)
         return {"count": len(outputs), "outputs": outputs}
 
