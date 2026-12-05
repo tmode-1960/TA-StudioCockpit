@@ -41,7 +41,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "2.76"
+APP_VERSION = "2.77"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"

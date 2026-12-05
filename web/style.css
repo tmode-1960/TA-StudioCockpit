@@ -3530,8 +3530,6 @@ input[type="range"] {
 }
 
 .gallery-grid {
-  contain: layout style;
-}
   width: var(--gal-width);
   margin: 0 auto;
 }
@@ -3549,7 +3547,6 @@ input[type="range"] {
   gap: var(--gal-gap);
 }
 .gallery-grid.mode-masonry .gal-card {
-  contain: layout style;
   width: 100%;
   margin-bottom: 0;
 }
@@ -3575,7 +3572,6 @@ input[type="range"] {
   gap: 8px;
 }
 .gallery-grid.mode-rows .gal-card {
-  contain: layout style;
   display: flex;
   align-items: center;
   gap: 12px;
