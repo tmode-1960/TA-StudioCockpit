@@ -4254,6 +4254,14 @@ async function checkPlenioModels() {
     const isDownloading = dlState?.status === "downloading";
     if (isDownloading) pollPlenioDownload();
     box.innerHTML = "";
+    const depthWarnings = Array.isArray(res.yue2_depth_warnings) ? res.yue2_depth_warnings : [];
+    depthWarnings.forEach((w) => {
+      const warnBox = el("div", "");
+      const isErr = w.severity === "error";
+      warnBox.style.cssText = `padding:8px 10px;margin-bottom:8px;border-radius:6px;font-size:12px;line-height:1.4;border:1px solid ${isErr ? "var(--danger, #e05252)" : "var(--warn, #e0a030)"};background:${isErr ? "rgba(224,82,82,.12)" : "rgba(224,160,48,.12)"};color:var(--text)`;
+      warnBox.textContent = `${isErr ? "❌" : "⚠️"} ${w.message || w.file}`;
+      box.append(warnBox);
+    });
     res.models.forEach((m) => {
       const row = el("div", "");
       row.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)";

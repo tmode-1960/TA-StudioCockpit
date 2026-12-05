@@ -20,6 +20,7 @@ import random
 import re
 import shlex
 import shutil
+import struct
 import subprocess
 import sys
 import threading
@@ -759,6 +760,152 @@ def _to_local_windows_path(raw_path: str) -> str | None:
     return None
 
 
+def _rewrite_hf_endpoint(url: str) -> str:
+    """Rewrites huggingface.co URLs to HF_ENDPOINT when configured."""
+    endpoint = (os.environ.get("HF_ENDPOINT") or "").strip().rstrip("/")
+    if (
+        endpoint
+        and endpoint.startswith(("https://", "http://"))
+        and url.startswith("https://huggingface.co/")
+    ):
+        return endpoint + url[len("https://huggingface.co"):]
+    return url
+
+
+def _is_dir_writable(path: str) -> bool:
+    """Reliably tests whether a directory (including WSL UNC shares) is writable."""
+    if not path or not os.path.isdir(path):
+        return False
+    probe = os.path.join(path, f".ta_write_probe_{os.getpid()}_{threading.get_ident()}.tmp")
+    try:
+        with open(probe, "wb") as f:
+            f.write(b"")
+        return True
+    except OSError:
+        return False
+    finally:
+        try:
+            if os.path.exists(probe):
+                os.remove(probe)
+        except OSError:
+            pass
+
+
+_YUE2_STANDARD_LAYERS = 28
+_YUE2_MUSIC_LAYER_RE = re.compile(r"^model\.layers\.(\d+)\.")
+_YUE2_TEXT_LAYER_RE = re.compile(r"^text_encoders\.model\.layers\.(\d+)\.")
+
+
+def _inspect_yue2_checkpoint_depth(path: str) -> dict[str, Any] | None:
+    """Reads a .safetensors header to detect YuE2 layer counts without loading weights."""
+    if not path or not path.lower().endswith(".safetensors") or not os.path.isfile(path):
+        return None
+    try:
+        with open(path, "rb") as f:
+            raw_len = f.read(8)
+            if len(raw_len) < 8:
+                return None
+            header_len = struct.unpack("<Q", raw_len)[0]
+            if header_len == 0 or header_len > 32 * 1024 * 1024:
+                return None
+            header_bytes = f.read(header_len)
+        header = json.loads(header_bytes.decode("utf-8"))
+    except Exception:
+        return None
+
+    if not isinstance(header, dict):
+        return None
+
+    max_music = -1
+    max_text = -1
+    for key in header.keys():
+        if key == "__metadata__":
+            continue
+        m_music = _YUE2_MUSIC_LAYER_RE.match(key)
+        if m_music:
+            idx = int(m_music.group(1))
+            if idx > max_music:
+                max_music = idx
+            continue
+        m_text = _YUE2_TEXT_LAYER_RE.match(key)
+        if m_text:
+            idx = int(m_text.group(1))
+            if idx > max_text:
+                max_text = idx
+
+    music_layers = max_music + 1 if max_music >= 0 else 0
+    text_layers = max_text + 1 if max_text >= 0 else 0
+    if music_layers == 0 and text_layers == 0:
+        return None
+
+    fname = os.path.basename(path)
+    warning = ""
+    severity = "ok"
+    if music_layers > 0 and text_layers > 0 and music_layers != text_layers:
+        severity = "error"
+        warning = _tr(
+            f"{fname}: music side has {music_layers} layers, text side has {text_layers} layers (mismatched YuE2 checkpoint).",
+            f"{fname}: Musik-Teil hat {music_layers} Layer, Text-Teil hat {text_layers} Layer (inkonsistenter YuE2-Checkpoint).",
+        )
+    elif music_layers > _YUE2_STANDARD_LAYERS:
+        severity = "warning"
+        warning = _tr(
+            f"{fname}: {music_layers} layers detected (e.g. YuE2-4.6B). ComfyUI up to 0.47 only builds {_YUE2_STANDARD_LAYERS} layers and silently drops the rest unless Plenio 2.0.4+ / depth-aware ComfyUI is used.",
+            f"{fname}: {music_layers} Layer erkannt (z. B. YuE2-4.6B). ComfyUI bis 0.47 baut standardmäßig nur {_YUE2_STANDARD_LAYERS} Layer auf und verwirft die übrigen stillschweigend, sofern kein Plenio 2.0.4+ / tiefenfähiges ComfyUI genutzt wird.",
+        )
+    elif 0 < music_layers < _YUE2_STANDARD_LAYERS:
+        severity = "warning"
+        warning = _tr(
+            f"{fname}: only {music_layers} layers detected (expected {_YUE2_STANDARD_LAYERS} for YuE2-3B).",
+            f"{fname}: nur {music_layers} Layer erkannt (erwartet {_YUE2_STANDARD_LAYERS} für YuE2-3B).",
+        )
+
+    return {
+        "file": fname,
+        "music_layers": music_layers,
+        "text_layers": text_layers,
+        "severity": severity,
+        "message": warning,
+    }
+
+
+def _scan_yue2_checkpoint_depths() -> list[dict[str, Any]]:
+    """Scans local ComfyUI checkpoints folders for YuE2 checkpoints with non-standard layer depths."""
+    warnings: list[dict[str, Any]] = []
+    seen_files: set[str] = set()
+    dirs: list[str] = []
+    try:
+        fp = client().folder_paths()
+        if isinstance(fp, dict):
+            for raw in (fp.get("checkpoints") or []):
+                win = _to_local_windows_path(str(raw))
+                if win and os.path.isdir(win) and win not in dirs:
+                    dirs.append(win)
+    except Exception:
+        pass
+    comfy_dir = (config().get("comfy_dir") or "").strip()
+    if comfy_dir:
+        for sub in (os.path.join(comfy_dir, "models", "checkpoints"), os.path.join(comfy_dir, "ComfyUI", "models", "checkpoints")):
+            if os.path.isdir(sub) and sub not in dirs:
+                dirs.append(sub)
+
+    for d in dirs:
+        try:
+            for entry in os.scandir(d):
+                if not entry.is_file():
+                    continue
+                low = entry.name.lower()
+                if not low.endswith(".safetensors") or "yue2" not in low or low in seen_files:
+                    continue
+                seen_files.add(low)
+                info = _inspect_yue2_checkpoint_depth(entry.path)
+                if info and info.get("message"):
+                    warnings.append(info)
+        except OSError:
+            continue
+    return warnings
+
+
 def _resolve_writable_model_dir(category: str) -> str | None:
     candidates: list[str] = []
     try:
@@ -786,7 +933,8 @@ def _resolve_writable_model_dir(category: str) -> str | None:
         if win_dir:
             try:
                 os.makedirs(win_dir, exist_ok=True)
-                return win_dir
+                if _is_dir_writable(win_dir):
+                    return win_dir
             except OSError:
                 continue
     return None
@@ -794,14 +942,15 @@ def _resolve_writable_model_dir(category: str) -> str | None:
 
 def _download_missing_model(model_info: dict[str, str], job: dict) -> str:
     filename = model_info["name"]
-    url = model_info["url"]
+    raw_url = model_info["url"]
+    url = _rewrite_hf_endpoint(raw_url)
     category = model_info["directory"]
 
     target_dir = _resolve_writable_model_dir(category)
     if not target_dir:
         raise ComfyError(_tr(
-            f"Required model '{filename}' is missing in ComfyUI (models/{category}) and the directory is not locally accessible. Please download it from: {url}",
-            f"Das benötigte Modell „{filename}“ fehlt in ComfyUI (models/{category}) und das Verzeichnis ist lokal nicht erreichbar. Bitte manuell herunterladen von: {url}",
+            f"Required model '{filename}' is missing in ComfyUI (models/{category}) and no writable local folder was found (read-only mount or inaccessible). Please download it from: {url}",
+            f"Das benötigte Modell „{filename}“ fehlt in ComfyUI (models/{category}) und es wurde kein beschreibbarer lokaler Ordner gefunden (Schreibschutz oder nicht erreichbar). Bitte manuell herunterladen von: {url}",
         ))
 
     dest_path = os.path.join(target_dir, filename)
@@ -2205,6 +2354,17 @@ def start_render(req: dict) -> dict:
         return _start_minimax_render(req, auto, count)
     conv = converter()
     prompts = [build_render_prompt(conv, req, auto) for _ in range(count)]
+    if prompts:
+        ckpt_names = {
+            os.path.basename(str(node.get("inputs", {}).get("ckpt_name") or ""))
+            for node in prompts[0].values()
+            if isinstance(node, dict) and isinstance(node.get("inputs"), dict) and node["inputs"].get("ckpt_name")
+        }
+        for warn in _scan_yue2_checkpoint_depths():
+            if not ckpt_names or warn["file"] in ckpt_names:
+                if warn.get("severity") == "error":
+                    raise ComfyError(warn["message"])
+                print(f"[YuE2 Depth Check] WARNING: {warn['message']}")
     job = new_job("render", count)
 
     def finish(j):
@@ -2848,14 +3008,15 @@ def _resolve_comfy_model_dir(folder: str) -> str | None:
         win_path = _to_local_windows_path(cand)
         if not win_path:
             continue
-        if os.path.isdir(win_path) and os.access(win_path, os.W_OK):
+        if _is_dir_writable(win_path):
             return win_path
     for cand in candidates:
         win_path = _to_local_windows_path(cand)
         if win_path:
             try:
                 os.makedirs(win_path, exist_ok=True)
-                return win_path
+                if _is_dir_writable(win_path):
+                    return win_path
             except OSError:
                 continue
     return None
@@ -3127,7 +3288,11 @@ class _MusicHandlerProxy:
                 for entry in mm_entries:
                     if entry["file"].lower() not in existing_files:
                         models.append(entry)
-            return {"supported": True, "models": models}
+            return {
+                "supported": True,
+                "models": models,
+                "yue2_depth_warnings": _scan_yue2_checkpoint_depths(),
+            }
         return {"supported": False, "reason": "unsupported", "models": []}
 
     def _start_plenio_download(self, body: dict) -> dict:
@@ -3136,9 +3301,10 @@ class _MusicHandlerProxy:
         target = next((m for m in catalog if m.get("id") == model_id or m.get("file") == model_id), None)
         if not target:
             raise ValueError(_tr(f"Unknown model: {model_id}", f"Unbekanntes Modell: {model_id}"))
-        url = str(target.get("url") or "").strip()
-        if not url.startswith("https://huggingface.co/"):
+        raw_url = str(target.get("url") or "").strip()
+        if not raw_url.startswith("https://huggingface.co/"):
             raise ValueError(_tr("Model has no valid Hugging Face download URL.", "Modell hat keine gültige Hugging-Face-URL."))
+        url = _rewrite_hf_endpoint(raw_url)
         folder = str(target.get("folder") or "").strip()
         fname = os.path.basename(str(target.get("file") or ""))
         if not fname:
@@ -3146,8 +3312,8 @@ class _MusicHandlerProxy:
         dest_dir = _resolve_comfy_model_dir(folder)
         if not dest_dir:
             raise OSError(_tr(
-                f"Could not resolve writable ComfyUI models/{folder} directory.",
-                f"Kein beschreibbarer ComfyUI-Ordner models/{folder} gefunden.",
+                f"ComfyUI may not write into models/{folder} (no writable local folder found). Grant write access or place {fname} manually.",
+                f"ComfyUI darf nicht in models/{folder} schreiben (kein beschreibbarer lokaler Ordner gefunden). Schreibrechte erteilen oder {fname} manuell ablegen.",
             ))
 
         with _MODEL_DOWNLOAD_LOCK:

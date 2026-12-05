@@ -1,4 +1,4 @@
-# thomo.ART StudioCockpit (v2.73 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v2.74 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -166,6 +166,9 @@ Compare the output hash with the corresponding `.sha256` file attached to the re
 
 ## 📝 Recent Changes (Changelog)
 
+* **v2.74:**
+  * **MusicMaker — YuE2 Checkpoint Depth Check, Writable Folder Guard & `HF_ENDPOINT` Support (`modules/music_maker/music_service.py`, `web/music/app.js`, `TODO.md`):** Added safetensors header inspection for YuE2 checkpoint layer counts (warning on >28-layer checkpoints like 4.6B and blocking mismatched music/text halves), added reliable `_is_dir_writable()` probing to skip read-only ComfyUI model folders with clear error messages, added `HF_ENDPOINT` mirror support for Hugging Face model downloads, and added optional Plenio 2.0+ items (SSE stream, AAC/M4A export, `yue2-daw`) to `TODO.md`.
+
 * **v2.73 (includes v2.69 – v2.73):**
   * **VideoMaker — Storyboard Keyframes, UI Handler Exports, Browse Buttons & Scene Persistence (`modules/video_comfy.py`, `web/index.html`, `web/video_module.js`):** Fixed `NGContextImage` prompt validation errors (`"content": "composition"` instead of `"scene"`), exported inline-called Storyboard/VideoMaker handlers (`deleteScene`, `renderSingleScene`, `triggerSceneImageUpload`, `removeSceneFrame`, `cancelActiveRender`, etc.) from the IIFE onto `window`, added compact left-aligned **📂 Browse / 📂 Durchsuchen** buttons directly below all VideoMaker image dropzones, and added `saved_at` timestamp sync + `pagehide` `keepalive` flushing so deleted/edited scenes persist reliably across restarts.
 
@@ -178,11 +181,11 @@ Compare the output hash with the corresponding `.sha256` file attached to the re
 * **v2.66:**
   * **Style Mixer — Active LLM Badge (`web/index.html`, `web/style_library.js`):** Added a live `#styleMixerLlmBadge` pill in the **🎨 Style Mixer** bar displaying the currently selected Cockpit LLM before clicking **✨ AI Mix**, syncing automatically on `#selLLMModel` changes.
 
+<details>
+<summary>Older releases (v1.21 – v2.65)</summary>
+
 * **v2.65:**
   * **Style Library — Multi-Select Style Mixer & AI Blend (`modules/style_library.py`, `web/style_library.js`, `web/index.html`, `web/style.css`):** Added a non-breaking **➕ Mix** toggle on style cards (up to 4 styles) with per-style weight selectors (`0.4×`–`1.4×`), **🔗 Combine** (weighted join + deduplicated Negative Prompts), and **✨ AI Mix** (`POST /api/styles/mix` to blend styles into a contradiction-free hybrid prompt with offline fallback).
-
-<details>
-<summary>Older releases (v1.21 – v2.64)</summary>
 
 * **v2.64:**
   * **SHA-256 Checksum Docs & Auto-Updater Verification (`README.md`, `modules/updater.py`):** Added a collapsible **Check SHA-256 in PowerShell** (`Get-FileHash`) guide under *Option A: Standalone Windows Release*, and updated the built-in GitHub auto-updater to automatically download and verify the matching `.sha256` release asset before extracting updates.

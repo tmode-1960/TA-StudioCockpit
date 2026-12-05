@@ -2,6 +2,17 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.74] – 2026-12-05
+### MusicMaker — YuE2 Checkpoint Depth Check, Writable Folder Guard & `HF_ENDPOINT` Support (Plenio 2.0.4)
+- **YuE2 Checkpoint Depth Inspection (`modules/music_maker/music_service.py`, `web/music/app.js`):**
+  - Added `_inspect_yue2_checkpoint_depth()` and `_scan_yue2_checkpoint_depths()` to inspect `.safetensors` headers (without loading weights) for `model.layers.*` and `text_encoders.model.layers.*` counts.
+  - Flags non-standard depths (e.g., 38-layer YuE2-4.6B checkpoints on ComfyUI versions that silently build 28 layers) as warnings in `⚙️ Models & Status` (`GET /api/music/plenio/models` → `yue2_depth_warnings`) and console logs, and blocks mismatched music/text halves (`severity == "error"`) in `start_render()`.
+- **Writable Model Folder Verification & `HF_ENDPOINT` Mirror Support (`modules/music_maker/music_service.py`):**
+  - Added `_is_dir_writable()` probe in `_resolve_writable_model_dir()` and `_resolve_comfy_model_dir()` so read-only model folders (e.g., shared mounts) are skipped cleanly with clear DE/EN error messages.
+  - Added `_rewrite_hf_endpoint()` so `HF_ENDPOINT` is respected when downloading Hugging Face models via `_download_missing_model()` and `_start_plenio_download()`.
+- **ToDo List Updated (`TODO.md`):**
+  - Added optional Plenio 2.0+ follow-ups (SSE event stream replacing polling, AAC/M4A compact export, and `yue2-daw` template support in `start_plenio_v2_job()`).
+
 ## [v2.73] – 2026-12-05 *(includes v2.69 – v2.73)*
 ### VideoMaker — Storyboard Keyframes, UI Handler Exports, Browse Buttons & Scene Persistence
 - **Director Storyboard Keyframe Fix (`modules/video_comfy.py`):**
