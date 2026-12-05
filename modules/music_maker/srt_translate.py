@@ -1039,7 +1039,30 @@ def align_vocals_wsl_forced(
     lyrics_file = cache_root / f"{audio_key}_{lyrics_key}.lyrics.txt"
     lyrics_file.write_text(lyrics_clean, encoding="utf-8")
 
-    wsl_python = "/home/thomas/CEI1-DEV/python_embeded/bin/python3"
+    env_wsl_py = (os.environ.get("TA_WSL_PYTHON") or "").strip()
+    wsl_python = env_wsl_py or "/home/thomas/CEI1-DEV/python_embeded/bin/python3"
+    if not env_wsl_py:
+        try:
+            kwargs_probe = {"creationflags": subprocess.CREATE_NO_WINDOW} if os.name == "nt" else {}
+            probe = subprocess.run(
+                ["wsl", "test", "-x", wsl_python],
+                capture_output=True,
+                timeout=10,
+                **kwargs_probe,
+            )
+            if probe.returncode != 0:
+                which_p = subprocess.run(
+                    ["wsl", "which", "python3"],
+                    capture_output=True,
+                    text=True,
+                    timeout=10,
+                    **kwargs_probe,
+                )
+                found_py = (which_p.stdout or "").strip().splitlines()[0] if which_p.returncode == 0 and (which_p.stdout or "").strip() else ""
+                if found_py:
+                    wsl_python = found_py
+        except Exception:
+            pass
     cmd = [
         "wsl",
         wsl_python,

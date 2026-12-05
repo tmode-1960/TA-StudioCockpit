@@ -2,6 +2,22 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.67] – 2026-12-05
+### Non-Breaking Security, Bug & Concurrency Hardening
+- **MusicMaker & Core Runtime Fixes (`modules/music_maker/music_service.py`, `modules/video_maker.py`, `comfy_client.py`):**
+  - Added missing `base64` and `copy` imports in `music_service.py` (fixing `NameError` in `start_plenio_v2_job()` and `new_take`).
+  - Removed erroneous `super().do_GET()` call in `video_maker.handle_get()`.
+  - Removed local `KNOWN_LORA_TRIGGERS` shadowing in `comfy_client.py` so the full module-level trigger mapping is used.
+  - Replaced loose substring matching (`in sf`) when cleaning `uvr_stems/` with strict prefix/delimiter checks, and switched SRT file reads to `encoding="utf-8-sig"` to handle UTF-8 BOMs cleanly.
+- **Write-Target Path Traversal Hardening (`modules/video_maker.py`, `modules/discord_gif.py`, `modules/updater.py`):**
+  - Sanitized `output_name` (`os.path.basename` + `commonpath` check) and `scene_id` in `video_maker.py`, validated `folder_type` and `custom_filename` in `discord_gif.py`, and sanitized `asset_name` / `asset.size` parsing in `updater.py`.
+- **Frontend XSS Hardening (`web/video_module.js`, `web/gif_module.js`):**
+  - Added `vmEscHtml()` and `textContent` rendering in `showToast()` and `loadExtensions()` (replacing inline `onclick` handlers with `data-*` attributes + `addEventListener`), and applied `escHtml()` + URL scheme checks to Tenor/local card rendering in `gif_module.js`.
+- **Process Safety, Concurrency & Portability (`modules/music_maker/voice_swap.py`, `modules/music_maker/srt_translate.py`, `server.py`, `modules/music_maker/music_service.py`):**
+  - Passed RVC worker arguments via JSON `sys.argv[1]` instead of F-string interpolation into `python -c`.
+  - Made WSL Python path configurable via `TA_WSL_PYTHON` with automatic detection and fallback in `srt_translate.py`.
+  - Hardened atomic JSON writes in `server.py` (`save_config`) and `music_service.py` (`save_json`) with thread locking and unique PID/thread/UUID temp filenames.
+
 ## [v2.66] – 2026-12-04
 ### Style Mixer — Active LLM Badge
 - **Style Mixer Header (`web/index.html`, `web/style_library.js`):** Added a live `#styleMixerLlmBadge` pill in `#styleMixerBar` showing the currently selected Cockpit LLM (`🤖 LLM: <model>` / `Auto / Default`) so users can see before clicking **✨ AI Mix** which model will be used, updating automatically when `#selLLMModel` changes.

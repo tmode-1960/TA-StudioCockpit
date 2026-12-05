@@ -233,25 +233,26 @@ def run_voice_conversion(
     safe_f0 = str(f0_method or "rmvpe").strip()
     if not re.fullmatch(r"[a-zA-Z0-9_.,+-]+", safe_f0):
         raise ValueError(f"Invalid f0_method: {safe_f0}")
-    worker_code = f"""
-import os, sys, numpy as np, soundfile as sf
-runtime_dir = r"{paths['runtime_dir']}"
-app_backend = r"{paths['backend_dir']}"
+    worker_code = """
+import json, os, sys, numpy as np, soundfile as sf
+cfg = json.loads(sys.argv[1])
+runtime_dir = cfg["runtime_dir"]
+app_backend = cfg["backend_dir"]
 sys.path.insert(0, app_backend)
 os.chdir(runtime_dir)
 
 from rvc.infer.infer import VoiceConverter
 vc = VoiceConverter()
 
-out_p = r"{os.path.abspath(vocal_out)}"
+out_p = cfg["vocal_out"]
 vc.convert_audio(
-    audio_input_path=r"{os.path.abspath(vocal_in)}",
+    audio_input_path=cfg["vocal_in"],
     audio_output_path=out_p,
-    model_path=r"{os.path.abspath(model_pth)}",
-    index_path=r"{os.path.abspath(index_file)}" if r"{index_file}" else "",
-    pitch={int(pitch)},
-    index_rate={float(index_rate)},
-    f0_method="{safe_f0}",
+    model_path=cfg["model_pth"],
+    index_path=cfg["index_file"],
+    pitch=int(cfg["pitch"]),
+    index_rate=float(cfg["index_rate"]),
+    f0_method=cfg["f0_method"],
     export_format="WAV"
 )
 
@@ -263,7 +264,18 @@ if peak > 1e-4:
     y = y * (0.84 / peak)
     sf.write(out_p, y, sr, subtype="PCM_24")
 """
-    cmd = [paths["python_exe"], "-c", worker_code]
+    worker_payload = {
+        "runtime_dir": paths["runtime_dir"],
+        "backend_dir": paths["backend_dir"],
+        "vocal_out": os.path.abspath(vocal_out),
+        "vocal_in": os.path.abspath(vocal_in),
+        "model_pth": os.path.abspath(model_pth),
+        "index_file": os.path.abspath(index_file) if index_file else "",
+        "pitch": int(pitch),
+        "index_rate": float(index_rate),
+        "f0_method": safe_f0,
+    }
+    cmd = [paths["python_exe"], "-c", worker_code, json.dumps(worker_payload)]
     res = subprocess.run(cmd, cwd=paths["runtime_dir"], capture_output=True, text=True,
                          creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     if res.returncode != 0:

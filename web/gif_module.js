@@ -571,8 +571,11 @@
     list.forEach((item) => {
       const card = document.createElement("div");
       card.className = "gif-card";
-      const thumbUrl = item.preview_url || item.url || "";
+      const rawThumb = String(item.preview_url || item.url || "").trim();
+      const thumbUrl = /^(https?:\/\/|\/)/i.test(rawThumb) ? escHtml(rawThumb) : "";
       const tagsText = Array.isArray(item.tags) ? item.tags.slice(0, 3).join(", ") : "";
+      const safeTitle = escHtml(item.title || "GIF");
+      const safeTagsOrCat = escHtml(tagsText || item.category || "Discord GIF");
 
       const saveTitle = escHtml(gt("card_save_title"));
       const favTitle = escHtml(gt("card_fav_title"));
@@ -580,7 +583,7 @@
 
       card.innerHTML = `
         <div class="gif-card-thumb">
-          <img src="${thumbUrl}" alt="${(item.title || "GIF").replace(/"/g, "&quot;")}" loading="lazy">
+          <img src="${thumbUrl}" alt="${safeTitle}" loading="lazy">
           <div class="gif-card-overlay">
             ${
               state.source === "tenor"
@@ -591,8 +594,8 @@
           </div>
         </div>
         <div class="gif-card-meta">
-          <div class="gif-card-title">${item.title || "GIF"}</div>
-          <div class="gif-card-tags">${tagsText || (item.category || "Discord GIF")}</div>
+          <div class="gif-card-title">${safeTitle}</div>
+          <div class="gif-card-tags">${safeTagsOrCat}</div>
         </div>
       `;
 

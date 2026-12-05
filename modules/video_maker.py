@@ -835,9 +835,7 @@ def handle_get(handler, path: str, parsed) -> bool:
         comfy_cfg_dir = load_config().get("comfy_dir", "")
         data = _get_comfy().list_refpacks(comfy_cfg_dir)
         _send_json(handler, {"ok": True, **data})
-        return
-
-    super().do_GET()
+        return True
 
     return False
 
@@ -1139,7 +1137,10 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
 
     elif path == "/api/video/stitch":
         clips = body.get("clips", [])
-        output_name = body.get("output_name", f"film_{int(time.time())}.mp4")
+        raw_out = os.path.basename(str(body.get("output_name") or "").strip())
+        if not raw_out or raw_out in (".", ".."):
+            raw_out = f"film_{int(time.time())}.mp4"
+        output_name = raw_out
         upscale = body.get("upscale_1080p", False)
         bgm = body.get("bgm_path", None)
         lut_path = resolve_lut_file(body.get("lut", ""))
@@ -1188,7 +1189,11 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
                 if not found:
                     resolved_clips.append(os.path.abspath(os.path.join(get_output_dir(), fname)))
 
-        target = os.path.join(get_output_dir(), output_name)
+        out_dir_abs = os.path.abspath(get_output_dir())
+        target = os.path.abspath(os.path.join(out_dir_abs, output_name))
+        if os.path.commonpath([out_dir_abs, target]) != out_dir_abs:
+            _send_json(handler, {"ok": False, "error": "Ungültiger Ausgabepfad."}, status=400)
+            return
         ok, msg = concat_segments(
             resolved_clips,
             target,
@@ -1307,7 +1312,8 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
         turbo = bool(body.get("turbo", True))
         refpacks = body.get("refpacks") or []
 
-        clip_name = f"scene_{scene_id}_{int(time.time())}.mp4"
+        safe_scene_id = re.sub(r"[^A-Za-z0-9_-]", "_", str(scene_id or "1")).strip("_") or "1"
+        clip_name = f"scene_{safe_scene_id}_{int(time.time())}.mp4"
         clip_path = os.path.join(get_output_dir(), clip_name)
 
         if engine == "comfyui":

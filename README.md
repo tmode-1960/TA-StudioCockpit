@@ -1,4 +1,4 @@
-# thomo.ART StudioCockpit (v2.66 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v2.67 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -166,6 +166,9 @@ Compare the output hash with the corresponding `.sha256` file attached to the re
 
 ## 📝 Recent Changes (Changelog)
 
+* **v2.67:**
+  * **Non-Breaking Security, Bug & Concurrency Hardening (`server.py`, `comfy_client.py`, `modules/`, `web/video_module.js`, `web/gif_module.js`):** Fixed missing `base64`/`copy` imports and `uvr_stems/` stem-deletion matching + `utf-8-sig` SRT reads in MusicMaker, removed stray `super().do_GET()` in `video_maker.py` and `KNOWN_LORA_TRIGGERS` shadowing in `comfy_client.py`, hardened write-target filenames against path traversal (`video_maker.py`, `discord_gif.py`, `updater.py`), escaped extension/Tenor card DOM output (XSS), switched `voice_swap.py` worker args to JSON `sys.argv`, added `TA_WSL_PYTHON`/auto-detection in `srt_translate.py`, and secured atomic JSON writes with unique temp filenames and locks.
+
 * **v2.66:**
   * **Style Mixer — Active LLM Badge (`web/index.html`, `web/style_library.js`):** Added a live `#styleMixerLlmBadge` pill in the **🎨 Style Mixer** bar displaying the currently selected Cockpit LLM before clicking **✨ AI Mix**, syncing automatically on `#selLLMModel` changes.
 
@@ -178,11 +181,11 @@ Compare the output hash with the corresponding `.sha256` file attached to the re
 * **v2.63:**
   * **Prompt & Style Randomizers — Remove Redundant "Off" Mode (`web/index.html`, `web/prompt_library.js`, `web/style_library.js`):** Removed the `Off`/`Aus` option from `#selRandomPromptMode` and `#selRandomStyleCategory` so **🎲 Prompts**, **🎨 Styles**, and **Auto** are always directly usable; enabling Workflow-LLM now simply unchecks **Auto** instead of locking the prompt randomizer.
 
+<details>
+<summary>Older releases (v1.21 – v2.62)</summary>
+
 * **v2.62:**
   * **AI Style Pick Improvements (`modules/style_library.py`, `web/style_library.js`):** Reduced the LLM candidate catalog to a compact, pre-scored & category-diverse subset (max 90 styles) for smaller local context windows, replaced naive substring fallback matching with stopword-filtered whole-word scoring (`title`/`category`/`tags` weighted higher than `additional`), and distinguished `no_llm` vs. `bad_response` (`tried_model`) in the status header.
-
-<details>
-<summary>Older releases (v1.21 – v2.61)</summary>
 
 * **v2.61:**
   * **AI Extract Cancel Button (`web/index.html`, `web/prompt_library.js`):** Added a localized **Cancel / Abbrechen** button (`#btnExtractCancel`) inside `#promptExtractPanel` to close the panel directly.

@@ -170,8 +170,14 @@ def check_for_updates(force: bool = False) -> dict:
     asset = _pick_release_asset(data.get("assets") or [])
     raw_download_url = str(asset.get("browser_download_url") or "") if asset else ""
     download_url = raw_download_url if _is_allowed_download_url(raw_download_url) else ""
-    asset_name = str(asset.get("name") or "") if asset else ""
-    asset_size = int(asset.get("size") or 0) if asset else 0
+    raw_asset_name = str(asset.get("name") or "").strip() if asset else ""
+    asset_name = os.path.basename(raw_asset_name)
+    if asset_name in (".", ".."):
+        asset_name = ""
+    try:
+        asset_size = int(asset.get("size") or 0) if asset else 0
+    except (TypeError, ValueError):
+        asset_size = 0
 
     checksum_asset = _pick_checksum_asset(data.get("assets") or [], asset_name)
     raw_sha256_url = str(checksum_asset.get("browser_download_url") or "") if checksum_asset else ""
@@ -323,7 +329,10 @@ def _run_install_worker(info: dict) -> None:
             target_version=target_ver,
         )
 
-        archive_path = os.path.join(staging_dir, asset_name)
+        safe_asset_name = os.path.basename(str(asset_name or "").strip())
+        if not safe_asset_name or safe_asset_name in (".", ".."):
+            raise RuntimeError("Invalid update asset filename.")
+        archive_path = os.path.join(staging_dir, safe_asset_name)
         req = urllib.request.Request(
             download_url,
             headers={"User-Agent": f"TA-StudioCockpit/{_STATE['app_version']}"},

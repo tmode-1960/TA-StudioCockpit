@@ -823,6 +823,9 @@ def auto_detect_comfy_checkpoints() -> str | None:
 
 
 def get_comfy_model_folder(folder_type: str = "checkpoints") -> str | None:
+    folder_type = str(folder_type or "checkpoints").strip()
+    if not re.fullmatch(r"[A-Za-z0-9_-]+", folder_type):
+        return None
     ckpt_dir = auto_detect_comfy_checkpoints()
     if not ckpt_dir:
         return None
@@ -1593,9 +1596,15 @@ def _run_model_download_thread(model_url: str, dest_dir: str, custom_filename: s
             })
         if not _is_http_url(model_url):
             raise ValueError(_srv_t("Ungültige Download-URL (nur http/https erlaubt).", "Invalid download URL (only http/https allowed)."))
-        filename = custom_filename or os.path.basename(urllib.parse.urlparse(model_url).path)
+        raw_fname = custom_filename or os.path.basename(urllib.parse.urlparse(model_url).path) or "model.safetensors"
+        filename = os.path.basename(str(raw_fname).strip())
+        if not filename or filename in (".", ".."):
+            raise ValueError(_srv_t("Ungültiger Dateiname.", "Invalid filename."))
         os.makedirs(dest_dir, exist_ok=True)
-        dest_file = os.path.join(dest_dir, filename)
+        dest_dir_abs = os.path.abspath(dest_dir)
+        dest_file = os.path.abspath(os.path.join(dest_dir_abs, filename))
+        if os.path.commonpath([dest_dir_abs, dest_file]) != dest_dir_abs:
+            raise ValueError(_srv_t("Ungültiger Zielpfad.", "Invalid destination path."))
         ssl_ctx = _get_ssl_context()
         req = urllib.request.Request(model_url, headers={"User-Agent": "Mozilla/5.0"})
         start_time = time.time()

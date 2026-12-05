@@ -725,15 +725,6 @@ def build_flexmod_api_prompt(
     if is_i2i and i2i_image:
         overrides["1880"] = {"image": i2i_image}
 
-    KNOWN_LORA_TRIGGERS = {
-        "cm_bubblegum_krea2": "cm_bubblegum",
-        "cm_oldman_krea2": "cm_oldman",
-        "cm_bubblegum_zit": "cm_bubblegum",
-        "cm_oldman_zit": "cm_oldman",
-        "bubblegum": "cm_bubblegum",
-        "oldman": "cm_oldman",
-    }
-
     # LoRA Loader (LoraManager node 1518)
     n1518 = next((n for n in wf.get("nodes", []) if n.get("id") == 1518), {})
     base_loras = n1518.get("widgets_values_named", {}).get("loras", [])

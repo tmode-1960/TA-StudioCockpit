@@ -41,7 +41,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "2.66"
+APP_VERSION = "2.67"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -398,10 +398,17 @@ def save_config(updates: dict) -> None:
         OUTPUT_DIR = current.get("output_dir", OUTPUT_DIR)
         LMS_URL = current.get("lms_url", LMS_URL)
         OLLAMA_URL = current.get("ollama_url", OLLAMA_URL)
-        tmp_path = f"{CONFIG_PATH}.tmp"
-        with open(tmp_path, "w", encoding="utf-8") as f:
-            json.dump(current, f, indent=2)
-        os.replace(tmp_path, CONFIG_PATH)
+        tmp_path = f"{CONFIG_PATH}.{os.getpid()}.{threading.get_ident()}.tmp"
+        try:
+            with open(tmp_path, "w", encoding="utf-8") as f:
+                json.dump(current, f, indent=2)
+            os.replace(tmp_path, CONFIG_PATH)
+        finally:
+            if os.path.exists(tmp_path):
+                try:
+                    os.remove(tmp_path)
+                except OSError:
+                    pass
 
 
 load_config()

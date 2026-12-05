@@ -5,6 +5,10 @@
   const _STUDIO_HEADER_IDS = new Set([
     "gpuText", "hwBadge", "comfyStatus", "comfyStatusText", "brandVersion", "btnSettings"
   ]);
+  function vmEscHtml(s) {
+    return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+
   function vmGetEl(id) {
     const vmEl = document.getElementById("vm_" + id);
     if (vmEl) return vmEl;
@@ -1067,9 +1071,10 @@ function showToast(message, type = "info", durationMs = 4500) {
 
   toast.innerHTML = `
     <span class="toast-icon">${icon}</span>
-    <span class="toast-body">${message}</span>
-    <button class="toast-close" title="${t("toastClose")}">×</button>
+    <span class="toast-body"></span>
+    <button class="toast-close" title="${vmEscHtml(t("toastClose"))}">×</button>
   `;
+  toast.querySelector(".toast-body").textContent = String(message ?? "");
 
   const closeBtn = toast.querySelector(".toast-close");
   const removeToast = () => {
@@ -2228,22 +2233,31 @@ async function loadExtensions() {
       } else if (needsRestart) {
         statusBadge = `<span style="background:rgba(245,158,11,0.15); color:#f59e0b; padding:3px 8px; border-radius:4px; font-size:11px; font-weight:600;" title="${currentLang === "de" ? "Dateien sind im custom_nodes Ordner vorhanden. Bitte ComfyUI neu starten!" : "Files present in custom_nodes folder. Please restart ComfyUI!"}">${currentLang === "de" ? "Neustart nötig 🔄" : "Restart needed 🔄"}</span>`;
       } else {
-        statusBadge = `<button class="primary" id="btnInstallExt_${idx}" style="padding:4px 10px; font-size:11px;" onclick="installExtension('${ext.repo_url}', '${ext.folder}', 'btnInstallExt_${idx}')">${t("btnInstallNode")}</button>`;
+        statusBadge = `<button class="primary btn-install-ext" id="btnInstallExt_${idx}" data-repo="${vmEscHtml(ext.repo_url)}" data-folder="${vmEscHtml(ext.folder)}" style="padding:4px 10px; font-size:11px;">${vmEscHtml(t("btnInstallNode"))}</button>`;
       }
 
       return `
         <div style="background:var(--panel-bg); border:1px solid ${!isInstalled && ext.required ? 'var(--danger)' : 'var(--border)'}; border-radius:6px; padding:10px 14px; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center;">
           <div>
-            <b style="font-size:13px; color:var(--text);">${ext.title}</b>${requiredBadge}
-            <span style="font-size:11px; color:var(--mute); margin-left:8px;">custom_nodes/${ext.folder}</span>
-            <div style="font-size:11px; color:var(--mute); margin-top:2px;">${ext.description}</div>
+            <b style="font-size:13px; color:var(--text);">${vmEscHtml(ext.title)}</b>${requiredBadge}
+            <span style="font-size:11px; color:var(--mute); margin-left:8px;">custom_nodes/${vmEscHtml(ext.folder)}</span>
+            <div style="font-size:11px; color:var(--mute); margin-top:2px;">${vmEscHtml(ext.description)}</div>
           </div>
           <div>${statusBadge}</div>
         </div>
       `;
     }).join("") + restartBtnHtml;
+    container.querySelectorAll(".btn-install-ext").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        installExtension(btn.dataset.repo || "", btn.dataset.folder || "", btn.id);
+      });
+    });
   } catch (err) {
-    container.innerHTML = `<span style="font-size:12px; color:var(--danger);">Error loading extensions: ${err}</span>`;
+    container.innerHTML = "";
+    const errEl = document.createElement("span");
+    errEl.style.cssText = "font-size:12px; color:var(--danger);";
+    errEl.textContent = `Error loading extensions: ${err}`;
+    container.appendChild(errEl);
   }
 }
 

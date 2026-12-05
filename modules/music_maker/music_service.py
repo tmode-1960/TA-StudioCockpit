@@ -10,6 +10,8 @@ Usage:  python server.py [--no-window] [--port 8765]
 from __future__ import annotations
 
 import argparse
+import base64
+import copy
 import importlib
 import json
 import mimetypes
@@ -198,6 +200,9 @@ STATE = {"config": dict(DEFAULT_CONFIG), "last_ping": time.time(), "had_ping": F
 
 # ----------------------------------------------------------------- config / data
 
+_file_io_lock = threading.Lock()
+
+
 def load_json(path: str, default):
     try:
         with open(path, "r", encoding="utf-8") as fh:
@@ -207,11 +212,21 @@ def load_json(path: str, default):
 
 
 def save_json(path: str, data) -> None:
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    tmp = path + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as fh:
-        json.dump(data, fh, ensure_ascii=False, indent=2)
-    os.replace(tmp, path)
+    parent = os.path.dirname(path)
+    if parent:
+        os.makedirs(parent, exist_ok=True)
+    tmp = f"{path}.{os.getpid()}.{threading.get_ident()}.{uuid.uuid4().hex[:6]}.tmp"
+    with _file_io_lock:
+        try:
+            with open(tmp, "w", encoding="utf-8") as fh:
+                json.dump(data, fh, ensure_ascii=False, indent=2)
+            os.replace(tmp, path)
+        finally:
+            if os.path.exists(tmp):
+                try:
+                    os.remove(tmp)
+                except OSError:
+                    pass
 
 
 def config() -> dict:
@@ -1608,13 +1623,13 @@ def build_subtitles_for_audio(audio_url: str, local_audio_path: str | None = Non
             if not srt_text:
                 for cand in (f"{stem} (lines).srt", re.sub(r"_[^_]+_final$", "", stem) + " (lines).srt"):
                     if os.path.isfile(cand):
-                        with open(cand, "r", encoding="utf-8") as fh:
+                        with open(cand, "r", encoding="utf-8-sig") as fh:
                             srt_text = fh.read()
                         break
             if not sung_srt_text:
                 for cand in (f"{stem} (sung).srt", re.sub(r"_[^_]+_final$", "", stem) + " (sung).srt"):
                     if os.path.isfile(cand):
-                        with open(cand, "r", encoding="utf-8") as fh:
+                        with open(cand, "r", encoding="utf-8-sig") as fh:
                             sung_srt_text = fh.read()
                         break
     else:
@@ -2452,7 +2467,7 @@ def render_video_ffmpeg(audio_url: str, title: str = "Song", aspect: str = "16:9
     if include_subtitles and srt_tmp and os.path.isfile(srt_tmp):
         if abs(subtitle_offset) > 0.001 or abs(subtitle_speed - 1.0) > 0.001 or audio_start > 0.001 or (audio_duration is not None and audio_duration > 0.001):
             try:
-                with open(srt_tmp, "r", encoding="utf-8") as sfh:
+                with open(srt_tmp, "r", encoding="utf-8-sig") as sfh:
                     raw_sub = sfh.read()
                 adj_sub = srt_translate.adjust_srt_timing(
                     raw_sub,
@@ -2707,11 +2722,11 @@ def delete_history_item(del_id: str) -> dict:
                         continue
                     should_del = False
                     for pref in job_prefixes:
-                        if pref in sf:
+                        if pref and (sf.startswith(pref) or f"_{pref}" in sf):
                             should_del = True
                             break
                     for stem in base_stems:
-                        if stem and stem in sf:
+                        if stem and (sf.startswith(f"{stem}_") or sf.startswith(f"{stem}.") or sf.startswith(f"{stem} ")):
                             should_del = True
                             break
                     if should_del:
