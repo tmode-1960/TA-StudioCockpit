@@ -1,4 +1,4 @@
-# thomo.ART StudioCockpit (v2.85 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v2.86 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -181,6 +181,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v2.86:**
+  * **Watermark Studio — Text Font Selector (`web/index.html`, `web/gallery_module.js`, `modules/gallery_indexer.py`):** Added the Image module's 9-font selector (`#selGalWmFont`: Caveat, Roboto, Quicksand, Young Serif, Oswald, Impact, Comic, Pixelify, Alumni Sans) to Watermark Studio's **📝 Text** tab, backed by `GET /api/gallery/font` (`FontFace` live canvas preview) and `_find_font_file()` / `ImageFont.truetype()` in `watermark_items()`.
+
 * **v2.85 (includes v2.76 – v2.85):**
   * **Gallery — Boolean Search, Duplicate Finder, Watermark Studio (Live Preview & PNG Logo) & UI/Docs (`modules/gallery_indexer.py`, `web/index.html`, `web/gallery_module.js`, `README.md`, `TODO.md`):** Added Boolean Search (`AND`, `OR`/`|`, `"exact phrases"`, `-exclusions`), exact SHA-256 **Duplicate Finder** (`👯 Duplicates`) with uncropped `220px` previews and Purgatory cleanup, non-destructive **Watermark Studio** (`💧 Watermark` via **`☑ Select (Ctrl+Click)`** or directly inside the **Lightbox**) with live canvas preview, **Text** & **PNG/WebP/SVG Logo Stamp** modes, progress bar, and fast incremental indexing; moved `galStatsBadge` to the right end of the toolbar, credited **Wotan** in *Special Thanks*, and added the **Safe Updates & Private Data (`data/`)** section to `README.md`.
 
@@ -193,11 +196,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v2.73 (includes v2.69 – v2.73):**
   * **VideoMaker — Storyboard Keyframes, UI Handler Exports, Browse Buttons & Scene Persistence (`modules/video_comfy.py`, `web/index.html`, `web/video_module.js`):** Fixed `NGContextImage` prompt validation errors (`"content": "composition"` instead of `"scene"`), exported inline-called Storyboard/VideoMaker handlers (`deleteScene`, `renderSingleScene`, `triggerSceneImageUpload`, `removeSceneFrame`, `cancelActiveRender`, etc.) from the IIFE onto `window`, added compact left-aligned **📂 Browse / 📂 Durchsuchen** buttons directly below all VideoMaker image dropzones, and added `saved_at` timestamp sync + `pagehide` `keepalive` flushing so deleted/edited scenes persist reliably across restarts.
 
+<details>
+<summary>Older releases (v1.21 – v2.68)</summary>
+
 * **v2.68:**
   * **Stability, Range Streaming, Limits & Frontend Hardening (`modules/discord_gif.py`, `modules/music_maker/`, `modules/video_*.py`, `modules/updater.py`, `web/`):** Added a `600s` ComfyUI polling timeout in DiscordGIF, fixed HTTP `bytes=-N` suffix ranges, tightened local audio fallback matching, and added `_history_lock` in MusicMaker; added frame/FPS & ZIP extraction limits in `video_comfy.py` and `updater.py`, newline filtering in `video_stitcher.py`, bounded `_whisper_cache` (32 entries), replaced `mktemp` in `wsl_vocal_align.py`, and added `encodeURIComponent` + `_safeHrefUrl()` in the frontend.
-
-<details>
-<summary>Older releases (v1.21 – v2.67)</summary>
 
 * **v2.67:**
   * **Non-Breaking Security, Bug & Concurrency Hardening (`server.py`, `comfy_client.py`, `modules/`, `web/video_module.js`, `web/gif_module.js`):** Fixed missing `base64`/`copy` imports and `uvr_stems/` stem-deletion matching + `utf-8-sig` SRT reads in MusicMaker, removed stray `super().do_GET()` in `video_maker.py` and `KNOWN_LORA_TRIGGERS` shadowing in `comfy_client.py`, hardened write-target filenames against path traversal (`video_maker.py`, `discord_gif.py`, `updater.py`), escaped extension/Tenor card DOM output (XSS), switched `voice_swap.py` worker args to JSON `sys.argv`, added `TA_WSL_PYTHON`/auto-detection in `srt_translate.py`, and secured atomic JSON writes with unique temp filenames and locks.

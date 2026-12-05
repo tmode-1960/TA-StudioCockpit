@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>thomo.ART StudioCockpit v2.85 (FLEXMOD Edition)</title>
+  <title>thomo.ART StudioCockpit v2.86 (FLEXMOD Edition)</title>
   <link rel="icon" type="image/png" href="/logo.png?v=1.45">
   <link rel="icon" href="/favicon.ico?v=1.45">
   <script>
@@ -3336,8 +3336,21 @@
                   <button type="button" class="pill-btn" id="btnGalWmModeLogo" data-gal-i18n="wm_mode_logo">🖼️ PNG-Logo</button>
                 </div>
                 <div id="galWmTextGroup">
-                  <label style="font-size:12px;"><span data-gal-i18n="wm_text_lbl">Text</span>
+                  <label style="font-size:12px; display:block;"><span data-gal-i18n="wm_text_lbl">Text</span>
                     <input type="text" id="inpGalWmText" class="gallery-search-input" value="© Studio Cockpit" style="width:100%; margin-top:4px;">
+                  </label>
+                  <label style="font-size:12px; display:block; margin-top:8px;"><span data-gal-i18n="wm_font_lbl">Schriftart (Font)</span>
+                    <select id="selGalWmFont" class="gallery-select" style="width:100%; margin-top:4px;">
+                      <option value="Caveat-VariableFont_wght.ttf" data-gal-i18n="font_caveat">Caveat (Handschrift / Signatur)</option>
+                      <option value="Roboto-Regular.ttf" selected data-gal-i18n="font_roboto">Roboto (Klar &amp; Modern)</option>
+                      <option value="Quicksand-Bold.ttf" data-gal-i18n="font_quicksand">Quicksand (Bold &amp; Rund)</option>
+                      <option value="YoungSerif-Regular.ttf" data-gal-i18n="font_young_serif">Young Serif (Klassisch)</option>
+                      <option value="Oswald-Bold.ttf" data-gal-i18n="font_oswald">Oswald (Kompakt / Bold)</option>
+                      <option value="impact.ttf" data-gal-i18n="font_impact">Impact (Kräftig)</option>
+                      <option value="comic.ttf">Comic</option>
+                      <option value="PixelifySans-Bold.ttf" data-gal-i18n="font_pixelify">Pixelify (Retro Pixel)</option>
+                      <option value="AlumniSansCollegiateOne-Regular.ttf">Alumni Sans</option>
+                    </select>
                   </label>
                 </div>
                 <div id="galWmLogoGroup" style="display:none; flex-direction:column; gap:6px;">
@@ -3835,7 +3848,7 @@
   <!-- Toast Notification Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="/app.js?v=2.85"></script>
+  <script src="/app.js?v=2.86"></script>
   <script src="/gif_module.js?v=0.79"></script>
   <script src="/gallery_module.js?v=6"></script>
   <script src="/video_module.js?v=1.00"></script>

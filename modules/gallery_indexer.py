@@ -51,6 +51,53 @@ def init_module(
     _GET_CONFIG = get_config_fn
 
 
+def _find_font_file(font_name: str) -> Optional[str]:
+    """Locate a TrueType/OpenType font file across Comfyroll, app, and Windows font dirs."""
+    fname = os.path.basename(str(font_name or "").strip())
+    if not fname:
+        return None
+    search_dirs: List[str] = []
+
+    if _GET_CONFIG is not None:
+        try:
+            cfg = _GET_CONFIG() or {}
+            cmd = (cfg.get("comfy_launch_cmd") or "").strip()
+            if cmd:
+                if cmd.startswith('"'):
+                    end_q = cmd.find('"', 1)
+                    script_path = cmd[1:end_q] if end_q > 1 else cmd.strip('"')
+                else:
+                    script_path = cmd if os.path.exists(cmd) else cmd.split()[0]
+                if script_path and os.path.exists(script_path):
+                    base = script_path if os.path.isdir(script_path) else os.path.dirname(os.path.abspath(script_path))
+                    for root in (base, os.path.join(base, "ComfyUI"), os.path.join(os.path.dirname(base), "ComfyUI")):
+                        search_dirs.append(os.path.join(root, "custom_nodes", "ComfyUI_Comfyroll_CustomNodes", "fonts"))
+        except Exception:
+            pass
+
+    if _GET_OUTPUT_DIR is not None:
+        try:
+            out_dir = _GET_OUTPUT_DIR()
+            if out_dir:
+                comfy_root = os.path.dirname(os.path.abspath(out_dir))
+                search_dirs.append(os.path.join(comfy_root, "custom_nodes", "ComfyUI_Comfyroll_CustomNodes", "fonts"))
+        except Exception:
+            pass
+
+    app_base = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    search_dirs.extend([
+        os.path.join(app_base, "web", "music", "fonts"),
+        os.path.join(app_base, "fonts"),
+        os.path.join(os.environ.get("WINDIR", "C:\\Windows"), "Fonts"),
+    ])
+
+    for d in search_dirs:
+        candidate = os.path.join(d, fname)
+        if os.path.isfile(candidate):
+            return candidate
+    return None
+
+
 def _matches_boolean_query(hay: str, query: str) -> bool:
     """Evaluate a boolean search query with AND (space/comma), OR (| / OR), \"exact phrases\", and -exclusions."""
     q = (query or "").strip()
@@ -827,6 +874,7 @@ class GalleryIndexer:
         opacity: float = 0.55,
         scale: float = 0.04,
         color: str = "#ffffff",
+        font_name: str = "",
     ) -> Dict[str, Any]:
         """Non-destructively apply a text or PNG-logo watermark to image items, saving *_wm.<ext> copies."""
         import base64
@@ -907,13 +955,20 @@ class GalleryIndexer:
                     else:
                         font_size = max(14, int(round(w * sc)))
                         font = None
-                        for fp in ("C:/Windows/Fonts/arialbd.ttf", "C:/Windows/Fonts/segoeui.ttf", "arial.ttf"):
-                            if os.path.isfile(fp):
-                                try:
-                                    font = ImageFont.truetype(fp, font_size)
-                                    break
-                                except Exception:
-                                    pass
+                        resolved_fp = _find_font_file(font_name)
+                        if resolved_fp:
+                            try:
+                                font = ImageFont.truetype(resolved_fp, font_size)
+                            except Exception:
+                                font = None
+                        if font is None:
+                            for fp in ("C:/Windows/Fonts/arialbd.ttf", "C:/Windows/Fonts/segoeui.ttf", "arial.ttf"):
+                                if os.path.isfile(fp):
+                                    try:
+                                        font = ImageFont.truetype(fp, font_size)
+                                        break
+                                    except Exception:
+                                        pass
                         if font is None:
                             font = ImageFont.load_default()
 
@@ -1043,6 +1098,29 @@ def _serve_file_with_range(handler: Any, filepath: str) -> None:
 
 
 def handle_get(handler: Any, path: str, parsed: urllib.parse.ParseResult) -> bool:
+    if path == "/api/gallery/font":
+        qs = urllib.parse.parse_qs(parsed.query)
+        font_name = (qs.get("name", [""])[0] or "").strip()
+        fp = _find_font_file(font_name)
+        if not fp or not os.path.isfile(fp):
+            handler.send_response(404)
+            handler.end_headers()
+            return True
+        try:
+            with open(fp, "rb") as f:
+                data = f.read()
+            ext = os.path.splitext(fp)[1].lower()
+            ctype = "font/otf" if ext == ".otf" else "font/ttf"
+            handler.send_response(200)
+            handler.send_header("Content-Type", ctype)
+            handler.send_header("Content-Length", str(len(data)))
+            handler.send_header("Cache-Control", "public, max-age=86400")
+            handler.end_headers()
+            handler.wfile.write(data)
+        except Exception:
+            pass
+        return True
+
     if path == "/api/gallery/roots":
         handler.send_json({"roots": get_all_roots()})
         return True
@@ -1318,6 +1396,7 @@ def handle_post(handler: Any, path: str, parsed: urllib.parse.ParseResult, post_
             opacity=float(payload.get("opacity", 0.55)),
             scale=float(payload.get("scale", 0.04)),
             color=str(payload.get("color") or "#ffffff"),
+            font_name=str(payload.get("font_name") or ""),
         )
         handler.send_json({"ok": True, **res})
         return True

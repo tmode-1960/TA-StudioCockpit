@@ -54,6 +54,14 @@
       wm_mode_text: "📝 Text",
       wm_mode_logo: "🖼️ PNG-Logo",
       wm_text_lbl: "Text",
+      wm_font_lbl: "Schriftart (Font)",
+      font_caveat: "Caveat (Handschrift / Signatur)",
+      font_roboto: "Roboto (Klar & Modern)",
+      font_quicksand: "Quicksand (Bold & Rund)",
+      font_young_serif: "Young Serif (Klassisch)",
+      font_oswald: "Oswald (Kompakt / Bold)",
+      font_impact: "Impact (Kräftig)",
+      font_pixelify: "Pixelify (Retro Pixel)",
       wm_logo_lbl: "PNG / WebP Logo-Stempel",
       wm_pos_lbl: "Position",
       wm_color_lbl: "Farbe",
@@ -207,6 +215,14 @@
       wm_mode_text: "📝 Text",
       wm_mode_logo: "🖼️ PNG Logo",
       wm_text_lbl: "Text",
+      wm_font_lbl: "Font (Typeface)",
+      font_caveat: "Caveat (Handwriting / Signature)",
+      font_roboto: "Roboto (Clean & Modern)",
+      font_quicksand: "Quicksand (Bold & Rounded)",
+      font_young_serif: "Young Serif (Classic)",
+      font_oswald: "Oswald (Compact / Bold)",
+      font_impact: "Impact (Heavy)",
+      font_pixelify: "Pixelify (Retro Pixel)",
       wm_logo_lbl: "PNG / WebP Logo Stamp",
       wm_pos_lbl: "Position",
       wm_color_lbl: "Color",
@@ -1544,6 +1560,40 @@
     let wmLogoDataUrl = "";
     let wmLogoImg = null;
     let wmBaseImg = null;
+    const wmLoadedFonts = new Map();
+    const WM_FONT_FALLBACKS = {
+      "Caveat-VariableFont_wght.ttf": '"Caveat", "Segoe Script", cursive',
+      "Roboto-Regular.ttf": '"Roboto", "Segoe UI", Arial, sans-serif',
+      "Quicksand-Bold.ttf": '"Quicksand", "Segoe UI", sans-serif',
+      "YoungSerif-Regular.ttf": '"Young Serif", Georgia, serif',
+      "Oswald-Bold.ttf": '"Oswald", Impact, sans-serif',
+      "impact.ttf": 'Impact, "Arial Black", sans-serif',
+      "comic.ttf": '"Comic Sans MS", cursive',
+      "PixelifySans-Bold.ttf": '"Pixelify Sans", monospace',
+      "AlumniSansCollegiateOne-Regular.ttf": '"Alumni Sans Collegiate One", Impact, sans-serif',
+    };
+
+    const ensureWmFontLoaded = (fontFile) => {
+      const f = String(fontFile || "").trim();
+      const fallback = WM_FONT_FALLBACKS[f] || '"Segoe UI", Arial, sans-serif';
+      if (!f) return fallback;
+      const cached = wmLoadedFonts.get(f);
+      if (cached && cached !== "loading") return `"${cached}", ${fallback}`;
+      if (cached === "loading" || cached === null) return fallback;
+      wmLoadedFonts.set(f, "loading");
+      if (typeof FontFace !== "undefined") {
+        const fam = "GalWmFont_" + f.replace(/[^A-Za-z0-9]/g, "_");
+        const face = new FontFace(fam, `url(/api/gallery/font?name=${encodeURIComponent(f)})`);
+        face.load().then((loaded) => {
+          document.fonts.add(loaded);
+          wmLoadedFonts.set(f, fam);
+          renderWmPreview();
+        }).catch(() => {
+          wmLoadedFonts.set(f, null);
+        });
+      }
+      return fallback;
+    };
 
     const renderWmPreview = () => {
       const cnv = $("cnvGalWmPreview");
@@ -1590,7 +1640,9 @@
         const text = ($("inpGalWmText")?.value || "").trim();
         if (text) {
           const fontSize = Math.max(9, Math.round(cw * sc));
-          ctx.font = `bold ${fontSize}px "Segoe UI", Arial, sans-serif`;
+          const fontFile = $("selGalWmFont")?.value || "";
+          const fontFamily = ensureWmFontLoaded(fontFile);
+          ctx.font = `${fontSize}px ${fontFamily}`;
           ctx.textBaseline = "top";
           const tw = ctx.measureText(text).width;
           const th = fontSize;
@@ -1730,6 +1782,7 @@
       if (e.target?.id === "galWatermarkModal") closeWmModal();
     });
     $("inpGalWmText")?.addEventListener("input", renderWmPreview);
+    $("selGalWmFont")?.addEventListener("change", renderWmPreview);
     $("selGalWmPos")?.addEventListener("change", renderWmPreview);
     $("inpGalWmColor")?.addEventListener("input", renderWmPreview);
     $("rngGalWmOpacity")?.addEventListener("input", (e) => {
@@ -1777,6 +1830,7 @@
               paths: [wmTargetPaths[i]],
               mode: wmMode,
               text: $("inpGalWmText")?.value || "© Studio Cockpit",
+              font_name: $("selGalWmFont")?.value || "",
               logo_data_url: wmMode === "logo" ? wmLogoDataUrl : "",
               position: $("selGalWmPos")?.value || "bottom-right",
               color: $("inpGalWmColor")?.value || "#ffffff",

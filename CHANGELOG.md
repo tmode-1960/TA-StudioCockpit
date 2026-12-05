@@ -2,6 +2,12 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.86] – 2026-12-05
+### Watermark Studio — Font-Auswahl im Text-Modus
+- **Font-Auswahl (`web/index.html`, `web/gallery_module.js`, `modules/gallery_indexer.py`):**
+  - Im Watermark Studio (`#galWatermarkModal`) unter **📝 Text** das Dropdown `#selGalWmFont` mit denselben 9 Schriftarten wie im Image-Modul (`Caveat`, `Roboto`, `Quicksand`, `Young Serif`, `Oswald`, `Impact`, `Comic`, `Pixelify`, `Alumni Sans`) ergänzt.
+  - Neuer Endpunkt `GET /api/gallery/font?name=...` sowie `_find_font_file()` in `modules/gallery_indexer.py` (durchsucht Comfyroll-, App- und Windows-Font-Verzeichnisse) für echte Live-Vorschau im Canvas (`FontFace`) und Rendering per `ImageFont.truetype()` in `watermark_items()`.
+
 ## [v2.85] – 2026-12-05 (includes v2.76 – v2.85)
 ### Galerie — Boolean Search, Duplicate Finder, Watermark Studio (Live-Vorschau & PNG-Logo) & UI/Docs
 - **Boolean Search (`modules/gallery_indexer.py`):**
