@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>thomo.ART StudioCockpit v2.69 (FLEXMOD Edition)</title>
+  <title>thomo.ART StudioCockpit v2.70 (FLEXMOD Edition)</title>
   <link rel="icon" type="image/png" href="/logo.png?v=1.45">
   <link rel="icon" href="/favicon.ico?v=1.45">
   <script>
@@ -1625,8 +1625,9 @@
         
         <div class="frame-slots" style="max-width:540px; margin-bottom:8px;">
           <div class="frame-box">
-            <div class="frame-box-label">
+            <div class="frame-box-label" style="display:flex; justify-content:space-between; align-items:center;">
               <span data-video-i18n="firstFrameLabel"></span>
+              <button type="button" class="btn-mini" style="padding:2px 7px; font-size:10px;" onclick="document.getElementById('vm_quickFirstFileInput')?.click()" data-video-i18n="btnBrowseImage" data-video-i18n-title="btnBrowseImageTip" title="Bilddatei von Festplatte auswählen">📂 Durchsuchen</button>
             </div>
             <div class="frame-dropzone" id="vm_quickFirstFrameDrop" style="height:220px;">
               <span style="font-size:11px; color:var(--mute);" data-video-i18n="dropImagePrompt"></span>
@@ -1634,8 +1635,9 @@
             <input type="file" id="vm_quickFirstFileInput" accept="image/*" style="display:none;">
           </div>
           <div class="frame-box">
-            <div class="frame-box-label">
+            <div class="frame-box-label" style="display:flex; justify-content:space-between; align-items:center;">
               <span data-video-i18n="lastFrameLabel"></span>
+              <button type="button" class="btn-mini" style="padding:2px 7px; font-size:10px;" onclick="document.getElementById('vm_quickLastFileInput')?.click()" data-video-i18n="btnBrowseImage" data-video-i18n-title="btnBrowseImageTip" title="Bilddatei von Festplatte auswählen">📂 Durchsuchen</button>
             </div>
             <div class="frame-dropzone" id="vm_quickLastFrameDrop" style="height:220px;">
               <span style="font-size:11px; color:var(--mute);" data-video-i18n="dropImagePrompt"></span>
@@ -1763,13 +1765,19 @@
 
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px;">
           <div>
-            <div style="font-size:12px; color:var(--mute); margin-bottom:4px;" data-video-i18n="startFrameOpt"></div>
+            <div style="display:flex; justify-content:space-between; align-items:center; font-size:12px; color:var(--mute); margin-bottom:4px;">
+              <span data-video-i18n="startFrameOpt"></span>
+              <button type="button" class="btn-mini" id="vm_btnBrowseMorphFirst" style="padding:2px 7px; font-size:10px;" data-video-i18n="btnBrowseImage" data-video-i18n-title="btnBrowseImageTip" title="Bilddatei von Festplatte auswählen">📂 Durchsuchen</button>
+            </div>
             <div class="frame-dropzone" id="vm_morphFirstFrameDrop" style="height:220px;">
               <span class="frame-placeholder" data-video-i18n="dropOrPickImage"></span>
             </div>
           </div>
           <div>
-            <div style="font-size:12px; color:var(--mute); margin-bottom:4px;" data-video-i18n="endFrameOpt"></div>
+            <div style="display:flex; justify-content:space-between; align-items:center; font-size:12px; color:var(--mute); margin-bottom:4px;">
+              <span data-video-i18n="endFrameOpt"></span>
+              <button type="button" class="btn-mini" id="vm_btnBrowseMorphLast" style="padding:2px 7px; font-size:10px;" data-video-i18n="btnBrowseImage" data-video-i18n-title="btnBrowseImageTip" title="Bilddatei von Festplatte auswählen">📂 Durchsuchen</button>
+            </div>
             <div class="frame-dropzone" id="vm_morphLastFrameDrop" style="height:220px;">
               <span class="frame-placeholder" data-video-i18n="dropOrPickImage"></span>
             </div>
@@ -1861,6 +1869,7 @@
             <div class="frame-box-label" style="display:flex; justify-content:space-between; align-items:center;">
               <span data-video-i18n="firstFrameLabel"></span>
               <div style="display:flex; gap:4px;">
+                <button type="button" class="btn-mini" style="padding:2px 7px; font-size:10px;" onclick="document.getElementById('vm_longFirstFileInput')?.click()" data-video-i18n="btnBrowseImage" data-video-i18n-title="btnBrowseImageTip" title="Bilddatei von Festplatte auswählen">📂 Durchsuchen</button>
                 <button type="button" class="btn-mini" id="vm_btnAnalyzeLongStartImage" style="padding:2px 7px; font-size:10px;" data-video-i18n="btnImageToPrompt" data-video-i18n-title="analyzeStartImageTip" title="Startbild mit VLM/Gemini analysieren und als Video-Prompt übernehmen">✨ Bild→Prompt</button>
                 <button type="button" class="btn-mini" id="vm_btnGenLongStartImage" style="padding:2px 7px; font-size:10px;" data-video-i18n-title="genStartImageTip" title="Startbild mit MiniMax H3 Image generieren">🎨 H3 Image</button>
               </div>
@@ -1871,8 +1880,9 @@
             <input type="file" id="vm_longFirstFileInput" accept="image/*" style="display:none;">
           </div>
           <div class="frame-box">
-            <div class="frame-box-label">
+            <div class="frame-box-label" style="display:flex; justify-content:space-between; align-items:center;">
               <span data-video-i18n="lastFrameLabel"></span>
+              <button type="button" class="btn-mini" style="padding:2px 7px; font-size:10px;" onclick="document.getElementById('vm_longLastFileInput')?.click()" data-video-i18n="btnBrowseImage" data-video-i18n-title="btnBrowseImageTip" title="Bilddatei von Festplatte auswählen">📂 Durchsuchen</button>
             </div>
             <div class="frame-dropzone" id="vm_longLastFrameDrop" style="height:220px;">
               <span style="font-size:11px; color:var(--mute);" data-video-i18n="dropImagePrompt"></span>
@@ -2016,7 +2026,10 @@
                     <span data-video-i18n="lipsyncPortraitLabel"></span>
                     <span class="h3-token-pill">&lt;Picture 1&gt; / &lt;Subject 1&gt;</span>
                   </div>
-                  <button type="button" class="btn-mini" id="vm_btnGenLipsyncStartImage" style="padding:2px 7px; font-size:10px;" data-video-i18n-title="genPortraitImageTip" title="Porträt mit MiniMax H3 Image generieren">🎨 H3 Image</button>
+                  <div style="display:flex; gap:4px;">
+                    <button type="button" class="btn-mini" style="padding:2px 7px; font-size:10px;" onclick="document.getElementById('vm_lipsyncPortraitFileInput')?.click()" data-video-i18n="btnBrowseImage" data-video-i18n-title="btnBrowseImageTip" title="Bilddatei von Festplatte auswählen">📂 Durchsuchen</button>
+                    <button type="button" class="btn-mini" id="vm_btnGenLipsyncStartImage" style="padding:2px 7px; font-size:10px;" data-video-i18n-title="genPortraitImageTip" title="Porträt mit MiniMax H3 Image generieren">🎨 H3 Image</button>
+                  </div>
                 </div>
                 <div class="frame-dropzone" id="vm_lipsyncPortraitDrop" style="height:220px;">
                   <span style="font-size:11px; color:var(--mute);" data-video-i18n="dropImagePrompt"></span>
@@ -2024,9 +2037,12 @@
                 <input type="file" id="vm_lipsyncPortraitFileInput" accept="image/*" style="display:none;">
               </div>
               <div class="frame-box">
-                <div class="frame-box-label">
-                  <span data-video-i18n="lipsyncSecondFrameLabel"></span>
-                  <span class="h3-token-pill">&lt;Picture 2&gt;</span>
+                <div class="frame-box-label" style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+                  <div>
+                    <span data-video-i18n="lipsyncSecondFrameLabel"></span>
+                    <span class="h3-token-pill">&lt;Picture 2&gt;</span>
+                  </div>
+                  <button type="button" class="btn-mini" style="padding:2px 7px; font-size:10px;" onclick="document.getElementById('vm_lipsyncSecondFileInput')?.click()" data-video-i18n="btnBrowseImage" data-video-i18n-title="btnBrowseImageTip" title="Bilddatei von Festplatte auswählen">📂 Durchsuchen</button>
                 </div>
                 <div class="frame-dropzone" id="vm_lipsyncSecondDrop" style="height:220px;">
                   <span style="font-size:11px; color:var(--mute);" data-video-i18n="dropImagePrompt"></span>
@@ -3731,7 +3747,7 @@
   <!-- Toast Notification Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="/app.js?v=2.69"></script>
+  <script src="/app.js?v=2.70"></script>
   <script src="/gif_module.js?v=0.79"></script>
   <script src="/gallery_module.js?v=5"></script>
   <script src="/video_module.js?v=1.00"></script>

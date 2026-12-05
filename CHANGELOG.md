@@ -2,6 +2,11 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.70] – 2026-12-05
+### VideoMaker — Explicit Browse Buttons on All Image Import Slots
+- **Browse / Durchsuchen Buttons (`web/index.html`, `web/video_module.js`):**
+  - Added localized **📂 Browse / 📂 Durchsuchen** buttons (`btnBrowseImage` / `btnBrowseImageTip`) to all VideoMaker image upload slots (Storyboard scene Start/End frames, Quick Clip Start/End frames, Morph Start/End frames, Long Clip Start/End frames, and Lipsync Portrait / 2nd Keyframe), so users can pick images via file dialog in addition to drag-and-drop.
+
 ## [v2.69] – 2026-12-05
 ### VideoMaker — Storyboard Keyframes (`NGContextImage`) & Scene UI Handler Fixes
 - **Director Storyboard Keyframe Fix (`modules/video_comfy.py`):**

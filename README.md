@@ -1,4 +1,4 @@
-# thomo.ART StudioCockpit (v2.69 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v2.70 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -166,6 +166,9 @@ Compare the output hash with the corresponding `.sha256` file attached to the re
 
 ## 📝 Recent Changes (Changelog)
 
+* **v2.70:**
+  * **VideoMaker — Explicit Browse Buttons on All Image Import Slots (`web/index.html`, `web/video_module.js`):** Added localized **📂 Browse / 📂 Durchsuchen** buttons to every VideoMaker image upload slot (Storyboard scenes, Quick Clip, Morph, Long Clip, and Lipsync) alongside drag-and-drop.
+
 * **v2.69:**
   * **VideoMaker — Storyboard Keyframes & Scene UI Handler Fixes (`modules/video_comfy.py`, `web/video_module.js`):** Fixed `NGContextImage` prompt validation errors by changing `"content": "scene"` to `"composition"` in `build_director_storyboard_workflow()`, and exposed inline-called VideoMaker/Storyboard handlers (`deleteScene`, `renderSingleScene`, `triggerSceneImageUpload`, `removeSceneFrame`, `cancelActiveRender`, etc.) from the IIFE scope onto `window` so scene deletion, single-scene rendering, and click-to-upload image slots work reliably.
 
@@ -178,11 +181,11 @@ Compare the output hash with the corresponding `.sha256` file attached to the re
 * **v2.66:**
   * **Style Mixer — Active LLM Badge (`web/index.html`, `web/style_library.js`):** Added a live `#styleMixerLlmBadge` pill in the **🎨 Style Mixer** bar displaying the currently selected Cockpit LLM before clicking **✨ AI Mix**, syncing automatically on `#selLLMModel` changes.
 
+<details>
+<summary>Older releases (v1.21 – v2.65)</summary>
+
 * **v2.65:**
   * **Style Library — Multi-Select Style Mixer & AI Blend (`modules/style_library.py`, `web/style_library.js`, `web/index.html`, `web/style.css`):** Added a non-breaking **➕ Mix** toggle on style cards (up to 4 styles) with per-style weight selectors (`0.4×`–`1.4×`), **🔗 Combine** (weighted join + deduplicated Negative Prompts), and **✨ AI Mix** (`POST /api/styles/mix` to blend styles into a contradiction-free hybrid prompt with offline fallback).
-
-<details>
-<summary>Older releases (v1.21 – v2.64)</summary>
 
 * **v2.64:**
   * **SHA-256 Checksum Docs & Auto-Updater Verification (`README.md`, `modules/updater.py`):** Added a collapsible **Check SHA-256 in PowerShell** (`Get-FileHash`) guide under *Option A: Standalone Windows Release*, and updated the built-in GitHub auto-updater to automatically download and verify the matching `.sha256` release asset before extracting updates.

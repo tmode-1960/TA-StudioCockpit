@@ -341,6 +341,8 @@ const I18N = {
     longAudioVolumeDefault: "🔊 Volume: 100%",
     bgmVolumeDefault: "🔊 Music Volume: 25%",
     btnImageToPrompt: "✨ Image→Prompt",
+    btnBrowseImage: "📂 Browse",
+    btnBrowseImageTip: "Select image file from disk",
     videoTitleTip: "Video title / filename for the exported movie",
     saveProjectTip: "Save project to file",
     loadProjectTip: "Load project from file",
@@ -718,6 +720,8 @@ const I18N = {
     longAudioVolumeDefault: "🔊 Lautstärke: 100%",
     bgmVolumeDefault: "🔊 Musik-Lautstärke: 25%",
     btnImageToPrompt: "✨ Bild→Prompt",
+    btnBrowseImage: "📂 Durchsuchen",
+    btnBrowseImageTip: "Bilddatei von Festplatte auswählen",
     videoTitleTip: "Videotitel / Name für die Filmdatei",
     saveProjectTip: "Projekt als Datei speichern",
     loadProjectTip: "Projekt aus Datei laden",
@@ -2539,6 +2543,7 @@ function renderScenes() {
               <span class="h3-token-pill">&lt;Picture 1&gt; / &lt;Subject 1&gt;</span>
             </div>
             <div style="display:flex; gap:4px;">
+              <button type="button" class="btn-mini" style="padding:2px 6px; font-size:10px;" onclick="event.stopPropagation(); triggerSceneImageUpload(${idx}, 'first')" title="${t("btnBrowseImageTip")}" ${sc.from_prev && idx > 0 ? "disabled" : ""}>${t("btnBrowseImage")}</button>
               <button type="button" class="btn-mini" style="padding:2px 6px; font-size:10px;" onclick="event.stopPropagation(); analyzeSceneStartImage(${idx}, this)" title="${t("sceneAnalyzeTip")}">✨</button>
               <button type="button" class="btn-mini" style="padding:2px 6px; font-size:10px;" onclick="event.stopPropagation(); generateSceneStartImage(${idx}, this)" title="${t("sceneGenTip")}">🎨 H3</button>
             </div>
@@ -2548,9 +2553,12 @@ function renderScenes() {
           </div>
         </div>
         <div class="frame-box">
-          <div class="frame-box-label">
-            <span>${t("lastFrameLabel")}</span>
-            <span class="h3-token-pill">&lt;Picture 2&gt;</span>
+          <div class="frame-box-label" style="display:flex; justify-content:space-between; align-items:center; gap:4px;">
+            <div>
+              <span>${t("lastFrameLabel")}</span>
+              <span class="h3-token-pill">&lt;Picture 2&gt;</span>
+            </div>
+            <button type="button" class="btn-mini" style="padding:2px 6px; font-size:10px;" onclick="event.stopPropagation(); triggerSceneImageUpload(${idx}, 'last')" title="${t("btnBrowseImageTip")}">${t("btnBrowseImage")}</button>
           </div>
           <div class="frame-dropzone frame-last-drop ${sc.last_frame ? 'has-image' : ''}" onclick="triggerSceneImageUpload(${idx}, 'last')">
             ${lastFrameContent}
@@ -5325,7 +5333,7 @@ window.resetMorphFrame = function(type) {
   saveUiState();
 };
 
-function _bindMorphDropzone(dropId, frameKey) {
+function _bindMorphDropzone(dropId, frameKey, browseBtnId) {
   const drop = vmGetEl(dropId);
   if (!drop) return;
   const input = document.createElement("input");
@@ -5349,13 +5357,17 @@ function _bindMorphDropzone(dropId, frameKey) {
   };
 
   drop.addEventListener("click", () => input.click());
+  if (browseBtnId) {
+    const browseBtn = vmGetEl(browseBtnId);
+    if (browseBtn) browseBtn.addEventListener("click", (e) => { e.stopPropagation(); input.click(); });
+  }
   input.addEventListener("change", (e) => handleFile(e.target.files[0]));
   attachDropHandler(drop, handleFile);
 }
 
 function initMorphClipHandlers() {
-  _bindMorphDropzone("morphFirstFrameDrop", "first_frame");
-  _bindMorphDropzone("morphLastFrameDrop", "last_frame");
+  _bindMorphDropzone("morphFirstFrameDrop", "first_frame", "btnBrowseMorphFirst");
+  _bindMorphDropzone("morphLastFrameDrop", "last_frame", "btnBrowseMorphLast");
 
   const slider = vmGetEl("morphLoraStrength");
   const valEl = vmGetEl("morphStrengthVal");
