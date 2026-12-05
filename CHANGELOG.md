@@ -2,6 +2,11 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.72] – 2026-12-05
+### VideoMaker — Compact Left-Aligned Browse Buttons
+- **Browse Button Styling (`web/index.html`, `web/video_module.js`):**
+  - Changed the **📂 Browse / 📂 Durchsuchen** buttons below VideoMaker image dropzones from full-width (`width: 100%`) to compact, left-aligned (`align-self: flex-start`) buttons.
+
 ## [v2.71] – 2026-12-05
 ### VideoMaker — Align Browse Buttons Below Image Dropzones
 - **Uniform Layout (`web/index.html`, `web/video_module.js`):**

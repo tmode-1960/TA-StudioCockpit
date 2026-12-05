@@ -2550,7 +2550,7 @@ function renderScenes() {
           <div class="frame-dropzone frame-first-drop ${sc.first_frame ? 'has-image' : ''}" onclick="${(!sc.from_prev || idx === 0) ? `triggerSceneImageUpload(${idx}, 'first')` : ''}">
             ${firstFrameContent}
           </div>
-          <button type="button" class="btn-mini" style="margin-top:6px; width:100%; padding:3px 8px; font-size:10.5px;" onclick="event.stopPropagation(); triggerSceneImageUpload(${idx}, 'first')" title="${t("btnBrowseImageTip")}" ${sc.from_prev && idx > 0 ? "disabled" : ""}>${t("btnBrowseImage")}</button>
+          <button type="button" class="btn-mini" style="margin-top:6px; align-self:flex-start; padding:3px 9px; font-size:10.5px;" onclick="event.stopPropagation(); triggerSceneImageUpload(${idx}, 'first')" title="${t("btnBrowseImageTip")}" ${sc.from_prev && idx > 0 ? "disabled" : ""}>${t("btnBrowseImage")}</button>
         </div>
         <div class="frame-box">
           <div class="frame-box-label">
@@ -2560,7 +2560,7 @@ function renderScenes() {
           <div class="frame-dropzone frame-last-drop ${sc.last_frame ? 'has-image' : ''}" onclick="triggerSceneImageUpload(${idx}, 'last')">
             ${lastFrameContent}
           </div>
-          <button type="button" class="btn-mini" style="margin-top:6px; width:100%; padding:3px 8px; font-size:10.5px;" onclick="event.stopPropagation(); triggerSceneImageUpload(${idx}, 'last')" title="${t("btnBrowseImageTip")}">${t("btnBrowseImage")}</button>
+          <button type="button" class="btn-mini" style="margin-top:6px; align-self:flex-start; padding:3px 9px; font-size:10.5px;" onclick="event.stopPropagation(); triggerSceneImageUpload(${idx}, 'last')" title="${t("btnBrowseImageTip")}">${t("btnBrowseImage")}</button>
         </div>
       </div>
       <div style="font-size:10.5px; color:var(--mute); margin-top:-4px; margin-bottom:6px;">${t("sceneFramesHint")}</div>
