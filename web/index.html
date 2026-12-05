@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>thomo.ART StudioCockpit v2.77 (FLEXMOD Edition)</title>
+  <title>thomo.ART StudioCockpit v2.78 (FLEXMOD Edition)</title>
   <link rel="icon" type="image/png" href="/logo.png?v=1.45">
   <link rel="icon" href="/favicon.ico?v=1.45">
   <script>
@@ -3296,58 +3296,63 @@
       </div>
 
       <!-- Duplicate Finder Modal -->
-      <div class="modal-backdrop" id="galDuplicatesModal" hidden style="z-index:1200;">
+      <div class="modal-overlay" id="galDuplicatesModal" style="display:none; z-index:1100;">
         <div class="modal-card" style="max-width:860px; width:94vw; max-height:85vh; display:flex; flex-direction:column;">
-          <div class="modal-head" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <div class="modal-header">
             <h3 style="margin:0;" data-gal-i18n="dup_title">👯 Duplikat-Finder</h3>
-            <button type="button" class="btn-action" id="btnGalDupClose">✕</button>
+            <button type="button" class="modal-close" id="btnGalDupClose">✕</button>
           </div>
-          <div id="galDupSummary" style="font-size:12px; opacity:0.85; margin-bottom:10px;"></div>
-          <div id="galDupList" style="overflow-y:auto; flex:1; display:flex; flex-direction:column; gap:10px; padding-right:4px;"></div>
-          <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:12px; flex-wrap:wrap;">
-            <button type="button" class="btn-action" id="btnGalDupSelectAll" data-gal-i18n="dup_select_all">☑ Alle Duplikate (außer Älteste) wählen</button>
-            <button type="button" class="btn-action" id="btnGalDupPurgatory" style="color:var(--warning, #f59e0b);" data-gal-i18n="dup_to_purgatory">🕯️ Gewählte in Purgatory</button>
+          <div class="modal-body" style="display:flex; flex-direction:column; overflow:hidden; flex:1;">
+            <div id="galDupSummary" style="font-size:13px; color:var(--text); margin-bottom:10px;"></div>
+            <div id="galDupList" style="overflow-y:auto; flex:1; display:flex; flex-direction:column; gap:10px; padding-right:4px;"></div>
+          </div>
+          <div class="modal-footer" style="display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap;">
+            <button type="button" class="btn-action" id="btnGalDupSelectAll" data-gal-i18n="dup_select_all" hidden>☑ Alle Duplikate (außer Älteste) wählen</button>
+            <button type="button" class="btn-action" id="btnGalDupPurgatory" style="color:var(--warning, #f59e0b);" data-gal-i18n="dup_to_purgatory" hidden>🕯️ Gewählte in Purgatory</button>
+            <button type="button" class="btn-action" id="btnGalDupCancel" data-gal-i18n="dup_close">Schließen</button>
           </div>
         </div>
       </div>
 
       <!-- Watermark Studio Modal -->
-      <div class="modal-backdrop" id="galWatermarkModal" hidden style="z-index:1200;">
+      <div class="modal-overlay" id="galWatermarkModal" style="display:none; z-index:1100;">
         <div class="modal-card" style="max-width:460px; width:92vw;">
-          <div class="modal-head" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <div class="modal-header">
             <h3 style="margin:0;" data-gal-i18n="wm_title">💧 Wasserzeichen-Studio</h3>
-            <button type="button" class="btn-action" id="btnGalWmClose">✕</button>
+            <button type="button" class="modal-close" id="btnGalWmClose">✕</button>
           </div>
-          <div id="galWmCountInfo" style="font-size:12px; opacity:0.8; margin-bottom:10px;"></div>
-          <div style="display:flex; flex-direction:column; gap:10px;">
-            <label style="font-size:12px;"><span data-gal-i18n="wm_text_lbl">Text</span>
-              <input type="text" id="inpGalWmText" class="gallery-search-input" value="© Studio Cockpit" style="width:100%; margin-top:4px;">
-            </label>
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-              <label style="font-size:12px;"><span data-gal-i18n="wm_pos_lbl">Position</span>
-                <select id="selGalWmPos" class="gallery-select" style="width:100%; margin-top:4px;">
-                  <option value="bottom-right">Unten rechts</option>
-                  <option value="bottom-left">Unten links</option>
-                  <option value="top-right">Oben rechts</option>
-                  <option value="top-left">Oben links</option>
-                  <option value="center">Zentriert</option>
-                  <option value="tile">Kacheln (Tile)</option>
-                </select>
+          <div class="modal-body">
+            <div id="galWmCountInfo" style="font-size:12px; opacity:0.8; margin-bottom:10px;"></div>
+            <div style="display:flex; flex-direction:column; gap:10px;">
+              <label style="font-size:12px;"><span data-gal-i18n="wm_text_lbl">Text</span>
+                <input type="text" id="inpGalWmText" class="gallery-search-input" value="© Studio Cockpit" style="width:100%; margin-top:4px;">
               </label>
-              <label style="font-size:12px;"><span data-gal-i18n="wm_color_lbl">Farbe</span>
-                <input type="color" id="inpGalWmColor" value="#ffffff" style="width:100%; height:32px; margin-top:4px; border:none; background:transparent; cursor:pointer;">
-              </label>
-            </div>
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-              <label style="font-size:12px;"><span data-gal-i18n="wm_opacity_lbl">Deckkraft</span> (<span id="lblGalWmOpacity">55%</span>)
-                <input type="range" id="rngGalWmOpacity" min="10" max="100" value="55" style="width:100%;">
-              </label>
-              <label style="font-size:12px;"><span data-gal-i18n="wm_scale_lbl">Größe</span> (<span id="lblGalWmScale">4%</span>)
-                <input type="range" id="rngGalWmScale" min="2" max="12" value="4" style="width:100%;">
-              </label>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                <label style="font-size:12px;"><span data-gal-i18n="wm_pos_lbl">Position</span>
+                  <select id="selGalWmPos" class="gallery-select" style="width:100%; margin-top:4px;">
+                    <option value="bottom-right">Unten rechts</option>
+                    <option value="bottom-left">Unten links</option>
+                    <option value="top-right">Oben rechts</option>
+                    <option value="top-left">Oben links</option>
+                    <option value="center">Zentriert</option>
+                    <option value="tile">Kacheln (Tile)</option>
+                  </select>
+                </label>
+                <label style="font-size:12px;"><span data-gal-i18n="wm_color_lbl">Farbe</span>
+                  <input type="color" id="inpGalWmColor" value="#ffffff" style="width:100%; height:32px; margin-top:4px; border:none; background:transparent; cursor:pointer;">
+                </label>
+              </div>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                <label style="font-size:12px;"><span data-gal-i18n="wm_opacity_lbl">Deckkraft</span> (<span id="lblGalWmOpacity">55%</span>)
+                  <input type="range" id="rngGalWmOpacity" min="10" max="100" value="55" style="width:100%;">
+                </label>
+                <label style="font-size:12px;"><span data-gal-i18n="wm_scale_lbl">Größe</span> (<span id="lblGalWmScale">4%</span>)
+                  <input type="range" id="rngGalWmScale" min="2" max="12" value="4" style="width:100%;">
+                </label>
+              </div>
             </div>
           </div>
-          <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:14px;">
+          <div class="modal-footer" style="display:flex; gap:8px; justify-content:flex-end;">
             <button type="button" class="btn-action" id="btnGalWmCancel" data-gal-i18n="wm_cancel">Abbrechen</button>
             <button type="button" class="btn-primary" id="btnGalWmApply" data-gal-i18n="wm_apply">💧 Anwenden (Kopie)</button>
           </div>
@@ -3800,7 +3805,7 @@
   <!-- Toast Notification Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="/app.js?v=2.77"></script>
+  <script src="/app.js?v=2.78"></script>
   <script src="/gif_module.js?v=0.79"></script>
   <script src="/gallery_module.js?v=5"></script>
   <script src="/video_module.js?v=1.00"></script>

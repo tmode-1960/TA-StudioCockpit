@@ -45,6 +45,18 @@
       btn_duplicates: "👯 Duplikate",
       btn_duplicates_title: "Exakte Duplikate finden & bereinigen",
       batch_watermark: "💧 Wasserzeichen",
+      dup_title: "👯 Duplikat-Finder",
+      dup_select_all: "☑ Alle Duplikate (außer Älteste) wählen",
+      dup_to_purgatory: "🕯️ Gewählte in Purgatory",
+      dup_close: "Schließen",
+      wm_title: "💧 Wasserzeichen-Studio",
+      wm_text_lbl: "Text",
+      wm_pos_lbl: "Position",
+      wm_color_lbl: "Farbe",
+      wm_opacity_lbl: "Deckkraft",
+      wm_scale_lbl: "Größe",
+      wm_cancel: "Abbrechen",
+      wm_apply: "💧 Anwenden (Kopie)",
       btn_layout: "🎛️ Layout",
       btn_layout_title: "Layout- & Design-Regler ein-/ausblenden",
       batch_count: "{n} ausgewählt",
@@ -182,6 +194,18 @@
       btn_duplicates: "👯 Duplicates",
       btn_duplicates_title: "Find & clean up exact duplicates",
       batch_watermark: "💧 Watermark",
+      dup_title: "👯 Duplicate Finder",
+      dup_select_all: "☑ Select all duplicates (keep oldest)",
+      dup_to_purgatory: "🕯️ Move selected to Purgatory",
+      dup_close: "Close",
+      wm_title: "💧 Watermark Studio",
+      wm_text_lbl: "Text",
+      wm_pos_lbl: "Position",
+      wm_color_lbl: "Color",
+      wm_opacity_lbl: "Opacity",
+      wm_scale_lbl: "Size",
+      wm_cancel: "Cancel",
+      wm_apply: "💧 Apply (Copy)",
       btn_layout: "🎛️ Layout",
       btn_layout_title: "Show/hide layout & design controls",
       batch_count: "{n} selected",
@@ -1510,7 +1534,7 @@
     // --- Watermark Studio ---
     const closeWmModal = () => {
       const m = $("galWatermarkModal");
-      if (m) m.hidden = true;
+      if (m) m.style.display = "none";
     };
     $("btnGalBatchWatermark")?.addEventListener("click", () => {
       if (state.selectedPaths.size === 0) return;
@@ -1521,10 +1545,13 @@
           : `${state.selectedPaths.size} file(s) selected (originals remain untouched)`;
       }
       const m = $("galWatermarkModal");
-      if (m) m.hidden = false;
+      if (m) m.style.display = "flex";
     });
     $("btnGalWmClose")?.addEventListener("click", closeWmModal);
     $("btnGalWmCancel")?.addEventListener("click", closeWmModal);
+    $("galWatermarkModal")?.addEventListener("click", (e) => {
+      if (e.target?.id === "galWatermarkModal") closeWmModal();
+    });
     $("rngGalWmOpacity")?.addEventListener("input", (e) => {
       const lbl = $("lblGalWmOpacity");
       if (lbl) lbl.textContent = `${e.target.value}%`;
@@ -1564,15 +1591,23 @@
     // --- Duplicate Finder ---
     const closeDupModal = () => {
       const m = $("galDuplicatesModal");
-      if (m) m.hidden = true;
+      if (m) m.style.display = "none";
     };
     $("btnGalDupClose")?.addEventListener("click", closeDupModal);
+    $("btnGalDupCancel")?.addEventListener("click", closeDupModal);
+    $("galDuplicatesModal")?.addEventListener("click", (e) => {
+      if (e.target?.id === "galDuplicatesModal") closeDupModal();
+    });
     $("btnGalDuplicates")?.addEventListener("click", async () => {
       const m = $("galDuplicatesModal");
       const list = $("galDupList");
       const summary = $("galDupSummary");
+      const btnSelAll = $("btnGalDupSelectAll");
+      const btnPurg = $("btnGalDupPurgatory");
       if (!m || !list || !summary) return;
-      m.hidden = false;
+      m.style.display = "flex";
+      if (btnSelAll) btnSelAll.hidden = true;
+      if (btnPurg) btnPurg.hidden = true;
       summary.textContent = getLang() === "de" ? "🔍 Suche nach exakten Duplikaten…" : "🔍 Scanning for exact duplicates…";
       list.innerHTML = "";
       try {
@@ -1580,6 +1615,8 @@
         const data = await resp.json();
         const groups = data.groups || [];
         const mb = ((data.total_wasted || 0) / (1024 * 1024)).toFixed(2);
+        if (btnSelAll) btnSelAll.hidden = groups.length === 0;
+        if (btnPurg) btnPurg.hidden = groups.length === 0;
         summary.textContent = groups.length === 0
           ? (getLang() === "de" ? "✅ Keine exakten Duplikate gefunden." : "✅ No exact duplicates found.")
           : (getLang() === "de"
