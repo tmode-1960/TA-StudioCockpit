@@ -50,7 +50,11 @@
       dup_to_purgatory: "🕯️ Gewählte in Purgatory",
       dup_close: "Schließen",
       wm_title: "💧 Wasserzeichen-Studio",
+      wm_preview_lbl: "Live-Vorschau (1. ausgewähltes Bild)",
+      wm_mode_text: "📝 Text",
+      wm_mode_logo: "🖼️ PNG-Logo",
       wm_text_lbl: "Text",
+      wm_logo_lbl: "PNG / WebP Logo-Stempel",
       wm_pos_lbl: "Position",
       wm_color_lbl: "Farbe",
       wm_opacity_lbl: "Deckkraft",
@@ -199,7 +203,11 @@
       dup_to_purgatory: "🕯️ Move selected to Purgatory",
       dup_close: "Close",
       wm_title: "💧 Watermark Studio",
+      wm_preview_lbl: "Live Preview (1st selected image)",
+      wm_mode_text: "📝 Text",
+      wm_mode_logo: "🖼️ PNG Logo",
       wm_text_lbl: "Text",
+      wm_logo_lbl: "PNG / WebP Logo Stamp",
       wm_pos_lbl: "Position",
       wm_color_lbl: "Color",
       wm_opacity_lbl: "Opacity",
@@ -1532,6 +1540,131 @@
     });
 
     // --- Watermark Studio ---
+    let wmMode = "text";
+    let wmLogoDataUrl = "";
+    let wmLogoImg = null;
+    let wmBaseImg = null;
+
+    const renderWmPreview = () => {
+      const cnv = $("cnvGalWmPreview");
+      if (!cnv || !wmBaseImg) return;
+      const maxW = 420;
+      const maxH = 340;
+      const ratio = Math.min(maxW / wmBaseImg.naturalWidth, maxH / wmBaseImg.naturalHeight, 1);
+      const cw = Math.max(1, Math.round(wmBaseImg.naturalWidth * ratio));
+      const ch = Math.max(1, Math.round(wmBaseImg.naturalHeight * ratio));
+      cnv.width = cw;
+      cnv.height = ch;
+      const ctx = cnv.getContext("2d");
+      ctx.clearRect(0, 0, cw, ch);
+      ctx.drawImage(wmBaseImg, 0, 0, cw, ch);
+
+      const pos = $("selGalWmPos")?.value || "bottom-right";
+      const op = (Number($("rngGalWmOpacity")?.value || 55)) / 100;
+      const sc = (Number($("rngGalWmScale")?.value || 4)) / 100;
+      const pad = Math.max(8, Math.round(cw * 0.025));
+
+      ctx.save();
+      ctx.globalAlpha = op;
+
+      if (wmMode === "logo" && wmLogoImg) {
+        const lw = Math.max(12, Math.round(cw * sc));
+        const lh = Math.max(8, Math.round(wmLogoImg.naturalHeight * (lw / Math.max(1, wmLogoImg.naturalWidth))));
+        if (pos === "tile") {
+          const stepX = Math.max(lw + pad * 2, Math.round(cw * 0.28));
+          const stepY = Math.max(lh + pad * 2, Math.round(ch * 0.22));
+          for (let yy = pad; yy < ch; yy += stepY) {
+            for (let xx = pad; xx < cw; xx += stepX) {
+              ctx.drawImage(wmLogoImg, xx, yy, lw, lh);
+            }
+          }
+        } else {
+          let x = pad, y = pad;
+          if (pos === "top-right") { x = Math.max(pad, cw - lw - pad); y = pad; }
+          else if (pos === "bottom-left") { x = pad; y = Math.max(pad, ch - lh - pad); }
+          else if (pos === "center") { x = Math.max(0, (cw - lw) / 2); y = Math.max(0, (ch - lh) / 2); }
+          else if (pos === "bottom-right") { x = Math.max(pad, cw - lw - pad); y = Math.max(pad, ch - lh - pad); }
+          ctx.drawImage(wmLogoImg, x, y, lw, lh);
+        }
+      } else if (wmMode === "text") {
+        const text = ($("inpGalWmText")?.value || "").trim();
+        if (text) {
+          const fontSize = Math.max(9, Math.round(cw * sc));
+          ctx.font = `bold ${fontSize}px "Segoe UI", Arial, sans-serif`;
+          ctx.textBaseline = "top";
+          const tw = ctx.measureText(text).width;
+          const th = fontSize;
+          const color = $("inpGalWmColor")?.value || "#ffffff";
+          const drawTxt = (tx, ty) => {
+            ctx.fillStyle = "rgba(0,0,0,0.6)";
+            ctx.fillText(text, tx + 1, ty + 1);
+            ctx.fillStyle = color;
+            ctx.fillText(text, tx, ty);
+          };
+          if (pos === "tile") {
+            const stepX = Math.max(tw + pad * 2, Math.round(cw * 0.28));
+            const stepY = Math.max(th + pad * 2, Math.round(ch * 0.22));
+            for (let yy = pad; yy < ch; yy += stepY) {
+              for (let xx = pad; xx < cw; xx += stepX) {
+                drawTxt(xx, yy);
+              }
+            }
+          } else {
+            let x = pad, y = pad;
+            if (pos === "top-right") { x = Math.max(pad, cw - tw - pad); y = pad; }
+            else if (pos === "bottom-left") { x = pad; y = Math.max(pad, ch - th - pad); }
+            else if (pos === "center") { x = Math.max(0, (cw - tw) / 2); y = Math.max(0, (ch - th) / 2); }
+            else if (pos === "bottom-right") { x = Math.max(pad, cw - tw - pad); y = Math.max(pad, ch - th - pad); }
+            drawTxt(x, y);
+          }
+        }
+      }
+      ctx.restore();
+    };
+
+    const setWmMode = (mode) => {
+      wmMode = mode;
+      $("btnGalWmModeText")?.classList.toggle("active", mode === "text");
+      $("btnGalWmModeLogo")?.classList.toggle("active", mode === "logo");
+      const tg = $("galWmTextGroup");
+      const lg = $("galWmLogoGroup");
+      const cw = $("galWmColorWrap");
+      if (tg) tg.style.display = mode === "text" ? "block" : "none";
+      if (lg) lg.style.display = mode === "logo" ? "flex" : "none";
+      if (cw) cw.style.display = mode === "text" ? "block" : "none";
+      const rng = $("rngGalWmScale");
+      const lbl = $("lblGalWmScale");
+      if (rng && mode === "logo" && Number(rng.value) < 12) {
+        rng.value = "18";
+        if (lbl) lbl.textContent = "18%";
+      } else if (rng && mode === "text" && Number(rng.value) > 12) {
+        rng.value = "4";
+        if (lbl) lbl.textContent = "4%";
+      }
+      renderWmPreview();
+    };
+
+    $("btnGalWmModeText")?.addEventListener("click", () => setWmMode("text"));
+    $("btnGalWmModeLogo")?.addEventListener("click", () => setWmMode("logo"));
+
+    $("inpGalWmLogo")?.addEventListener("change", (e) => {
+      const file = e.target?.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        wmLogoDataUrl = String(reader.result || "");
+        const img = new Image();
+        img.onload = () => {
+          wmLogoImg = img;
+          const st = $("galWmLogoStatus");
+          if (st) st.textContent = `✅ ${file.name} (${img.naturalWidth}×${img.naturalHeight})`;
+          renderWmPreview();
+        };
+        img.src = wmLogoDataUrl;
+      };
+      reader.readAsDataURL(file);
+    });
+
     const closeWmModal = () => {
       const m = $("galWatermarkModal");
       if (m) m.style.display = "none";
@@ -1544,6 +1677,13 @@
           ? `${state.selectedPaths.size} Datei(en) ausgewählt (Originale bleiben unverändert)`
           : `${state.selectedPaths.size} file(s) selected (originals remain untouched)`;
       }
+      const firstPath = Array.from(state.selectedPaths)[0];
+      const baseImg = new Image();
+      baseImg.onload = () => {
+        wmBaseImg = baseImg;
+        renderWmPreview();
+      };
+      baseImg.src = `/api/gallery/thumb?root=${encodeURIComponent(state.root)}&path=${encodeURIComponent(firstPath)}`;
       const m = $("galWatermarkModal");
       if (m) m.style.display = "flex";
     });
@@ -1552,16 +1692,22 @@
     $("galWatermarkModal")?.addEventListener("click", (e) => {
       if (e.target?.id === "galWatermarkModal") closeWmModal();
     });
+    $("inpGalWmText")?.addEventListener("input", renderWmPreview);
+    $("selGalWmPos")?.addEventListener("change", renderWmPreview);
+    $("inpGalWmColor")?.addEventListener("input", renderWmPreview);
     $("rngGalWmOpacity")?.addEventListener("input", (e) => {
       const lbl = $("lblGalWmOpacity");
       if (lbl) lbl.textContent = `${e.target.value}%`;
+      renderWmPreview();
     });
     $("rngGalWmScale")?.addEventListener("input", (e) => {
       const lbl = $("lblGalWmScale");
       if (lbl) lbl.textContent = `${e.target.value}%`;
+      renderWmPreview();
     });
     $("btnGalWmApply")?.addEventListener("click", async () => {
       if (state.selectedPaths.size === 0) return;
+      if (wmMode === "logo" && !wmLogoDataUrl) return;
       const btn = $("btnGalWmApply");
       if (btn) btn.disabled = true;
       try {
@@ -1571,7 +1717,9 @@
           body: JSON.stringify({
             root: state.root,
             paths: Array.from(state.selectedPaths),
+            mode: wmMode,
             text: $("inpGalWmText")?.value || "© Studio Cockpit",
+            logo_data_url: wmMode === "logo" ? wmLogoDataUrl : "",
             position: $("selGalWmPos")?.value || "bottom-right",
             color: $("inpGalWmColor")?.value || "#ffffff",
             opacity: (Number($("rngGalWmOpacity")?.value || 55)) / 100,

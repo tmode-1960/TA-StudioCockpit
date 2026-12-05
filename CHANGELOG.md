@@ -2,6 +2,14 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.82] – 2026-12-05
+### Galerie — Watermark Studio Live-Vorschau & PNG-Logo-Stempel (inkl. Fixes v2.77–v2.81)
+- **Live-Vorschau & PNG-Logo-Stempel (`modules/gallery_indexer.py`, `web/index.html`, `web/gallery_module.js`):**
+  - `galWatermarkModal` um eine Echtzeit-Canvas-Vorschau (`cnvGalWmPreview`) für das erste ausgewählte Bild sowie einen Modus-Umschalter (**📝 Text** / **🖼️ PNG-Logo**) erweitert.
+  - `watermark_items()` und `POST /api/gallery/watermark` unterstützen jetzt PNG/WebP/SVG-Logo-Stempel (`mode="logo"`, `logo_data_url`) inkl. Alpha-Transparenz, Skalierung (`2%–40%`), Deckkraft und Position (`tile`, Ecken, zentriert).
+- **Galerie-UI- & Layout-Fixes (v2.77–v2.81):**
+  - Masonry-`column-count`-Layout wiederhergestellt (CSS-`contain: layout style` entfernt), `galStatsBadge` ans rechte Ende der Toolbar verschoben, Duplicate-Finder-Vorschau auf `220px` + `object-fit: contain` vergrößert und Modals zentriert.
+
 ## [v2.76] – 2026-12-05
 ### Galerie — Boolean Search, Duplicate Finder, Watermark Studio & CSS Containment
 - **Boolean Search (`modules/gallery_indexer.py`):**

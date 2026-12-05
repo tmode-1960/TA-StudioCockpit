@@ -820,27 +820,46 @@ class GalleryIndexer:
     def watermark_items(
         self,
         rel_paths: List[str],
+        mode: str = "text",
         text: str = "© Studio Cockpit",
+        logo_data_url: str = "",
         position: str = "bottom-right",
         opacity: float = 0.55,
         scale: float = 0.04,
         color: str = "#ffffff",
     ) -> Dict[str, Any]:
-        """Non-destructively apply a text watermark to image items, saving *_wm.<ext> copies."""
+        """Non-destructively apply a text or PNG-logo watermark to image items, saving *_wm.<ext> copies."""
+        import base64
+        import io
         from PIL import Image, ImageDraw, ImageFont
 
-        text = (text or "").strip()
-        if not text:
-            return {"count": 0, "outputs": []}
-
+        mode = (mode or "text").strip().lower()
         op = max(0.05, min(1.0, float(opacity)))
-        sc = max(0.015, min(0.15, float(scale)))
+        sc = max(0.015, min(0.50, float(scale)))
+        alpha = int(round(op * 255))
+
+        logo_img: Optional[Image.Image] = None
+        if mode == "logo":
+            raw_b64 = (logo_data_url or "").strip()
+            if "," in raw_b64:
+                raw_b64 = raw_b64.split(",", 1)[1]
+            if not raw_b64:
+                return {"count": 0, "outputs": []}
+            try:
+                logo_bytes = base64.b64decode(raw_b64)
+                logo_img = Image.open(io.BytesIO(logo_bytes)).convert("RGBA")
+            except Exception:
+                return {"count": 0, "outputs": []}
+        else:
+            text = (text or "").strip()
+            if not text:
+                return {"count": 0, "outputs": []}
+
         col_hex = (color or "#ffffff").strip().lstrip("#")
         if len(col_hex) == 6:
             r, g, b = int(col_hex[0:2], 16), int(col_hex[2:4], 16), int(col_hex[4:6], 16)
         else:
             r, g, b = 255, 255, 255
-        alpha = int(round(op * 255))
 
         outputs: List[str] = []
         for rel in rel_paths:
@@ -854,45 +873,75 @@ class GalleryIndexer:
                 with Image.open(full_path) as im:
                     base = im.convert("RGBA")
                     w, h = base.size
-                    font_size = max(14, int(round(w * sc)))
-                    font = None
-                    for fp in ("C:/Windows/Fonts/arialbd.ttf", "C:/Windows/Fonts/segoeui.ttf", "arial.ttf"):
-                        if os.path.isfile(fp):
-                            try:
-                                font = ImageFont.truetype(fp, font_size)
-                                break
-                            except Exception:
-                                pass
-                    if font is None:
-                        font = ImageFont.load_default()
-
                     overlay = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-                    draw = ImageDraw.Draw(overlay)
-                    bbox = draw.textbbox((0, 0), text, font=font)
-                    tw = bbox[2] - bbox[0]
-                    th = bbox[3] - bbox[1]
                     pad = max(16, int(round(w * 0.025)))
 
-                    if position == "tile":
-                        step_x = max(tw + pad * 2, int(w * 0.28))
-                        step_y = max(th + pad * 2, int(h * 0.22))
-                        for yy in range(pad, h, step_y):
-                            for xx in range(pad, w, step_x):
-                                draw.text((xx + 1, yy + 1), text, font=font, fill=(0, 0, 0, int(alpha * 0.6)))
-                                draw.text((xx, yy), text, font=font, fill=(r, g, b, alpha))
+                    if mode == "logo" and logo_img is not None:
+                        target_lw = max(24, int(round(w * sc)))
+                        lw, lh = logo_img.size
+                        target_lh = max(16, int(round(lh * (target_lw / max(1, lw)))))
+                        stamp = logo_img.resize((target_lw, target_lh), Image.Resampling.LANCZOS)
+                        if op < 0.999:
+                            r_c, g_c, b_c, a_c = stamp.split()
+                            a_c = a_c.point(lambda px: int(px * op))
+                            stamp = Image.merge("RGBA", (r_c, g_c, b_c, a_c))
+
+                        if position == "tile":
+                            step_x = max(target_lw + pad * 2, int(w * 0.28))
+                            step_y = max(target_lh + pad * 2, int(h * 0.22))
+                            for yy in range(pad, h, step_y):
+                                for xx in range(pad, w, step_x):
+                                    overlay.paste(stamp, (xx, yy), stamp)
+                        else:
+                            if position == "top-left":
+                                x, y = pad, pad
+                            elif position == "top-right":
+                                x, y = max(pad, w - target_lw - pad), pad
+                            elif position == "bottom-left":
+                                x, y = pad, max(pad, h - target_lh - pad)
+                            elif position == "center":
+                                x, y = max(0, (w - target_lw) // 2), max(0, (h - target_lh) // 2)
+                            else:
+                                x, y = max(pad, w - target_lw - pad), max(pad, h - target_lh - pad)
+                            overlay.paste(stamp, (x, y), stamp)
                     else:
-                        if position == "top-left":
-                            x, y = pad, pad
-                        elif position == "top-right":
-                            x, y = max(pad, w - tw - pad), pad
-                        elif position == "bottom-left":
-                            x, y = pad, max(pad, h - th - pad)
-                        elif position == "center":
-                            x, y = max(0, (w - tw) // 2), max(0, (h - th) // 2)
-                        else:  # bottom-right
-                            x, y = max(pad, w - tw - pad), max(pad, h - th - pad)
-                        draw.text((x + 2, y + 2), text, font=font, fill=(0, 0, 0, int(alpha * 0.6)))
-                        draw.text((x, y), text, font=font, fill=(r, g, b, alpha))
+                        font_size = max(14, int(round(w * sc)))
+                        font = None
+                        for fp in ("C:/Windows/Fonts/arialbd.ttf", "C:/Windows/Fonts/segoeui.ttf", "arial.ttf"):
+                            if os.path.isfile(fp):
+                                try:
+                                    font = ImageFont.truetype(fp, font_size)
+                                    break
+                                except Exception:
+                                    pass
+                        if font is None:
+                            font = ImageFont.load_default()
+
+                        draw = ImageDraw.Draw(overlay)
+                        bbox = draw.textbbox((0, 0), text, font=font)
+                        tw = bbox[2] - bbox[0]
+                        th = bbox[3] - bbox[1]
+
+                        if position == "tile":
+                            step_x = max(tw + pad * 2, int(w * 0.28))
+                            step_y = max(th + pad * 2, int(h * 0.22))
+                            for yy in range(pad, h, step_y):
+                                for xx in range(pad, w, step_x):
+                                    draw.text((xx + 1, yy + 1), text, font=font, fill=(0, 0, 0, int(alpha * 0.6)))
+                                    draw.text((xx, yy), text, font=font, fill=(r, g, b, alpha))
+                        else:
+                            if position == "top-left":
+                                x, y = pad, pad
+                            elif position == "top-right":
+                                x, y = max(pad, w - tw - pad), pad
+                            elif position == "bottom-left":
+                                x, y = pad, max(pad, h - th - pad)
+                            elif position == "center":
+                                x, y = max(0, (w - tw) // 2), max(0, (h - th) // 2)
+                            else:  # bottom-right
+                                x, y = max(pad, w - tw - pad), max(pad, h - th - pad)
+                            draw.text((x + 2, y + 2), text, font=font, fill=(0, 0, 0, int(alpha * 0.6)))
+                            draw.text((x, y), text, font=font, fill=(r, g, b, alpha))
 
                     merged = Image.alpha_composite(base, overlay)
                     parent_dir = os.path.dirname(full_path)
@@ -1261,7 +1310,9 @@ def handle_post(handler: Any, path: str, parsed: urllib.parse.ParseResult, post_
             return True
         res = idx.watermark_items(
             paths,
+            mode=str(payload.get("mode") or "text"),
             text=str(payload.get("text") or "© Studio Cockpit"),
+            logo_data_url=str(payload.get("logo_data_url") or ""),
             position=str(payload.get("position") or "bottom-right"),
             opacity=float(payload.get("opacity", 0.55)),
             scale=float(payload.get("scale", 0.04)),
