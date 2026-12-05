@@ -1,4 +1,4 @@
-# thomo.ART StudioCockpit (v2.89 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v2.91 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -181,6 +181,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v2.91:**
+  * **VideoMaker — Line-by-Line Storyboard & LM Studio Support (`modules/video_maker.py`):** Multi-line instructions in the Storyboard Assistant (`vm_aiIdeaInput`) are now split into one scene per non-empty line instead of duplicating the entire text block into every scene; added **LM Studio** (`lms_url` / `LMStudio/...`) support to `generate_ai_storyboard_director()` alongside Ollama and Gemini.
+
 * **v2.89:**
   * **Watermark Studio — Persistent Logo & Settings (`web/gallery_module.js`):** Persisted the selected PNG/WebP logo (`logoDataUrl` + filename) and all Watermark Studio settings (mode, text, font, position, color, opacity, size, and keep-metadata toggle) in `localStorage` (`ta_gal_wm_prefs_v1`) so they survive reloads and restarts.
 
@@ -193,11 +196,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v2.86:**
   * **Watermark Studio — Text Font Selector (`web/index.html`, `web/gallery_module.js`, `modules/gallery_indexer.py`):** Added the Image module's 9-font selector (`#selGalWmFont`: Caveat, Roboto, Quicksand, Young Serif, Oswald, Impact, Comic, Pixelify, Alumni Sans) to Watermark Studio's **📝 Text** tab, backed by `GET /api/gallery/font` (`FontFace` live canvas preview) and `_find_font_file()` / `ImageFont.truetype()` in `watermark_items()`.
 
+<details>
+<summary>Older releases (v1.21 – v2.85)</summary>
+
 * **v2.85 (includes v2.76 – v2.85):**
   * **Gallery — Boolean Search, Duplicate Finder, Watermark Studio (Live Preview & PNG Logo) & UI/Docs (`modules/gallery_indexer.py`, `web/index.html`, `web/gallery_module.js`, `README.md`, `TODO.md`):** Added Boolean Search (`AND`, `OR`/`|`, `"exact phrases"`, `-exclusions`), exact SHA-256 **Duplicate Finder** (`👯 Duplicates`) with uncropped `220px` previews and Purgatory cleanup, non-destructive **Watermark Studio** (`💧 Watermark` via **`☑ Select (Ctrl+Click)`** or directly inside the **Lightbox**) with live canvas preview, **Text** & **PNG/WebP/SVG Logo Stamp** modes, progress bar, and fast incremental indexing; moved `galStatsBadge` to the right end of the toolbar, credited **Wotan** in *Special Thanks*, and added the **Safe Updates & Private Data (`data/`)** section to `README.md`.
-
-<details>
-<summary>Older releases (v1.21 – v2.75)</summary>
 
 * **v2.75:**
   * **VideoMaker — Single-Scene Resolution, FPS & Seed Fix (`web/video_module.js`):** Fixed `renderSingleScene()` to read `selResolution`, `selFps`, and `getEffectiveVideoSeed()` instead of nonexistent element IDs (`selectResolution`/`selectFps`/`inputVideoSeed`), ensuring single-scene renders honor the chosen format, FPS, and seed.

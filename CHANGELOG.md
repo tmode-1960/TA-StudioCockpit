@@ -2,6 +2,13 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.91] – 2026-12-05
+### VideoMaker — Storyboard Zeilen-Split & LM Studio Support
+- **Zeilenweise Szenen-Aufteilung (`modules/video_maker.py`):**
+  - `_split_storyboard_lines()` erkennt mehrzeilige Eingaben im Storyboard-Assistenten (`vm_aiIdeaInput`), sodass jede nicht-leere Zeile als eigene Szene in chronologischer Reihenfolge entworfen wird, statt den gesamten Textblock in jede Szene zu kopieren (`_generate_storyboard_template()`, `_normalize_storyboard_scenes()`, `_build_storyboard_llm_prompt()`).
+- **LM Studio (`lms`) Support (`modules/video_maker.py`):**
+  - `query_lmstudio_storyboard()` und `generate_ai_storyboard_director()` unterstützen nun auch direkt **LM Studio** (`lms_url`, z. B. `http://127.0.0.1:1234/v1` bzw. `LMStudio/<modell>`) über die OpenAI-kompatible API zusätzlich zu Ollama und Gemini.
+
 ## [v2.89] – 2026-12-05
 ### Watermark Studio — Persistentes Logo & Einstellungen
 - **LocalStorage-Persistenz (`web/gallery_module.js`):**

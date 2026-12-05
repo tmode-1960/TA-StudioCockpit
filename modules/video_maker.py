@@ -3082,15 +3082,65 @@ def generate_srt_content(segments: List[dict]) -> str:
     return "\n".join(lines)
 
 
+def _split_storyboard_lines(idea: str) -> List[str]:
+    """Split multi-line storyboard input into individual non-empty scene instructions."""
+    return [line.strip() for line in (idea or "").splitlines() if line.strip()]
+
+
+def _build_storyboard_llm_prompt(idea: str, shot_count: int, vibe: str) -> str:
+    """Build the storyboard generation prompt, preserving 1-line-per-scene when multi-line input is given."""
+    lines = _split_storyboard_lines(idea)
+    if len(lines) > 1:
+        numbered = "\n".join(f"{idx + 1}. {line}" for idx, line in enumerate(lines))
+        return (
+            f"You are a professional film director. The user provided {len(lines)} separate scene instructions "
+            f"(one per line, in chronological order). Create exactly {len(lines)} continuous cinematic scenes "
+            f"(one scene per line, in the exact same order). Keep each scene's prompt strictly focused on its "
+            f"corresponding line and do NOT merge or repeat instructions from other lines.\n"
+            f"Style/Vibe: '{vibe}'.\n"
+            f"Scene instructions:\n{numbered}\n\n"
+            f"Return ONLY a valid JSON array of {len(lines)} scene objects with fields: "
+            f"'id', 'title', 'prompt', 'duration', 'camera', 'from_prev'. "
+            f"Prompts must be in English, highly detailed for video diffusion models with cinematic lighting, "
+            f"lens type and movement. No markdown ticks, just JSON."
+        )
+    return (
+        f"You are a professional film director. Create a continuous {shot_count}-shot cinematic storyboard for: '{idea}'. "
+        f"Style/Vibe: '{vibe}'. Return ONLY a JSON array of {shot_count} scene objects with fields: "
+        f"'id', 'title', 'prompt', 'duration', 'camera', 'from_prev'. "
+        f"Prompts must be in English, highly detailed for video diffusion models with cinematic lighting, "
+        f"lens type and movement. No markdown ticks, just JSON."
+    )
+
+
+def _parse_storyboard_llm_response(raw: str, idea: str, vibe: str) -> Optional[List[dict]]:
+    """Parse an LLM JSON response (array or {'scenes': [...]}) into normalized storyboard scenes."""
+    text = (raw or "").strip()
+    if not text:
+        return None
+    if text.startswith("```"):
+        text = re.sub(r"^```(?:json)?\s*", "", text)
+        text = re.sub(r"\s*```$", "", text)
+    parsed = json.loads(text)
+    if isinstance(parsed, list):
+        return _normalize_storyboard_scenes(parsed, idea, vibe)
+    if isinstance(parsed, dict) and "scenes" in parsed and isinstance(parsed["scenes"], list):
+        return _normalize_storyboard_scenes(parsed["scenes"], idea, vibe)
+    return None
+
+
 def _normalize_storyboard_scenes(raw_scenes: list, fallback_concept: str, vibe: str) -> List[dict]:
+    lines = _split_storyboard_lines(fallback_concept)
+    is_multiline = len(lines) > 1
     normalized = []
     for i, sc in enumerate(raw_scenes):
         if not isinstance(sc, dict):
             continue
         sc_id = sc.get("id") or (i + 1)
         title = sc.get("title") or f"Szene {i + 1}"
-        raw_prompt = sc.get("prompt") or fallback_concept
-        prompt, _ = validate_and_preserve_h3_tags(fallback_concept, raw_prompt) if "<" in fallback_concept else (raw_prompt, True)
+        scene_fallback = lines[i] if (is_multiline and i < len(lines)) else (lines[-1] if is_multiline else fallback_concept)
+        raw_prompt = sc.get("prompt") or scene_fallback
+        prompt, _ = validate_and_preserve_h3_tags(scene_fallback, raw_prompt) if "<" in scene_fallback else (raw_prompt, True)
         duration = float(sc.get("duration", 4.0))
         camera = sc.get("camera") or "Cinematic motion"
         from_prev = bool(sc.get("from_prev", True if i > 0 else False))
@@ -3106,15 +3156,62 @@ def _normalize_storyboard_scenes(raw_scenes: list, fallback_concept: str, vibe: 
     return normalized if normalized else _generate_storyboard_template(fallback_concept, len(raw_scenes) or 4, vibe)
 
 
+def query_lmstudio_storyboard(
+    idea: str,
+    shot_count: int,
+    vibe: str,
+    base_url: str = "http://127.0.0.1:1234/v1",
+    model: str = "",
+) -> Optional[Tuple[List[dict], str]]:
+    """Query LM Studio's OpenAI-compatible API for storyboard generation; returns (scenes, model_name) or None."""
+    raw_base = (base_url or "http://127.0.0.1:1234").strip().rstrip("/")
+    v1_url = raw_base if raw_base.endswith("/v1") else f"{raw_base}/v1"
+    try:
+        req_models = urllib.request.Request(f"{v1_url}/models", method="GET")
+        with urllib.request.urlopen(req_models, timeout=2.5) as resp:
+            mdata = json.loads(resp.read().decode("utf-8"))
+        ids = [
+            str(m.get("id") or "").strip()
+            for m in (mdata.get("data") or [])
+            if isinstance(m, dict) and str(m.get("id") or "").strip() and "embed" not in str(m.get("id") or "").lower()
+        ]
+        if not ids:
+            return None
+        chosen_model = model.strip() if model and model.strip() in ids else ""
+        if not chosen_model and model and model.strip():
+            req_norm = model.strip().replace("/", "_").lower()
+            chosen_model = next((mid for mid in ids if req_norm in mid.replace("/", "_").lower()), "")
+        if not chosen_model:
+            chosen_model = ids[0]
+
+        prompt = _build_storyboard_llm_prompt(idea, shot_count, vibe)
+        payload = json.dumps({
+            "model": chosen_model,
+            "messages": [{"role": "user", "content": prompt}],
+            "temperature": 0.4,
+            "max_tokens": 2000,
+        }).encode("utf-8")
+        req = urllib.request.Request(
+            f"{v1_url}/chat/completions",
+            data=payload,
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        raw = data.get("choices", [{}])[0].get("message", {}).get("content", "")
+        scenes = _parse_storyboard_llm_response(raw, idea, vibe)
+        if scenes:
+            return scenes, chosen_model
+    except Exception:
+        pass
+    return None
+
+
 def query_ollama_storyboard(idea: str, shot_count: int, vibe: str, base_url: str = "http://127.0.0.1:11434", model: str = "llama3.2") -> Optional[List[dict]]:
     try:
         url = base_url.rstrip("/") + "/api/generate"
-        prompt = (
-            f"You are a professional film director. Create a continuous {shot_count}-shot cinematic storyboard for: '{idea}'. "
-            f"Style/Vibe: '{vibe}'. Return ONLY a JSON array of {shot_count} scene objects with fields: "
-            f"'id', 'title', 'prompt', 'duration', 'camera', 'from_prev'. "
-            f"Prompts must be in English, highly detailed for video diffusion models. No markdown ticks, just JSON."
-        )
+        prompt = _build_storyboard_llm_prompt(idea, shot_count, vibe)
         req_data = json.dumps({
             "model": model or "llama3.2",
             "prompt": prompt,
@@ -3125,15 +3222,7 @@ def query_ollama_storyboard(idea: str, shot_count: int, vibe: str, base_url: str
         req = urllib.request.Request(url, data=req_data, headers={"Content-Type": "application/json"}, method="POST")
         with urllib.request.urlopen(req, timeout=12) as resp:
             data = json.loads(resp.read().decode("utf-8"))
-            raw = data.get("response", "").strip()
-            if raw.startswith("```"):
-                raw = re.sub(r"^```(?:json)?\s*", "", raw)
-                raw = re.sub(r"\s*```$", "", raw)
-            parsed = json.loads(raw)
-            if isinstance(parsed, list):
-                return _normalize_storyboard_scenes(parsed, idea, vibe)
-            if isinstance(parsed, dict) and "scenes" in parsed and isinstance(parsed["scenes"], list):
-                return _normalize_storyboard_scenes(parsed["scenes"], idea, vibe)
+            return _parse_storyboard_llm_response(data.get("response", ""), idea, vibe)
     except Exception:
         pass
     return None
@@ -3151,12 +3240,7 @@ def query_gemini_storyboard(
     eff_model = re.sub(r"[^a-zA-Z0-9._-]", "", (model or "gemini-3.8-flash").strip()) or "gemini-3.8-flash"
     try:
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{eff_model}:generateContent?key={api_key.strip()}"
-        prompt = (
-            f"You are a professional film director. Create a continuous {shot_count}-shot cinematic storyboard for: '{idea}'. "
-            f"Style: '{vibe}'. Return ONLY a valid JSON array of {shot_count} scene objects with fields: "
-            f"'id', 'title', 'prompt', 'duration', 'camera', 'from_prev'. "
-            f"Prompts must be in English with rich cinematic lighting, lens type and movement."
-        )
+        prompt = _build_storyboard_llm_prompt(idea, shot_count, vibe)
         body = {
             "contents": [{"parts": [{"text": prompt}]}],
             "generationConfig": {"response_mime_type": "application/json"}
@@ -3167,12 +3251,8 @@ def query_gemini_storyboard(
             data = json.loads(resp.read().decode("utf-8"))
             cands = data.get("candidates", [])
             if cands:
-                text_part = cands[0].get("content", {}).get("parts", [{}])[0].get("text", "").strip()
-                parsed = json.loads(text_part)
-                if isinstance(parsed, list):
-                    return _normalize_storyboard_scenes(parsed, idea, vibe)
-                if isinstance(parsed, dict) and "scenes" in parsed and isinstance(parsed["scenes"], list):
-                    return _normalize_storyboard_scenes(parsed["scenes"], idea, vibe)
+                text_part = cands[0].get("content", {}).get("parts", [{}])[0].get("text", "")
+                return _parse_storyboard_llm_response(text_part, idea, vibe)
     except Exception:
         pass
     return None
@@ -3180,20 +3260,33 @@ def query_gemini_storyboard(
 
 def generate_ai_storyboard_director(idea: str, shot_count: int, vibe: str, cfg: Optional[dict] = None) -> Tuple[List[dict], str]:
     config = cfg or load_config()
-    provider = str(config.get("llm_provider", "auto")).lower()
+    raw_provider = str(config.get("llm_provider", "auto")).strip()
+    provider = raw_provider.lower()
+    explicit_model = raw_provider.split("/", 1)[1].strip() if "/" in raw_provider else ""
 
-    if provider in ("auto", "ollama"):
+    if provider == "auto" or provider.startswith("lmstudio") or provider.startswith("lm studio"):
+        lms_res = query_lmstudio_storyboard(
+            idea, shot_count, vibe,
+            base_url=config.get("lmstudio_url", "http://127.0.0.1:1234/v1"),
+            model=explicit_model if provider.startswith("lm") else "",
+        )
+        if lms_res:
+            scenes, lms_model = lms_res
+            return scenes, f"LM Studio ({lms_model})"
+
+    if provider == "auto" or provider.startswith("ollama"):
+        ollama_model = explicit_model if (provider.startswith("ollama") and explicit_model) else config.get("ollama_model", "llama3.2")
         scenes = query_ollama_storyboard(
             idea, shot_count, vibe,
             base_url=config.get("ollama_url", "http://127.0.0.1:11434"),
-            model=config.get("ollama_model", "llama3.2")
+            model=ollama_model,
         )
         if scenes:
-            return scenes, f"Ollama ({config.get('ollama_model', 'llama3.2')})"
+            return scenes, f"Ollama ({ollama_model})"
 
-    if provider in ("auto", "gemini"):
+    if provider == "auto" or provider.startswith("gemini"):
         api_key = _resolve_gemini_key(config)
-        gemini_model = (config.get("gemini_model") or "gemini-3.8-flash").strip()
+        gemini_model = (explicit_model if (provider.startswith("gemini") and explicit_model) else (config.get("gemini_model") or "gemini-3.8-flash")).strip()
         if api_key:
             scenes = query_gemini_storyboard(idea, shot_count, vibe, api_key, model=gemini_model)
             if scenes:
@@ -3286,6 +3379,8 @@ def analyze_image_prompt(image_path: str, cfg: Optional[dict] = None) -> Tuple[O
 
 
 def _generate_storyboard_template(idea: str, shot_count: int, vibe: str) -> List[dict]:
+    lines = _split_storyboard_lines(idea)
+    is_multiline = len(lines) > 1
     base_concept = idea.strip() or "Ein cineastisches Science-Fiction Abenteuer in einer futuristischen Neon-Stadt"
     styles = {
         "cinematic": "cinematic lighting, anamorphic lens, 8k, photorealistic, shallow depth of field",
@@ -3303,12 +3398,14 @@ def _generate_storyboard_template(idea: str, shot_count: int, vibe: str) -> List
         ("Resolution / Final Glow", "Sanftes Weggleiten der Kamera in die Totale, Ausklingen der Atmosphäre.", 5.0),
     ]
 
+    effective_count = len(lines) if is_multiline else shot_count
     segments = []
-    for i in range(shot_count):
+    for i in range(effective_count):
         phase_idx = min(i, len(phases) - 1)
         phase_title, camera_move, duration = phases[phase_idx]
+        scene_concept = lines[i] if is_multiline else base_concept
 
-        prompt_text = f"{base_concept}. {camera_move}. {style_suffix}"
+        prompt_text = f"{scene_concept}. {camera_move}. {style_suffix}"
         segments.append({
             "id": i + 1,
             "title": f"Szene {i + 1}: {phase_title}",
