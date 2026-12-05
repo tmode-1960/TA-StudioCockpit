@@ -2,33 +2,16 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
-## [v2.73] – 2026-12-05
-### VideoMaker — Reliable Storyboard Scene Persistence Across Restarts
-- **Immediate & Timestamped UI State Sync (`web/video_module.js`):**
-  - Added `saved_at` timestamps to `collectUiState()` and updated `restoreUiState()` to prefer the newer state between `localStorage` and server `config.ui_state` (automatically syncing newer local state back to `/api/video/config`).
-  - Added `keepalive` flushing on `pagehide` and immediate server saves on `deleteScene()`, `clearAllScenes()`, and `resetDefaultScenes()` so deleted/edited scenes are preserved reliably across restarts.
-
-## [v2.72] – 2026-12-05
-### VideoMaker — Compact Left-Aligned Browse Buttons
-- **Browse Button Styling (`web/index.html`, `web/video_module.js`):**
-  - Changed the **📂 Browse / 📂 Durchsuchen** buttons below VideoMaker image dropzones from full-width (`width: 100%`) to compact, left-aligned (`align-self: flex-start`) buttons.
-
-## [v2.71] – 2026-12-05
-### VideoMaker — Align Browse Buttons Below Image Dropzones
-- **Uniform Layout (`web/index.html`, `web/video_module.js`):**
-  - Moved the **📂 Browse / 📂 Durchsuchen** buttons directly below each image dropzone (full-width `btn-mini`) across Storyboard scenes, Quick Clip, Morph, Long Clip, and Lipsync so Start/End frame dropzones remain cleanly aligned at the same height.
-
-## [v2.70] – 2026-12-05
-### VideoMaker — Explicit Browse Buttons on All Image Import Slots
-- **Browse / Durchsuchen Buttons (`web/index.html`, `web/video_module.js`):**
-  - Added localized **📂 Browse / 📂 Durchsuchen** buttons (`btnBrowseImage` / `btnBrowseImageTip`) to all VideoMaker image upload slots (Storyboard scene Start/End frames, Quick Clip Start/End frames, Morph Start/End frames, Long Clip Start/End frames, and Lipsync Portrait / 2nd Keyframe), so users can pick images via file dialog in addition to drag-and-drop.
-
-## [v2.69] – 2026-12-05
-### VideoMaker — Storyboard Keyframes (`NGContextImage`) & Scene UI Handler Fixes
+## [v2.73] – 2026-12-05 *(includes v2.69 – v2.73)*
+### VideoMaker — Storyboard Keyframes, UI Handler Exports, Browse Buttons & Scene Persistence
 - **Director Storyboard Keyframe Fix (`modules/video_comfy.py`):**
   - Updated `build_director_storyboard_workflow()` to use `"content": "composition"` instead of `"scene"` on `NGContextImage` start/end keyframe nodes, resolving ComfyUI's `Value not in list: content: 'scene'` prompt validation failure when rendering scenes or storyboards with Start/End frames.
 - **VideoMaker Inline UI Handler Exports (`web/video_module.js`):**
   - Exposed inline-called Storyboard & VideoMaker handlers (`deleteScene`, `renderSingleScene`, `retakeSingleScene`, `updateScenePrompt`, `updateSceneField`, `updateSceneDuration`, `updateSceneContinuity`, `removeSceneFrame`, `triggerSceneImageUpload`, `analyzeSceneStartImage`, `generateSceneStartImage`, `playClip`, `resetQuickFrame`, `resetLongFrame`, `resetLipsyncFrame`, `resetLipsyncAudio`, `downloadOptionalModel`, `restartComfyUI`, `cancelActiveRender`, `loadExtensions`) from the IIFE scope onto `window` so scene delete, single-scene render, click-to-upload frame slots, and cancel/reset controls work without `ReferenceError`s.
+- **Compact Left-Aligned Browse Buttons (`web/index.html`, `web/video_module.js`):**
+  - Added localized **📂 Browse / 📂 Durchsuchen** buttons (`btnBrowseImage` / `btnBrowseImageTip`) cleanly left-aligned directly below every VideoMaker image dropzone (Storyboard scenes, Quick Clip, Morph, Long Clip, and Lipsync) so Start/End frame boxes stay aligned while allowing file-dialog selection alongside drag-and-drop.
+- **Reliable Storyboard Scene Persistence Across Restarts (`web/video_module.js`):**
+  - Added `saved_at` timestamps to `collectUiState()` and updated `restoreUiState()` to prefer the newer state between `localStorage` and server `config.ui_state` (automatically syncing newer local state back to `/api/video/config`), plus `pagehide` `keepalive` flushing and immediate server saves on `deleteScene()`, `clearAllScenes()`, and `resetDefaultScenes()`.
 
 ## [v2.68] – 2026-12-05
 ### Stability, Range Streaming, Limits & Frontend Hardening
