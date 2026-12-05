@@ -2,6 +2,12 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.73] – 2026-12-05
+### VideoMaker — Reliable Storyboard Scene Persistence Across Restarts
+- **Immediate & Timestamped UI State Sync (`web/video_module.js`):**
+  - Added `saved_at` timestamps to `collectUiState()` and updated `restoreUiState()` to prefer the newer state between `localStorage` and server `config.ui_state` (automatically syncing newer local state back to `/api/video/config`).
+  - Added `keepalive` flushing on `pagehide` and immediate server saves on `deleteScene()`, `clearAllScenes()`, and `resetDefaultScenes()` so deleted/edited scenes are preserved reliably across restarts.
+
 ## [v2.72] – 2026-12-05
 ### VideoMaker — Compact Left-Aligned Browse Buttons
 - **Browse Button Styling (`web/index.html`, `web/video_module.js`):**

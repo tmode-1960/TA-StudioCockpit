@@ -1266,6 +1266,7 @@ let _saveUiTimer = null;
 function collectUiState() {
   return {
     saved: true,
+    saved_at: Date.now(),
     activeMode: state.activeMode || "director",
     activeTab: state.activeTab || "storyboard",
     profile: vmGetEl("selProfile")?.value || "ultra",
@@ -1340,24 +1341,44 @@ function collectUiState() {
   };
 }
 
-function saveUiState() {
+let _pendingServerUiSync = null;
+function _flushServerUiState(keepalive = false) {
+  if (!_pendingServerUiSync) return;
+  const payload = _pendingServerUiSync;
+  _pendingServerUiSync = null;
+  if (_saveUiTimer) {
+    clearTimeout(_saveUiTimer);
+    _saveUiTimer = null;
+  }
+  try {
+    fetch("/api/video/config", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ui_state: payload }),
+      keepalive: !!keepalive,
+    }).catch(() => {});
+  } catch (e) {}
+}
+
+if (typeof window !== "undefined") {
+  window.addEventListener("pagehide", () => _flushServerUiState(true));
+}
+
+function saveUiState(immediate = false) {
   if (state._restoringUi) return;
   const ui = collectUiState();
   state.config.ui_state = ui;
+  _pendingServerUiSync = ui;
   try {
     localStorage.setItem("tavideomaker.ui_state", JSON.stringify(ui));
   } catch (e) {}
 
   if (_saveUiTimer) clearTimeout(_saveUiTimer);
-  _saveUiTimer = setTimeout(async () => {
-    try {
-      await fetch("/api/video/config", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ui_state: ui }),
-      });
-    } catch (e) {}
-  }, 250);
+  if (immediate) {
+    _flushServerUiState(true);
+    return;
+  }
+  _saveUiTimer = setTimeout(() => _flushServerUiState(false), 250);
 }
 
 function _normalizeLegacyMediaUrls(obj) {
@@ -1387,13 +1408,20 @@ function _normalizeLegacyMediaUrls(obj) {
 }
 
 function restoreUiState(customUi = null) {
-  let ui = customUi || state.config?.ui_state;
-  if (!ui || !ui.saved) {
-    if (!customUi) {
-      try {
-        const raw = localStorage.getItem("tavideomaker.ui_state");
-        if (raw) ui = JSON.parse(raw);
-      } catch (e) {}
+  let ui = customUi;
+  let localIsNewer = false;
+  if (!ui) {
+    const serverUi = state.config?.ui_state;
+    let localUi = null;
+    try {
+      const raw = localStorage.getItem("tavideomaker.ui_state");
+      if (raw) localUi = JSON.parse(raw);
+    } catch (e) {}
+    if (localUi && localUi.saved && (!serverUi || !serverUi.saved || (Number(localUi.saved_at) || 0) > (Number(serverUi.saved_at) || 0))) {
+      ui = localUi;
+      localIsNewer = !!(serverUi && serverUi.saved);
+    } else {
+      ui = serverUi || localUi;
     }
   }
   if (!ui || !ui.saved) return;
@@ -1700,6 +1728,10 @@ function restoreUiState(customUi = null) {
     }
   } finally {
     state._restoringUi = false;
+  }
+  if (localIsNewer) {
+    _pendingServerUiSync = ui;
+    _flushServerUiState(false);
   }
 }
 
@@ -2620,13 +2652,13 @@ function updateSceneContinuity(idx, val) {
 function deleteScene(idx) {
   state.scenes.splice(idx, 1);
   renderScenes();
-  saveUiState();
+  saveUiState(true);
 }
 
 function resetDefaultScenes() {
   state.scenes = JSON.parse(JSON.stringify(DEFAULT_SCENES));
   renderScenes();
-  saveUiState();
+  saveUiState(true);
   showToast(currentLang === "de" ? "Standard-Szenen wiederhergestellt!" : "Default scenes restored!", "success");
 }
 
@@ -2634,7 +2666,7 @@ function clearAllScenes() {
   if (!state.scenes || state.scenes.length === 0) return;
   state.scenes = [];
   renderScenes();
-  saveUiState();
+  saveUiState(true);
   showToast(currentLang === "de" ? "Alle Szenen geleert." : "All scenes cleared.", "info");
 }
 

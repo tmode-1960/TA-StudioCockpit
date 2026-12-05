@@ -1,4 +1,4 @@
-# thomo.ART StudioCockpit (v2.72 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v2.73 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -166,6 +166,9 @@ Compare the output hash with the corresponding `.sha256` file attached to the re
 
 ## 📝 Recent Changes (Changelog)
 
+* **v2.73:**
+  * **VideoMaker — Reliable Storyboard Scene Persistence (`web/video_module.js`):** Added `saved_at` comparison between `localStorage` and server `config.ui_state`, `pagehide` keepalive flushing, and immediate server saves on `deleteScene()` / `clearAllScenes()` / `resetDefaultScenes()` so scene count changes persist reliably across restarts.
+
 * **v2.72:**
   * **VideoMaker — Compact Left-Aligned Browse Buttons (`web/index.html`, `web/video_module.js`):** Changed the **📂 Browse / 📂 Durchsuchen** buttons below VideoMaker image dropzones from full-width to compact, left-aligned buttons.
 
@@ -178,11 +181,11 @@ Compare the output hash with the corresponding `.sha256` file attached to the re
 * **v2.69:**
   * **VideoMaker — Storyboard Keyframes & Scene UI Handler Fixes (`modules/video_comfy.py`, `web/video_module.js`):** Fixed `NGContextImage` prompt validation errors by changing `"content": "scene"` to `"composition"` in `build_director_storyboard_workflow()`, and exposed inline-called VideoMaker/Storyboard handlers (`deleteScene`, `renderSingleScene`, `triggerSceneImageUpload`, `removeSceneFrame`, `cancelActiveRender`, etc.) from the IIFE scope onto `window` so scene deletion, single-scene rendering, and click-to-upload image slots work reliably.
 
+<details>
+<summary>Older releases (v1.21 – v2.68)</summary>
+
 * **v2.68:**
   * **Stability, Range Streaming, Limits & Frontend Hardening (`modules/discord_gif.py`, `modules/music_maker/`, `modules/video_*.py`, `modules/updater.py`, `web/`):** Added a `600s` ComfyUI polling timeout in DiscordGIF, fixed HTTP `bytes=-N` suffix ranges, tightened local audio fallback matching, and added `_history_lock` in MusicMaker; added frame/FPS & ZIP extraction limits in `video_comfy.py` and `updater.py`, newline filtering in `video_stitcher.py`, bounded `_whisper_cache` (32 entries), replaced `mktemp` in `wsl_vocal_align.py`, and added `encodeURIComponent` + `_safeHrefUrl()` in the frontend.
-
-<details>
-<summary>Older releases (v1.21 – v2.67)</summary>
 
 * **v2.67:**
   * **Non-Breaking Security, Bug & Concurrency Hardening (`server.py`, `comfy_client.py`, `modules/`, `web/video_module.js`, `web/gif_module.js`):** Fixed missing `base64`/`copy` imports and `uvr_stems/` stem-deletion matching + `utf-8-sig` SRT reads in MusicMaker, removed stray `super().do_GET()` in `video_maker.py` and `KNOWN_LORA_TRIGGERS` shadowing in `comfy_client.py`, hardened write-target filenames against path traversal (`video_maker.py`, `discord_gif.py`, `updater.py`), escaped extension/Tenor card DOM output (XSS), switched `voice_swap.py` worker args to JSON `sys.argv`, added `TA_WSL_PYTHON`/auto-detection in `srt_translate.py`, and secured atomic JSON writes with unique temp filenames and locks.
