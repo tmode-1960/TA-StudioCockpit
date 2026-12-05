@@ -40,7 +40,7 @@
       mode_masonry: "Masonry",
       mode_grid: "1:1 Raster",
       mode_rows: "Explorer-Liste",
-      btn_select_mode: "☑ Auswahl",
+      btn_select_mode: "☑ Auswahl (Strg+Klick)",
       btn_select_mode_title: "Mehrfachauswahl zum Verschieben / Kopieren / Löschen (oder Strg+Klick)",
       btn_duplicates: "👯 Duplikate",
       btn_duplicates_title: "Exakte Duplikate finden & bereinigen",
@@ -193,7 +193,7 @@
       mode_masonry: "Masonry",
       mode_grid: "1:1 Grid",
       mode_rows: "Explorer Rows",
-      btn_select_mode: "☑ Select",
+      btn_select_mode: "☑ Select (Ctrl+Click)",
       btn_select_mode_title: "Multi-select to move / copy / delete (or Ctrl+Click)",
       btn_duplicates: "👯 Duplicates",
       btn_duplicates_title: "Find & clean up exact duplicates",
@@ -1665,19 +1665,17 @@
       reader.readAsDataURL(file);
     });
 
-    const closeWmModal = () => {
-      const m = $("galWatermarkModal");
-      if (m) m.style.display = "none";
-    };
-    $("btnGalBatchWatermark")?.addEventListener("click", () => {
-      if (state.selectedPaths.size === 0) return;
+    let wmTargetPaths = [];
+    const openWatermarkModalForPaths = (paths) => {
+      if (!paths || paths.length === 0) return;
+      wmTargetPaths = paths.slice();
       const info = $("galWmCountInfo");
       if (info) {
         info.textContent = getLang() === "de"
-          ? `${state.selectedPaths.size} Datei(en) ausgewählt (Originale bleiben unverändert)`
-          : `${state.selectedPaths.size} file(s) selected (originals remain untouched)`;
+          ? `${wmTargetPaths.length} Datei(en) ausgewählt (Originale bleiben unverändert)`
+          : `${wmTargetPaths.length} file(s) selected (originals remain untouched)`;
       }
-      const firstPath = Array.from(state.selectedPaths)[0];
+      const firstPath = wmTargetPaths[0];
       const baseImg = new Image();
       baseImg.onload = () => {
         wmBaseImg = baseImg;
@@ -1686,6 +1684,19 @@
       baseImg.src = `/api/gallery/thumb?root=${encodeURIComponent(state.root)}&path=${encodeURIComponent(firstPath)}`;
       const m = $("galWatermarkModal");
       if (m) m.style.display = "flex";
+    };
+
+    const closeWmModal = () => {
+      const m = $("galWatermarkModal");
+      if (m) m.style.display = "none";
+    };
+    $("btnGalBatchWatermark")?.addEventListener("click", () => {
+      openWatermarkModalForPaths(Array.from(state.selectedPaths));
+    });
+    $("btnGalLbWatermark")?.addEventListener("click", () => {
+      const item = state.items[state.lbIndex];
+      if (!item || !item.path) return;
+      openWatermarkModalForPaths([item.path]);
     });
     $("btnGalWmClose")?.addEventListener("click", closeWmModal);
     $("btnGalWmCancel")?.addEventListener("click", closeWmModal);
@@ -1706,7 +1717,7 @@
       renderWmPreview();
     });
     $("btnGalWmApply")?.addEventListener("click", async () => {
-      if (state.selectedPaths.size === 0) return;
+      if (wmTargetPaths.length === 0) return;
       if (wmMode === "logo" && !wmLogoDataUrl) return;
       const btn = $("btnGalWmApply");
       if (btn) btn.disabled = true;
@@ -1716,7 +1727,7 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             root: state.root,
-            paths: Array.from(state.selectedPaths),
+            paths: wmTargetPaths,
             mode: wmMode,
             text: $("inpGalWmText")?.value || "© Studio Cockpit",
             logo_data_url: wmMode === "logo" ? wmLogoDataUrl : "",
