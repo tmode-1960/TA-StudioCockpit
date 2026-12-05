@@ -2,6 +2,11 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.89] – 2026-12-05
+### Watermark Studio — Persistentes Logo & Einstellungen
+- **LocalStorage-Persistenz (`web/gallery_module.js`):**
+  - Das ausgewählte PNG/WebP-Logo (`logoDataUrl` + Dateiname) sowie alle Watermark-Studio-Einstellungen (Modus, Text, Schriftart, Position, Farbe, Deckkraft, Größe und „Prompt & Metadaten behalten“) werden jetzt unter `ta_gal_wm_prefs_v1` im `localStorage` gespeichert und beim Neustart bzw. Neuladen automatisch wiederhergestellt.
+
 ## [v2.88] – 2026-12-05
 ### Watermark Studio — Optionale Prompt- & Metadaten-Übernahme
 - **Metadata-Option (`web/index.html`, `web/gallery_module.js`, `modules/gallery_indexer.py`):**

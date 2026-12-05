@@ -1558,10 +1558,28 @@
     });
 
     // --- Watermark Studio ---
+    const WM_PREFS_KEY = "ta_gal_wm_prefs_v1";
     let wmMode = "text";
     let wmLogoDataUrl = "";
+    let wmLogoName = "";
     let wmLogoImg = null;
     let wmBaseImg = null;
+    const saveWmPrefs = () => {
+      try {
+        localStorage.setItem(WM_PREFS_KEY, JSON.stringify({
+          mode: wmMode,
+          text: $("inpGalWmText")?.value ?? "© Studio Cockpit",
+          font: $("selGalWmFont")?.value ?? "Roboto-Regular.ttf",
+          pos: $("selGalWmPos")?.value ?? "bottom-right",
+          color: $("inpGalWmColor")?.value ?? "#ffffff",
+          opacity: $("rngGalWmOpacity")?.value ?? "55",
+          scale: $("rngGalWmScale")?.value ?? "4",
+          keepMeta: Boolean($("chkGalWmKeepMeta")?.checked),
+          logoDataUrl: wmLogoDataUrl || "",
+          logoName: wmLogoName || "",
+        }));
+      } catch (_) {}
+    };
     const wmLoadedFonts = new Map();
     const WM_FONT_FALLBACKS = {
       "Caveat-VariableFont_wght.ttf": '"Caveat", "Segoe Script", cursive',
@@ -1676,7 +1694,7 @@
       ctx.restore();
     };
 
-    const setWmMode = (mode) => {
+    const setWmMode = (mode, skipSave = false) => {
       wmMode = mode;
       $("btnGalWmModeText")?.classList.toggle("active", mode === "text");
       $("btnGalWmModeLogo")?.classList.toggle("active", mode === "logo");
@@ -1695,6 +1713,7 @@
         rng.value = "4";
         if (lbl) lbl.textContent = "4%";
       }
+      if (!skipSave) saveWmPrefs();
       renderWmPreview();
     };
 
@@ -1707,6 +1726,8 @@
       const reader = new FileReader();
       reader.onload = () => {
         wmLogoDataUrl = String(reader.result || "");
+        wmLogoName = file.name;
+        saveWmPrefs();
         const img = new Image();
         img.onload = () => {
           wmLogoImg = img;
@@ -1783,20 +1804,59 @@
     $("galWatermarkModal")?.addEventListener("click", (e) => {
       if (e.target?.id === "galWatermarkModal") closeWmModal();
     });
-    $("inpGalWmText")?.addEventListener("input", renderWmPreview);
-    $("selGalWmFont")?.addEventListener("change", renderWmPreview);
-    $("selGalWmPos")?.addEventListener("change", renderWmPreview);
-    $("inpGalWmColor")?.addEventListener("input", renderWmPreview);
+    $("inpGalWmText")?.addEventListener("input", () => { saveWmPrefs(); renderWmPreview(); });
+    $("selGalWmFont")?.addEventListener("change", () => { saveWmPrefs(); renderWmPreview(); });
+    $("selGalWmPos")?.addEventListener("change", () => { saveWmPrefs(); renderWmPreview(); });
+    $("inpGalWmColor")?.addEventListener("input", () => { saveWmPrefs(); renderWmPreview(); });
+    $("chkGalWmKeepMeta")?.addEventListener("change", saveWmPrefs);
     $("rngGalWmOpacity")?.addEventListener("input", (e) => {
       const lbl = $("lblGalWmOpacity");
       if (lbl) lbl.textContent = `${e.target.value}%`;
+      saveWmPrefs();
       renderWmPreview();
     });
     $("rngGalWmScale")?.addEventListener("input", (e) => {
       const lbl = $("lblGalWmScale");
       if (lbl) lbl.textContent = `${e.target.value}%`;
+      saveWmPrefs();
       renderWmPreview();
     });
+
+    // Restore persisted Watermark Studio settings & logo on startup
+    try {
+      const rawWm = localStorage.getItem(WM_PREFS_KEY);
+      if (rawWm) {
+        const p = JSON.parse(rawWm);
+        if (p && typeof p === "object") {
+          if (typeof p.text === "string" && $("inpGalWmText")) $("inpGalWmText").value = p.text;
+          if (typeof p.font === "string" && $("selGalWmFont")) $("selGalWmFont").value = p.font;
+          if (typeof p.pos === "string" && $("selGalWmPos")) $("selGalWmPos").value = p.pos;
+          if (typeof p.color === "string" && $("inpGalWmColor")) $("inpGalWmColor").value = p.color;
+          if (p.opacity !== undefined && $("rngGalWmOpacity")) {
+            $("rngGalWmOpacity").value = String(p.opacity);
+            if ($("lblGalWmOpacity")) $("lblGalWmOpacity").textContent = `${p.opacity}%`;
+          }
+          if ($("chkGalWmKeepMeta")) $("chkGalWmKeepMeta").checked = Boolean(p.keepMeta);
+          if (typeof p.logoDataUrl === "string" && p.logoDataUrl) {
+            wmLogoDataUrl = p.logoDataUrl;
+            wmLogoName = String(p.logoName || "Logo");
+            const img = new Image();
+            img.onload = () => {
+              wmLogoImg = img;
+              const st = $("galWmLogoStatus");
+              if (st) st.textContent = `✅ ${wmLogoName} (${img.naturalWidth}×${img.naturalHeight})`;
+              renderWmPreview();
+            };
+            img.src = wmLogoDataUrl;
+          }
+          setWmMode(p.mode === "logo" ? "logo" : "text", true);
+          if (p.scale !== undefined && $("rngGalWmScale")) {
+            $("rngGalWmScale").value = String(p.scale);
+            if ($("lblGalWmScale")) $("lblGalWmScale").textContent = `${p.scale}%`;
+          }
+        }
+      }
+    } catch (_) {}
     $("btnGalWmApply")?.addEventListener("click", async () => {
       if (wmTargetPaths.length === 0) return;
       if (wmMode === "logo" && !wmLogoDataUrl) {

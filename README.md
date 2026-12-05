@@ -1,4 +1,4 @@
-# thomo.ART StudioCockpit (v2.88 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v2.89 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -181,6 +181,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v2.89:**
+  * **Watermark Studio — Persistent Logo & Settings (`web/gallery_module.js`):** Persisted the selected PNG/WebP logo (`logoDataUrl` + filename) and all Watermark Studio settings (mode, text, font, position, color, opacity, size, and keep-metadata toggle) in `localStorage` (`ta_gal_wm_prefs_v1`) so they survive reloads and restarts.
+
 * **v2.88:**
   * **Watermark Studio — Optional Prompt & Metadata Preservation (`web/index.html`, `web/gallery_module.js`, `modules/gallery_indexer.py`):** Added a `#chkGalWmKeepMeta` checkbox (unchecked by default so exported `*_wm` copies strip prompts/metadata unless opted in); when enabled, PNG text chunks (`PngInfo`) and JPEG/WebP `exif` data are preserved.
 
@@ -193,11 +196,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v2.85 (includes v2.76 – v2.85):**
   * **Gallery — Boolean Search, Duplicate Finder, Watermark Studio (Live Preview & PNG Logo) & UI/Docs (`modules/gallery_indexer.py`, `web/index.html`, `web/gallery_module.js`, `README.md`, `TODO.md`):** Added Boolean Search (`AND`, `OR`/`|`, `"exact phrases"`, `-exclusions`), exact SHA-256 **Duplicate Finder** (`👯 Duplicates`) with uncropped `220px` previews and Purgatory cleanup, non-destructive **Watermark Studio** (`💧 Watermark` via **`☑ Select (Ctrl+Click)`** or directly inside the **Lightbox**) with live canvas preview, **Text** & **PNG/WebP/SVG Logo Stamp** modes, progress bar, and fast incremental indexing; moved `galStatsBadge` to the right end of the toolbar, credited **Wotan** in *Special Thanks*, and added the **Safe Updates & Private Data (`data/`)** section to `README.md`.
 
+<details>
+<summary>Older releases (v1.21 – v2.75)</summary>
+
 * **v2.75:**
   * **VideoMaker — Single-Scene Resolution, FPS & Seed Fix (`web/video_module.js`):** Fixed `renderSingleScene()` to read `selResolution`, `selFps`, and `getEffectiveVideoSeed()` instead of nonexistent element IDs (`selectResolution`/`selectFps`/`inputVideoSeed`), ensuring single-scene renders honor the chosen format, FPS, and seed.
-
-<details>
-<summary>Older releases (v1.21 – v2.74)</summary>
 
 * **v2.74:**
   * **MusicMaker — YuE2 Checkpoint Depth Check, Writable Folder Guard & `HF_ENDPOINT` Support (`modules/music_maker/music_service.py`, `web/music/app.js`, `TODO.md`):** Added safetensors header inspection for YuE2 checkpoint layer counts (warning on >28-layer checkpoints like 4.6B and blocking mismatched music/text halves), added reliable `_is_dir_writable()` probing to skip read-only ComfyUI model folders with clear error messages, added `HF_ENDPOINT` mirror support for Hugging Face model downloads, and added optional Plenio 2.0+ items (SSE stream, AAC/M4A export, `yue2-daw`) to `TODO.md`.
