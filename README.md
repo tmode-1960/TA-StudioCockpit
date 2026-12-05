@@ -1,4 +1,4 @@
-# thomo.ART StudioCockpit (v2.74 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v2.75 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -166,6 +166,9 @@ Compare the output hash with the corresponding `.sha256` file attached to the re
 
 ## 📝 Recent Changes (Changelog)
 
+* **v2.75:**
+  * **VideoMaker — Single-Scene Resolution, FPS & Seed Fix (`web/video_module.js`):** Fixed `renderSingleScene()` to read `selResolution`, `selFps`, and `getEffectiveVideoSeed()` instead of nonexistent element IDs (`selectResolution`/`selectFps`/`inputVideoSeed`), ensuring single-scene renders honor the chosen format, FPS, and seed.
+
 * **v2.74:**
   * **MusicMaker — YuE2 Checkpoint Depth Check, Writable Folder Guard & `HF_ENDPOINT` Support (`modules/music_maker/music_service.py`, `web/music/app.js`, `TODO.md`):** Added safetensors header inspection for YuE2 checkpoint layer counts (warning on >28-layer checkpoints like 4.6B and blocking mismatched music/text halves), added reliable `_is_dir_writable()` probing to skip read-only ComfyUI model folders with clear error messages, added `HF_ENDPOINT` mirror support for Hugging Face model downloads, and added optional Plenio 2.0+ items (SSE stream, AAC/M4A export, `yue2-daw`) to `TODO.md`.
 
@@ -178,11 +181,11 @@ Compare the output hash with the corresponding `.sha256` file attached to the re
 * **v2.67:**
   * **Non-Breaking Security, Bug & Concurrency Hardening (`server.py`, `comfy_client.py`, `modules/`, `web/video_module.js`, `web/gif_module.js`):** Fixed missing `base64`/`copy` imports and `uvr_stems/` stem-deletion matching + `utf-8-sig` SRT reads in MusicMaker, removed stray `super().do_GET()` in `video_maker.py` and `KNOWN_LORA_TRIGGERS` shadowing in `comfy_client.py`, hardened write-target filenames against path traversal (`video_maker.py`, `discord_gif.py`, `updater.py`), escaped extension/Tenor card DOM output (XSS), switched `voice_swap.py` worker args to JSON `sys.argv`, added `TA_WSL_PYTHON`/auto-detection in `srt_translate.py`, and secured atomic JSON writes with unique temp filenames and locks.
 
+<details>
+<summary>Older releases (v1.21 – v2.66)</summary>
+
 * **v2.66:**
   * **Style Mixer — Active LLM Badge (`web/index.html`, `web/style_library.js`):** Added a live `#styleMixerLlmBadge` pill in the **🎨 Style Mixer** bar displaying the currently selected Cockpit LLM before clicking **✨ AI Mix**, syncing automatically on `#selLLMModel` changes.
-
-<details>
-<summary>Older releases (v1.21 – v2.65)</summary>
 
 * **v2.65:**
   * **Style Library — Multi-Select Style Mixer & AI Blend (`modules/style_library.py`, `web/style_library.js`, `web/index.html`, `web/style.css`):** Added a non-breaking **➕ Mix** toggle on style cards (up to 4 styles) with per-style weight selectors (`0.4×`–`1.4×`), **🔗 Combine** (weighted join + deduplicated Negative Prompts), and **✨ AI Mix** (`POST /api/styles/mix` to blend styles into a contradiction-free hybrid prompt with offline fallback).

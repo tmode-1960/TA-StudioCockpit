@@ -2888,12 +2888,9 @@ async function renderSingleScene(idx) {
     showToast(t("animaticOfflineNotice") || (currentLang === "de" ? "ComfyUI offline — erstelle Storyboard Animatic..." : "ComfyUI offline — generating Animatic Preview..."), "info", 4000);
   }
 
-  const resVal = vmGetEl("selectResolution")?.value || "720p";
-  const fpsVal = parseInt(vmGetEl("selectFps")?.value || "24", 10);
-  const seedInput = vmGetEl("inputVideoSeed");
-  const seedVal = sc._retakeSeed
-    ? sc._retakeSeed
-    : (seedInput && seedInput.value ? parseInt(seedInput.value, 10) : Math.floor(Math.random() * 1000000));
+  const resVal = vmGetEl("selResolution")?.value || "720p";
+  const fpsVal = parseInt(vmGetEl("selFps")?.value || "24", 10);
+  const seedVal = sc._retakeSeed ? sc._retakeSeed : getEffectiveVideoSeed();
   delete sc._retakeSeed;
 
   try {

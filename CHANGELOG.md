@@ -2,6 +2,11 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.75] – 2026-12-05
+### VideoMaker — Single-Scene Resolution, FPS & Seed Fix
+- **Element ID Fix (`web/video_module.js`):**
+  - Fixed `renderSingleScene()` reading nonexistent DOM IDs (`selectResolution`, `selectFps`, `inputVideoSeed`) instead of `selResolution`, `selFps`, and `getEffectiveVideoSeed()`, so single-scene renders now honor the selected resolution/aspect ratio, FPS, and seed settings.
+
 ## [v2.74] – 2026-12-05
 ### MusicMaker — YuE2 Checkpoint Depth Check, Writable Folder Guard & `HF_ENDPOINT` Support (Plenio 2.0.4)
 - **YuE2 Checkpoint Depth Inspection (`modules/music_maker/music_service.py`, `web/music/app.js`):**
