@@ -157,6 +157,21 @@ Compare the output hash with the corresponding `.sha256` file attached to the re
 
 ---
 
+## 🛡️ Safe Updates & Private Data (`data/`)
+* **In-App Auto-Updater:** StudioCockpit checks GitHub Releases automatically, displays formatted release notes, verifies the matching `.sha256` checksum when present, and updates safely without touching `data/`.
+* **Manual / Git Updates:** Replacing `StudioCockpit.exe` from a new release ZIP (or running `git pull --ff-only` when running from Python source) preserves all settings and personal libraries.
+
+Everything personal is stored strictly inside the gitignored `data/` folder:
+* `data/config.json` — ComfyUI paths, encrypted API keys, and UI/module settings
+* `data/gallery_cache/` — Non-destructive gallery index, thumbnails, favorites, Purgatory, notes, and mounted folder roots
+* `data/user_prompts.json` & `data/user_styles.json` — Personal prompts, favorites, and custom styles
+* `data/gif_config.json` & `data/gif_library.json` — DiscordGIF settings and saved GIF collection
+* `data/webview/` — Desktop WebView profile and window state
+
+Nothing is written into your media directories unless you explicitly trigger an action (moving, copying, deleting, or exporting watermarked copies).
+
+---
+
 ## 🔒 Security Notes
 * **Local-only by default:** StudioCockpit binds to `127.0.0.1:8095` and validates `Host` and `Origin` / `Sec-Fetch-Site` headers to protect against DNS rebinding and cross-site requests.
 * **Encrypted API keys:** Cloud LLM API keys are encrypted at rest via Windows DPAPI (`CryptProtectData`) and never sent unmasked to the browser.
