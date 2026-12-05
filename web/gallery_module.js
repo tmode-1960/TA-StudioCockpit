@@ -1675,13 +1675,39 @@
           ? `${wmTargetPaths.length} Datei(en) ausgewählt (Originale bleiben unverändert)`
           : `${wmTargetPaths.length} file(s) selected (originals remain untouched)`;
       }
+      const logoFile = $("inpGalWmLogo")?.files?.[0];
+      if (logoFile && !wmLogoImg) {
+        const reader = new FileReader();
+        reader.onload = () => {
+          wmLogoDataUrl = String(reader.result || "");
+          const img = new Image();
+          img.onload = () => {
+            wmLogoImg = img;
+            const st = $("galWmLogoStatus");
+            if (st) st.textContent = `✅ ${logoFile.name} (${img.naturalWidth}×${img.naturalHeight})`;
+            renderWmPreview();
+          };
+          img.src = wmLogoDataUrl;
+        };
+        reader.readAsDataURL(logoFile);
+      }
       const firstPath = wmTargetPaths[0];
       const baseImg = new Image();
       baseImg.onload = () => {
         wmBaseImg = baseImg;
         renderWmPreview();
       };
+      baseImg.onerror = () => {
+        if (!baseImg.dataset.fallback) {
+          baseImg.dataset.fallback = "1";
+          baseImg.src = `/api/gallery/media?root=${encodeURIComponent(state.root)}&path=${encodeURIComponent(firstPath)}`;
+        }
+      };
       baseImg.src = `/api/gallery/thumb?root=${encodeURIComponent(state.root)}&path=${encodeURIComponent(firstPath)}`;
+      if (baseImg.complete && baseImg.naturalWidth > 0) {
+        wmBaseImg = baseImg;
+        renderWmPreview();
+      }
       const m = $("galWatermarkModal");
       if (m) m.style.display = "flex";
     };
@@ -1718,7 +1744,11 @@
     });
     $("btnGalWmApply")?.addEventListener("click", async () => {
       if (wmTargetPaths.length === 0) return;
-      if (wmMode === "logo" && !wmLogoDataUrl) return;
+      if (wmMode === "logo" && !wmLogoDataUrl) {
+        const st = $("galWmLogoStatus");
+        if (st) st.textContent = getLang() === "de" ? "⚠️ Bitte zuerst ein PNG/WebP-Logo auswählen" : "⚠️ Please select a PNG/WebP logo first";
+        return;
+      }
       const btn = $("btnGalWmApply");
       const pWrap = $("galWmProgressWrap");
       const pBar = $("galWmProgressBar");
