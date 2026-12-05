@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>thomo.ART StudioCockpit v2.78 (FLEXMOD Edition)</title>
+  <title>thomo.ART StudioCockpit v2.79 (FLEXMOD Edition)</title>
   <link rel="icon" type="image/png" href="/logo.png?v=1.45">
   <link rel="icon" href="/favicon.ico?v=1.45">
   <script>
@@ -3307,8 +3307,8 @@
             <div id="galDupList" style="overflow-y:auto; flex:1; display:flex; flex-direction:column; gap:10px; padding-right:4px;"></div>
           </div>
           <div class="modal-footer" style="display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap;">
-            <button type="button" class="btn-action" id="btnGalDupSelectAll" data-gal-i18n="dup_select_all" hidden>☑ Alle Duplikate (außer Älteste) wählen</button>
-            <button type="button" class="btn-action" id="btnGalDupPurgatory" style="color:var(--warning, #f59e0b);" data-gal-i18n="dup_to_purgatory" hidden>🕯️ Gewählte in Purgatory</button>
+            <button type="button" class="btn-action" id="btnGalDupSelectAll" data-gal-i18n="dup_select_all" style="display:none;">☑ Alle Duplikate (außer Älteste) wählen</button>
+            <button type="button" class="btn-action" id="btnGalDupPurgatory" style="display:none; color:var(--warning, #f59e0b);" data-gal-i18n="dup_to_purgatory">🕯️ Gewählte in Purgatory</button>
             <button type="button" class="btn-action" id="btnGalDupCancel" data-gal-i18n="dup_close">Schließen</button>
           </div>
         </div>
@@ -3805,7 +3805,7 @@
   <!-- Toast Notification Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="/app.js?v=2.78"></script>
+  <script src="/app.js?v=2.79"></script>
   <script src="/gif_module.js?v=0.79"></script>
   <script src="/gallery_module.js?v=5"></script>
   <script src="/video_module.js?v=1.00"></script>

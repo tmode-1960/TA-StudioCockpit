@@ -1606,8 +1606,8 @@
       const btnPurg = $("btnGalDupPurgatory");
       if (!m || !list || !summary) return;
       m.style.display = "flex";
-      if (btnSelAll) btnSelAll.hidden = true;
-      if (btnPurg) btnPurg.hidden = true;
+      if (btnSelAll) btnSelAll.style.display = "none";
+      if (btnPurg) btnPurg.style.display = "none";
       summary.textContent = getLang() === "de" ? "🔍 Suche nach exakten Duplikaten…" : "🔍 Scanning for exact duplicates…";
       list.innerHTML = "";
       try {
@@ -1615,8 +1615,8 @@
         const data = await resp.json();
         const groups = data.groups || [];
         const mb = ((data.total_wasted || 0) / (1024 * 1024)).toFixed(2);
-        if (btnSelAll) btnSelAll.hidden = groups.length === 0;
-        if (btnPurg) btnPurg.hidden = groups.length === 0;
+        if (btnSelAll) btnSelAll.style.display = groups.length > 0 ? "inline-flex" : "none";
+        if (btnPurg) btnPurg.style.display = groups.length > 0 ? "inline-flex" : "none";
         summary.textContent = groups.length === 0
           ? (getLang() === "de" ? "✅ Keine exakten Duplikate gefunden." : "✅ No exact duplicates found.")
           : (getLang() === "de"
