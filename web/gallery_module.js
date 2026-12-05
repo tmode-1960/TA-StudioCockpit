@@ -1622,17 +1622,18 @@
           : (getLang() === "de"
               ? `${groups.length} Duplikat-Gruppe(n) gefunden (${mb} MB einsparbar)`
               : `${groups.length} duplicate group(s) found (${mb} MB reclaimable)`);
+        const isDe = getLang() === "de";
         list.innerHTML = groups.map((g, gi) => `
-          <div style="border:1px solid rgba(255,255,255,0.1); border-radius:8px; padding:8px; background:rgba(0,0,0,0.2);">
-            <div style="font-size:11px; opacity:0.75; margin-bottom:6px;">#${gi + 1} · ${(g.size / 1024).toFixed(1)} KB · ${g.items.length} Dateien</div>
-            <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:8px;">
+          <div style="border:1px solid rgba(255,255,255,0.1); border-radius:8px; padding:10px; background:rgba(0,0,0,0.2);">
+            <div style="font-size:12px; opacity:0.8; margin-bottom:8px;">#${gi + 1} · ${(g.size / 1024).toFixed(1)} KB · ${g.items.length} ${isDe ? "Dateien" : "files"}</div>
+            <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); gap:10px;">
               ${g.items.map((it, idx) => `
-                <label style="display:flex; flex-direction:column; gap:4px; font-size:11px; cursor:pointer; padding:4px; border-radius:6px; background:rgba(255,255,255,0.03);">
+                <label style="display:flex; flex-direction:column; gap:6px; font-size:12px; cursor:pointer; padding:6px; border-radius:6px; background:rgba(255,255,255,0.03);">
                   <div style="display:flex; align-items:center; gap:6px;">
                     <input type="checkbox" class="gal-dup-chk" data-path="${it.path.replace(/"/g, "&quot;")}" ${idx > 0 ? "checked" : ""}>
-                    <span style="opacity:${idx === 0 ? "1" : "0.7"}; font-weight:${idx === 0 ? "600" : "400"};">${idx === 0 ? "⭐ Original" : "Duplikat"}</span>
+                    <span style="opacity:${idx === 0 ? "1" : "0.75"}; font-weight:${idx === 0 ? "600" : "400"};">${idx === 0 ? "⭐ Original" : (isDe ? "Duplikat" : "Duplicate")}</span>
                   </div>
-                  <img src="${it.thumb_url}" loading="lazy" style="width:100%; height:90px; object-fit:cover; border-radius:4px;">
+                  <img src="${it.thumb_url}" loading="lazy" style="width:100%; height:220px; object-fit:contain; background:rgba(0,0,0,0.35); border-radius:4px;">
                   <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${it.path.replace(/"/g, "&quot;")}">${it.name}</span>
                 </label>
               `).join("")}
