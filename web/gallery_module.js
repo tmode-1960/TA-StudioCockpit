@@ -1501,6 +1501,125 @@
       }
     });
 
+    // --- Watermark Studio ---
+    const closeWmModal = () => {
+      const m = $("galWatermarkModal");
+      if (m) m.hidden = true;
+    };
+    $("btnGalBatchWatermark")?.addEventListener("click", () => {
+      if (state.selectedPaths.size === 0) return;
+      const info = $("galWmCountInfo");
+      if (info) {
+        info.textContent = getLang() === "de"
+          ? `${state.selectedPaths.size} Datei(en) ausgewählt (Originale bleiben unverändert)`
+          : `${state.selectedPaths.size} file(s) selected (originals remain untouched)`;
+      }
+      const m = $("galWatermarkModal");
+      if (m) m.hidden = false;
+    });
+    $("btnGalWmClose")?.addEventListener("click", closeWmModal);
+    $("btnGalWmCancel")?.addEventListener("click", closeWmModal);
+    $("rngGalWmOpacity")?.addEventListener("input", (e) => {
+      const lbl = $("lblGalWmOpacity");
+      if (lbl) lbl.textContent = `${e.target.value}%`;
+    });
+    $("rngGalWmScale")?.addEventListener("input", (e) => {
+      const lbl = $("lblGalWmScale");
+      if (lbl) lbl.textContent = `${e.target.value}%`;
+    });
+    $("btnGalWmApply")?.addEventListener("click", async () => {
+      if (state.selectedPaths.size === 0) return;
+      const btn = $("btnGalWmApply");
+      if (btn) btn.disabled = true;
+      try {
+        const resp = await fetch("/api/gallery/watermark", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            root: state.root,
+            paths: Array.from(state.selectedPaths),
+            text: $("inpGalWmText")?.value || "© Studio Cockpit",
+            position: $("selGalWmPos")?.value || "bottom-right",
+            color: $("inpGalWmColor")?.value || "#ffffff",
+            opacity: (Number($("rngGalWmOpacity")?.value || 55)) / 100,
+            scale: (Number($("rngGalWmScale")?.value || 4)) / 100,
+          }),
+        });
+        if (resp.ok) {
+          closeWmModal();
+          state.selectedPaths.clear();
+          await fetchItems(false);
+        }
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    });
+
+    // --- Duplicate Finder ---
+    const closeDupModal = () => {
+      const m = $("galDuplicatesModal");
+      if (m) m.hidden = true;
+    };
+    $("btnGalDupClose")?.addEventListener("click", closeDupModal);
+    $("btnGalDuplicates")?.addEventListener("click", async () => {
+      const m = $("galDuplicatesModal");
+      const list = $("galDupList");
+      const summary = $("galDupSummary");
+      if (!m || !list || !summary) return;
+      m.hidden = false;
+      summary.textContent = getLang() === "de" ? "🔍 Suche nach exakten Duplikaten…" : "🔍 Scanning for exact duplicates…";
+      list.innerHTML = "";
+      try {
+        const resp = await fetch(`/api/gallery/duplicates?root=${encodeURIComponent(state.root)}`);
+        const data = await resp.json();
+        const groups = data.groups || [];
+        const mb = ((data.total_wasted || 0) / (1024 * 1024)).toFixed(2);
+        summary.textContent = groups.length === 0
+          ? (getLang() === "de" ? "✅ Keine exakten Duplikate gefunden." : "✅ No exact duplicates found.")
+          : (getLang() === "de"
+              ? `${groups.length} Duplikat-Gruppe(n) gefunden (${mb} MB einsparbar)`
+              : `${groups.length} duplicate group(s) found (${mb} MB reclaimable)`);
+        list.innerHTML = groups.map((g, gi) => `
+          <div style="border:1px solid rgba(255,255,255,0.1); border-radius:8px; padding:8px; background:rgba(0,0,0,0.2);">
+            <div style="font-size:11px; opacity:0.75; margin-bottom:6px;">#${gi + 1} · ${(g.size / 1024).toFixed(1)} KB · ${g.items.length} Dateien</div>
+            <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:8px;">
+              ${g.items.map((it, idx) => `
+                <label style="display:flex; flex-direction:column; gap:4px; font-size:11px; cursor:pointer; padding:4px; border-radius:6px; background:rgba(255,255,255,0.03);">
+                  <div style="display:flex; align-items:center; gap:6px;">
+                    <input type="checkbox" class="gal-dup-chk" data-path="${it.path.replace(/"/g, "&quot;")}" ${idx > 0 ? "checked" : ""}>
+                    <span style="opacity:${idx === 0 ? "1" : "0.7"}; font-weight:${idx === 0 ? "600" : "400"};">${idx === 0 ? "⭐ Original" : "Duplikat"}</span>
+                  </div>
+                  <img src="${it.thumb_url}" loading="lazy" style="width:100%; height:90px; object-fit:cover; border-radius:4px;">
+                  <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${it.path.replace(/"/g, "&quot;")}">${it.name}</span>
+                </label>
+              `).join("")}
+            </div>
+          </div>
+        `).join("");
+      } catch (err) {
+        summary.textContent = `❌ ${err.message || err}`;
+      }
+    });
+    $("btnGalDupSelectAll")?.addEventListener("click", () => {
+      const chks = document.querySelectorAll("#galDupList .gal-dup-chk");
+      chks.forEach((chk, i) => {
+        // Keep first item of each group unchecked if possible, or check all non-originals
+        const label = chk.closest("label");
+        const isOrig = label?.textContent?.includes("⭐ Original");
+        chk.checked = !isOrig;
+      });
+    });
+    $("btnGalDupPurgatory")?.addEventListener("click", async () => {
+      const paths = Array.from(document.querySelectorAll("#galDupList .gal-dup-chk:checked"))
+        .map((el) => el.getAttribute("data-path"))
+        .filter(Boolean);
+      if (paths.length === 0) return;
+      if (await stageOrRescuePurgatory(paths, "stage")) {
+        closeDupModal();
+        await fetchItems(false);
+      }
+    });
+
     $("btnGalBatchRescue")?.addEventListener("click", async () => {
       if (state.selectedPaths.size === 0) return;
       if (await stageOrRescuePurgatory(Array.from(state.selectedPaths), "rescue")) {

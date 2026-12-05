@@ -51,6 +51,81 @@ def init_module(
     _GET_CONFIG = get_config_fn
 
 
+def _matches_boolean_query(hay: str, query: str) -> bool:
+    """Evaluate a boolean search query with AND (space/comma), OR (| / OR), \"exact phrases\", and -exclusions."""
+    q = (query or "").strip()
+    if not q:
+        return True
+    # Split top-level OR branches on | or standalone OR (outside quotes)
+    or_branches: List[str] = []
+    cur: List[str] = []
+    in_quotes = False
+    i = 0
+    n = len(q)
+    while i < n:
+        ch = q[i]
+        if ch == '"':
+            in_quotes = not in_quotes
+            cur.append(ch)
+            i += 1
+        elif not in_quotes and ch == "|":
+            or_branches.append("".join(cur))
+            cur = []
+            i += 1
+        elif not in_quotes and q[i : i + 2] == "OR" and (i == 0 or q[i - 1].isspace()) and (i + 2 == n or q[i + 2].isspace()):
+            or_branches.append("".join(cur))
+            cur = []
+            i += 2
+        else:
+            cur.append(ch)
+            i += 1
+    or_branches.append("".join(cur))
+
+    for branch in or_branches:
+        branch = branch.strip()
+        if not branch:
+            continue
+        # Tokenize branch into terms (respecting quotes and -exclusions)
+        tokens: List[str] = []
+        tok: List[str] = []
+        b_quotes = False
+        for ch in branch:
+            if ch == '"':
+                b_quotes = not b_quotes
+                tok.append(ch)
+            elif not b_quotes and (ch.isspace() or ch == ","):
+                if tok:
+                    tokens.append("".join(tok))
+                    tok = []
+            else:
+                tok.append(ch)
+        if tok:
+            tokens.append("".join(tok))
+
+        if not tokens:
+            continue
+        branch_ok = True
+        for t in tokens:
+            if t.upper() == "AND":
+                continue
+            neg = False
+            if t.startswith("-") and len(t) > 1:
+                neg = True
+                t = t[1:]
+            if len(t) >= 2 and t.startswith('"') and t.endswith('"'):
+                t = t[1:-1]
+            t_low = t.lower().strip()
+            if not t_low:
+                continue
+            found = t_low in hay
+            if (neg and found) or (not neg and not found):
+                branch_ok = False
+                break
+        if branch_ok:
+            return True
+    return False
+
+
 def _tr(de: str, en: str) -> str:
     try:
         cfg = _GET_CONFIG() if _GET_CONFIG else {}
@@ -426,7 +501,7 @@ class GalleryIndexer:
                         str(item.get("seed") or ""),
                     ]
                 ).lower()
-                if q not in hay:
+                if not _matches_boolean_query(hay, search):
                     continue
 
             enriched = dict(item)
@@ -667,6 +742,174 @@ class GalleryIndexer:
             self.scan_and_index(force=True)
         return count
 
+    def find_duplicates(self) -> Dict[str, Any]:
+        """Find exact duplicate files (by size + SHA-256) among non-purgatory items."""
+        import hashlib
+
+        self.scan_and_index(force=False)
+        with self._lock:
+            all_items = list(self._index.values())
+            purg = set(self._purgatory)
+
+        by_size: Dict[int, List[Dict[str, Any]]] = {}
+        for item in all_items:
+            rel = item["path"]
+            if rel in purg:
+                continue
+            sz = int(item.get("size") or 0)
+            if sz <= 0:
+                continue
+            by_size.setdefault(sz, []).append(item)
+
+        r_q = urllib.parse.quote(self.root_id, safe="")
+        groups: List[Dict[str, Any]] = []
+        total_wasted = 0
+
+        for sz, candidates in by_size.items():
+            if len(candidates) < 2:
+                continue
+            by_hash: Dict[str, List[Dict[str, Any]]] = {}
+            for item in candidates:
+                full_path = self.resolve_safe_path(item["path"])
+                if not full_path or not os.path.isfile(full_path):
+                    continue
+                try:
+                    h = hashlib.sha256()
+                    with open(full_path, "rb") as f:
+                        while True:
+                            chunk = f.read(65536)
+                            if not chunk:
+                                break
+                            h.update(chunk)
+                    digest = h.hexdigest()
+                    by_hash.setdefault(digest, []).append(item)
+                except Exception:
+                    continue
+
+            for digest, dupes in by_hash.items():
+                if len(dupes) < 2:
+                    continue
+                dupes_sorted = sorted(dupes, key=lambda x: (float(x.get("mtime") or 0), x["path"]))
+                wasted = sz * (len(dupes_sorted) - 1)
+                total_wasted += wasted
+                groups.append(
+                    {
+                        "hash": digest[:16],
+                        "size": sz,
+                        "wasted": wasted,
+                        "items": [
+                            {
+                                "path": it["path"],
+                                "name": it.get("name", ""),
+                                "folder": it.get("folder", ""),
+                                "size": sz,
+                                "mtime": it.get("mtime", 0),
+                                "width": it.get("width", 0),
+                                "height": it.get("height", 0),
+                                "media_type": it.get("media_type", "image"),
+                                "thumb_url": f"/api/gallery/thumb?root={r_q}&path={urllib.parse.quote(it['path'], safe='')}",
+                            }
+                            for it in dupes_sorted
+                        ],
+                    }
+                )
+
+        groups.sort(key=lambda g: g["wasted"], reverse=True)
+        return {"groups": groups, "total_groups": len(groups), "total_wasted": total_wasted}
+
+    def watermark_items(
+        self,
+        rel_paths: List[str],
+        text: str = "© Studio Cockpit",
+        position: str = "bottom-right",
+        opacity: float = 0.55,
+        scale: float = 0.04,
+        color: str = "#ffffff",
+    ) -> Dict[str, Any]:
+        """Non-destructively apply a text watermark to image items, saving *_wm.<ext> copies."""
+        from PIL import Image, ImageDraw, ImageFont
+
+        text = (text or "").strip()
+        if not text:
+            return {"count": 0, "outputs": []}
+
+        op = max(0.05, min(1.0, float(opacity)))
+        sc = max(0.015, min(0.15, float(scale)))
+        col_hex = (color or "#ffffff").strip().lstrip("#")
+        if len(col_hex) == 6:
+            r, g, b = int(col_hex[0:2], 16), int(col_hex[2:4], 16), int(col_hex[4:6], 16)
+        else:
+            r, g, b = 255, 255, 255
+        alpha = int(round(op * 255))
+
+        outputs: List[str] = []
+        for rel in rel_paths:
+            full_path = self.resolve_safe_path(rel)
+            if not full_path or not os.path.isfile(full_path):
+                continue
+            ext = os.path.splitext(full_path)[1].lower()
+            if ext not in (".png", ".jpg", ".jpeg", ".webp"):
+                continue
+            try:
+                with Image.open(full_path) as im:
+                    base = im.convert("RGBA")
+                    w, h = base.size
+                    font_size = max(14, int(round(w * sc)))
+                    font = None
+                    for fp in ("C:/Windows/Fonts/arialbd.ttf", "C:/Windows/Fonts/segoeui.ttf", "arial.ttf"):
+                        if os.path.isfile(fp):
+                            try:
+                                font = ImageFont.truetype(fp, font_size)
+                                break
+                            except Exception:
+                                pass
+                    if font is None:
+                        font = ImageFont.load_default()
+
+                    overlay = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+                    draw = ImageDraw.Draw(overlay)
+                    bbox = draw.textbbox((0, 0), text, font=font)
+                    tw = bbox[2] - bbox[0]
+                    th = bbox[3] - bbox[1]
+                    pad = max(16, int(round(w * 0.025)))
+
+                    if position == "tile":
+                        step_x = max(tw + pad * 2, int(w * 0.28))
+                        step_y = max(th + pad * 2, int(h * 0.22))
+                        for yy in range(pad, h, step_y):
+                            for xx in range(pad, w, step_x):
+                                draw.text((xx + 1, yy + 1), text, font=font, fill=(0, 0, 0, int(alpha * 0.6)))
+                                draw.text((xx, yy), text, font=font, fill=(r, g, b, alpha))
+                    else:
+                        if position == "top-left":
+                            x, y = pad, pad
+                        elif position == "top-right":
+                            x, y = max(pad, w - tw - pad), pad
+                        elif position == "bottom-left":
+                            x, y = pad, max(pad, h - th - pad)
+                        elif position == "center":
+                            x, y = max(0, (w - tw) // 2), max(0, (h - th) // 2)
+                        else:  # bottom-right
+                            x, y = max(pad, w - tw - pad), max(pad, h - th - pad)
+                        draw.text((x + 2, y + 2), text, font=font, fill=(0, 0, 0, int(alpha * 0.6)))
+                        draw.text((x, y), text, font=font, fill=(r, g, b, alpha))
+
+                    merged = Image.alpha_composite(base, overlay)
+                    parent_dir = os.path.dirname(full_path)
+                    stem, orig_ext = os.path.splitext(os.path.basename(full_path))
+                    dest_path = self._unique_dest(parent_dir, f"{stem}_wm{orig_ext}")
+                    if orig_ext.lower() in (".jpg", ".jpeg"):
+                        merged.convert("RGB").save(dest_path, quality=95)
+                    else:
+                        merged.save(dest_path)
+                    outputs.append(os.path.relpath(dest_path, self.output_dir).replace("\\", "/"))
+            except Exception:
+                continue
+
+        if outputs:
+            self.scan_and_index(force=True)
+        return {"count": len(outputs), "outputs": outputs}
+
     def delete_items(self, rel_paths: List[str]) -> int:
         count = 0
         for rel in rel_paths:
@@ -752,6 +995,16 @@ def _serve_file_with_range(handler: Any, filepath: str) -> None:
 def handle_get(handler: Any, path: str, parsed: urllib.parse.ParseResult) -> bool:
     if path == "/api/gallery/roots":
         handler.send_json({"roots": get_all_roots()})
+        return True
+
+    if path == "/api/gallery/duplicates":
+        qs = urllib.parse.parse_qs(parsed.query)
+        root_id = (qs.get("root", ["primary"])[0] or "primary").strip()
+        idx = _get_indexer(root_id)
+        if idx is None:
+            handler.send_json({"error": _tr("Kein Ausgabeordner konfiguriert", "No output directory configured"), "groups": [], "total_groups": 0, "total_wasted": 0})
+            return True
+        handler.send_json(idx.find_duplicates())
         return True
 
     if path == "/api/gallery/items":
@@ -996,6 +1249,25 @@ def handle_post(handler: Any, path: str, parsed: urllib.parse.ParseResult, post_
             return True
         saved = idx.set_note(rel_path, str(payload.get("note") or ""))
         handler.send_json({"ok": True, "path": rel_path, "note": saved})
+        return True
+
+    if path == "/api/gallery/watermark":
+        if idx is None:
+            handler.send_json({"ok": False}, status=400)
+            return True
+        paths = [str(p) for p in (payload.get("paths") or []) if str(p).strip()]
+        if not paths:
+            handler.send_json({"ok": False, "error": _tr("Keine Dateien gewählt", "No files selected")}, status=400)
+            return True
+        res = idx.watermark_items(
+            paths,
+            text=str(payload.get("text") or "© Studio Cockpit"),
+            position=str(payload.get("position") or "bottom-right"),
+            opacity=float(payload.get("opacity", 0.55)),
+            scale=float(payload.get("scale", 0.04)),
+            color=str(payload.get("color") or "#ffffff"),
+        )
+        handler.send_json({"ok": True, **res})
         return True
 
     return False

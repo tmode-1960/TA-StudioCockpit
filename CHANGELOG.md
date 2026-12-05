@@ -2,6 +2,17 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.76] – 2026-12-05
+### Galerie — Boolean Search, Duplicate Finder, Watermark Studio & CSS Containment
+- **Boolean Search (`modules/gallery_indexer.py`):**
+  - Added `_matches_boolean_query()` supporting `AND` (space/comma), `OR` (`|` / `OR`), `"exact phrases"`, and `-exclusions` while staying 100% backwards-compatible with plain substring queries.
+- **Duplicate Finder (`modules/gallery_indexer.py`, `web/index.html`, `web/gallery_module.js`):**
+  - Added `GET /api/gallery/duplicates` (size + SHA-256 exact duplicate grouping) and the `👯 Duplikate` modal with 1-click selection of duplicates (keeping the oldest original) and safe move to Purgatory.
+- **Watermark Studio (`modules/gallery_indexer.py`, `web/index.html`, `web/gallery_module.js`):**
+  - Added `POST /api/gallery/watermark` and the `💧 Wasserzeichen` batch modal to non-destructively apply text watermarks (position, tile, opacity, scale, color) as `*_wm.<ext>` copies.
+- **CSS Compositing (`web/style.css`):**
+  - Added `contain: layout style;` to `.gallery-grid` and `.gal-card` variants to isolate layout/style recalculations.
+
 ## [v2.75] – 2026-12-05
 ### VideoMaker — Single-Scene Resolution, FPS & Seed Fix
 - **Element ID Fix (`web/video_module.js`):**

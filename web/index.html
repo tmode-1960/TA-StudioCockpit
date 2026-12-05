@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>thomo.ART StudioCockpit v2.75 (FLEXMOD Edition)</title>
+  <title>thomo.ART StudioCockpit v2.76 (FLEXMOD Edition)</title>
   <link rel="icon" type="image/png" href="/logo.png?v=1.45">
   <link rel="icon" href="/favicon.ico?v=1.45">
   <script>
@@ -3268,6 +3268,7 @@
           <button type="button" class="pill-btn" data-gal-mode="rows" id="btnGalModeRows" data-gal-i18n="mode_rows">Explorer-Liste</button>
         </div>
         <button type="button" class="btn-action" id="btnGalSelectMode" title="Mehrfachauswahl zum Verschieben / Kopieren / Löschen (oder Strg+Klick)" data-gal-i18n="btn_select_mode" data-gal-i18n-title="btn_select_mode_title" style="padding:5px 9px; font-size:12px;">☑ Auswahl</button>
+        <button type="button" class="btn-action" id="btnGalDuplicates" title="Exakte Duplikate finden &amp; bereinigen" data-gal-i18n="btn_duplicates" data-gal-i18n-title="btn_duplicates_title" style="padding:5px 9px; font-size:12px;">👯 Duplikate</button>
         <span class="value-badge" id="galStatsBadge">0</span>
         <button type="button" class="btn-action active" id="btnGalToggleTuning" title="Layout- &amp; Design-Regler ein-/ausblenden" data-gal-i18n="btn_layout" data-gal-i18n-title="btn_layout_title" style="padding:5px 10px; font-size:12px;">🎛️ Layout</button>
         <button type="button" class="btn-action" id="btnGalShortcuts" title="Aktive Tastenkürzel anzeigen" data-gal-i18n="btn_shortcuts" data-gal-i18n-title="btn_shortcuts_title" style="padding:5px 9px; font-size:12px;">⌨️ Shortcuts</button>
@@ -3278,6 +3279,7 @@
         <select class="gallery-select" id="selGalBatchTarget" title="Zielordner" data-gal-i18n-title="batch_target_title"></select>
         <button type="button" class="btn-action" id="btnGalBatchMove" data-gal-i18n="batch_move">📁 Verschieben</button>
         <button type="button" class="btn-action" id="btnGalBatchCopy" data-gal-i18n="batch_copy">📋 Kopieren</button>
+        <button type="button" class="btn-action" id="btnGalBatchWatermark" data-gal-i18n="batch_watermark">💧 Wasserzeichen</button>
         <button type="button" class="btn-action" id="btnGalBatchRescue" data-gal-i18n="batch_rescue" hidden>↩️ Wiederherstellen</button>
         <button type="button" class="btn-action" id="btnGalBatchDelete" data-gal-i18n="batch_purgatory" style="color:var(--warning, #f59e0b);">🕯️ Purgatory</button>
         <button type="button" class="btn-action" id="btnGalBatchBurn" data-gal-i18n="batch_burn" style="color:var(--danger);">🔥 Endgültig löschen</button>
@@ -3290,6 +3292,65 @@
         <div class="gallery-empty" id="galEmpty" hidden data-gal-i18n="empty_media">Keine Medien gefunden.</div>
         <div class="gallery-load-more-wrap" id="galLoadMoreWrap" hidden>
           <button type="button" class="btn-action" id="btnGalLoadMore" data-gal-i18n="load_more">Mehr laden…</button>
+        </div>
+      </div>
+
+      <!-- Duplicate Finder Modal -->
+      <div class="modal-backdrop" id="galDuplicatesModal" hidden style="z-index:1200;">
+        <div class="modal-card" style="max-width:860px; width:94vw; max-height:85vh; display:flex; flex-direction:column;">
+          <div class="modal-head" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <h3 style="margin:0;" data-gal-i18n="dup_title">👯 Duplikat-Finder</h3>
+            <button type="button" class="btn-action" id="btnGalDupClose">✕</button>
+          </div>
+          <div id="galDupSummary" style="font-size:12px; opacity:0.85; margin-bottom:10px;"></div>
+          <div id="galDupList" style="overflow-y:auto; flex:1; display:flex; flex-direction:column; gap:10px; padding-right:4px;"></div>
+          <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:12px; flex-wrap:wrap;">
+            <button type="button" class="btn-action" id="btnGalDupSelectAll" data-gal-i18n="dup_select_all">☑ Alle Duplikate (außer Älteste) wählen</button>
+            <button type="button" class="btn-action" id="btnGalDupPurgatory" style="color:var(--warning, #f59e0b);" data-gal-i18n="dup_to_purgatory">🕯️ Gewählte in Purgatory</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Watermark Studio Modal -->
+      <div class="modal-backdrop" id="galWatermarkModal" hidden style="z-index:1200;">
+        <div class="modal-card" style="max-width:460px; width:92vw;">
+          <div class="modal-head" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <h3 style="margin:0;" data-gal-i18n="wm_title">💧 Wasserzeichen-Studio</h3>
+            <button type="button" class="btn-action" id="btnGalWmClose">✕</button>
+          </div>
+          <div id="galWmCountInfo" style="font-size:12px; opacity:0.8; margin-bottom:10px;"></div>
+          <div style="display:flex; flex-direction:column; gap:10px;">
+            <label style="font-size:12px;"><span data-gal-i18n="wm_text_lbl">Text</span>
+              <input type="text" id="inpGalWmText" class="gallery-search-input" value="© Studio Cockpit" style="width:100%; margin-top:4px;">
+            </label>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+              <label style="font-size:12px;"><span data-gal-i18n="wm_pos_lbl">Position</span>
+                <select id="selGalWmPos" class="gallery-select" style="width:100%; margin-top:4px;">
+                  <option value="bottom-right">Unten rechts</option>
+                  <option value="bottom-left">Unten links</option>
+                  <option value="top-right">Oben rechts</option>
+                  <option value="top-left">Oben links</option>
+                  <option value="center">Zentriert</option>
+                  <option value="tile">Kacheln (Tile)</option>
+                </select>
+              </label>
+              <label style="font-size:12px;"><span data-gal-i18n="wm_color_lbl">Farbe</span>
+                <input type="color" id="inpGalWmColor" value="#ffffff" style="width:100%; height:32px; margin-top:4px; border:none; background:transparent; cursor:pointer;">
+              </label>
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+              <label style="font-size:12px;"><span data-gal-i18n="wm_opacity_lbl">Deckkraft</span> (<span id="lblGalWmOpacity">55%</span>)
+                <input type="range" id="rngGalWmOpacity" min="10" max="100" value="55" style="width:100%;">
+              </label>
+              <label style="font-size:12px;"><span data-gal-i18n="wm_scale_lbl">Größe</span> (<span id="lblGalWmScale">4%</span>)
+                <input type="range" id="rngGalWmScale" min="2" max="12" value="4" style="width:100%;">
+              </label>
+            </div>
+          </div>
+          <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:14px;">
+            <button type="button" class="btn-action" id="btnGalWmCancel" data-gal-i18n="wm_cancel">Abbrechen</button>
+            <button type="button" class="btn-primary" id="btnGalWmApply" data-gal-i18n="wm_apply">💧 Anwenden (Kopie)</button>
+          </div>
         </div>
       </div>
 
@@ -3739,7 +3800,7 @@
   <!-- Toast Notification Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="/app.js?v=2.75"></script>
+  <script src="/app.js?v=2.76"></script>
   <script src="/gif_module.js?v=0.79"></script>
   <script src="/gallery_module.js?v=5"></script>
   <script src="/video_module.js?v=1.00"></script>
