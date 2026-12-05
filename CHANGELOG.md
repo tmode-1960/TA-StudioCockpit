@@ -2,24 +2,16 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
-## [v2.82] – 2026-12-05
-### Galerie — Watermark Studio Live-Vorschau & PNG-Logo-Stempel (inkl. Fixes v2.77–v2.81)
-- **Live-Vorschau & PNG-Logo-Stempel (`modules/gallery_indexer.py`, `web/index.html`, `web/gallery_module.js`):**
-  - `galWatermarkModal` um eine Echtzeit-Canvas-Vorschau (`cnvGalWmPreview`) für das erste ausgewählte Bild sowie einen Modus-Umschalter (**📝 Text** / **🖼️ PNG-Logo**) erweitert.
-  - `watermark_items()` und `POST /api/gallery/watermark` unterstützen jetzt PNG/WebP/SVG-Logo-Stempel (`mode="logo"`, `logo_data_url`) inkl. Alpha-Transparenz, Skalierung (`2%–40%`), Deckkraft und Position (`tile`, Ecken, zentriert).
-- **Galerie-UI- & Layout-Fixes (v2.77–v2.81):**
-  - Masonry-`column-count`-Layout wiederhergestellt (CSS-`contain: layout style` entfernt), `galStatsBadge` ans rechte Ende der Toolbar verschoben, Duplicate-Finder-Vorschau auf `220px` + `object-fit: contain` vergrößert und Modals zentriert.
-
-## [v2.76] – 2026-12-05
-### Galerie — Boolean Search, Duplicate Finder, Watermark Studio & CSS Containment
+## [v2.85] – 2026-12-05 (includes v2.76 – v2.85)
+### Galerie — Boolean Search, Duplicate Finder, Watermark Studio (Live-Vorschau & PNG-Logo) & UI/Docs
 - **Boolean Search (`modules/gallery_indexer.py`):**
-  - Added `_matches_boolean_query()` supporting `AND` (space/comma), `OR` (`|` / `OR`), `"exact phrases"`, and `-exclusions` while staying 100% backwards-compatible with plain substring queries.
+  - `_matches_boolean_query()` unterstützt `AND` (Leerzeichen/Komma), `OR` (`|` / `OR`), `"exakte Phrasen"` und `-Ausschlüsse` bei voller Rückwärtskompatibilität.
 - **Duplicate Finder (`modules/gallery_indexer.py`, `web/index.html`, `web/gallery_module.js`):**
-  - Added `GET /api/gallery/duplicates` (size + SHA-256 exact duplicate grouping) and the `👯 Duplikate` modal with 1-click selection of duplicates (keeping the oldest original) and safe move to Purgatory.
+  - `GET /api/gallery/duplicates` (exakter Abgleich über Dateigröße + SHA-256) und zentriertes `👯 Duplikate`-Modal mit großen, unbeschnittenen Vorschaubildern (`220px`, `object-fit: contain`), 1-Klick-Auswahl (ältestes Original bleibt erhalten) und sicherem Verschieben in Purgatory.
 - **Watermark Studio (`modules/gallery_indexer.py`, `web/index.html`, `web/gallery_module.js`):**
-  - Added `POST /api/gallery/watermark` and the `💧 Wasserzeichen` batch modal to non-destructively apply text watermarks (position, tile, opacity, scale, color) as `*_wm.<ext>` copies.
-- **CSS Compositing (`web/style.css`):**
-  - Added `contain: layout style;` to `.gallery-grid` and `.gal-card` variants to isolate layout/style recalculations.
+  - `POST /api/gallery/watermark` und `💧 Wasserzeichen`-Modal (sowohl über Mehrfachauswahl **`☑ Auswahl (Strg+Klick)`** als auch direkt in der **Lightbox**) mit Echtzeit-Canvas-Vorschau (`cnvGalWmPreview`), **📝 Text** & **🖼️ PNG/WebP/SVG-Logo-Stempel**, Position (inkl. `tile`), Deckkraft, Skalierung (`2%–40%`), Fortschrittsbalken und zerstörungsfreiem Export als `*_wm.<ext>`.
+- **Galerie-UI & Dokumentation (`web/index.html`, `README.md`, `TODO.md`):**
+  - `galStatsBadge` ans rechte Ende der Galerie-Toolbar verschoben, `gallery_module.js?v=6` Cache-Buster aktualisiert, **Wotan** bei *Special Thanks* und den Abschnitt **Safe Updates & Private Data (`data/`)** in `README.md` ergänzt sowie Music-Ideen (`LRC-Lyrics-Sync`, `Waveform-Scrubber`) in `TODO.md` vorgemerkt.
 
 ## [v2.75] – 2026-12-05
 ### VideoMaker — Single-Scene Resolution, FPS & Seed Fix
