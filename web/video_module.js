@@ -2543,7 +2543,6 @@ function renderScenes() {
               <span class="h3-token-pill">&lt;Picture 1&gt; / &lt;Subject 1&gt;</span>
             </div>
             <div style="display:flex; gap:4px;">
-              <button type="button" class="btn-mini" style="padding:2px 6px; font-size:10px;" onclick="event.stopPropagation(); triggerSceneImageUpload(${idx}, 'first')" title="${t("btnBrowseImageTip")}" ${sc.from_prev && idx > 0 ? "disabled" : ""}>${t("btnBrowseImage")}</button>
               <button type="button" class="btn-mini" style="padding:2px 6px; font-size:10px;" onclick="event.stopPropagation(); analyzeSceneStartImage(${idx}, this)" title="${t("sceneAnalyzeTip")}">✨</button>
               <button type="button" class="btn-mini" style="padding:2px 6px; font-size:10px;" onclick="event.stopPropagation(); generateSceneStartImage(${idx}, this)" title="${t("sceneGenTip")}">🎨 H3</button>
             </div>
@@ -2551,18 +2550,17 @@ function renderScenes() {
           <div class="frame-dropzone frame-first-drop ${sc.first_frame ? 'has-image' : ''}" onclick="${(!sc.from_prev || idx === 0) ? `triggerSceneImageUpload(${idx}, 'first')` : ''}">
             ${firstFrameContent}
           </div>
+          <button type="button" class="btn-mini" style="margin-top:6px; width:100%; padding:3px 8px; font-size:10.5px;" onclick="event.stopPropagation(); triggerSceneImageUpload(${idx}, 'first')" title="${t("btnBrowseImageTip")}" ${sc.from_prev && idx > 0 ? "disabled" : ""}>${t("btnBrowseImage")}</button>
         </div>
         <div class="frame-box">
-          <div class="frame-box-label" style="display:flex; justify-content:space-between; align-items:center; gap:4px;">
-            <div>
-              <span>${t("lastFrameLabel")}</span>
-              <span class="h3-token-pill">&lt;Picture 2&gt;</span>
-            </div>
-            <button type="button" class="btn-mini" style="padding:2px 6px; font-size:10px;" onclick="event.stopPropagation(); triggerSceneImageUpload(${idx}, 'last')" title="${t("btnBrowseImageTip")}">${t("btnBrowseImage")}</button>
+          <div class="frame-box-label">
+            <span>${t("lastFrameLabel")}</span>
+            <span class="h3-token-pill">&lt;Picture 2&gt;</span>
           </div>
           <div class="frame-dropzone frame-last-drop ${sc.last_frame ? 'has-image' : ''}" onclick="triggerSceneImageUpload(${idx}, 'last')">
             ${lastFrameContent}
           </div>
+          <button type="button" class="btn-mini" style="margin-top:6px; width:100%; padding:3px 8px; font-size:10.5px;" onclick="event.stopPropagation(); triggerSceneImageUpload(${idx}, 'last')" title="${t("btnBrowseImageTip")}">${t("btnBrowseImage")}</button>
         </div>
       </div>
       <div style="font-size:10.5px; color:var(--mute); margin-top:-4px; margin-bottom:6px;">${t("sceneFramesHint")}</div>

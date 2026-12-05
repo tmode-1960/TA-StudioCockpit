@@ -2,6 +2,11 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.71] – 2026-12-05
+### VideoMaker — Align Browse Buttons Below Image Dropzones
+- **Uniform Layout (`web/index.html`, `web/video_module.js`):**
+  - Moved the **📂 Browse / 📂 Durchsuchen** buttons directly below each image dropzone (full-width `btn-mini`) across Storyboard scenes, Quick Clip, Morph, Long Clip, and Lipsync so Start/End frame dropzones remain cleanly aligned at the same height.
+
 ## [v2.70] – 2026-12-05
 ### VideoMaker — Explicit Browse Buttons on All Image Import Slots
 - **Browse / Durchsuchen Buttons (`web/index.html`, `web/video_module.js`):**
