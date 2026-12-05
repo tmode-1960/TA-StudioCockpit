@@ -1421,11 +1421,18 @@ def _run_ai_generation_thread(params: dict) -> None:
 
         history_url = f"{comfy_url}/history/{prompt_id}"
         poll_start = time.time()
+        max_wait_sec = 600
         output_images = []
         while True:
             if not AI_STATE["busy"]:
                 comfy_interrupt(comfy_url)
                 return
+            if (time.time() - poll_start) > max_wait_sec:
+                comfy_interrupt(comfy_url)
+                raise RuntimeError(_srv_t(
+                    f"Zeitüberschreitung beim Warten auf ComfyUI ({max_wait_sec}s).",
+                    f"Timed out waiting for ComfyUI ({max_wait_sec}s).",
+                ))
             try:
                 req_h = urllib.request.Request(history_url, headers={"User-Agent": "tA-StudioCockpit"})
                 with urllib.request.urlopen(req_h, timeout=5) as resp_h:

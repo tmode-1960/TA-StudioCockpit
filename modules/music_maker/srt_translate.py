@@ -589,6 +589,8 @@ def get_whisper_transcription(flac_path: str | Path, prompt: str = "", language:
                             "raw": w.word,
                         })
 
+    while len(_whisper_cache) >= 32:
+        _whisper_cache.pop(next(iter(_whisper_cache)))
     _whisper_cache[cache_key] = (segments, words, audio_dur)
     return segments, words, audio_dur
 

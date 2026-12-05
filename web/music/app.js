@@ -1276,13 +1276,19 @@ function getAudioAnalyser(audioEl) {
   }
 }
 
+function _safeHrefUrl(u) {
+  const s = String(u || "").trim();
+  return /^(https?:\/\/|\/)/i.test(s) ? s : "#";
+}
+
 function renderSubtitleLinks(box, subs) {
   box.innerHTML = "";
   subs.forEach((s) => {
     const isResolve = s.role === "resolve" || s.role === "resolve_en" || (s.name && s.name.includes(".resolve."));
     const link = document.createElement("a");
     link.className = isResolve ? "mini srt-link resolve-srt-link" : "mini srt-link";
-    link.href = s.url ? (s.url.includes("?") ? `${s.url}&download=1` : `${s.url}?download=1`) : "#";
+    const safeSubUrl = _safeHrefUrl(s.url);
+    link.href = safeSubUrl !== "#" ? (safeSubUrl.includes("?") ? `${safeSubUrl}&download=1` : `${safeSubUrl}?download=1`) : "#";
     link.download = s.name;
     link.textContent = isResolve ? `🎬 ${s.label || s.name}` : `⬇ ${s.label || s.name}`;
     link.style.textDecoration = "none";
@@ -3162,16 +3168,17 @@ async function startVideoExport() {
           resultBox.hidden = false;
           btnStart.disabled = false;
           btnStart.className = "ghost";
-          const downloadUrl = res.download_url || (res.url.includes("?") ? `${res.url}&download=1` : `${res.url}?download=1`);
+          const rawVideoUrl = _safeHrefUrl(res.url);
+          const rawDlUrl = res.download_url ? _safeHrefUrl(res.download_url) : (rawVideoUrl !== "#" ? (rawVideoUrl.includes("?") ? `${rawVideoUrl}&download=1` : `${rawVideoUrl}?download=1`) : "#");
           const video = $("#videoPreview");
-          video.src = res.url;
+          video.src = rawVideoUrl;
           const dl = $("#btnDownloadVideo");
-          dl.href = downloadUrl;
+          dl.href = rawDlUrl;
           dl.download = res.name;
           dl.textContent = `💾 ${res.name}`;
           const saveAction = $("#btnSaveVideoAction");
           if (saveAction) {
-            saveAction.href = downloadUrl;
+            saveAction.href = rawDlUrl;
             saveAction.download = res.name;
             saveAction.textContent = t("btnSaveVideo");
             saveAction.style.display = "inline-flex";

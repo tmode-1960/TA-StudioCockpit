@@ -60,8 +60,11 @@ def concat_segments(
         # Create concat list for ffmpeg
         with open(concat_list_file, "w", encoding="utf-8") as f:
             for p in valid_paths:
+                abs_p = os.path.abspath(p)
+                if "\n" in abs_p or "\r" in abs_p:
+                    continue
                 # FFmpeg requires escaped forward slashes and escaped single quotes
-                escaped = os.path.abspath(p).replace("\\", "/").replace("'", "'\\''")
+                escaped = abs_p.replace("\\", "/").replace("'", "'\\''")
                 f.write(f"file '{escaped}'\n")
 
         cmd = ["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", concat_list_file]

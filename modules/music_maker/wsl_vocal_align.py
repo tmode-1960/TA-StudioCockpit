@@ -140,7 +140,8 @@ def _isolate_vocals(audio_path: Path, vocals_cache: Path | None) -> Path:
             vocals_cache.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(src, vocals_cache)
             return vocals_cache
-        kept = Path(tempfile.mktemp(suffix="_vocals.wav"))
+        with tempfile.NamedTemporaryFile(suffix="_vocals.wav", delete=False) as tf:
+            kept = Path(tf.name)
         shutil.copyfile(src, kept)
         return kept
     finally:

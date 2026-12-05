@@ -233,11 +233,21 @@ def get_install_state() -> dict:
 
 def _safe_extract_zip(zip_path: str, dest_dir: str) -> None:
     dest_abs = os.path.abspath(dest_dir)
+    max_members = 25000
+    max_uncompressed = 2 * 1024 * 1024 * 1024  # 2 GB safety cap
+    total_uncompressed = 0
     with zipfile.ZipFile(zip_path, "r") as zf:
-        for member in zf.infolist():
+        infolist = zf.infolist()
+        if len(infolist) > max_members:
+            raise RuntimeError("Update archive contains too many entries.")
+        for member in infolist:
             target = os.path.abspath(os.path.join(dest_abs, member.filename))
             if not (target == dest_abs or target.startswith(dest_abs + os.sep)):
                 raise RuntimeError("Unsafe path in update archive.")
+            if not member.is_dir():
+                total_uncompressed += max(0, int(member.file_size))
+                if total_uncompressed > max_uncompressed:
+                    raise RuntimeError("Update archive exceeds maximum extracted size.")
         zf.extractall(dest_abs)
 
 

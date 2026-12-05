@@ -787,7 +787,7 @@ def handle_get(handler, path: str, parsed) -> bool:
         return
 
     elif path == "/api/video/jobs/active":
-        _send_json(handler, active_job)
+        _send_json(handler, dict(active_job))
         return
 
     elif path == "/api/video/comfy/extensions":

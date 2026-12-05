@@ -1246,9 +1246,15 @@ class ComfyClient:
             with zipfile.ZipFile(io.BytesIO(zip_bytes)) as zf:
                 names = zf.namelist()
                 top_dir = names[0].split("/")[0] if names else ""
+                max_members = 20000
+                max_uncompressed = 512 * 1024 * 1024  # 512 MB safety cap
+                total_uncompressed = 0
+                infolist = zf.infolist()
+                if len(infolist) > max_members:
+                    raise ValueError("ZIP-Archiv enthält zu viele Einträge.")
 
                 os.makedirs(target_dir, exist_ok=True)
-                for member in zf.infolist():
+                for member in infolist:
                     m_path = member.filename
                     if top_dir and m_path.startswith(f"{top_dir}/"):
                         rel_path = m_path[len(top_dir) + 1:]
@@ -1263,6 +1269,9 @@ class ComfyClient:
                     if member.is_dir():
                         os.makedirs(dest_file, exist_ok=True)
                     else:
+                        total_uncompressed += max(0, int(member.file_size))
+                        if total_uncompressed > max_uncompressed:
+                            raise ValueError("ZIP-Archiv überschreitet das maximale Entpack-Limit.")
                         os.makedirs(os.path.dirname(dest_file), exist_ok=True)
                         with zf.open(member) as source, open(dest_file, "wb") as target:
                             target.write(source.read())
@@ -2975,7 +2984,9 @@ class ComfyClient:
         use_turbo_lora, chosen_lora, steps = self._resolve_turbo_config(
             resolved, turbo=turbo, turbo_mode=turbo_mode
         )
-        length = max(17, int(round(duration * fps)))
+        safe_fps = max(1, min(120, int(fps)))
+        safe_dur = max(0.5, float(duration))
+        length = max(17, min(3600, int(round(safe_dur * safe_fps))))
         w = (width // 32) * 32
         h = (height // 32) * 32
 
@@ -3536,7 +3547,9 @@ class ComfyClient:
 
         w = (width // 32) * 32
         h = (height // 32) * 32
-        length = max(17, int(round(duration * fps)))
+        safe_fps = max(1, min(120, int(fps)))
+        safe_dur = max(0.5, float(duration))
+        length = max(17, min(3600, int(round(safe_dur * safe_fps))))
 
         wf = {
             "1": {

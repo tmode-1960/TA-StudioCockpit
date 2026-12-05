@@ -5939,7 +5939,7 @@
         const elapsedSec = (pollCount * 0.8).toFixed(1);
 
         try {
-          const pollRes = await fetch(`/api/poll_generation?prompt_id=${promptId}`);
+          const pollRes = await fetch(`/api/poll_generation?prompt_id=${encodeURIComponent(promptId)}`);
           if (pollRes.ok) {
             const job = await pollRes.json();
 

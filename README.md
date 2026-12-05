@@ -1,4 +1,4 @@
-# thomo.ART StudioCockpit (v2.67 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v2.68 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -166,6 +166,9 @@ Compare the output hash with the corresponding `.sha256` file attached to the re
 
 ## 📝 Recent Changes (Changelog)
 
+* **v2.68:**
+  * **Stability, Range Streaming, Limits & Frontend Hardening (`modules/discord_gif.py`, `modules/music_maker/`, `modules/video_*.py`, `modules/updater.py`, `web/`):** Added a `600s` ComfyUI polling timeout in DiscordGIF, fixed HTTP `bytes=-N` suffix ranges, tightened local audio fallback matching, and added `_history_lock` in MusicMaker; added frame/FPS & ZIP extraction limits in `video_comfy.py` and `updater.py`, newline filtering in `video_stitcher.py`, bounded `_whisper_cache` (32 entries), replaced `mktemp` in `wsl_vocal_align.py`, and added `encodeURIComponent` + `_safeHrefUrl()` in the frontend.
+
 * **v2.67:**
   * **Non-Breaking Security, Bug & Concurrency Hardening (`server.py`, `comfy_client.py`, `modules/`, `web/video_module.js`, `web/gif_module.js`):** Fixed missing `base64`/`copy` imports and `uvr_stems/` stem-deletion matching + `utf-8-sig` SRT reads in MusicMaker, removed stray `super().do_GET()` in `video_maker.py` and `KNOWN_LORA_TRIGGERS` shadowing in `comfy_client.py`, hardened write-target filenames against path traversal (`video_maker.py`, `discord_gif.py`, `updater.py`), escaped extension/Tenor card DOM output (XSS), switched `voice_swap.py` worker args to JSON `sys.argv`, added `TA_WSL_PYTHON`/auto-detection in `srt_translate.py`, and secured atomic JSON writes with unique temp filenames and locks.
 
@@ -178,11 +181,11 @@ Compare the output hash with the corresponding `.sha256` file attached to the re
 * **v2.64:**
   * **SHA-256 Checksum Docs & Auto-Updater Verification (`README.md`, `modules/updater.py`):** Added a collapsible **Check SHA-256 in PowerShell** (`Get-FileHash`) guide under *Option A: Standalone Windows Release*, and updated the built-in GitHub auto-updater to automatically download and verify the matching `.sha256` release asset before extracting updates.
 
+<details>
+<summary>Older releases (v1.21 – v2.63)</summary>
+
 * **v2.63:**
   * **Prompt & Style Randomizers — Remove Redundant "Off" Mode (`web/index.html`, `web/prompt_library.js`, `web/style_library.js`):** Removed the `Off`/`Aus` option from `#selRandomPromptMode` and `#selRandomStyleCategory` so **🎲 Prompts**, **🎨 Styles**, and **Auto** are always directly usable; enabling Workflow-LLM now simply unchecks **Auto** instead of locking the prompt randomizer.
-
-<details>
-<summary>Older releases (v1.21 – v2.62)</summary>
 
 * **v2.62:**
   * **AI Style Pick Improvements (`modules/style_library.py`, `web/style_library.js`):** Reduced the LLM candidate catalog to a compact, pre-scored & category-diverse subset (max 90 styles) for smaller local context windows, replaced naive substring fallback matching with stopword-filtered whole-word scoring (`title`/`category`/`tags` weighted higher than `additional`), and distinguished `no_llm` vs. `bad_response` (`tried_model`) in the status header.

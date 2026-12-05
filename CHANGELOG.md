@@ -2,6 +2,20 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.68] – 2026-12-05
+### Stability, Range Streaming, Limits & Frontend Hardening
+- **DiscordGIF & MusicMaker Stability (`modules/discord_gif.py`, `modules/music_maker/music_service.py`):**
+  - Added a `600s` overall polling timeout in `discord_gif.py` so stalled ComfyUI jobs no longer leave `AI_STATE["busy"]` permanently locked.
+  - Fixed HTTP `Range: bytes=-N` suffix range calculation in `music_service.py` (`_stream_local_file`), tightened local audio fallback filename matching (preventing empty-filename/substring mismatches), and guarded `HISTORY_PATH` read-modify-write updates with `_history_lock`.
+- **VideoMaker, Comfy & Stitcher Limits (`modules/video_maker.py`, `modules/video_comfy.py`, `modules/video_stitcher.py`):**
+  - Copied `active_job` before JSON serialization in `/api/video/jobs/active` to avoid concurrent dict-mutation errors.
+  - Added frame-count/FPS bounds (`17..3600` frames) and ZIP extraction member/size limits (`512 MB`) in `video_comfy.py`, plus newline filtering in `video_stitcher.py` concat lists.
+- **Updater, Whisper Cache & Cleanup (`modules/updater.py`, `modules/music_maker/srt_translate.py`, `modules/music_maker/wsl_vocal_align.py`):**
+  - Added member-count and uncompressed-size limits (`2 GB`) in `updater._safe_extract_zip()`.
+  - Bounded `_whisper_cache` in `srt_translate.py` to 32 entries and replaced `tempfile.mktemp` in `wsl_vocal_align.py` with `tempfile.NamedTemporaryFile`.
+- **Frontend URL Encoding & Protocol Checks (`web/app.js`, `web/music/app.js`):**
+  - Added `encodeURIComponent(promptId)` in `/api/poll_generation` polling (`web/app.js`) and `_safeHrefUrl()` protocol validation (`http:`/`https:`/`/`) for subtitle and video download links (`web/music/app.js`).
+
 ## [v2.67] – 2026-12-05
 ### Non-Breaking Security, Bug & Concurrency Hardening
 - **MusicMaker & Core Runtime Fixes (`modules/music_maker/music_service.py`, `modules/video_maker.py`, `comfy_client.py`):**

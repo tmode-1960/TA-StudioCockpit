@@ -201,6 +201,7 @@ STATE = {"config": dict(DEFAULT_CONFIG), "last_ping": time.time(), "had_ping": F
 # ----------------------------------------------------------------- config / data
 
 _file_io_lock = threading.Lock()
+_history_lock = threading.Lock()
 
 
 def load_json(path: str, default):
@@ -1518,9 +1519,9 @@ def fetch_audio_to_file(url: str, dest_path: str):
             return
 
     # Check if a render_* prefixed or suffix-matching file exists in RENDERS_DIR
-    if os.path.isdir(RENDERS_DIR):
+    if base_name and os.path.isdir(RENDERS_DIR):
         for f in os.listdir(RENDERS_DIR):
-            if f.endswith(base_name) or (base_name and base_name in f):
+            if f == base_name or f.endswith(f"_{base_name}") or f.endswith(base_name):
                 cand = os.path.join(RENDERS_DIR, f)
                 if os.path.isfile(cand):
                     if os.path.abspath(cand) != os.path.abspath(dest_path):
@@ -1813,19 +1814,20 @@ def start_voice_swap(req: dict) -> dict:
             job["phase"] = "phase.done"
             job["status"] = "done"
 
-            history = load_json(HISTORY_PATH, [])
-            history.insert(0, {
-                "id": uuid.uuid4().hex[:10],
-                "ts": int(time.time()),
-                "title": disp_title,
-                "brief": None,
-                "sheet": None,
-                "options": {"voice_swap": True, "model": res["model"], "pitch": pitch, "index_rate": index_rate},
-                "media": all_media,
-                "texts": [],
-                "auto": False,
-            })
-            save_json(HISTORY_PATH, history[:200])
+            with _history_lock:
+                history = load_json(HISTORY_PATH, [])
+                history.insert(0, {
+                    "id": uuid.uuid4().hex[:10],
+                    "ts": int(time.time()),
+                    "title": disp_title,
+                    "brief": None,
+                    "sheet": None,
+                    "options": {"voice_swap": True, "model": res["model"], "pitch": pitch, "index_rate": index_rate},
+                    "media": all_media,
+                    "texts": [],
+                    "auto": False,
+                })
+                save_json(HISTORY_PATH, history[:200])
 
         except Exception as err:
             traceback.print_exc()
@@ -2005,20 +2007,21 @@ def start_plenio_v2_job(req: dict) -> dict:
             job["phase"] = "phase.done"
             job["status"] = "done"
 
-            history = load_json(HISTORY_PATH, [])
-            prefix = "✨ " if template == "enhance-master" else "🎤 "
-            history.insert(0, {
-                "id": uuid.uuid4().hex[:10],
-                "ts": int(time.time()),
-                "title": f"{prefix}{title_hint}",
-                "brief": fields if template == "yue2-cover" else None,
-                "sheet": None,
-                "options": {"plenio_v2": template, "stems": stems},
-                "media": media,
-                "texts": [],
-                "auto": False,
-            })
-            save_json(HISTORY_PATH, history[:200])
+            with _history_lock:
+                history = load_json(HISTORY_PATH, [])
+                prefix = "✨ " if template == "enhance-master" else "🎤 "
+                history.insert(0, {
+                    "id": uuid.uuid4().hex[:10],
+                    "ts": int(time.time()),
+                    "title": f"{prefix}{title_hint}",
+                    "brief": fields if template == "yue2-cover" else None,
+                    "sheet": None,
+                    "options": {"plenio_v2": template, "stems": stems},
+                    "media": media,
+                    "texts": [],
+                    "auto": False,
+                })
+                save_json(HISTORY_PATH, history[:200])
         except Exception as err:  # noqa: BLE001
             traceback.print_exc()
             job["status"] = "error"
@@ -3824,12 +3827,20 @@ class _MusicHandlerProxy:
         if range_header and range_header.startswith("bytes="):
             ranges = range_header[6:].split("-")
             try:
-                if ranges[0]:
-                    start = int(ranges[0])
-                if len(ranges) > 1 and ranges[1]:
-                    end = int(ranges[1])
-                end = min(end, file_size - 1)
-                if start <= end and start < file_size:
+                if not ranges[0] and len(ranges) > 1 and ranges[1]:
+                    suffix_len = int(ranges[1])
+                    if suffix_len > 0:
+                        start = max(0, file_size - suffix_len)
+                        end = file_size - 1
+                    else:
+                        start = file_size
+                else:
+                    if ranges[0]:
+                        start = int(ranges[0])
+                    if len(ranges) > 1 and ranges[1]:
+                        end = int(ranges[1])
+                    end = min(end, file_size - 1)
+                if 0 <= start <= end and start < file_size:
                     status = 206
                 else:
                     self.send_response(416)
@@ -3907,24 +3918,25 @@ class _MusicHandlerProxy:
         except Exception:
             # Fallback to local renders if ComfyUI is offline or file is local
             target_fn = os.path.basename(query.get("filename", [""])[0])
-            for cand_dir in (
-                RENDERS_DIR,
-                DATA_DIR,
-                os.path.join(APP_DIR, "data", "renders"),
-                os.path.join(APP_DIR, "dist", "data", "renders"),
-                os.path.join(os.path.dirname(APP_DIR), "data", "renders"),
-                os.path.join(os.path.dirname(APP_DIR), "dist", "data", "renders"),
-                os.path.expandvars(r"%LOCALAPPDATA%\Programs\tA-MusicMaker\data\renders"),
-            ):
-                if os.path.isdir(cand_dir):
-                    cand_path = os.path.join(cand_dir, target_fn)
-                    if os.path.isfile(cand_path):
-                        return self._stream_local_file(cand_path, target_fn, query)
-                    for rf in os.listdir(cand_dir):
-                        if rf.endswith(target_fn) or target_fn in rf:
-                            cand_path = os.path.join(cand_dir, rf)
-                            if os.path.isfile(cand_path):
-                                return self._stream_local_file(cand_path, rf, query)
+            if target_fn:
+                for cand_dir in (
+                    RENDERS_DIR,
+                    DATA_DIR,
+                    os.path.join(APP_DIR, "data", "renders"),
+                    os.path.join(APP_DIR, "dist", "data", "renders"),
+                    os.path.join(os.path.dirname(APP_DIR), "data", "renders"),
+                    os.path.join(os.path.dirname(APP_DIR), "dist", "data", "renders"),
+                    os.path.expandvars(r"%LOCALAPPDATA%\Programs\tA-MusicMaker\data\renders"),
+                ):
+                    if os.path.isdir(cand_dir):
+                        cand_path = os.path.join(cand_dir, target_fn)
+                        if os.path.isfile(cand_path):
+                            return self._stream_local_file(cand_path, target_fn, query)
+                        for rf in os.listdir(cand_dir):
+                            if rf == target_fn or rf.endswith(f"_{target_fn}") or rf.endswith(target_fn):
+                                cand_path = os.path.join(cand_dir, rf)
+                                if os.path.isfile(cand_path):
+                                    return self._stream_local_file(cand_path, rf, query)
             return self._fail(_tr("File not found locally or in ComfyUI", "Datei weder lokal noch in ComfyUI gefunden"), 404)
         self.end_headers()
         self.wfile.write(data)
