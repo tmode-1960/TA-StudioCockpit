@@ -1,4 +1,4 @@
-# thomo.ART StudioCockpit (v2.83 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v2.84 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 

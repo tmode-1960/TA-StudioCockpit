@@ -956,7 +956,8 @@ class GalleryIndexer:
                 continue
 
         if outputs:
-            self.scan_and_index(force=True)
+            print(f"[Gallery] Watermarked {len(outputs)} file(s): {outputs[0]}{' ...' if len(outputs) > 1 else ''}")
+            self.scan_and_index(force=False)
         return {"count": len(outputs), "outputs": outputs}
 
     def delete_items(self, rel_paths: List[str]) -> int:

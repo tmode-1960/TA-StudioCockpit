@@ -1720,28 +1720,49 @@
       if (wmTargetPaths.length === 0) return;
       if (wmMode === "logo" && !wmLogoDataUrl) return;
       const btn = $("btnGalWmApply");
+      const pWrap = $("galWmProgressWrap");
+      const pBar = $("galWmProgressBar");
+      const pText = $("galWmProgressText");
+      const pPct = $("galWmProgressPct");
+      const isDe = getLang() === "de";
       if (btn) btn.disabled = true;
+      if (pWrap) pWrap.style.display = "flex";
+      let doneCount = 0;
+      const total = wmTargetPaths.length;
+      const updateProg = (done, label) => {
+        const pct = Math.round((done / Math.max(1, total)) * 100);
+        if (pBar) pBar.style.width = `${pct}%`;
+        if (pPct) pPct.textContent = `${pct}%`;
+        if (pText) pText.textContent = label;
+      };
       try {
-        const resp = await fetch("/api/gallery/watermark", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            root: state.root,
-            paths: wmTargetPaths,
-            mode: wmMode,
-            text: $("inpGalWmText")?.value || "© Studio Cockpit",
-            logo_data_url: wmMode === "logo" ? wmLogoDataUrl : "",
-            position: $("selGalWmPos")?.value || "bottom-right",
-            color: $("inpGalWmColor")?.value || "#ffffff",
-            opacity: (Number($("rngGalWmOpacity")?.value || 55)) / 100,
-            scale: (Number($("rngGalWmScale")?.value || 4)) / 100,
-          }),
-        });
-        if (resp.ok) {
-          closeWmModal();
-          state.selectedPaths.clear();
-          await fetchItems(false);
+        updateProg(0, isDe ? `Starte (0 / ${total})…` : `Starting (0 / ${total})…`);
+        for (let i = 0; i < total; i++) {
+          updateProg(i, isDe ? `Verarbeite Bild ${i + 1} / ${total}…` : `Processing image ${i + 1} / ${total}…`);
+          const resp = await fetch("/api/gallery/watermark", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              root: state.root,
+              paths: [wmTargetPaths[i]],
+              mode: wmMode,
+              text: $("inpGalWmText")?.value || "© Studio Cockpit",
+              logo_data_url: wmMode === "logo" ? wmLogoDataUrl : "",
+              position: $("selGalWmPos")?.value || "bottom-right",
+              color: $("inpGalWmColor")?.value || "#ffffff",
+              opacity: (Number($("rngGalWmOpacity")?.value || 55)) / 100,
+              scale: (Number($("rngGalWmScale")?.value || 4)) / 100,
+            }),
+          });
+          if (resp.ok) doneCount++;
         }
+        updateProg(total, isDe ? `✅ Fertig (${doneCount} / ${total})` : `✅ Done (${doneCount} / ${total})`);
+        state.selectedPaths.clear();
+        await fetchItems(false);
+        setTimeout(() => {
+          if (pWrap) pWrap.style.display = "none";
+          closeWmModal();
+        }, 450);
       } finally {
         if (btn) btn.disabled = false;
       }
