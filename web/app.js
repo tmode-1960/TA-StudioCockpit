@@ -6845,9 +6845,13 @@
       // Display dropped image in the main viewer
       if (source instanceof File) {
         showDroppedFileInViewer(source, data);
-      } else if (mainPreview && data.source_image) {
+      } else if (mainPreview && (data.source_image || (source && source.filename))) {
         if (typeof setCompareMode === "function") setCompareMode(false);
-        mainPreview.src = `/output/${encodeURIComponent(data.source_image)}`;
+        if (source && typeof source === "object" && source.root && source.filename) {
+          mainPreview.src = `/api/gallery/media?root=${encodeURIComponent(source.root)}&path=${encodeURIComponent(source.filename)}`;
+        } else {
+          mainPreview.src = `/output/${encodeURIComponent(data.source_image)}`;
+        }
         mainPreview.style.display = "block";
         const emptyState = document.getElementById("emptyState") || document.querySelector(".viewer-empty");
         if (emptyState) emptyState.style.display = "none";

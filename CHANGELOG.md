@@ -2,6 +2,13 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.04] – 2026-12-06
+### Gallery → Images — Vorschau-Fix bei Multi-Root-Übernahme & Button-Umbenennung
+- **Vorschau-Bild beim Übernehmen in das Images-Modul (`web/app.js`):**
+  - `extractAndApplyImageMetadata()` lädt `mainPreview.src` bei Bildern aus der Galerie nun über `/api/gallery/media?root=...&path=...` statt über `/output/<encoded_path>`, sodass Bilder aus sekundären Roots (z. B. `2025`) und Unterordnern korrekt in der Vorschau angezeigt werden.
+- **Klarere Button-Beschriftung (`web/index.html`, `web/gallery_module.js`):**
+  - `⚡ Parameter ins Cockpit laden` / `⚡ Load parameters into Cockpit` in **`⚡ Parameter ins Images-Modul laden`** / **`⚡ Load parameters into Images`** umbenannt.
+
 ## [v3.03] – 2026-12-06
 ### Gallery — Lightbox Audio-Stage Sichtbarkeits-Fix
 - **CSS `[hidden]`-Fix (`.gal-lb-audio-stage[hidden]` in `web/style.css`):**
