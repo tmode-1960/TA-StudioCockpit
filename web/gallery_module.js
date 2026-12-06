@@ -917,6 +917,9 @@
     }
     media.appendChild(img);
 
+    const topBar = document.createElement("div");
+    topBar.className = "gal-card-top-bar";
+
     if (isVideo) {
       const vBadge = document.createElement("span");
       vBadge.className = "gal-video-badge";
@@ -934,8 +937,14 @@
           window.loadGalleryImageIntoCockpit(item.path, item.root);
         }
       });
-      media.appendChild(applyBtn);
+      topBar.appendChild(applyBtn);
     }
+
+    const wfBadge = document.createElement("span");
+    wfBadge.className = "gal-card-wf-badge " + (item.has_workflow ? "has-wf" : "no-wf");
+    wfBadge.textContent = item.has_workflow ? "WF ✓" : "WF ✕";
+    wfBadge.title = gt(item.has_workflow ? "wf_badge_yes_title" : "wf_badge_no_title");
+    topBar.appendChild(wfBadge);
 
     const favBtn = document.createElement("button");
     favBtn.type = "button";
@@ -946,7 +955,8 @@
       e.stopPropagation();
       await toggleFavorite(item, favBtn);
     });
-    media.appendChild(favBtn);
+    topBar.appendChild(favBtn);
+    media.appendChild(topBar);
 
     const selDot = document.createElement("button");
     selDot.type = "button";
@@ -966,12 +976,6 @@
       noteBadge.title = item.note;
       media.appendChild(noteBadge);
     }
-
-    const wfBadge = document.createElement("span");
-    wfBadge.className = "gal-card-wf-badge " + (item.has_workflow ? "has-wf" : "no-wf");
-    wfBadge.textContent = item.has_workflow ? "WF ✓" : "WF ✕";
-    wfBadge.title = gt(item.has_workflow ? "wf_badge_yes_title" : "wf_badge_no_title");
-    media.appendChild(wfBadge);
 
     const overlay = document.createElement("div");
     overlay.className = "gal-card-overlay";

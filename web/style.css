@@ -3590,6 +3590,7 @@ input[type="range"] {
   object-fit: cover;
 }
 .gallery-grid.mode-rows .gal-card-overlay,
+.gallery-grid.mode-rows .gal-card-top-bar,
 .gallery-grid.mode-rows .gal-card-apply,
 .gallery-grid.mode-rows .gal-card-fav,
 .gallery-grid.mode-rows .gal-card-wf-badge {
@@ -3668,10 +3669,19 @@ input[type="range"] {
   height: auto;
 }
 
-.gal-card-apply {
+.gal-card-top-bar {
   position: absolute;
-  top: 34px;
+  top: 8px;
   left: 8px;
+  right: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.gal-card-apply {
   width: 28px;
   height: 28px;
   border-radius: 50%;
@@ -3685,7 +3695,8 @@ input[type="range"] {
   cursor: pointer;
   opacity: 0;
   transition: opacity .15s, transform .15s, background .15s;
-  z-index: 3;
+  flex-shrink: 0;
+  pointer-events: auto;
 }
 .gal-card:hover .gal-card-apply {
   opacity: 1;
@@ -3701,9 +3712,7 @@ input[type="range"] {
 }
 
 .gal-card-fav {
-  position: absolute;
-  top: 8px;
-  right: 8px;
+  margin-left: auto;
   width: 28px;
   height: 28px;
   border-radius: 50%;
@@ -3717,7 +3726,8 @@ input[type="range"] {
   cursor: pointer;
   opacity: 0;
   transition: opacity .15s, transform .15s, background .15s;
-  z-index: 3;
+  flex-shrink: 0;
+  pointer-events: auto;
 }
 .gal-card:hover .gal-card-fav,
 .gal-card-fav.is-fav {
@@ -4218,14 +4228,10 @@ input[type="range"] {
 }
 
 .gal-card-wf-badge {
-  position: absolute;
-  top: 8px;
-  left: 8px;
-  z-index: 3;
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  padding: 2px 7px;
+  padding: 3px 8px;
   border-radius: 999px;
   font-size: 10px;
   font-weight: 700;
@@ -4233,6 +4239,13 @@ input[type="range"] {
   line-height: 1.25;
   backdrop-filter: blur(4px);
   user-select: none;
+  opacity: 0;
+  transition: opacity .15s ease;
+  flex-shrink: 0;
+  pointer-events: auto;
+}
+.gal-card:hover .gal-card-wf-badge {
+  opacity: 1;
 }
 .gal-card-wf-badge.has-wf,
 .gal-row-wf-badge.has-wf {

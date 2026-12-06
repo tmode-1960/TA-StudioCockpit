@@ -2,6 +2,12 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.99] – 2026-12-06
+### Gallery — Kompakte Hover-Topbar für Karten-Infos
+- **Einzeilige Top-Leiste bei Hover (`web/gallery_module.js`, `web/style.css`):**
+  - `.gal-card-apply` (`⚡`), `.gal-card-wf-badge` (`WF ✓` / `WF ✕`) und `.gal-card-fav` (`★`/`☆`) sitzen nun gemeinsam in einer einzeiligen oberen Leiste (`.gal-card-top-bar`).
+  - Das `WF`-Badge erscheint nun ebenfalls erst beim Hover über die Karte (`opacity: 0` → `1`), sodass Bilder im Ruhezustand frei von zusätzlichen Badges bleiben.
+
 ## [v2.98] – 2026-12-06
 ### Gallery — Workflow-Status-Badge (`WF ✓` / `WF ✕`)
 - **Direkte Workflow-Erkennung auf Galerie-Karten (`web/gallery_module.js`, `web/style.css`):**
