@@ -1,4 +1,4 @@
-# thomo.ART StudioCockpit (v3.01 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.02 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -181,6 +181,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v3.02:**
+  * **Gallery — Audio Lyrics Viewer, Local Whisper (GPU) & Headless Folder Fallback (`modules/gallery_indexer.py`, `modules/music_maker/srt_translate.py`, `web/index.html`, `web/gallery_module.js`, `web/style.css`):** Added an Audio Lyrics panel in the Gallery Lightbox Inspector reading embedded `Plenio FLAC` metadata, audio tags, and `.srt`/`.lrc`/`.txt` sidecars with clickable seekable cues; added local `faster-whisper` transcription (`/api/gallery/audio_lyrics/detect`) with a language selector (`Auto / EN / DE / FR / ES`) and sidecar saving (`/api/gallery/audio_lyrics/save`); enabled automatic CUDA GPU detection (`small` → `base` on `float16` with CPU fallback), model caching, and instrumental hallucination filtering in `srt_translate.py`; and added a `window.prompt` folder-path fallback for `+ Folder` in browser/headless mode.
+
 * **v3.01 (includes v2.97 – v3.01):**
   * **Gallery — Workflow Badge, Hover Top Bar, Full-Viewport Lightbox & File/Format Chips (`web/index.html`, `web/gallery_module.js`, `web/style.css`):** Added hover-only `WF ✓` / `WF ✕` badges on gallery cards (and inline `.gal-row-wf-badge` in `mode-rows`) grouped with `⚡` and `★`/`☆` in a single `.gal-card-top-bar` row; expanded `.gal-lightbox-dialog` to `calc(100vw - 16px)` × `calc(100vh - 16px)` with `8px` padding so opened images fill nearly the entire window; and replaced `#galLbMetaRow` with a dedicated **Datei & Format / File & Format** chip box (`#galLbFileInfoWrap`) below **Tech & LoRAs** showing resolution, `MP`, aspect ratio (`formatAspectRatio()`, e.g. `4:5`), file size, and date.
 
@@ -193,11 +196,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v2.94:**
   * **Image Studio — Full-HD Layout Fixes (`web/style.css`):** Scoped under `@media (max-width: 1920px)` (leaving `> 1920px` monitors untouched), `.prompt-hub-toolbar` wraps cleanly into two rows so the mode/category `<select>` no longer overlaps the `Auto` checkbox and `💾 Speichern` is no longer clipped, and `#cardLora .card-header` stays on a single line so the collapse chevron (`▾`) no longer wraps.
 
+<details>
+<summary>Older releases (v1.21 – v2.93)</summary>
+
 * **v2.93:**
   * **Watermark Studio — X/Y Position Fine-Tuning (`web/index.html`, `web/gallery_module.js`, `modules/gallery_indexer.py`):** Added percentage **Offset X** and **Offset Y** sliders (`-25%` to `+25%`, `0.5%` step) plus a `↺ 0` reset button, with live canvas preview, `localStorage` persistence (`ta_gal_wm_prefs_v1`), and matching backend placement in `watermark_items()` for both text and logo modes.
-
-<details>
-<summary>Older releases (v1.21 – v2.92)</summary>
 
 * **v2.92:**
   * **Gallery — Stale Purgatory Cleanup & Watermark Visibility Fix (`modules/gallery_indexer.py`):** `scan_and_index()` now prunes stale paths from `self._purgatory` (`purgatory.json`) when files no longer exist on disk, and `watermark_items()` explicitly removes newly created `*_wm.<ext>` outputs from `self._purgatory` so recreated watermark files are never hidden in Purgatory.

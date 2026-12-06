@@ -2,6 +2,18 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.02] – 2026-12-06
+### Gallery — Audio-Lyrics-Viewer, lokale Whisper-Erkennung (GPU) & Headless-Ordner-Fallback
+- **Audio-Lyrics im Galerie-Inspektor (`modules/gallery_indexer.py`, `web/index.html`, `web/gallery_module.js`, `web/style.css`):**
+  - Neuer Lyrics-Bereich im Lightbox-Inspektor für Audio-Dateien: liest eingebettete Lyrics aus `Plenio FLAC`-Metadaten, Audio-Tags sowie `.srt`/`.lrc`/`.txt`-Sidecar-Dateien (`/api/gallery/audio_lyrics`) und stellt Zeitstempel-Cues klickbar zum direkten Anspringen im Audio-Player dar.
+  - **Lokale Whisper-Erkennung (`/api/gallery/audio_lyrics/detect`):** Transkribiert Songs ohne eingebettete Lyrics lokal über `faster-whisper` inkl. Sprachauswahl (`Auto / EN / DE / FR / ES`, `#selGalLbLyricsLang`) und **`💾 Speichern`** (`/api/gallery/audio_lyrics/save`) als `.srt`/`.txt`-Sidecar neben der Audiodatei.
+- **Whisper CUDA-GPU-Beschleunigung & Halluzinationsfilter (`modules/music_maker/srt_translate.py`):**
+  - `_load_whisper_model()` erkennt verfügbare CUDA-GPUs automatisch und lädt bevorzugt `small` (Fallback `base`) auf `cuda` (`float16` / `int8_float16`) mit CPU-Fallback (`base` / `tiny`, `int8`) sowie In-Memory-Modell-Cache.
+  - `_is_garbled_whisper_segment()` filtert Instrumental-Halluzinationen (`Music`, `You`, `Thank you` etc.), niedrige Konfidenz-/Stille-Segmente und exotischen Zeichensalat in Instrumental-Passagen heraus.
+- **Headless-/Browser-Fallback für `+ Ordner` (`web/gallery_module.js`):**
+  - Fehlt `window.pywebview` (reiner Browser-/Headless-Betrieb), öffnet `#btnGalAddRoot` direkt ein `window.prompt`-Eingabefeld für den Ordnerpfad statt auf `/api/browse_folder` zu blockieren.
+  - `escapeHtml()` und Zeitstempel-Parsing (`cue.time` / `cue.start`) in `renderAudioLyricsCues()` ergänzt.
+
 ## [v3.01] – 2026-12-06 *(umfasst v2.97 – v3.01)*
 ### Gallery — Workflow-Badge, Hover-Topbar, maximierte Lightbox & „Datei & Format“-Chips
 - **Workflow-Status-Badge & einzeilige Hover-Topbar (`web/gallery_module.js`, `web/style.css`):**
