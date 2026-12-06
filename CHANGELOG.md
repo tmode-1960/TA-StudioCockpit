@@ -2,6 +2,15 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.96] – 2026-12-06
+### VideoMaker — Model Download Progress & Size Fix
+- **Echte Dateigrößen & präzise Fortschrittsanzeige (`modules/video_models.py`, `modules/video_maker.py`):**
+  - `size_gb` für `minimax_h3_video_vae_fp16.safetensors` (`0.4` → `4.85` GB) und `minimax_h3_audio_vae_fp32.safetensors` (`0.3` → `0.56` GB) auf die tatsächlichen HuggingFace-Dateigrößen korrigiert, da die zu niedrige Schätzung (`0.7 GB` gesamt) dazu führte, dass der Download-Fortschritt bereits nach ~750 MB auf `100%` sprang.
+  - `_download_worker()` setzt `progress_pct`, `speed_mbps` und `current_file` beim Start sauber zurück und ermittelt über `_probe_remote_size()` vorab die exakte `Content-Range`/`Content-Length`-Gesamtgröße aller fehlenden Modelle.
+  - `download_chunk()` zieht bei einem Chunk-Retry die bereits geschriebenen Bytes des fehlgeschlagenen Versuchs wieder ab, damit Wiederholungen den Prozentwert nicht künstlich aufblähen.
+- **Sichtbarer Fortschrittsbalken im Download-Modal (`web/style.css`):**
+  - `.vm-modals-root .progress-wrap` und `.vm-modals-root .progress-bar` ergänzt, damit der Fortschrittsbalken im Modell-Prüfungs-Modal (`#vm_modelModal`) korrekt dargestellt wird.
+
 ## [v2.95] – 2026-12-06
 ### Library — „🌐 Alle Ordner“ Gesamtübersicht (`root=all`)
 - **Übergreifende Medien-Ansicht (`modules/gallery_indexer.py`, `web/gallery_module.js`):**

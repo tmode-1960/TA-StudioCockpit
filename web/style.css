@@ -5032,7 +5032,8 @@ input[type="range"] {
 
 }
 
-.studio-layout-video .progress-wrap {
+.studio-layout-video .progress-wrap,
+.vm-modals-root .progress-wrap {
 
   background: var(--panel2);
   border-radius: 8px;
@@ -5044,7 +5045,8 @@ input[type="range"] {
 
 }
 
-.studio-layout-video .progress-bar {
+.studio-layout-video .progress-bar,
+.vm-modals-root .progress-bar {
 
   background: linear-gradient(90deg, var(--accent), var(--accent2));
   height: 100%;

@@ -1,4 +1,4 @@
-# thomo.ART StudioCockpit (v2.95 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v2.96 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -181,6 +181,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v2.96:**
+  * **VideoMaker — Model Download Progress & Size Fix (`modules/video_models.py`, `modules/video_maker.py`, `web/style.css`):** Fixed `size_gb` for `minimax_h3_video_vae_fp16.safetensors` (`0.4` → `4.85` GB) and `minimax_h3_audio_vae_fp32.safetensors` (`0.3` → `0.56` GB), added upfront `_probe_remote_size()` total-byte probing, state reset, and retry byte rollback in `_download_worker()` / `download_chunk()` so download progress no longer jumps to `100%` early, and styled `.vm-modals-root .progress-wrap` / `.progress-bar` so the modal progress bar is visible.
+
 * **v2.95:**
   * **Library — „🌐 All Folders“ Overview (`modules/gallery_indexer.py`, `web/gallery_module.js`):** Added a virtual **🌐 Alle Ordner / 🌐 All Folders** (`root=all`) option at the top of `#selGalRoot` when multiple roots are mounted, aggregating items, counts, filtering, sorting, pagination, and rescans across all roots while hiding the folder tree and routing per-item actions (favorites, Purgatory, notes, delete, watermark, open folder, clean PNG) to each item's `root`.
 
@@ -193,11 +196,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v2.92:**
   * **Gallery — Stale Purgatory Cleanup & Watermark Visibility Fix (`modules/gallery_indexer.py`):** `scan_and_index()` now prunes stale paths from `self._purgatory` (`purgatory.json`) when files no longer exist on disk, and `watermark_items()` explicitly removes newly created `*_wm.<ext>` outputs from `self._purgatory` so recreated watermark files are never hidden in Purgatory.
 
+<details>
+<summary>Older releases (v1.21 – v2.91)</summary>
+
 * **v2.91:**
   * **VideoMaker — Line-by-Line Storyboard & LM Studio Support (`modules/video_maker.py`):** Multi-line instructions in the Storyboard Assistant (`vm_aiIdeaInput`) are now split into one scene per non-empty line instead of duplicating the entire text block into every scene; added **LM Studio** (`lms_url` / `LMStudio/...`) support to `generate_ai_storyboard_director()` alongside Ollama and Gemini.
-
-<details>
-<summary>Older releases (v1.21 – v2.89)</summary>
 
 * **v2.89:**
   * **Watermark Studio — Persistent Logo & Settings (`web/gallery_module.js`):** Persisted the selected PNG/WebP logo (`logoDataUrl` + filename) and all Watermark Studio settings (mode, text, font, position, color, opacity, size, and keep-metadata toggle) in `localStorage` (`ta_gal_wm_prefs_v1`) so they survive reloads and restarts.

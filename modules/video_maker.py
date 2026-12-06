@@ -471,6 +471,7 @@ def _download_file_highspeed(
             for attempt in range(6):
                 if download_state.get("cancel_requested"):
                     return
+                chunk_bytes_added = 0
                 try:
                     creq = urllib.request.Request(current_final_url, headers=chunk_headers)
                     with urllib.request.urlopen(creq, timeout=35) as cresp:
@@ -485,12 +486,13 @@ def _download_file_highspeed(
                                 out_f.write(buf)
                                 with stats_lock:
                                     n = len(buf)
+                                    chunk_bytes_added += n
                                     base_downloaded_ref[0] += n
                                     now = time.time()
                                     dt = now - last_speed_time[0]
                                     if dt >= 0.25:
                                         speed = (base_downloaded_ref[0] - last_speed_bytes[0]) / dt / (1024 * 1024)
-                                        download_state["speed_mbps"] = round(speed, 2)
+                                        download_state["speed_mbps"] = round(max(0.0, speed), 2)
                                         last_speed_time[0] = now
                                         last_speed_bytes[0] = base_downloaded_ref[0]
                                     download_state["downloaded_bytes"] = base_downloaded_ref[0]
@@ -509,6 +511,15 @@ def _download_file_highspeed(
                     return
 
                 except Exception as ex:
+                    if chunk_bytes_added > 0:
+                        with stats_lock:
+                            base_downloaded_ref[0] = max(0, base_downloaded_ref[0] - chunk_bytes_added)
+                            last_speed_bytes[0] = min(last_speed_bytes[0], base_downloaded_ref[0])
+                            download_state["downloaded_bytes"] = base_downloaded_ref[0]
+                            if total_job_bytes > 0:
+                                download_state["progress_pct"] = round(
+                                    min(100.0, (base_downloaded_ref[0] / total_job_bytes) * 100), 1
+                                )
                     if attempt >= 5:
                         raise ex
                     # Refresh expired Hugging Face signed URLs if 403 occurs
@@ -578,16 +589,44 @@ def _download_file_highspeed(
     os.rename(temp_dest, dest_path)
 
 
+def _probe_remote_size(url: str, fallback_bytes: int) -> int:
+    """Probe exact Content-Range / Content-Length for accurate multi-file progress."""
+    headers = {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+        "Range": "bytes=0-0",
+    }
+    try:
+        req = urllib.request.Request(url, headers=headers)
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            crange = resp.headers.get("Content-Range")
+            if crange and "/" in crange:
+                total_str = crange.split("/")[-1].strip()
+                if total_str.isdigit() and int(total_str) > 0:
+                    return int(total_str)
+            clen = resp.headers.get("Content-Length")
+            if clen and clen.isdigit() and int(clen) > 1:
+                return int(clen)
+    except Exception:
+        pass
+    return fallback_bytes
+
+
 def _download_worker(missing_models: List[dict], target_dir: str):
     global download_state
     download_state["is_downloading"] = True
     download_state["done"] = False
     download_state["error"] = None
     download_state["cancel_requested"] = False
-
-    total_size = sum(m.get("size_gb", 1.0) * (1024 ** 3) for m in missing_models)
-    download_state["total_bytes"] = int(total_size)
+    download_state["current_file"] = ""
+    download_state["progress_pct"] = 0.0
+    download_state["speed_mbps"] = 0.0
     download_state["downloaded_bytes"] = 0
+
+    total_size = sum(
+        _probe_remote_size(m["url"], int(m.get("size_gb", 1.0) * (1024 ** 3)))
+        for m in missing_models
+    )
+    download_state["total_bytes"] = int(total_size)
 
     stats_lock = threading.Lock()
     overall_downloaded = [0]
