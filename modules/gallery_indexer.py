@@ -882,6 +882,8 @@ class GalleryIndexer:
         color: str = "#ffffff",
         font_name: str = "",
         keep_metadata: bool = False,
+        offset_x: float = 0.0,
+        offset_y: float = 0.0,
     ) -> Dict[str, Any]:
         """Non-destructively apply a text or PNG-logo watermark to image items, saving *_wm.<ext> copies."""
         import base64
@@ -891,7 +893,26 @@ class GalleryIndexer:
         mode = (mode or "text").strip().lower()
         op = max(0.05, min(1.0, float(opacity)))
         sc = max(0.015, min(0.50, float(scale)))
+        off_x = max(-50.0, min(50.0, float(offset_x)))
+        off_y = max(-50.0, min(50.0, float(offset_y)))
         alpha = int(round(op * 255))
+
+        def _calc_pos(w: int, h: int, iw: int, ih: int, pad: int) -> Tuple[int, int]:
+            if position == "top-left":
+                bx, by = pad, pad
+            elif position == "top-right":
+                bx, by = max(pad, w - iw - pad), pad
+            elif position == "bottom-left":
+                bx, by = pad, max(pad, h - ih - pad)
+            elif position == "center":
+                bx, by = max(0, (w - iw) // 2), max(0, (h - ih) // 2)
+            else:  # bottom-right
+                bx, by = max(pad, w - iw - pad), max(pad, h - ih - pad)
+            dx = int(round(w * (off_x / 100.0)))
+            dy = int(round(h * (off_y / 100.0)))
+            x = max(0, min(max(0, w - iw), bx + dx))
+            y = max(0, min(max(0, h - ih), by + dy))
+            return x, y
 
         logo_img: Optional[Image.Image] = None
         if mode == "logo":
@@ -944,20 +965,13 @@ class GalleryIndexer:
                         if position == "tile":
                             step_x = max(target_lw + pad * 2, int(w * 0.28))
                             step_y = max(target_lh + pad * 2, int(h * 0.22))
-                            for yy in range(pad, h, step_y):
-                                for xx in range(pad, w, step_x):
+                            dx = int(round(w * (off_x / 100.0)))
+                            dy = int(round(h * (off_y / 100.0)))
+                            for yy in range(pad + dy, h, step_y):
+                                for xx in range(pad + dx, w, step_x):
                                     overlay.paste(stamp, (xx, yy), stamp)
                         else:
-                            if position == "top-left":
-                                x, y = pad, pad
-                            elif position == "top-right":
-                                x, y = max(pad, w - target_lw - pad), pad
-                            elif position == "bottom-left":
-                                x, y = pad, max(pad, h - target_lh - pad)
-                            elif position == "center":
-                                x, y = max(0, (w - target_lw) // 2), max(0, (h - target_lh) // 2)
-                            else:
-                                x, y = max(pad, w - target_lw - pad), max(pad, h - target_lh - pad)
+                            x, y = _calc_pos(w, h, target_lw, target_lh, pad)
                             overlay.paste(stamp, (x, y), stamp)
                     else:
                         font_size = max(14, int(round(w * sc)))
@@ -987,21 +1001,14 @@ class GalleryIndexer:
                         if position == "tile":
                             step_x = max(tw + pad * 2, int(w * 0.28))
                             step_y = max(th + pad * 2, int(h * 0.22))
-                            for yy in range(pad, h, step_y):
-                                for xx in range(pad, w, step_x):
+                            dx = int(round(w * (off_x / 100.0)))
+                            dy = int(round(h * (off_y / 100.0)))
+                            for yy in range(pad + dy, h, step_y):
+                                for xx in range(pad + dx, w, step_x):
                                     draw.text((xx + 1, yy + 1), text, font=font, fill=(0, 0, 0, int(alpha * 0.6)))
                                     draw.text((xx, yy), text, font=font, fill=(r, g, b, alpha))
                         else:
-                            if position == "top-left":
-                                x, y = pad, pad
-                            elif position == "top-right":
-                                x, y = max(pad, w - tw - pad), pad
-                            elif position == "bottom-left":
-                                x, y = pad, max(pad, h - th - pad)
-                            elif position == "center":
-                                x, y = max(0, (w - tw) // 2), max(0, (h - th) // 2)
-                            else:  # bottom-right
-                                x, y = max(pad, w - tw - pad), max(pad, h - th - pad)
+                            x, y = _calc_pos(w, h, tw, th, pad)
                             draw.text((x + 2, y + 2), text, font=font, fill=(0, 0, 0, int(alpha * 0.6)))
                             draw.text((x, y), text, font=font, fill=(r, g, b, alpha))
 
@@ -1432,6 +1439,8 @@ def handle_post(handler: Any, path: str, parsed: urllib.parse.ParseResult, post_
             color=str(payload.get("color") or "#ffffff"),
             font_name=str(payload.get("font_name") or ""),
             keep_metadata=bool(payload.get("keep_metadata", False)),
+            offset_x=float(payload.get("offset_x", 0.0)),
+            offset_y=float(payload.get("offset_y", 0.0)),
         )
         handler.send_json({"ok": True, **res})
         return True

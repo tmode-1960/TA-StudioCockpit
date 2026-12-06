@@ -1,4 +1,4 @@
-# thomo.ART StudioCockpit (v2.92 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v2.93 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -181,6 +181,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v2.93:**
+  * **Watermark Studio — X/Y Position Fine-Tuning (`web/index.html`, `web/gallery_module.js`, `modules/gallery_indexer.py`):** Added percentage **Offset X** and **Offset Y** sliders (`-25%` to `+25%`, `0.5%` step) plus a `↺ 0` reset button, with live canvas preview, `localStorage` persistence (`ta_gal_wm_prefs_v1`), and matching backend placement in `watermark_items()` for both text and logo modes.
+
 * **v2.92:**
   * **Gallery — Stale Purgatory Cleanup & Watermark Visibility Fix (`modules/gallery_indexer.py`):** `scan_and_index()` now prunes stale paths from `self._purgatory` (`purgatory.json`) when files no longer exist on disk, and `watermark_items()` explicitly removes newly created `*_wm.<ext>` outputs from `self._purgatory` so recreated watermark files are never hidden in Purgatory.
 
@@ -193,11 +196,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v2.88:**
   * **Watermark Studio — Optional Prompt & Metadata Preservation (`web/index.html`, `web/gallery_module.js`, `modules/gallery_indexer.py`):** Added a `#chkGalWmKeepMeta` checkbox (unchecked by default so exported `*_wm` copies strip prompts/metadata unless opted in); when enabled, PNG text chunks (`PngInfo`) and JPEG/WebP `exif` data are preserved.
 
+<details>
+<summary>Older releases (v1.21 – v2.87)</summary>
+
 * **v2.87:**
   * **Watermark Studio — Immediate Gallery Refresh (`modules/gallery_indexer.py`):** Reset `self._last_scan_ts = 0.0` in `watermark_items()` before `self.scan_and_index(force=False)` so the 2.5s scan cooldown no longer skips newly created `*_wm.<ext>` copies, making them appear in the Gallery immediately after clicking **Apply (Copy)**.
-
-<details>
-<summary>Older releases (v1.21 – v2.86)</summary>
 
 * **v2.86:**
   * **Watermark Studio — Text Font Selector (`web/index.html`, `web/gallery_module.js`, `modules/gallery_indexer.py`):** Added the Image module's 9-font selector (`#selGalWmFont`: Caveat, Roboto, Quicksand, Young Serif, Oswald, Impact, Comic, Pixelify, Alumni Sans) to Watermark Studio's **📝 Text** tab, backed by `GET /api/gallery/font` (`FontFace` live canvas preview) and `_find_font_file()` / `ImageFont.truetype()` in `watermark_items()`.

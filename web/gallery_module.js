@@ -67,6 +67,9 @@
       wm_color_lbl: "Farbe",
       wm_opacity_lbl: "Deckkraft",
       wm_scale_lbl: "Größe",
+      wm_offset_x_lbl: "Versatz X",
+      wm_offset_y_lbl: "Versatz Y",
+      wm_offset_reset: "↺ 0",
       wm_keep_meta: "Prompt & Metadaten behalten (PNG/EXIF)",
       wm_cancel: "Abbrechen",
       wm_apply: "💧 Anwenden (Kopie)",
@@ -229,6 +232,9 @@
       wm_color_lbl: "Color",
       wm_opacity_lbl: "Opacity",
       wm_scale_lbl: "Size",
+      wm_offset_x_lbl: "Offset X",
+      wm_offset_y_lbl: "Offset Y",
+      wm_offset_reset: "↺ 0",
       wm_keep_meta: "Keep prompt & metadata (PNG/EXIF)",
       wm_cancel: "Cancel",
       wm_apply: "💧 Apply (Copy)",
@@ -1574,6 +1580,8 @@
           color: $("inpGalWmColor")?.value ?? "#ffffff",
           opacity: $("rngGalWmOpacity")?.value ?? "55",
           scale: $("rngGalWmScale")?.value ?? "4",
+          offsetX: $("rngGalWmOffsetX")?.value ?? "0",
+          offsetY: $("rngGalWmOffsetY")?.value ?? "0",
           keepMeta: Boolean($("chkGalWmKeepMeta")?.checked),
           logoDataUrl: wmLogoDataUrl || "",
           logoName: wmLogoName || "",
@@ -1632,7 +1640,23 @@
       const pos = $("selGalWmPos")?.value || "bottom-right";
       const op = (Number($("rngGalWmOpacity")?.value || 55)) / 100;
       const sc = (Number($("rngGalWmScale")?.value || 4)) / 100;
+      const offX = Number($("rngGalWmOffsetX")?.value || 0);
+      const offY = Number($("rngGalWmOffsetY")?.value || 0);
+      const dx = Math.round(cw * (offX / 100));
+      const dy = Math.round(ch * (offY / 100));
       const pad = Math.max(8, Math.round(cw * 0.025));
+
+      const calcWmCoords = (iw, ih) => {
+        let bx = pad, by = pad;
+        if (pos === "top-right") { bx = Math.max(pad, cw - iw - pad); by = pad; }
+        else if (pos === "bottom-left") { bx = pad; by = Math.max(pad, ch - ih - pad); }
+        else if (pos === "center") { bx = Math.max(0, (cw - iw) / 2); by = Math.max(0, (ch - ih) / 2); }
+        else if (pos === "bottom-right") { bx = Math.max(pad, cw - iw - pad); by = Math.max(pad, ch - ih - pad); }
+        return [
+          Math.max(0, Math.min(Math.max(0, cw - iw), bx + dx)),
+          Math.max(0, Math.min(Math.max(0, ch - ih), by + dy)),
+        ];
+      };
 
       ctx.save();
       ctx.globalAlpha = op;
@@ -1643,17 +1667,13 @@
         if (pos === "tile") {
           const stepX = Math.max(lw + pad * 2, Math.round(cw * 0.28));
           const stepY = Math.max(lh + pad * 2, Math.round(ch * 0.22));
-          for (let yy = pad; yy < ch; yy += stepY) {
-            for (let xx = pad; xx < cw; xx += stepX) {
+          for (let yy = pad + dy; yy < ch; yy += stepY) {
+            for (let xx = pad + dx; xx < cw; xx += stepX) {
               ctx.drawImage(wmLogoImg, xx, yy, lw, lh);
             }
           }
         } else {
-          let x = pad, y = pad;
-          if (pos === "top-right") { x = Math.max(pad, cw - lw - pad); y = pad; }
-          else if (pos === "bottom-left") { x = pad; y = Math.max(pad, ch - lh - pad); }
-          else if (pos === "center") { x = Math.max(0, (cw - lw) / 2); y = Math.max(0, (ch - lh) / 2); }
-          else if (pos === "bottom-right") { x = Math.max(pad, cw - lw - pad); y = Math.max(pad, ch - lh - pad); }
+          const [x, y] = calcWmCoords(lw, lh);
           ctx.drawImage(wmLogoImg, x, y, lw, lh);
         }
       } else if (wmMode === "text") {
@@ -1676,17 +1696,13 @@
           if (pos === "tile") {
             const stepX = Math.max(tw + pad * 2, Math.round(cw * 0.28));
             const stepY = Math.max(th + pad * 2, Math.round(ch * 0.22));
-            for (let yy = pad; yy < ch; yy += stepY) {
-              for (let xx = pad; xx < cw; xx += stepX) {
+            for (let yy = pad + dy; yy < ch; yy += stepY) {
+              for (let xx = pad + dx; xx < cw; xx += stepX) {
                 drawTxt(xx, yy);
               }
             }
           } else {
-            let x = pad, y = pad;
-            if (pos === "top-right") { x = Math.max(pad, cw - tw - pad); y = pad; }
-            else if (pos === "bottom-left") { x = pad; y = Math.max(pad, ch - th - pad); }
-            else if (pos === "center") { x = Math.max(0, (cw - tw) / 2); y = Math.max(0, (ch - th) / 2); }
-            else if (pos === "bottom-right") { x = Math.max(pad, cw - tw - pad); y = Math.max(pad, ch - th - pad); }
+            const [x, y] = calcWmCoords(tw, th);
             drawTxt(x, y);
           }
         }
@@ -1815,9 +1831,33 @@
       saveWmPrefs();
       renderWmPreview();
     });
+    const formatOffsetPct = (v) => {
+      const n = Number(v) || 0;
+      return n > 0 ? `+${n}%` : `${n}%`;
+    };
     $("rngGalWmScale")?.addEventListener("input", (e) => {
       const lbl = $("lblGalWmScale");
       if (lbl) lbl.textContent = `${e.target.value}%`;
+      saveWmPrefs();
+      renderWmPreview();
+    });
+    $("rngGalWmOffsetX")?.addEventListener("input", (e) => {
+      const lbl = $("lblGalWmOffsetX");
+      if (lbl) lbl.textContent = formatOffsetPct(e.target.value);
+      saveWmPrefs();
+      renderWmPreview();
+    });
+    $("rngGalWmOffsetY")?.addEventListener("input", (e) => {
+      const lbl = $("lblGalWmOffsetY");
+      if (lbl) lbl.textContent = formatOffsetPct(e.target.value);
+      saveWmPrefs();
+      renderWmPreview();
+    });
+    $("btnGalWmOffsetReset")?.addEventListener("click", () => {
+      if ($("rngGalWmOffsetX")) $("rngGalWmOffsetX").value = "0";
+      if ($("rngGalWmOffsetY")) $("rngGalWmOffsetY").value = "0";
+      if ($("lblGalWmOffsetX")) $("lblGalWmOffsetX").textContent = "0%";
+      if ($("lblGalWmOffsetY")) $("lblGalWmOffsetY").textContent = "0%";
       saveWmPrefs();
       renderWmPreview();
     });
@@ -1853,6 +1893,14 @@
           if (p.scale !== undefined && $("rngGalWmScale")) {
             $("rngGalWmScale").value = String(p.scale);
             if ($("lblGalWmScale")) $("lblGalWmScale").textContent = `${p.scale}%`;
+          }
+          if (p.offsetX !== undefined && $("rngGalWmOffsetX")) {
+            $("rngGalWmOffsetX").value = String(p.offsetX);
+            if ($("lblGalWmOffsetX")) $("lblGalWmOffsetX").textContent = formatOffsetPct(p.offsetX);
+          }
+          if (p.offsetY !== undefined && $("rngGalWmOffsetY")) {
+            $("rngGalWmOffsetY").value = String(p.offsetY);
+            if ($("lblGalWmOffsetY")) $("lblGalWmOffsetY").textContent = formatOffsetPct(p.offsetY);
           }
         }
       }
@@ -1898,6 +1946,8 @@
               color: $("inpGalWmColor")?.value || "#ffffff",
               opacity: (Number($("rngGalWmOpacity")?.value || 55)) / 100,
               scale: (Number($("rngGalWmScale")?.value || 4)) / 100,
+              offset_x: Number($("rngGalWmOffsetX")?.value || 0),
+              offset_y: Number($("rngGalWmOffsetY")?.value || 0),
               keep_metadata: Boolean($("chkGalWmKeepMeta")?.checked),
             }),
           });

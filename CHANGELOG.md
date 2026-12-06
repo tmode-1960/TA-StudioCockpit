@@ -2,6 +2,12 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.93] – 2026-12-06
+### Watermark Studio — Feinjustierung (Versatz X/Y Slider)
+- **Positions-Feinjustierung (`web/index.html`, `web/gallery_module.js`, `modules/gallery_indexer.py`):**
+  - Zwei zusätzliche prozentuale Slider **Versatz X** (`#rngGalWmOffsetX`, `-25%` bis `+25%`, Schritt `0.5%`) und **Versatz Y** (`#rngGalWmOffsetY`, `-25%` bis `+25%`, Schritt `0.5%`) samt **↺ 0**-Reset-Button (`#btnGalWmOffsetReset`) im Watermark Studio hinzugefügt.
+  - Die X/Y-Werte werden live in der Canvas-Vorschau (`renderWmPreview()`) dargestellt, über `offset_x`/`offset_y` an `/api/gallery/watermark` und `watermark_items()` (Text- & Logo-Modus) übergeben und automatisch in `localStorage` (`ta_gal_wm_prefs_v1`) gespeichert.
+
 ## [v2.92] – 2026-12-06
 ### Gallery — Stale Purgatory Cleanup & Watermark Visibility Fix
 - **Purgatory-Bereinigung (`modules/gallery_indexer.py`):**

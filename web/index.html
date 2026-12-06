@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>thomo.ART StudioCockpit v2.92 (FLEXMOD Edition)</title>
+  <title>thomo.ART StudioCockpit v2.93 (FLEXMOD Edition)</title>
   <link rel="icon" type="image/png" href="/logo.png?v=1.45">
   <link rel="icon" href="/favicon.ico?v=1.45">
   <script>
@@ -3382,6 +3382,15 @@
                     <input type="range" id="rngGalWmScale" min="2" max="40" value="4" style="width:100%;">
                   </label>
                 </div>
+                <div style="display:grid; grid-template-columns:1fr 1fr auto; gap:8px; align-items:end;">
+                  <label style="font-size:12px;"><span data-gal-i18n="wm_offset_x_lbl">Versatz X</span> (<span id="lblGalWmOffsetX">0%</span>)
+                    <input type="range" id="rngGalWmOffsetX" min="-25" max="25" step="0.5" value="0" style="width:100%;">
+                  </label>
+                  <label style="font-size:12px;"><span data-gal-i18n="wm_offset_y_lbl">Versatz Y</span> (<span id="lblGalWmOffsetY">0%</span>)
+                    <input type="range" id="rngGalWmOffsetY" min="-25" max="25" step="0.5" value="0" style="width:100%;">
+                  </label>
+                  <button type="button" id="btnGalWmOffsetReset" class="btn-action" style="padding:4px 8px; font-size:11px; height:28px;" title="X/Y 0%" data-gal-i18n="wm_offset_reset">↺ 0</button>
+                </div>
                 <label style="display:flex; align-items:center; gap:8px; font-size:12px; cursor:pointer; margin-top:2px;">
                   <input type="checkbox" id="chkGalWmKeepMeta">
                   <span data-gal-i18n="wm_keep_meta">Prompt &amp; Metadaten behalten (PNG/EXIF)</span>
@@ -3852,7 +3861,7 @@
   <!-- Toast Notification Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="/app.js?v=2.92"></script>
+  <script src="/app.js?v=2.93"></script>
   <script src="/gif_module.js?v=0.79"></script>
   <script src="/gallery_module.js?v=6"></script>
   <script src="/video_module.js?v=1.00"></script>
