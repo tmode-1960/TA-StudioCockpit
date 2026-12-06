@@ -27,7 +27,8 @@ from PIL import Image, ImageOps
 
 SUPPORTED_IMAGE_EXTS = (".png", ".jpg", ".jpeg", ".webp", ".gif", ".avif")
 SUPPORTED_VIDEO_EXTS = (".mp4", ".webm", ".mov")
-SUPPORTED_EXTS = SUPPORTED_IMAGE_EXTS + SUPPORTED_VIDEO_EXTS
+SUPPORTED_AUDIO_EXTS = (".mp3", ".flac", ".wav", ".ogg", ".opus", ".m4a")
+SUPPORTED_EXTS = SUPPORTED_IMAGE_EXTS + SUPPORTED_VIDEO_EXTS + SUPPORTED_AUDIO_EXTS
 
 _DATA_ROOT = ""
 _GET_OUTPUT_DIR: Optional[Callable[[], str]] = None
@@ -382,10 +383,11 @@ class GalleryIndexer:
                     continue
 
                 is_video = rel.lower().endswith(SUPPORTED_VIDEO_EXTS)
-                media_type = "video" if is_video else "image"
+                is_audio = rel.lower().endswith(SUPPORTED_AUDIO_EXTS)
+                media_type = "video" if is_video else ("audio" if is_audio else "image")
                 w, h = 0, 0
                 meta: dict = {}
-                if not is_video:
+                if not is_video and not is_audio:
                     try:
                         with Image.open(full_path) as im:
                             w, h = im.size
@@ -529,6 +531,9 @@ class GalleryIndexer:
                 if fmt_l == "video":
                     if mtype != "video":
                         continue
+                elif fmt_l == "audio":
+                    if mtype != "audio":
+                        continue
                 elif fmt_l == "image":
                     if mtype != "image":
                         continue
@@ -604,6 +609,44 @@ class GalleryIndexer:
         thumb_path = os.path.join(self.thumb_dir, f"{key_hash}.jpg")
         if os.path.isfile(thumb_path):
             return thumb_path
+
+        if full.lower().endswith(SUPPORTED_AUDIO_EXTS):
+            stem = os.path.splitext(full)[0]
+            for img_ext in (".png", ".jpg", ".jpeg", ".webp"):
+                side_img = stem + img_ext
+                if os.path.isfile(side_img):
+                    try:
+                        with Image.open(side_img) as im:
+                            im = ImageOps.exif_transpose(im)
+                            if im.mode in ("RGBA", "LA", "P"):
+                                im = im.convert("RGB")
+                            im.thumbnail((max_edge, max_edge), Image.Resampling.LANCZOS)
+                            im.save(thumb_path, format="JPEG", quality=86)
+                            return thumb_path
+                    except Exception:
+                        pass
+            ffmpeg = _find_ffmpeg()
+            if ffmpeg:
+                tmp = f"{thumb_path}.{uuid.uuid4().hex[:6]}.jpg"
+                try:
+                    cmd = [
+                        ffmpeg, "-y", "-i", full, "-an", "-vframes", "1",
+                        "-vf", f"scale='min({max_edge},iw)':'min({max_edge},ih)':force_original_aspect_ratio=decrease",
+                        "-q:v", "3", tmp,
+                    ]
+                    res = subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=8, creationflags=_NO_WINDOW_FLAGS)
+                    if res.returncode == 0 and os.path.isfile(tmp) and os.path.getsize(tmp) > 0:
+                        os.replace(tmp, thumb_path)
+                        return thumb_path
+                except Exception:
+                    pass
+                finally:
+                    if os.path.isfile(tmp):
+                        try:
+                            os.remove(tmp)
+                        except Exception:
+                            pass
+            return None
 
         if full.lower().endswith(SUPPORTED_VIDEO_EXTS):
             ffmpeg = _find_ffmpeg()
@@ -715,6 +758,44 @@ class GalleryIndexer:
         full = self.resolve_safe_path(rel_path)
         if not full or not os.path.isfile(full):
             return None
+        if full.lower().endswith(SUPPORTED_AUDIO_EXTS):
+            stem = os.path.splitext(full)[0]
+            for img_ext in (".png", ".jpg", ".jpeg", ".webp"):
+                side_img = stem + img_ext
+                if os.path.isfile(side_img):
+                    try:
+                        with Image.open(side_img) as im:
+                            im = ImageOps.exif_transpose(im)
+                            if im.mode in ("RGBA", "LA", "P"):
+                                im = im.convert("RGB")
+                            im.thumbnail((max_edge, max_edge), Image.Resampling.LANCZOS)
+                            im.save(thumb_path, format="JPEG", quality=86)
+                            return thumb_path
+                    except Exception:
+                        pass
+            ffmpeg = _find_ffmpeg()
+            if ffmpeg:
+                tmp = f"{thumb_path}.{uuid.uuid4().hex[:6]}.jpg"
+                try:
+                    cmd = [
+                        ffmpeg, "-y", "-i", full, "-an", "-vframes", "1",
+                        "-vf", f"scale='min({max_edge},iw)':'min({max_edge},ih)':force_original_aspect_ratio=decrease",
+                        "-q:v", "3", tmp,
+                    ]
+                    res = subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=8, creationflags=_NO_WINDOW_FLAGS)
+                    if res.returncode == 0 and os.path.isfile(tmp) and os.path.getsize(tmp) > 0:
+                        os.replace(tmp, thumb_path)
+                        return thumb_path
+                except Exception:
+                    pass
+                finally:
+                    if os.path.isfile(tmp):
+                        try:
+                            os.remove(tmp)
+                        except Exception:
+                            pass
+            return None
+
         if full.lower().endswith(SUPPORTED_VIDEO_EXTS):
             return None
         try:
@@ -1081,6 +1162,131 @@ class GalleryIndexer:
         return count
 
 
+def _parse_lrc_cues(lrc_text: str) -> List[Dict[str, Any]]:
+    cues: List[Dict[str, Any]] = []
+    ts_re = re.compile(r"\[(\d{1,3}):(\d{2})(?:[.:](\d{1,3}))?\]")
+    for raw_line in lrc_text.splitlines():
+        matches = list(ts_re.finditer(raw_line))
+        if not matches:
+            continue
+        text = ts_re.sub("", raw_line).strip()
+        for m in matches:
+            mins = int(m.group(1))
+            secs = int(m.group(2))
+            frac = m.group(3) or "0"
+            ms = int(frac.ljust(3, "0")[:3])
+            start = mins * 60.0 + secs + ms / 1000.0
+            cues.append({"start": start, "end": start + 4.0, "text": text})
+    cues.sort(key=lambda c: c["start"])
+    for i in range(len(cues) - 1):
+        cues[i]["end"] = max(cues[i]["start"] + 0.3, cues[i + 1]["start"])
+    return cues
+
+
+def _extract_audio_lyrics(full_path: str) -> Dict[str, Any]:
+    stem = os.path.splitext(full_path)[0]
+    meta: Dict[str, Any] = {}
+
+    try:
+        from modules.music_maker import srt_translate
+    except Exception:
+        srt_translate = None  # type: ignore
+
+    # 1. Sidecar .srt / .lrc / .txt next to audio file
+    for ext, src_name in ((".srt", "sidecar_srt"), (".lrc", "sidecar_lrc"), (".txt", "sidecar_txt")):
+        cand = stem + ext
+        if os.path.isfile(cand):
+            try:
+                with open(cand, "r", encoding="utf-8-sig", errors="replace") as f:
+                    raw = f.read().strip()
+                if raw:
+                    cues: List[Dict[str, Any]] = []
+                    lyrics_text = raw
+                    if ext == ".srt" and srt_translate is not None:
+                        cues = srt_translate.parse_srt(raw)
+                        lyrics_text = "\n".join(c["text"] for c in cues if c.get("text"))
+                    elif ext == ".lrc":
+                        cues = _parse_lrc_cues(raw)
+                        if cues:
+                            lyrics_text = "\n".join(c["text"] for c in cues if c.get("text"))
+                    return {
+                        "ok": True,
+                        "source": src_name,
+                        "file": os.path.basename(cand),
+                        "lyrics": lyrics_text,
+                        "srt": raw if ext == ".srt" else "",
+                        "cues": cues,
+                        "meta": meta,
+                    }
+            except Exception:
+                pass
+
+    # 2. Plenio FLAC embedded record
+    if full_path.lower().endswith(".flac") and srt_translate is not None:
+        try:
+            rec = srt_translate.extract_plenio_record_from_flac(full_path)
+            if isinstance(rec, dict):
+                if rec.get("title"):
+                    meta["title"] = rec["title"]
+                if rec.get("style"):
+                    meta["style"] = rec["style"]
+                lyr = str(rec.get("lyrics") or "").strip()
+                if lyr:
+                    return {
+                        "ok": True,
+                        "source": "plenio_flac",
+                        "lyrics": lyr,
+                        "srt": "",
+                        "cues": [],
+                        "meta": meta,
+                    }
+        except Exception:
+            pass
+
+    # 3. Embedded audio tags via ffprobe
+    ffprobe = shutil.which("ffprobe")
+    if ffprobe:
+        try:
+            out = subprocess.check_output(
+                [ffprobe, "-v", "quiet", "-print_format", "json", "-show_format", full_path],
+                timeout=10,
+                creationflags=_NO_WINDOW_FLAGS,
+            )
+            fmt = json.loads(out).get("format") or {}
+            tags = fmt.get("tags") or {}
+            if fmt.get("duration"):
+                try:
+                    meta["duration"] = round(float(fmt["duration"]), 1)
+                except Exception:
+                    pass
+            for k, v in tags.items():
+                kl = str(k).lower()
+                if kl in ("title", "artist", "album", "genre", "date") and v:
+                    meta[kl] = str(v).strip()
+            for k, v in tags.items():
+                kl = str(k).lower()
+                if (kl == "lyrics" or kl.startswith("lyrics") or kl == "unsyncedlyrics") and str(v).strip():
+                    return {
+                        "ok": True,
+                        "source": "audio_tag",
+                        "lyrics": str(v).strip(),
+                        "srt": "",
+                        "cues": [],
+                        "meta": meta,
+                    }
+        except Exception:
+            pass
+
+    return {
+        "ok": True,
+        "source": "none",
+        "lyrics": "",
+        "srt": "",
+        "cues": [],
+        "meta": meta,
+    }
+
+
 def _serve_file_with_range(handler: Any, filepath: str) -> None:
     size = os.path.getsize(filepath)
     ctype, _ = mimetypes.guess_type(filepath)
@@ -1090,6 +1296,12 @@ def _serve_file_with_range(handler: Any, filepath: str) -> None:
             ".mp4": "video/mp4",
             ".webm": "video/webm",
             ".mov": "video/quicktime",
+            ".mp3": "audio/mpeg",
+            ".wav": "audio/wav",
+            ".flac": "audio/flac",
+            ".ogg": "audio/ogg",
+            ".opus": "audio/opus",
+            ".m4a": "audio/mp4",
             ".webp": "image/webp",
             ".png": "image/png",
             ".jpg": "image/jpeg",
@@ -1315,6 +1527,21 @@ def handle_get(handler: Any, path: str, parsed: urllib.parse.ParseResult) -> boo
             pass
         return True
 
+    if path == "/api/gallery/audio_lyrics":
+        qs = urllib.parse.parse_qs(parsed.query)
+        root_id = qs.get("root", ["primary"])[0]
+        rel_path = qs.get("path", [""])[0]
+        idx = _get_indexer(root_id)
+        if idx is None:
+            handler.send_json({"ok": False, "error": "Root not found"}, status=404)
+            return True
+        full = idx.resolve_safe_path(rel_path)
+        if not full or not os.path.isfile(full):
+            handler.send_json({"ok": False, "error": "File not found"}, status=404)
+            return True
+        handler.send_json(_extract_audio_lyrics(full))
+        return True
+
     if path == "/api/gallery/clean_png":
         qs = urllib.parse.parse_qs(parsed.query)
         root_id = qs.get("root", ["primary"])[0]
@@ -1505,6 +1732,73 @@ def handle_post(handler: Any, path: str, parsed: urllib.parse.ParseResult, post_
             offset_y=float(payload.get("offset_y", 0.0)),
         )
         handler.send_json({"ok": True, **res})
+        return True
+
+    if path == "/api/gallery/audio_lyrics/detect":
+        root_id = str(payload.get("root") or "primary")
+        rel_path = str(payload.get("path") or "").strip()
+        idx = _get_indexer(root_id)
+        if idx is None:
+            handler.send_json({"ok": False, "error": "Root not found"}, status=404)
+            return True
+        full = idx.resolve_safe_path(rel_path)
+        if not full or not os.path.isfile(full):
+            handler.send_json({"ok": False, "error": "File not found"}, status=404)
+            return True
+        try:
+            from modules.music_maker import srt_translate
+            lang = str(payload.get("language") or "").strip().lower()
+            if lang == "auto":
+                lang = ""
+            srt_text = srt_translate.transcribe_sung_with_whisper(full, language=lang or None)
+            if not srt_text or not srt_text.strip():
+                handler.send_json({
+                    "ok": False,
+                    "error": _tr(
+                        "Whisper konnte keinen Gesang/Text erkennen (evtl. rein instrumental oder Modell fehlt).",
+                        "Whisper could not detect vocals/lyrics (instrumental or missing model).",
+                    ),
+                }, status=200)
+                return True
+            cues = srt_translate.parse_srt(srt_text)
+            lyrics_text = "\n".join(c["text"] for c in cues if c.get("text"))
+            handler.send_json({
+                "ok": True,
+                "source": "whisper",
+                "srt": srt_text,
+                "lyrics": lyrics_text,
+                "cues": cues,
+            })
+        except Exception as ex:
+            handler.send_json({"ok": False, "error": str(ex)}, status=500)
+        return True
+
+    if path == "/api/gallery/audio_lyrics/save":
+        root_id = str(payload.get("root") or "primary")
+        rel_path = str(payload.get("path") or "").strip()
+        srt_text = str(payload.get("srt") or "").strip()
+        lyrics_text = str(payload.get("lyrics") or "").strip()
+        idx = _get_indexer(root_id)
+        if idx is None:
+            handler.send_json({"ok": False, "error": "Root not found"}, status=404)
+            return True
+        full = idx.resolve_safe_path(rel_path)
+        if not full or not os.path.isfile(full):
+            handler.send_json({"ok": False, "error": "File not found"}, status=404)
+            return True
+        stem = os.path.splitext(full)[0]
+        if srt_text:
+            target = stem + ".srt"
+            content = srt_text + "\n"
+        elif lyrics_text:
+            target = stem + ".txt"
+            content = lyrics_text + "\n"
+        else:
+            handler.send_json({"ok": False, "error": _tr("Keine Lyrics zum Speichern.", "No lyrics to save.")}, status=400)
+            return True
+        with open(target, "w", encoding="utf-8") as f:
+            f.write(content)
+        handler.send_json({"ok": True, "saved_file": os.path.basename(target)})
         return True
 
     return False
