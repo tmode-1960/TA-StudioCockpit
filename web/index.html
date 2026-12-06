@@ -3242,6 +3242,7 @@
           <option value="all" data-gal-i18n="fmt_all">Alle Formate</option>
           <option value="image" data-gal-i18n="fmt_images">🖼️ Nur Bilder</option>
           <option value="video" data-gal-i18n="fmt_videos">🎬 Nur Videos</option>
+          <option value="audio" data-gal-i18n="fmt_audio">🎵 Nur Musik</option>
           <option value="png">PNG</option>
           <option value="webp">WEBP</option>
           <option value="jpg">JPG</option>
@@ -3250,6 +3251,11 @@
           <option value="mp4">MP4</option>
           <option value="webm">WEBM</option>
           <option value="mov">MOV</option>
+          <option value="wav">WAV</option>
+          <option value="mp3">MP3</option>
+          <option value="flac">FLAC</option>
+          <option value="ogg">OGG</option>
+          <option value="m4a">M4A</option>
         </select>
         <select class="gallery-select" id="selGalWorkflow" title="Workflow-Filter" data-gal-i18n-title="wf_title">
           <option value="all" data-gal-i18n="wf_all">Alle Workflows</option>
@@ -3495,6 +3501,16 @@
         <div class="gal-lb-canvas" id="galLbCanvas">
           <img id="galLbImg" src="" alt="" draggable="false">
           <video id="galLbVideo" controls autoplay loop playsinline hidden></video>
+          <div class="gal-lb-audio-stage" id="galLbAudioStage" hidden>
+            <div class="gal-lb-audio-art" id="galLbAudioArt">
+              <img id="galLbAudioCover" src="" alt="" hidden>
+              <div class="gal-lb-audio-disc" id="galLbAudioDisc">🎵</div>
+            </div>
+            <div class="gal-lb-audio-title" id="galLbAudioTitle">—</div>
+            <div class="gal-lb-audio-sub" id="galLbAudioSub"></div>
+            <audio id="galLbAudio" controls preload="metadata"></audio>
+            <div class="gal-lb-audio-live-line" id="galLbAudioLiveLine" hidden></div>
+          </div>
         </div>
         <button type="button" class="gal-lb-nav gal-lb-next" id="btnGalLbNext" title="Nächstes Bild (→)" data-gal-i18n-title="lb_next_title">›</button>
         <div class="gal-lb-filmstrip" id="galLbFilmstrip" hidden></div>
@@ -3544,6 +3560,25 @@
           <div class="gal-lb-field" id="galLbNegWrap" hidden>
             <div class="gal-lb-label" data-gal-i18n="lb_negative_prompt">Negativer Prompt</div>
             <div class="gal-lb-text" id="galLbNegPrompt"></div>
+          </div>
+          <div class="gal-lb-field" id="galLbLyricsWrap" hidden>
+            <div class="gal-lb-label" style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
+              <span>🎤 Lyrics <span id="galLbLyricsSource" class="gal-lb-lyrics-src"></span></span>
+              <span style="display:flex; gap:4px; align-items:center;">
+                <select id="selGalLbLyricsLang" title="Sprache für Whisper-Erkennung" style="padding:2px 4px; font-size:11px; background:var(--bg-input, #1e2230); color:inherit; border:1px solid var(--border, #333a4d); border-radius:4px;">
+                  <option value="">Auto</option>
+                  <option value="en">EN</option>
+                  <option value="de">DE</option>
+                  <option value="fr">FR</option>
+                  <option value="es">ES</option>
+                </select>
+                <button type="button" class="btn-action" id="btnGalLbLyricsDetect" style="padding:2px 7px; font-size:11px;" title="Lokal per Whisper aus Audio erkennen (ohne Login)">🎤 Whisper</button>
+                <button type="button" class="btn-action" id="btnGalLbLyricsSave" style="padding:2px 7px; font-size:11px;" title="Als .srt oder .txt neben der Audiodatei speichern">💾 Speichern</button>
+              </span>
+            </div>
+            <div class="gal-lb-lyrics-status" id="galLbLyricsStatus"></div>
+            <div class="gal-lb-lyrics-cues" id="galLbLyricsCues" hidden></div>
+            <textarea class="gal-lb-note-input gal-lb-lyrics-input" id="galLbLyricsInput" rows="8" placeholder="Keine eingebetteten Lyrics gefunden. Klicke auf '🎤 Whisper' für lokale Erkennung oder füge Text ein..."></textarea>
           </div>
           <div class="gal-lb-field" id="galLbNoteWrap">
             <div class="gal-lb-label" style="display:flex; justify-content:space-between; align-items:center;">

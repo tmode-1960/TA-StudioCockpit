@@ -6,6 +6,15 @@
 
   const $ = (id) => document.getElementById(id);
 
+  function escapeHtml(str) {
+    return String(str ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
   const GAL_I18N = {
     de: {
       sidebar_title: "📚 Bibliothek",
@@ -27,6 +36,7 @@
       fmt_all: "Alle Formate",
       fmt_images: "🖼️ Nur Bilder",
       fmt_videos: "🎬 Nur Videos",
+      fmt_audio: "🎵 Nur Musik",
       wf_title: "Workflow-Filter",
       wf_all: "Alle Workflows",
       wf_with: "✨ Mit Prompt/WF",
@@ -170,6 +180,8 @@
       all_roots: "🌐 Alle Ordner",
       root_offline: "(offline)",
       prompt_new_folder: "Name des neuen Unterordners:",
+      prompt_add_root: "Ordnerpfad einbinden (z. B. F:\\Outputs\\Musik-AI):",
+      err_add_root: "Ordner konnte nicht eingebunden werden.",
       confirm_delete_title: "Endgültig löschen?",
       confirm_cancel: "Abbrechen",
       confirm_delete_ok: "🔥 Löschen",
@@ -196,6 +208,7 @@
       fmt_all: "All Formats",
       fmt_images: "🖼️ Images only",
       fmt_videos: "🎬 Videos only",
+      fmt_audio: "🎵 Music only",
       wf_title: "Workflow Filter",
       wf_all: "All Workflows",
       wf_with: "✨ With Prompt/WF",
@@ -339,6 +352,8 @@
       all_roots: "🌐 All Folders",
       root_offline: "(offline)",
       prompt_new_folder: "New subfolder name:",
+      prompt_add_root: "Mount folder path (e.g. F:\\Outputs\\Music-AI):",
+      err_add_root: "Could not mount folder.",
       confirm_delete_title: "Permanently delete?",
       confirm_cancel: "Cancel",
       confirm_delete_ok: "🔥 Delete",
@@ -894,9 +909,10 @@
     card.dataset.index = String(index);
 
     const isVideo = item.media_type === "video";
+    const isAudio = item.media_type === "audio";
 
     const media = document.createElement("div");
-    media.className = "gal-card-media";
+    media.className = "gal-card-media" + (isAudio ? " is-audio" : "");
 
     const img = document.createElement("img");
     img.src = item.thumb_url;
@@ -912,6 +928,13 @@
         vid.playsInline = true;
         img.replaceWith(vid);
       };
+    } else if (isAudio) {
+      img.onerror = () => {
+        const art = document.createElement("div");
+        art.className = "gal-audio-card-art";
+        art.innerHTML = `<span class="gal-audio-icon">🎵</span><span class="gal-audio-ext">${escapeHtml(item.ext.toUpperCase())}</span>`;
+        img.replaceWith(art);
+      };
     }
     media.appendChild(img);
 
@@ -923,6 +946,11 @@
       vBadge.className = "gal-video-badge";
       vBadge.textContent = `🎬 ${item.ext.toUpperCase()}`;
       media.appendChild(vBadge);
+    } else if (isAudio) {
+      const aBadge = document.createElement("span");
+      aBadge.className = "gal-video-badge gal-audio-badge";
+      aBadge.textContent = `🎵 ${item.ext.toUpperCase()}`;
+      media.appendChild(aBadge);
     } else {
       const applyBtn = document.createElement("button");
       applyBtn.type = "button";
@@ -997,7 +1025,7 @@
     rowTop.className = "gal-row-top";
     const rowName = document.createElement("span");
     rowName.className = "gal-row-name";
-    rowName.textContent = isVideo ? `🎬 ${item.name}` : item.name;
+    rowName.textContent = isVideo ? `🎬 ${item.name}` : (isAudio ? `🎵 ${item.name}` : item.name);
     const rowWfBadge = document.createElement("span");
     rowWfBadge.className = "gal-row-wf-badge " + (item.has_workflow ? "has-wf" : "no-wf");
     rowWfBadge.textContent = item.has_workflow ? "WF ✓" : "WF ✕";
@@ -1018,7 +1046,7 @@
 
     const rowActions = document.createElement("div");
     rowActions.className = "gal-row-actions";
-    if (!isVideo && item.root === "primary") {
+    if (!isVideo && !isAudio && item.root === "primary") {
       const rowApplyBtn = document.createElement("button");
       rowApplyBtn.type = "button";
       rowApplyBtn.className = "btn-action gal-row-apply";
@@ -1389,24 +1417,75 @@
     resetLbZoom();
 
     const isVideo = item.media_type === "video";
+    const isAudio = item.media_type === "audio";
+    const isNonImage = isVideo || isAudio;
     const imgEl = $("galLbImg");
     const vidEl = $("galLbVideo");
+    const audioStage = $("galLbAudioStage");
+    const audioEl = $("galLbAudio");
 
     if (isVideo) {
       if (imgEl) {
         imgEl.hidden = true;
         imgEl.src = "";
       }
+      if (audioStage) audioStage.hidden = true;
+      if (audioEl) {
+        audioEl.pause();
+        audioEl.removeAttribute("src");
+      }
       if (vidEl) {
         vidEl.hidden = false;
         vidEl.src = item.url;
         vidEl.play().catch(() => {});
       }
+    } else if (isAudio) {
+      if (imgEl) {
+        imgEl.hidden = true;
+        imgEl.src = "";
+      }
+      if (vidEl) {
+        vidEl.pause();
+        vidEl.removeAttribute("src");
+        vidEl.hidden = true;
+      }
+      if (audioStage) audioStage.hidden = false;
+      if ($("galLbAudioTitle")) $("galLbAudioTitle").textContent = item.name.replace(/\.[^.]+$/, "");
+      if ($("galLbAudioSub")) $("galLbAudioSub").textContent = `${item.ext.toUpperCase()} · ${formatBytes(item.size)}`;
+      if ($("galLbAudioLiveLine")) {
+        $("galLbAudioLiveLine").hidden = true;
+        $("galLbAudioLiveLine").textContent = "";
+      }
+      const coverEl = $("galLbAudioCover");
+      const discEl = $("galLbAudioDisc");
+      if (coverEl && discEl) {
+        coverEl.hidden = true;
+        discEl.hidden = false;
+        coverEl.onload = () => {
+          coverEl.hidden = false;
+          discEl.hidden = true;
+        };
+        coverEl.onerror = () => {
+          coverEl.hidden = true;
+          discEl.hidden = false;
+        };
+        coverEl.src = item.thumb_url;
+      }
+      if (audioEl) {
+        audioEl.src = item.url;
+        audioEl.load();
+      }
+      loadAudioLyrics(item);
     } else {
       if (vidEl) {
         vidEl.pause();
         vidEl.removeAttribute("src");
         vidEl.hidden = true;
+      }
+      if (audioStage) audioStage.hidden = true;
+      if (audioEl) {
+        audioEl.pause();
+        audioEl.removeAttribute("src");
       }
       if (imgEl) {
         imgEl.hidden = false;
@@ -1415,24 +1494,25 @@
       }
     }
 
-    if ($("galLbZoomBar")) $("galLbZoomBar").hidden = isVideo;
+    if ($("galLbLyricsWrap")) $("galLbLyricsWrap").hidden = !isAudio;
+    if ($("galLbZoomBar")) $("galLbZoomBar").hidden = isNonImage;
     if ($("btnGalLbApply")) {
-      $("btnGalLbApply").hidden = isVideo;
+      $("btnGalLbApply").hidden = isNonImage;
     }
     if ($("btnGalLbToT2I")) {
       $("btnGalLbToT2I").hidden = !item.prompt;
     }
     if ($("btnGalLbToI2I")) {
-      $("btnGalLbToI2I").hidden = isVideo;
+      $("btnGalLbToI2I").hidden = isNonImage;
     }
     if ($("btnGalLbGif")) {
-      $("btnGalLbGif").hidden = isVideo;
+      $("btnGalLbGif").hidden = isNonImage;
     }
     if ($("btnGalLbVideoBtn")) {
-      $("btnGalLbVideoBtn").hidden = isVideo;
+      $("btnGalLbVideoBtn").hidden = isNonImage;
     }
     if ($("btnGalLbCleanPng")) {
-      $("btnGalLbCleanPng").hidden = isVideo;
+      $("btnGalLbCleanPng").hidden = isNonImage;
     }
     if ($("btnGalLbRescue")) {
       $("btnGalLbRescue").hidden = !item.purgatory;
@@ -1504,7 +1584,189 @@
       vidEl.removeAttribute("src");
       vidEl.hidden = true;
     }
+    const audioEl = $("galLbAudio");
+    if (audioEl) {
+      audioEl.pause();
+      audioEl.removeAttribute("src");
+    }
+    const audioStage = $("galLbAudioStage");
+    if (audioStage) audioStage.hidden = true;
     state.lbIndex = -1;
+  }
+
+  let _lbLyricsState = { cues: [], srt: "", itemKey: "" };
+
+  function renderAudioLyricsCues(cues) {
+    const cuesEl = $("galLbLyricsCues");
+    if (!cuesEl) return;
+    cuesEl.innerHTML = "";
+    if (!Array.isArray(cues) || cues.length === 0) {
+      cuesEl.hidden = true;
+      return;
+    }
+    cuesEl.hidden = false;
+    cues.forEach((cue, idx) => {
+      const row = document.createElement("div");
+      row.className = "gal-lb-lyric-cue";
+      row.dataset.idx = String(idx);
+      let startSec = Number(cue.start);
+      if (!Number.isFinite(startSec) && typeof cue.time === "string") {
+        const startPart = cue.time.split("-->")[0].trim().replace(",", ".");
+        const segs = startPart.split(":").map(Number);
+        if (segs.length === 3 && segs.every(Number.isFinite)) {
+          startSec = segs[0] * 3600 + segs[1] * 60 + segs[2];
+        } else if (segs.length === 2 && segs.every(Number.isFinite)) {
+          startSec = segs[0] * 60 + segs[1];
+        }
+      }
+      if (!Number.isFinite(startSec)) startSec = 0;
+      const mins = Math.floor(startSec / 60);
+      const secs = Math.floor(startSec % 60).toString().padStart(2, "0");
+      row.innerHTML = `<span class="gal-lb-cue-ts">${mins}:${secs}</span><span class="gal-lb-cue-txt">${escapeHtml(cue.text || "")}</span>`;
+      row.addEventListener("click", () => {
+        const audioEl = $("galLbAudio");
+        if (audioEl) {
+          audioEl.currentTime = startSec;
+          audioEl.play().catch(() => {});
+        }
+      });
+      cuesEl.appendChild(row);
+    });
+  }
+
+  function applyAudioLyricsPayload(data) {
+    const srcEl = $("galLbLyricsSource");
+    const statusEl = $("galLbLyricsStatus");
+    const inpEl = $("galLbLyricsInput");
+    const srcLabels = {
+      sidecar_srt: "SRT Sidecar",
+      sidecar_lrc: "LRC Sidecar",
+      sidecar_txt: "TXT Sidecar",
+      plenio_flac: "Plenio FLAC",
+      audio_tag: "Audio-Tag",
+      whisper: "Whisper (lokal)",
+      none: "Keine",
+    };
+    if (srcEl) srcEl.textContent = srcLabels[data.source] || data.source || "";
+    if (statusEl) {
+      const meta = data.meta || {};
+      const parts = [];
+      if (meta.title) parts.push(`🎵 ${meta.title}`);
+      if (meta.artist) parts.push(`👤 ${meta.artist}`);
+      if (meta.style) parts.push(`🎨 ${meta.style}`);
+      if (data.file) parts.push(`📄 ${data.file}`);
+      statusEl.textContent = parts.join(" · ");
+      if ($("galLbAudioSub") && parts.length) {
+        $("galLbAudioSub").textContent = parts.slice(0, 2).join(" · ");
+      }
+    }
+    _lbLyricsState.cues = Array.isArray(data.cues) ? data.cues : [];
+    _lbLyricsState.srt = data.srt || "";
+    renderAudioLyricsCues(_lbLyricsState.cues);
+    if (inpEl) inpEl.value = data.lyrics || "";
+  }
+
+  async function loadAudioLyrics(item) {
+    const key = `${item.root}::${item.path}`;
+    _lbLyricsState = { cues: [], srt: "", itemKey: key };
+    if ($("galLbLyricsSource")) $("galLbLyricsSource").textContent = "Lade...";
+    if ($("galLbLyricsStatus")) $("galLbLyricsStatus").textContent = "";
+    if ($("galLbLyricsCues")) {
+      $("galLbLyricsCues").innerHTML = "";
+      $("galLbLyricsCues").hidden = true;
+    }
+    if ($("galLbLyricsInput")) $("galLbLyricsInput").value = "";
+    try {
+      const resp = await fetch(`/api/gallery/audio_lyrics?root=${encodeURIComponent(item.root)}&path=${encodeURIComponent(item.path)}`);
+      const data = await resp.json();
+      if (_lbLyricsState.itemKey !== key) return;
+      if (data && data.ok) {
+        applyAudioLyricsPayload(data);
+      }
+    } catch (e) {
+      if ($("galLbLyricsSource")) $("galLbLyricsSource").textContent = "Fehler";
+    }
+  }
+
+  async function detectAudioLyricsWhisper() {
+    const item = state.items[state.lbIndex];
+    if (!item || item.media_type !== "audio") return;
+    const btn = $("btnGalLbLyricsDetect");
+    const statusEl = $("galLbLyricsStatus");
+    if (btn) btn.disabled = true;
+    if (statusEl) statusEl.textContent = "⏳ Whisper transkribiert Audio lokal (kann einen Moment dauern)...";
+    try {
+      const lang = ($("selGalLbLyricsLang")?.value || "").trim();
+      const resp = await fetch("/api/gallery/audio_lyrics/detect", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ root: item.root, path: item.path, language: lang }),
+      });
+      const data = await resp.json();
+      if (data && data.ok) {
+        applyAudioLyricsPayload(data);
+        if (statusEl) statusEl.textContent = "✅ Lokal per Whisper erkannt (mit 💾 speichern, um es dauerhaft abzulegen).";
+      } else {
+        if (statusEl) statusEl.textContent = "⚠️ " + (data.error || "Erkennung fehlgeschlagen");
+      }
+    } catch (e) {
+      if (statusEl) statusEl.textContent = "⚠️ Fehler bei der Whisper-Anfrage.";
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  async function saveAudioLyricsSidecar() {
+    const item = state.items[state.lbIndex];
+    if (!item || item.media_type !== "audio") return;
+    const lyrics = ($("galLbLyricsInput")?.value || "").trim();
+    const srt = _lbLyricsState.srt || "";
+    const statusEl = $("galLbLyricsStatus");
+    if (!lyrics && !srt) {
+      if (statusEl) statusEl.textContent = "⚠️ Keine Lyrics zum Speichern vorhanden.";
+      return;
+    }
+    try {
+      const resp = await fetch("/api/gallery/audio_lyrics/save", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ root: item.root, path: item.path, lyrics, srt }),
+      });
+      const data = await resp.json();
+      if (data && data.ok) {
+        if (statusEl) statusEl.textContent = `💾 Gespeichert als ${data.saved_file}`;
+      } else {
+        if (statusEl) statusEl.textContent = "⚠️ " + (data.error || "Speichern fehlgeschlagen");
+      }
+    } catch (e) {
+      if (statusEl) statusEl.textContent = "⚠️ Fehler beim Speichern.";
+    }
+  }
+
+  function syncAudioLyricsTime() {
+    const audioEl = $("galLbAudio");
+    const liveEl = $("galLbAudioLiveLine");
+    const cuesEl = $("galLbLyricsCues");
+    if (!audioEl || !_lbLyricsState.cues.length) return;
+    const t = audioEl.currentTime || 0;
+    const activeIdx = _lbLyricsState.cues.findIndex((c) => t >= c.start && t <= c.end);
+    if (liveEl) {
+      if (activeIdx >= 0) {
+        liveEl.textContent = _lbLyricsState.cues[activeIdx].text || "";
+        liveEl.hidden = !liveEl.textContent;
+      } else {
+        liveEl.hidden = true;
+      }
+    }
+    if (cuesEl) {
+      cuesEl.querySelectorAll(".gal-lb-lyric-cue").forEach((el, idx) => {
+        el.classList.toggle("is-active", idx === activeIdx);
+      });
+      const activeRow = cuesEl.querySelector(".gal-lb-lyric-cue.is-active");
+      if (activeRow) {
+        activeRow.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      }
+    }
   }
 
   function bindEvents() {
@@ -1520,10 +1782,16 @@
 
     $("btnGalAddRoot")?.addEventListener("click", async () => {
       try {
-        const bResp = await fetch("/api/browse_folder");
-        if (!bResp.ok) return;
-        const bData = await bResp.json();
-        const folderPath = (bData.path || "").trim();
+        let folderPath = "";
+        if (window.pywebview) {
+          const bResp = await fetch("/api/browse_folder");
+          if (bResp.ok) {
+            const bData = await bResp.json();
+            folderPath = (bData.path || "").trim();
+          }
+        } else {
+          folderPath = (window.prompt(gt("prompt_add_root")) || "").trim().replace(/^["']|["']$/g, "");
+        }
         if (!folderPath) return;
         const aResp = await fetch("/api/gallery/roots/add", {
           method: "POST",
@@ -1531,7 +1799,11 @@
           body: JSON.stringify({ path: folderPath }),
         });
         const aData = await aResp.json();
-        if (aData.ok && aData.id) {
+        if (!aResp.ok || !aData.ok) {
+          window.alert((aData && aData.error) || gt("err_add_root"));
+          return;
+        }
+        if (aData.id) {
           state.root = aData.id;
           saveGalleryRootPref(state.root);
           state.folder = "";
@@ -2247,6 +2519,9 @@
 
     // Lightbox events
     $("btnGalLbClose")?.addEventListener("click", closeLightbox);
+    $("btnGalLbLyricsDetect")?.addEventListener("click", detectAudioLyricsWhisper);
+    $("btnGalLbLyricsSave")?.addEventListener("click", saveAudioLyricsSidecar);
+    $("galLbAudio")?.addEventListener("timeupdate", syncAudioLyricsTime);
     $("galLightboxBackdrop")?.addEventListener("click", closeLightbox);
     $("btnGalLbPrev")?.addEventListener("click", () => {
       if (state.lbIndex > 0) openLightbox(state.lbIndex - 1);

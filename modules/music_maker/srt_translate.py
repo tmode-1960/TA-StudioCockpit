@@ -500,6 +500,49 @@ def detect_lyrics_language(text: str) -> str:
     return "en"
 
 
+_whisper_model_cache: dict[str, object] = {}
+
+
+def _load_whisper_model(model_dir: str):
+    """Load faster-whisper model, preferring CUDA GPU ('small' -> 'base') with CPU fallback."""
+    if "model" in _whisper_model_cache:
+        return _whisper_model_cache["model"]
+
+    from faster_whisper import WhisperModel
+
+    has_cuda = False
+    try:
+        import ctranslate2
+        has_cuda = ctranslate2.get_cuda_device_count() > 0
+    except Exception:
+        has_cuda = False
+
+    candidates = []
+    if has_cuda:
+        candidates.extend([
+            ("small", "cuda", "float16"),
+            ("base", "cuda", "float16"),
+            ("small", "cuda", "int8_float16"),
+            ("base", "cuda", "int8_float16"),
+        ])
+    candidates.extend([
+        ("base", "cpu", "int8"),
+        ("tiny", "cpu", "int8"),
+    ])
+
+    last_err = None
+    for size, device, compute in candidates:
+        try:
+            model = WhisperModel(size, device=device, compute_type=compute, download_root=model_dir)
+            print(f"[Whisper] Modell '{size}' auf {device.upper()} ({compute}) geladen.")
+            _whisper_model_cache["model"] = model
+            return model
+        except Exception as ex:
+            last_err = ex
+            continue
+    raise RuntimeError(f"Kein Whisper-Modell ladbar: {last_err}")
+
+
 def get_whisper_transcription(flac_path: str | Path, prompt: str = "", language: str | None = None) -> tuple[list[dict], list[dict], float]:
     """Transcribe audio with faster-whisper, returning (segments, words, duration) with local caching.
     Automatically prioritizes clean isolated vocal stems and language guidance for max precision."""
@@ -509,7 +552,7 @@ def get_whisper_transcription(flac_path: str | Path, prompt: str = "", language:
         return _whisper_cache[cache_key]
 
     try:
-        from faster_whisper import WhisperModel
+        from faster_whisper import WhisperModel  # noqa: F401
     except Exception as ex:
         print(f"[Whisper] faster-whisper nicht verfuegbar: {ex}")
         return [], [], 0.0
@@ -517,13 +560,10 @@ def get_whisper_transcription(flac_path: str | Path, prompt: str = "", language:
     os.environ["HF_HUB_DISABLE_SYMLINKS_WARNING"] = "1"
     model_dir = get_whisper_model_dir()
     try:
-        model = WhisperModel("base", device="cpu", compute_type="int8", download_root=model_dir)
-    except Exception:
-        try:
-            model = WhisperModel("tiny", device="cpu", compute_type="int8", download_root=model_dir)
-        except Exception as ex:
-            print(f"[Whisper] Modell konnte nicht geladen werden: {ex}")
-            return [], [], 0.0
+        model = _load_whisper_model(model_dir)
+    except Exception as ex:
+        print(f"[Whisper] Modell konnte nicht geladen werden: {ex}")
+        return [], [], 0.0
 
     # If isolated vocal stem is available, prefer it for transcription!
     target_audio = find_vocal_audio_path(flac_path) or str(flac_path)
@@ -576,6 +616,9 @@ def get_whisper_transcription(flac_path: str | Path, prompt: str = "", language:
             "start": float(seg.start),
             "end": float(seg.end),
             "text": seg.text.strip(),
+            "no_speech_prob": float(getattr(seg, "no_speech_prob", 0.0) or 0.0),
+            "avg_logprob": float(getattr(seg, "avg_logprob", 0.0) or 0.0),
+            "compression_ratio": float(getattr(seg, "compression_ratio", 1.0) or 1.0),
         })
         if seg.words:
             for w in seg.words:
@@ -929,9 +972,35 @@ def create_resolve_cut_exact_srt(srt_text: str, min_gap: float = 0.08) -> str:
     return format_srt(clean)
 
 
-def transcribe_sung_with_whisper(flac_path: str | Path) -> str | None:
+_WHISPER_HALLUCINATIONS = {
+    "music", "[music]", "thank you", "thanks for watching", "you", "bye", "subtitles by",
+}
+
+
+def _is_garbled_whisper_segment(seg: dict, text: str) -> bool:
+    """Filter out high-noise/instrumental hallucinations and garbled Unicode runs."""
+    if "\ufffd" in text:
+        return True
+    no_speech = float(seg.get("no_speech_prob", 0.0) or 0.0)
+    avg_logprob = float(seg.get("avg_logprob", 0.0) or 0.0)
+    comp_ratio = float(seg.get("compression_ratio", 1.0) or 1.0)
+    if comp_ratio > 2.4:
+        return True
+    if no_speech > 0.75 and avg_logprob < -1.1:
+        return True
+    if avg_logprob < -1.8:
+        return True
+    # Drop exotic combining-mark / non-Latin spam (e.g. Khmer/Odia hallucinations on flutes)
+    exotic = sum(1 for ch in text if ord(ch) > 0x0590 and not (0x2000 <= ord(ch) <= 0x206F))
+    if exotic >= 3 and exotic / max(len(text), 1) > 0.35:
+        return True
+    return False
+
+
+def transcribe_sung_with_whisper(flac_path: str | Path, language: str | None = None) -> str | None:
     """Fallback: transcribe actually sung lyrics directly from audio via Whisper."""
-    segments, _, _ = get_whisper_transcription(flac_path)
+    lang = (language or "").strip().lower() or None
+    segments, _, _ = get_whisper_transcription(flac_path, language=lang)
     if not segments:
         return None
     cues = []
@@ -939,6 +1008,11 @@ def transcribe_sung_with_whisper(flac_path: str | Path) -> str | None:
         t0 = float(s["start"])
         t1 = float(s["end"])
         txt = str(s["text"]).strip()
+        norm_txt = re.sub(r"[^\w\s\[\]]", "", txt).strip().lower()
+        if norm_txt in _WHISPER_HALLUCINATIONS and (t1 - t0 < 4.0 or norm_txt in {"music", "[music]"}):
+            continue
+        if _is_garbled_whisper_segment(s, txt):
+            continue
         if txt and t1 - t0 >= 0.4:
             cues.append({"start": t0, "end": t1, "text": txt})
     if not cues:
