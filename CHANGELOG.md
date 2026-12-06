@@ -2,29 +2,16 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
-## [v3.01] – 2026-12-06
-### Gallery — Lightbox-Inspektor: „Datei & Format“-Chips unterhalb von „Technik & LoRAs“
-- **Strukturierte Datei- & Format-Infos (`web/index.html`, `web/gallery_module.js`):**
-  - Die bisherige Textzeile `#galLbMetaRow` unterhalb des Dateinamens wurde entfernt und durch ein eigenes `.gal-lb-field`-Chip-Panel (`#galLbFileInfoWrap` / `#galLbFileInfoChips`, **Datei & Format** / **File & Format**) direkt unterhalb von **Technik & LoRAs** ersetzt.
+## [v3.01] – 2026-12-06 *(umfasst v2.97 – v3.01)*
+### Gallery — Workflow-Badge, Hover-Topbar, maximierte Lightbox & „Datei & Format“-Chips
+- **Workflow-Status-Badge & einzeilige Hover-Topbar (`web/gallery_module.js`, `web/style.css`):**
+  - Jede Galerie-Karte zeigt beim Hover oben in einer gemeinsamen Leiste (`.gal-card-top-bar`) neben `⚡` (`.gal-card-apply`) und `★`/`☆` (`.gal-card-fav`) ein kompaktes Status-Badge: **grünes `WF ✓`** bei eingebettetem ComfyUI-Workflow (`item.has_workflow`) bzw. **rotes `WF ✕`** ohne eingebetteten Workflow (inkl. zweisprachigem Tooltip DE/EN).
+  - In der **Explorer-Zeilenansicht (`mode-rows`)** wird das Badge platzsparend inline neben dem Dateinamen (`.gal-row-wf-badge`) dargestellt.
+- **Maximierte Lightbox-Bilddarstellung (`web/style.css`):**
+  - Das feste `min(1320px, 96vw)` / `min(860px, 92vh)`-Limit von `.gal-lightbox-dialog` wurde aufgehoben (`calc(100vw - 16px)` × `calc(100vh - 16px)`) und das Außen- sowie Stage-Padding (`.gal-lightbox`, `.gal-lightbox-stage`) von `20px` auf `8px` reduziert, sodass geöffnete Bilder und Videos nahezu bildschirmfüllend dargestellt werden.
+- **Lightbox-Inspektor: „Datei & Format“-Chips (`web/index.html`, `web/gallery_module.js`):**
+  - Die bisherige Textzeile `#galLbMetaRow` unterhalb des Dateinamens wurde durch ein eigenes `.gal-lb-field`-Chip-Panel (`#galLbFileInfoWrap` / `#galLbFileInfoChips`, **Datei & Format** / **File & Format**) direkt unterhalb von **Technik & LoRAs** ersetzt.
   - Zeigt Auflösung (`1536 × 1920`), Megapixel (`2.95 MP`), Seitenverhältnis (`formatAspectRatio()`, z. B. `4:5`), Dateigröße (`3.7 MB`) und Erstellungsdatum als einheitliche Chips an.
-
-## [v3.00] – 2026-12-06
-### Gallery — Maximierte Lightbox-Bilddarstellung
-- **Volle Viewport-Nutzung in der Lightbox (`web/style.css`):**
-  - Das feste `min(1320px, 96vw)` / `min(860px, 92vh)`-Limit von `.gal-lightbox-dialog` wurde aufgehoben (`calc(100vw - 16px)` × `calc(100vh - 16px)`) und das Außen- sowie Stage-Padding (`.gal-lightbox`, `.gal-lightbox-stage`) von `20px` auf `8px` reduziert, sodass geöffnete Bilder und Videos deutlich größer und nahezu bildschirmfüllend dargestellt werden.
-
-## [v2.99] – 2026-12-06
-### Gallery — Kompakte Hover-Topbar für Karten-Infos
-- **Einzeilige Top-Leiste bei Hover (`web/gallery_module.js`, `web/style.css`):**
-  - `.gal-card-apply` (`⚡`), `.gal-card-wf-badge` (`WF ✓` / `WF ✕`) und `.gal-card-fav` (`★`/`☆`) sitzen nun gemeinsam in einer einzeiligen oberen Leiste (`.gal-card-top-bar`).
-  - Das `WF`-Badge erscheint nun ebenfalls erst beim Hover über die Karte (`opacity: 0` → `1`), sodass Bilder im Ruhezustand frei von zusätzlichen Badges bleiben.
-
-## [v2.98] – 2026-12-06
-### Gallery — Workflow-Status-Badge (`WF ✓` / `WF ✕`)
-- **Direkte Workflow-Erkennung auf Galerie-Karten (`web/gallery_module.js`, `web/style.css`):**
-  - Jede Galerie-Karte zeigt oben links nun ein kompaktes Status-Badge an: **grünes `WF ✓`** bei eingebettetem ComfyUI-Workflow (`item.has_workflow`) bzw. **rotes `WF ✕`** ohne eingebetteten Workflow (inkl. zweisprachigem Tooltip DE/EN).
-  - Der Hover-Button **⚡ Parameter ins Cockpit laden** (`.gal-card-apply`) wurde sauber darunter (`top: 34px`) positioniert, damit er nicht mit dem WF-Badge überlappt.
-  - In der **Explorer-Zeilenansicht (`mode-rows`)** wird das Badge platzsparend inline neben dem Dateinamen (`.gal-row-wf-badge`) statt auf dem 64×64-Thumbnail dargestellt.
 
 ## [v2.96] – 2026-12-06
 ### VideoMaker — Model Download Progress & Size Fix

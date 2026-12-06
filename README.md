@@ -181,23 +181,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
-* **v3.01:**
-  * **Gallery — File & Format Chips in Lightbox Inspector (`web/index.html`, `web/gallery_module.js`):** Moved the `#galLbMetaRow` summary line into a dedicated `#galLbFileInfoWrap` chip box (**Datei & Format / File & Format**) right below **Tech & LoRAs**, displaying resolution, megapixels (`MP`), aspect ratio (`formatAspectRatio()`, e.g. `4:5`), file size, and date as pills.
-
-* **v3.00:**
-  * **Gallery — Full-Viewport Lightbox Sizing (`web/style.css`):** Replaced the `min(1320px, 96vw)` × `min(860px, 92vh)` cap on `.gal-lightbox-dialog` with `calc(100vw - 16px)` × `calc(100vh - 16px)` and reduced `.gal-lightbox` and `.gal-lightbox-stage` padding from `20px` to `8px` so opened images fill almost the entire window.
-
-* **v2.99:**
-  * **Gallery — Single-Row Hover Top Bar (`web/gallery_module.js`, `web/style.css`):** Grouped `.gal-card-apply` (`⚡`), `.gal-card-wf-badge` (`WF ✓` / `WF ✕`), and `.gal-card-fav` (`★`/`☆`) into a single `.gal-card-top-bar` row and made the `WF` badge hover-only (`opacity: 0` → `1` on `.gal-card:hover`).
-
-* **v2.98:**
-  * **Gallery — Workflow Status Badge (`WF ✓` / `WF ✕`) (`web/gallery_module.js`, `web/style.css`):** Added a compact pill badge on every gallery card (`WF ✓` in green when `has_workflow` is true, `WF ✕` in red when false, with DE/EN tooltips), shifted the hover `⚡` apply button below it (`top: 34px`), and added an inline `.gal-row-wf-badge` in Explorer Rows mode (`mode-rows`).
+* **v3.01 (includes v2.97 – v3.01):**
+  * **Gallery — Workflow Badge, Hover Top Bar, Full-Viewport Lightbox & File/Format Chips (`web/index.html`, `web/gallery_module.js`, `web/style.css`):** Added hover-only `WF ✓` / `WF ✕` badges on gallery cards (and inline `.gal-row-wf-badge` in `mode-rows`) grouped with `⚡` and `★`/`☆` in a single `.gal-card-top-bar` row; expanded `.gal-lightbox-dialog` to `calc(100vw - 16px)` × `calc(100vh - 16px)` with `8px` padding so opened images fill nearly the entire window; and replaced `#galLbMetaRow` with a dedicated **Datei & Format / File & Format** chip box (`#galLbFileInfoWrap`) below **Tech & LoRAs** showing resolution, `MP`, aspect ratio (`formatAspectRatio()`, e.g. `4:5`), file size, and date.
 
 * **v2.96:**
   * **VideoMaker — Model Download Progress & Size Fix (`modules/video_models.py`, `modules/video_maker.py`, `web/style.css`):** Fixed `size_gb` for `minimax_h3_video_vae_fp16.safetensors` (`0.4` → `4.85` GB) and `minimax_h3_audio_vae_fp32.safetensors` (`0.3` → `0.56` GB), added upfront `_probe_remote_size()` total-byte probing, state reset, and retry byte rollback in `_download_worker()` / `download_chunk()` so download progress no longer jumps to `100%` early, and styled `.vm-modals-root .progress-wrap` / `.progress-bar` so the modal progress bar is visible.
-
-<details>
-<summary>Older releases (v1.21 – v2.95)</summary>
 
 * **v2.95:**
   * **Library — „🌐 All Folders“ Overview (`modules/gallery_indexer.py`, `web/gallery_module.js`):** Added a virtual **🌐 Alle Ordner / 🌐 All Folders** (`root=all`) option at the top of `#selGalRoot` when multiple roots are mounted, aggregating items, counts, filtering, sorting, pagination, and rescans across all roots while hiding the folder tree and routing per-item actions (favorites, Purgatory, notes, delete, watermark, open folder, clean PNG) to each item's `root`.
@@ -207,6 +195,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 * **v2.93:**
   * **Watermark Studio — X/Y Position Fine-Tuning (`web/index.html`, `web/gallery_module.js`, `modules/gallery_indexer.py`):** Added percentage **Offset X** and **Offset Y** sliders (`-25%` to `+25%`, `0.5%` step) plus a `↺ 0` reset button, with live canvas preview, `localStorage` persistence (`ta_gal_wm_prefs_v1`), and matching backend placement in `watermark_items()` for both text and logo modes.
+
+<details>
+<summary>Older releases (v1.21 – v2.92)</summary>
 
 * **v2.92:**
   * **Gallery — Stale Purgatory Cleanup & Watermark Visibility Fix (`modules/gallery_indexer.py`):** `scan_and_index()` now prunes stale paths from `self._purgatory` (`purgatory.json`) when files no longer exist on disk, and `watermark_items()` explicitly removes newly created `*_wm.<ext>` outputs from `self._purgatory` so recreated watermark files are never hidden in Purgatory.
