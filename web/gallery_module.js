@@ -163,6 +163,8 @@
       card_apply_title: "Parameter ins Cockpit laden",
       card_fav_title: "Favorit umschalten",
       card_select_title: "Auswählen",
+      wf_badge_yes_title: "ComfyUI-Workflow eingebettet",
+      wf_badge_no_title: "Kein ComfyUI-Workflow eingebettet",
       primary_root_prefix: "ComfyUI-Ausgabe",
       all_roots: "🌐 Alle Ordner",
       root_offline: "(offline)",
@@ -329,6 +331,8 @@
       card_apply_title: "Load parameters into Cockpit",
       card_fav_title: "Toggle favorite",
       card_select_title: "Select",
+      wf_badge_yes_title: "ComfyUI workflow embedded",
+      wf_badge_no_title: "No ComfyUI workflow embedded",
       primary_root_prefix: "ComfyUI Output",
       all_roots: "🌐 All Folders",
       root_offline: "(offline)",
@@ -963,6 +967,12 @@
       media.appendChild(noteBadge);
     }
 
+    const wfBadge = document.createElement("span");
+    wfBadge.className = "gal-card-wf-badge " + (item.has_workflow ? "has-wf" : "no-wf");
+    wfBadge.textContent = item.has_workflow ? "WF ✓" : "WF ✕";
+    wfBadge.title = gt(item.has_workflow ? "wf_badge_yes_title" : "wf_badge_no_title");
+    media.appendChild(wfBadge);
+
     const overlay = document.createElement("div");
     overlay.className = "gal-card-overlay";
     const nameEl = document.createElement("div");
@@ -986,11 +996,16 @@
     const rowName = document.createElement("span");
     rowName.className = "gal-row-name";
     rowName.textContent = isVideo ? `🎬 ${item.name}` : item.name;
+    const rowWfBadge = document.createElement("span");
+    rowWfBadge.className = "gal-row-wf-badge " + (item.has_workflow ? "has-wf" : "no-wf");
+    rowWfBadge.textContent = item.has_workflow ? "WF ✓" : "WF ✕";
+    rowWfBadge.title = gt(item.has_workflow ? "wf_badge_yes_title" : "wf_badge_no_title");
     const rowMeta = document.createElement("span");
     rowMeta.className = "gal-row-meta";
     const dims = item.width ? `${item.width}×${item.height} · ` : "";
     rowMeta.textContent = `${dims}${formatBytes(item.size)} · ${item.model || item.ext.toUpperCase()}`;
     rowTop.appendChild(rowName);
+    rowTop.appendChild(rowWfBadge);
     rowTop.appendChild(rowMeta);
     const rowPrompt = document.createElement("div");
     rowPrompt.className = "gal-row-prompt";

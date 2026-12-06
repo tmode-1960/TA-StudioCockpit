@@ -3591,7 +3591,8 @@ input[type="range"] {
 }
 .gallery-grid.mode-rows .gal-card-overlay,
 .gallery-grid.mode-rows .gal-card-apply,
-.gallery-grid.mode-rows .gal-card-fav {
+.gallery-grid.mode-rows .gal-card-fav,
+.gallery-grid.mode-rows .gal-card-wf-badge {
   display: none;
 }
 .gal-row-info {
@@ -3669,7 +3670,7 @@ input[type="range"] {
 
 .gal-card-apply {
   position: absolute;
-  top: 8px;
+  top: 34px;
   left: 8px;
   width: 28px;
   height: 28px;
@@ -4214,6 +4215,48 @@ input[type="range"] {
   padding: 2px 5px;
   font-size: 10px;
   pointer-events: none;
+}
+
+.gal-card-wf-badge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.25px;
+  line-height: 1.25;
+  backdrop-filter: blur(4px);
+  user-select: none;
+}
+.gal-card-wf-badge.has-wf,
+.gal-row-wf-badge.has-wf {
+  background: rgba(10, 24, 17, 0.78);
+  border: 1px solid rgba(52, 211, 153, 0.65);
+  color: #4ade80;
+}
+.gal-card-wf-badge.no-wf,
+.gal-row-wf-badge.no-wf {
+  background: rgba(26, 12, 14, 0.78);
+  border: 1px solid rgba(248, 113, 113, 0.65);
+  color: #f87171;
+}
+.gal-row-wf-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+  line-height: 1.25;
+  flex-shrink: 0;
+  user-select: none;
 }
 
 

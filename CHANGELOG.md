@@ -2,6 +2,13 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.98] – 2026-12-06
+### Gallery — Workflow-Status-Badge (`WF ✓` / `WF ✕`)
+- **Direkte Workflow-Erkennung auf Galerie-Karten (`web/gallery_module.js`, `web/style.css`):**
+  - Jede Galerie-Karte zeigt oben links nun ein kompaktes Status-Badge an: **grünes `WF ✓`** bei eingebettetem ComfyUI-Workflow (`item.has_workflow`) bzw. **rotes `WF ✕`** ohne eingebetteten Workflow (inkl. zweisprachigem Tooltip DE/EN).
+  - Der Hover-Button **⚡ Parameter ins Cockpit laden** (`.gal-card-apply`) wurde sauber darunter (`top: 34px`) positioniert, damit er nicht mit dem WF-Badge überlappt.
+  - In der **Explorer-Zeilenansicht (`mode-rows`)** wird das Badge platzsparend inline neben dem Dateinamen (`.gal-row-wf-badge`) statt auf dem 64×64-Thumbnail dargestellt.
+
 ## [v2.96] – 2026-12-06
 ### VideoMaker — Model Download Progress & Size Fix
 - **Echte Dateigrößen & präzise Fortschrittsanzeige (`modules/video_models.py`, `modules/video_maker.py`):**
