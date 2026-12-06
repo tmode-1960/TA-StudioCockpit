@@ -1,4 +1,4 @@
-# thomo.ART StudioCockpit (v2.93 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v2.94 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -181,6 +181,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v2.94:**
+  * **Image Studio — Full-HD Layout Fixes (`web/style.css`):** Scoped under `@media (max-width: 1920px)` (leaving `> 1920px` monitors untouched), `.prompt-hub-toolbar` wraps cleanly into two rows so the mode/category `<select>` no longer overlaps the `Auto` checkbox and `💾 Speichern` is no longer clipped, and `#cardLora .card-header` stays on a single line so the collapse chevron (`▾`) no longer wraps.
+
 * **v2.93:**
   * **Watermark Studio — X/Y Position Fine-Tuning (`web/index.html`, `web/gallery_module.js`, `modules/gallery_indexer.py`):** Added percentage **Offset X** and **Offset Y** sliders (`-25%` to `+25%`, `0.5%` step) plus a `↺ 0` reset button, with live canvas preview, `localStorage` persistence (`ta_gal_wm_prefs_v1`), and matching backend placement in `watermark_items()` for both text and logo modes.
 
@@ -193,11 +196,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v2.89:**
   * **Watermark Studio — Persistent Logo & Settings (`web/gallery_module.js`):** Persisted the selected PNG/WebP logo (`logoDataUrl` + filename) and all Watermark Studio settings (mode, text, font, position, color, opacity, size, and keep-metadata toggle) in `localStorage` (`ta_gal_wm_prefs_v1`) so they survive reloads and restarts.
 
+<details>
+<summary>Older releases (v1.21 – v2.88)</summary>
+
 * **v2.88:**
   * **Watermark Studio — Optional Prompt & Metadata Preservation (`web/index.html`, `web/gallery_module.js`, `modules/gallery_indexer.py`):** Added a `#chkGalWmKeepMeta` checkbox (unchecked by default so exported `*_wm` copies strip prompts/metadata unless opted in); when enabled, PNG text chunks (`PngInfo`) and JPEG/WebP `exif` data are preserved.
-
-<details>
-<summary>Older releases (v1.21 – v2.87)</summary>
 
 * **v2.87:**
   * **Watermark Studio — Immediate Gallery Refresh (`modules/gallery_indexer.py`):** Reset `self._last_scan_ts = 0.0` in `watermark_items()` before `self.scan_and_index(force=False)` so the 2.5s scan cooldown no longer skips newly created `*_wm.<ext>` copies, making them appear in the Gallery immediately after clicking **Apply (Copy)**.

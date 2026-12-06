@@ -2,6 +2,13 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.94] – 2026-12-06
+### Image Studio — Full-HD Layout Fixes (`<= 1920px`)
+- **Prompt-Hub & LoRA-Stack Header (`web/style.css`):**
+  - Unter `@media (max-width: 1920px)` brechen `.prompt-hub-toolbar` (Prompts- und Styles-Zeilen im Prompt-Hub) nun sauber zweizeilig um, sodass das Modus-/Kategorie-`<select>` nicht mehr mit der `Auto`-Checkbox kollidiert und `💾 Speichern` nicht mehr am rechten Rand abgeschnitten wird.
+  - `#cardLora .card-header` bleibt unter `<= 1920px` einzeilig (`flex-wrap: nowrap`), damit das Einklapp-Dreieck (`▾`) nicht in eine zweite Zeile rutscht.
+  - Größere Monitore (`> 1920px`, z. B. `2560×1440`) bleiben vollständig unverändert.
+
 ## [v2.93] – 2026-12-06
 ### Watermark Studio — Feinjustierung (Versatz X/Y Slider)
 - **Positions-Feinjustierung (`web/index.html`, `web/gallery_module.js`, `modules/gallery_indexer.py`):**

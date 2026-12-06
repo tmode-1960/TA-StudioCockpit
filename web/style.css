@@ -6046,3 +6046,53 @@ input[type="range"] {
   background: var(--panel2, rgba(255, 255, 255, 0.03));
   border: 1px solid var(--line, rgba(255, 255, 255, 0.12));
 }
+
+/* --- Full HD (<= 1920px) Layout Fixes (no impact on > 1920px monitors) --- */
+@media (max-width: 1920px) {
+  .prompt-hub-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .prompt-random-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: 1 1 220px;
+    min-width: 0;
+  }
+  .prompt-db-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: 0 1 auto;
+    flex-wrap: wrap;
+  }
+  .prompt-hub-toolbar .prompt-tb-btn {
+    width: auto;
+    flex: 0 0 auto;
+    padding: 4px 8px;
+  }
+  .prompt-mode-select {
+    flex: 1 1 90px;
+    min-width: 85px;
+  }
+  #cardLora .card-header {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+  #cardLora .card-header .card-title {
+    white-space: nowrap;
+    font-size: 12px;
+  }
+  #cardLora .card-header > div {
+    gap: 4px !important;
+    flex-shrink: 0;
+  }
+  #cardLora .card-header::after {
+    margin-left: 2px;
+    flex-shrink: 0;
+  }
+}
