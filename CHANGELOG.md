@@ -2,6 +2,11 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.05] – 2026-12-06
+### Gallery — Einheitliches Cockpit-Styling für `.btn-primary`
+- **Button-Styling (`web/style.css`):**
+  - `.btn-primary` (verwendet von `#btnGalLbApply` „⚡ Parameter ins Images-Modul laden“ und `#btnGalWmApply` „💧 Anwenden (Kopie)“) im einheitlichen Akzent-Gradient-Design analog zu `.btn-generate` ergänzt, statt auf den ungestylten Browser-Standardbutton zurückzufallen.
+
 ## [v3.04] – 2026-12-06
 ### Gallery → Images — Vorschau-Fix bei Multi-Root-Übernahme & Button-Umbenennung
 - **Vorschau-Bild beim Übernehmen in das Images-Modul (`web/app.js`):**

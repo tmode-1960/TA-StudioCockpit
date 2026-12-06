@@ -1,4 +1,4 @@
-# thomo.ART StudioCockpit (v3.04 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.05 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -183,6 +183,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v3.05:**
+  * **Gallery — Unified Cockpit Styling for `.btn-primary` (`web/style.css`):** Styled `.btn-primary` (used by `#btnGalLbApply` *Load parameters into Images* and `#btnGalWmApply` *Apply (Copy)*) with the signature Cockpit accent gradient matching `.btn-generate`, replacing the unstyled browser default button.
+
 * **v3.04:**
   * **Gallery → Images Preview Fix & Button Rename (`web/app.js`, `web/index.html`, `web/gallery_module.js`):** Fixed `extractAndApplyImageMetadata()` to load `mainPreview.src` via `/api/gallery/media?root=...&path=...` when adopting images from secondary Gallery roots or subfolders (fixing the broken preview icon), and renamed `Load parameters into Cockpit` to **Load parameters into Images**.
 
@@ -195,11 +198,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v3.01 (includes v2.97 – v3.01):**
   * **Gallery — Workflow Badge, Hover Top Bar, Full-Viewport Lightbox & File/Format Chips (`web/index.html`, `web/gallery_module.js`, `web/style.css`):** Added hover-only `WF ✓` / `WF ✕` badges on gallery cards (and inline `.gal-row-wf-badge` in `mode-rows`) grouped with `⚡` and `★`/`☆` in a single `.gal-card-top-bar` row; expanded `.gal-lightbox-dialog` to `calc(100vw - 16px)` × `calc(100vh - 16px)` with `8px` padding so opened images fill nearly the entire window; and replaced `#galLbMetaRow` with a dedicated **Datei & Format / File & Format** chip box (`#galLbFileInfoWrap`) below **Tech & LoRAs** showing resolution, `MP`, aspect ratio (`formatAspectRatio()`, e.g. `4:5`), file size, and date.
 
+<details>
+<summary>Older releases (v1.21 – v2.96)</summary>
+
 * **v2.96:**
   * **VideoMaker — Model Download Progress & Size Fix (`modules/video_models.py`, `modules/video_maker.py`, `web/style.css`):** Fixed `size_gb` for `minimax_h3_video_vae_fp16.safetensors` (`0.4` → `4.85` GB) and `minimax_h3_audio_vae_fp32.safetensors` (`0.3` → `0.56` GB), added upfront `_probe_remote_size()` total-byte probing, state reset, and retry byte rollback in `_download_worker()` / `download_chunk()` so download progress no longer jumps to `100%` early, and styled `.vm-modals-root .progress-wrap` / `.progress-bar` so the modal progress bar is visible.
-
-<details>
-<summary>Older releases (v1.21 – v2.95)</summary>
 
 * **v2.95:**
   * **Library — „🌐 All Folders“ Overview (`modules/gallery_indexer.py`, `web/gallery_module.js`):** Added a virtual **🌐 Alle Ordner / 🌐 All Folders** (`root=all`) option at the top of `#selGalRoot` when multiple roots are mounted, aggregating items, counts, filtering, sorting, pagination, and rescans across all roots while hiding the folder tree and routing per-item actions (favorites, Purgatory, notes, delete, watermark, open folder, clean PNG) to each item's `root`.
