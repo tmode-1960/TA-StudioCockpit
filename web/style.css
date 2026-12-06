@@ -6184,6 +6184,9 @@ input[type="range"] {
   background: rgba(99, 102, 241, 0.22);
   border: 1px solid rgba(129, 140, 248, 0.35);
 }
+.gal-lb-audio-stage[hidden] {
+  display: none !important;
+}
 .gal-lb-audio-stage {
   display: flex;
   flex-direction: column;

@@ -2,6 +2,11 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.03] – 2026-12-06
+### Gallery — Lightbox Audio-Stage Sichtbarkeits-Fix
+- **CSS `[hidden]`-Fix (`.gal-lb-audio-stage[hidden]` in `web/style.css`):**
+  - `.gal-lb-audio-stage[hidden] { display: none !important; }` ergänzt, da `display: flex` auf `.gal-lb-audio-stage` das HTML-Attribut `hidden` überschrieb und der Audio-Player dadurch fälschlich auch bei geöffneten Bildern/Videos in der Lightbox sichtbar blieb.
+
 ## [v3.02] – 2026-12-06
 ### Gallery — Audio-Lyrics-Viewer, lokale Whisper-Erkennung (GPU) & Headless-Ordner-Fallback
 - **Audio-Lyrics im Galerie-Inspektor (`modules/gallery_indexer.py`, `web/index.html`, `web/gallery_module.js`, `web/style.css`):**
