@@ -2,6 +2,12 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.92] – 2026-12-06
+### Gallery — Stale Purgatory Cleanup & Watermark Visibility Fix
+- **Purgatory-Bereinigung (`modules/gallery_indexer.py`):**
+  - `scan_and_index()` entfernt nun auch verwaiste Pfade aus `self._purgatory` (`purgatory.json`), deren Dateien nicht mehr auf der Platte existieren, sodass neu erzeugte Dateien mit gleichem Dateinamen (z. B. `*_wm.<ext>`) nicht mehr automatisch im Purgatory landen.
+  - `watermark_items()` entfernt neu erstellte `outputs`-Pfade zusätzlich explizit aus `self._purgatory`, bevor der Rescan läuft.
+
 ## [v2.91] – 2026-12-05
 ### VideoMaker — Storyboard Zeilen-Split & LM Studio Support
 - **Zeilenweise Szenen-Aufteilung (`modules/video_maker.py`):**

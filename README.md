@@ -1,4 +1,4 @@
-# thomo.ART StudioCockpit (v2.91 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v2.92 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -181,6 +181,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v2.92:**
+  * **Gallery — Stale Purgatory Cleanup & Watermark Visibility Fix (`modules/gallery_indexer.py`):** `scan_and_index()` now prunes stale paths from `self._purgatory` (`purgatory.json`) when files no longer exist on disk, and `watermark_items()` explicitly removes newly created `*_wm.<ext>` outputs from `self._purgatory` so recreated watermark files are never hidden in Purgatory.
+
 * **v2.91:**
   * **VideoMaker — Line-by-Line Storyboard & LM Studio Support (`modules/video_maker.py`):** Multi-line instructions in the Storyboard Assistant (`vm_aiIdeaInput`) are now split into one scene per non-empty line instead of duplicating the entire text block into every scene; added **LM Studio** (`lms_url` / `LMStudio/...`) support to `generate_ai_storyboard_director()` alongside Ollama and Gemini.
 
@@ -193,11 +196,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v2.87:**
   * **Watermark Studio — Immediate Gallery Refresh (`modules/gallery_indexer.py`):** Reset `self._last_scan_ts = 0.0` in `watermark_items()` before `self.scan_and_index(force=False)` so the 2.5s scan cooldown no longer skips newly created `*_wm.<ext>` copies, making them appear in the Gallery immediately after clicking **Apply (Copy)**.
 
+<details>
+<summary>Older releases (v1.21 – v2.86)</summary>
+
 * **v2.86:**
   * **Watermark Studio — Text Font Selector (`web/index.html`, `web/gallery_module.js`, `modules/gallery_indexer.py`):** Added the Image module's 9-font selector (`#selGalWmFont`: Caveat, Roboto, Quicksand, Young Serif, Oswald, Impact, Comic, Pixelify, Alumni Sans) to Watermark Studio's **📝 Text** tab, backed by `GET /api/gallery/font` (`FontFace` live canvas preview) and `_find_font_file()` / `ImageFont.truetype()` in `watermark_items()`.
-
-<details>
-<summary>Older releases (v1.21 – v2.85)</summary>
 
 * **v2.85 (includes v2.76 – v2.85):**
   * **Gallery — Boolean Search, Duplicate Finder, Watermark Studio (Live Preview & PNG Logo) & UI/Docs (`modules/gallery_indexer.py`, `web/index.html`, `web/gallery_module.js`, `README.md`, `TODO.md`):** Added Boolean Search (`AND`, `OR`/`|`, `"exact phrases"`, `-exclusions`), exact SHA-256 **Duplicate Finder** (`👯 Duplicates`) with uncropped `220px` previews and Purgatory cleanup, non-destructive **Watermark Studio** (`💧 Watermark` via **`☑ Select (Ctrl+Click)`** or directly inside the **Lightbox**) with live canvas preview, **Text** & **PNG/WebP/SVG Logo Stamp** modes, progress bar, and fast incremental indexing; moved `galStatsBadge` to the right end of the toolbar, credited **Wotan** in *Special Thanks*, and added the **Safe Updates & Private Data (`data/`)** section to `README.md`.

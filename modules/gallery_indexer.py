@@ -426,6 +426,12 @@ class GalleryIndexer:
                     del self._index[k]
                 dirty = True
 
+            stale_purg = [p for p in self._purgatory if p not in seen_keys]
+            if stale_purg:
+                for p in stale_purg:
+                    self._purgatory.discard(p)
+                self._save_json(self.purgatory_file, sorted(self._purgatory))
+
             self._last_scan_ts = time.time()
             if dirty:
                 self._save_json(self.index_file, self._index)
@@ -1030,6 +1036,14 @@ class GalleryIndexer:
                 continue
 
         if outputs:
+            with self._lock:
+                purg_changed = False
+                for rel_out in outputs:
+                    if rel_out in self._purgatory:
+                        self._purgatory.discard(rel_out)
+                        purg_changed = True
+                if purg_changed:
+                    self._save_json(self.purgatory_file, sorted(self._purgatory))
             print(f"[Gallery] Watermarked {len(outputs)} file(s): {outputs[0]}{' ...' if len(outputs) > 1 else ''}")
             self._last_scan_ts = 0.0
             self.scan_and_index(force=False)
