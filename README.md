@@ -35,7 +35,9 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
 * **Lightbox Inspector & 1-Click Reuse:** Inspect zoomable media with a bottom filmstrip, personal notes, and embedded generation metadata — and jump straight back into **Image Studio** via **Reload Parameters**, **Prompt to T2I**, or **Use as I2I**, or hand off directly to **DiscordGIF** / **VideoMaker**.
 * **Batch Actions & Safe Delete:** Multi-select items to move, copy, stage in **Purgatory** (with 1-click rescue), or permanently delete (with themed confirmation modal) plus a built-in keyboard shortcuts modal.
 
-![Gallery — Multi-Root Media Indexer & Layout Controls](assets/Modul-Gallery-1.jpg)
+![Gallery — Multi-Root Media Indexer & Layout Controls](assets/Modul-Gallery-2.jpg)
+
+![Gallery — Full-Viewport Lightbox, Workflow Inspector & File/Format Chips](assets/Modul-Gallery-3.jpg)
 
 <details>
 <summary>Metadata & workflow details (Gallery)</summary>
