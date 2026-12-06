@@ -2,6 +2,13 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v2.95] – 2026-12-06
+### Library — „🌐 Alle Ordner“ Gesamtübersicht (`root=all`)
+- **Übergreifende Medien-Ansicht (`modules/gallery_indexer.py`, `web/gallery_module.js`):**
+  - Im Root-Dropdown (`#selGalRoot`) steht ab sofort bei mehreren eingebundenen Ordnern der Eintrag **🌐 Alle Ordner** (`🌐 All Folders`, `root=all`) ganz oben zur Verfügung.
+  - `/api/gallery/items` aggregiert bei `root=all` alle existierenden Roots gemeinsam (inkl. Suche, Filter, Sortierung, Pagination und summierter Zähler für `Alle Medien`, `Favoriten`, `(Stammordner)` und `Purgatory`); `/api/gallery/rescan` scannt im `all`-Modus alle Roots neu.
+  - Der Ordnerbaum (`#galFolderTree`), `+ Neu`, Ordner-Zielauswahl in der Batch-Leiste, Root-Entfernen und Duplikat-Suche werden im `all`-Modus ausgeblendet; Favoriten, Purgatory, Notizen, Löschen, Wasserzeichen, Explorer-Öffnen und Clean-PNG nutzen im `all`-Modus jeweils `item.root` pro Bild.
+
 ## [v2.94] – 2026-12-06
 ### Image Studio — Full-HD Layout Fixes (`<= 1920px`)
 - **Prompt-Hub & LoRA-Stack Header (`web/style.css`):**

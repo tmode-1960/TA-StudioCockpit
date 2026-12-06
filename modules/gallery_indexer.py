@@ -1179,10 +1179,6 @@ def handle_get(handler: Any, path: str, parsed: urllib.parse.ParseResult) -> boo
     if path == "/api/gallery/items":
         qs = urllib.parse.parse_qs(parsed.query)
         root_id = qs.get("root", ["primary"])[0]
-        idx = _get_indexer(root_id)
-        if idx is None:
-            handler.send_json({"error": _tr("Kein Ausgabeordner konfiguriert", "No output directory configured"), "items": [], "folders": [], "total_all": 0, "total_filtered": 0, "roots": get_all_roots()})
-            return True
         folder = qs.get("folder", [""])[0]
         search = qs.get("q", [""])[0]
         fav_only = qs.get("fav", ["0"])[0] in ("1", "true", "yes")
@@ -1199,6 +1195,63 @@ def handle_get(handler: Any, path: str, parsed: urllib.parse.ParseResult) -> boo
             limit = max(1, min(300, int(qs.get("limit", ["120"])[0])))
         except ValueError:
             limit = 120
+        all_roots = get_all_roots()
+        if root_id == "all":
+            total_all = 0
+            root_count = 0
+            favorites_count = 0
+            purgatory_count = 0
+            combined_items: List[Dict[str, Any]] = []
+            for r in all_roots:
+                if not r.get("exists"):
+                    continue
+                r_idx = _get_indexer(r["id"])
+                if r_idx is None:
+                    continue
+                r_data = r_idx.get_items(
+                    folder=folder,
+                    search=search,
+                    fav_only=fav_only,
+                    purgatory_only=purgatory_only,
+                    fmt=fmt,
+                    has_wf=has_wf,
+                    has_note=has_note,
+                    sort=sort,
+                    offset=0,
+                    limit=10_000_000,
+                )
+                total_all += r_data.get("total_all", 0)
+                root_count += r_data.get("root_count", 0)
+                favorites_count += r_data.get("favorites_count", 0)
+                purgatory_count += r_data.get("purgatory_count", 0)
+                combined_items.extend(r_data.get("items") or [])
+            if sort == "oldest":
+                combined_items.sort(key=lambda x: x.get("mtime", 0))
+            elif sort == "name":
+                combined_items.sort(key=lambda x: x.get("name", "").lower())
+            else:
+                combined_items.sort(key=lambda x: x.get("mtime", 0), reverse=True)
+            total_filtered = len(combined_items)
+            page = combined_items[offset : offset + limit]
+            handler.send_json({
+                "root": "all",
+                "output_dir": "",
+                "total_all": total_all,
+                "root_count": root_count,
+                "favorites_count": favorites_count,
+                "purgatory_count": purgatory_count,
+                "total_filtered": total_filtered,
+                "folders": [],
+                "items": page,
+                "offset": offset,
+                "limit": limit,
+                "roots": all_roots,
+            })
+            return True
+        idx = _get_indexer(root_id)
+        if idx is None:
+            handler.send_json({"error": _tr("Kein Ausgabeordner konfiguriert", "No output directory configured"), "items": [], "folders": [], "total_all": 0, "total_filtered": 0, "roots": all_roots})
+            return True
         data = idx.get_items(
             folder=folder,
             search=search,
@@ -1211,7 +1264,7 @@ def handle_get(handler: Any, path: str, parsed: urllib.parse.ParseResult) -> boo
             offset=offset,
             limit=limit,
         )
-        data["roots"] = get_all_roots()
+        data["roots"] = all_roots
         handler.send_json(data)
         return True
 
@@ -1335,6 +1388,15 @@ def handle_post(handler: Any, path: str, parsed: urllib.parse.ParseResult, post_
     idx = _get_indexer(root_id)
 
     if path == "/api/gallery/rescan":
+        if root_id == "all":
+            for r in get_all_roots():
+                if not r.get("exists"):
+                    continue
+                r_idx = _get_indexer(r["id"])
+                if r_idx is not None:
+                    r_idx.scan_and_index(force=True)
+            handler.send_json({"ok": True})
+            return True
         if idx is None:
             handler.send_json({"ok": False, "error": _tr("Kein Ausgabeordner konfiguriert", "No output directory configured")}, status=400)
             return True

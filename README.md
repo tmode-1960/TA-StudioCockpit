@@ -1,4 +1,4 @@
-# thomo.ART StudioCockpit (v2.94 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v2.95 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -181,6 +181,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v2.95:**
+  * **Library — „🌐 All Folders“ Overview (`modules/gallery_indexer.py`, `web/gallery_module.js`):** Added a virtual **🌐 Alle Ordner / 🌐 All Folders** (`root=all`) option at the top of `#selGalRoot` when multiple roots are mounted, aggregating items, counts, filtering, sorting, pagination, and rescans across all roots while hiding the folder tree and routing per-item actions (favorites, Purgatory, notes, delete, watermark, open folder, clean PNG) to each item's `root`.
+
 * **v2.94:**
   * **Image Studio — Full-HD Layout Fixes (`web/style.css`):** Scoped under `@media (max-width: 1920px)` (leaving `> 1920px` monitors untouched), `.prompt-hub-toolbar` wraps cleanly into two rows so the mode/category `<select>` no longer overlaps the `Auto` checkbox and `💾 Speichern` is no longer clipped, and `#cardLora .card-header` stays on a single line so the collapse chevron (`▾`) no longer wraps.
 
@@ -193,11 +196,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v2.91:**
   * **VideoMaker — Line-by-Line Storyboard & LM Studio Support (`modules/video_maker.py`):** Multi-line instructions in the Storyboard Assistant (`vm_aiIdeaInput`) are now split into one scene per non-empty line instead of duplicating the entire text block into every scene; added **LM Studio** (`lms_url` / `LMStudio/...`) support to `generate_ai_storyboard_director()` alongside Ollama and Gemini.
 
+<details>
+<summary>Older releases (v1.21 – v2.89)</summary>
+
 * **v2.89:**
   * **Watermark Studio — Persistent Logo & Settings (`web/gallery_module.js`):** Persisted the selected PNG/WebP logo (`logoDataUrl` + filename) and all Watermark Studio settings (mode, text, font, position, color, opacity, size, and keep-metadata toggle) in `localStorage` (`ta_gal_wm_prefs_v1`) so they survive reloads and restarts.
-
-<details>
-<summary>Older releases (v1.21 – v2.88)</summary>
 
 * **v2.88:**
   * **Watermark Studio — Optional Prompt & Metadata Preservation (`web/index.html`, `web/gallery_module.js`, `modules/gallery_indexer.py`):** Added a `#chkGalWmKeepMeta` checkbox (unchecked by default so exported `*_wm` copies strip prompts/metadata unless opted in); when enabled, PNG text chunks (`PngInfo`) and JPEG/WebP `exif` data are preserved.

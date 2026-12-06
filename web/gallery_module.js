@@ -164,6 +164,7 @@
       card_fav_title: "Favorit umschalten",
       card_select_title: "Auswählen",
       primary_root_prefix: "ComfyUI-Ausgabe",
+      all_roots: "🌐 Alle Ordner",
       root_offline: "(offline)",
       prompt_new_folder: "Name des neuen Unterordners:",
       confirm_delete_title: "Endgültig löschen?",
@@ -329,6 +330,7 @@
       card_fav_title: "Toggle favorite",
       card_select_title: "Select",
       primary_root_prefix: "ComfyUI Output",
+      all_roots: "🌐 All Folders",
       root_offline: "(offline)",
       prompt_new_folder: "New subfolder name:",
       confirm_delete_title: "Permanently delete?",
@@ -726,11 +728,45 @@
     }
   }
 
+  function itemSelectionKey(item) {
+    if (!item) return "";
+    return state.root === "all" ? `${item.root || "primary"}::${item.path}` : item.path;
+  }
+
+  function decodeSelectionKey(key) {
+    const s = String(key || "");
+    if (state.root === "all") {
+      const idx = s.indexOf("::");
+      if (idx > 0) {
+        return { root: s.slice(0, idx), path: s.slice(idx + 2) };
+      }
+    }
+    return { root: state.root, path: s };
+  }
+
+  function groupKeysByRoot(keys) {
+    const map = new Map();
+    (keys || []).forEach((k) => {
+      const { root, path } = decodeSelectionKey(k);
+      if (!path) return;
+      if (!map.has(root)) map.set(root, []);
+      map.get(root).push(path);
+    });
+    return map;
+  }
+
   function renderRootsSelect() {
     const sel = $("selGalRoot");
     const rmBtn = $("btnGalRemoveRoot");
     if (!sel) return;
     sel.innerHTML = "";
+    const hasMulti = state.roots.length > 1;
+    if (hasMulti) {
+      const allOpt = document.createElement("option");
+      allOpt.value = "all";
+      allOpt.textContent = gt("all_roots");
+      sel.appendChild(allOpt);
+    }
     state.roots.forEach((r) => {
       const opt = document.createElement("option");
       opt.value = r.id;
@@ -741,7 +777,7 @@
       if (!r.exists) opt.textContent += ` ${gt("root_offline")}`;
       sel.appendChild(opt);
     });
-    if (state.roots.some((r) => r.id === state.root)) {
+    if ((state.root === "all" && hasMulti) || state.roots.some((r) => r.id === state.root)) {
       sel.value = state.root;
     } else if (state.roots.length > 0) {
       state.root = state.roots[0].id;
@@ -749,8 +785,10 @@
       saveGalleryRootPref(state.root);
     }
     if (rmBtn) {
-      rmBtn.hidden = state.root === "primary";
+      rmBtn.hidden = state.root === "primary" || state.root === "all";
     }
+    const isAll = state.root === "all";
+    if ($("btnGalDuplicates")) $("btnGalDuplicates").hidden = isAll;
   }
 
   function renderBatchTargetFolders() {
@@ -777,6 +815,11 @@
     const tree = $("galFolderTree");
     if (!tree) return;
     const filterTxt = ($("inpGalFolderFilter")?.value || "").trim().toLowerCase();
+    const isAll = state.root === "all";
+    const divider = $("btnGalNewFolder")?.closest(".gallery-tree-divider");
+    if (divider) divider.style.display = isAll ? "none" : "flex";
+    tree.style.display = isAll ? "none" : "";
+    if ($("inpGalFolderFilter")) $("inpGalFolderFilter").style.display = isAll ? "none" : "";
 
     $("btnGalScopeAll")?.classList.toggle("active", !state.favOnly && !state.purgatoryOnly && state.folder === "");
     $("btnGalScopeFav")?.classList.toggle("active", state.favOnly && !state.purgatoryOnly);
@@ -784,6 +827,7 @@
     $("btnGalScopePurgatory")?.classList.toggle("active", state.purgatoryOnly);
 
     tree.innerHTML = "";
+    if (isAll) return;
     state.folders.forEach((f) => {
       if (filterTxt && !f.path.toLowerCase().includes(filterTxt)) return;
       const btn = document.createElement("button");
@@ -818,6 +862,10 @@
     const cnt = $("galBatchCount");
     const n = state.selectedPaths.size;
     if (bar) bar.hidden = n === 0;
+    const isAll = state.root === "all";
+    if ($("selGalBatchTarget")) $("selGalBatchTarget").hidden = isAll;
+    if ($("btnGalBatchMove")) $("btnGalBatchMove").hidden = isAll;
+    if ($("btnGalBatchCopy")) $("btnGalBatchCopy").hidden = isAll;
     if (cnt) {
       cnt.textContent = gt("batch_count", { n });
     }
@@ -826,11 +874,12 @@
   }
 
   function toggleCardSelection(item, cardEl) {
-    if (state.selectedPaths.has(item.path)) {
-      state.selectedPaths.delete(item.path);
+    const key = itemSelectionKey(item);
+    if (state.selectedPaths.has(key)) {
+      state.selectedPaths.delete(key);
       cardEl.classList.remove("is-selected");
     } else {
-      state.selectedPaths.add(item.path);
+      state.selectedPaths.add(key);
       cardEl.classList.add("is-selected");
     }
     updateBatchBar();
@@ -839,7 +888,7 @@
   function createCardElement(item, index) {
     const card = document.createElement("div");
     card.className = "gal-card";
-    if (state.selectedPaths.has(item.path)) card.classList.add("is-selected");
+    if (state.selectedPaths.has(itemSelectionKey(item))) card.classList.add("is-selected");
     card.dataset.index = String(index);
 
     const isVideo = item.media_type === "video";
@@ -1083,7 +1132,7 @@
       const resp = await fetch("/api/gallery/favorite", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ root: state.root, path: item.path }),
+        body: JSON.stringify({ root: item.root || state.root, path: item.path }),
       });
       if (!resp.ok) return;
       const data = await resp.json();
@@ -1212,7 +1261,7 @@
       const resp = await fetch("/api/gallery/note", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ root: state.root, path: item.path, note: val }),
+        body: JSON.stringify({ root: item.root || state.root, path: item.path, note: val }),
       });
       if (resp.ok) {
         const data = await resp.json();
@@ -1231,12 +1280,16 @@
   async function stageOrRescuePurgatory(paths, action = "stage") {
     if (!paths || paths.length === 0) return false;
     try {
-      const resp = await fetch("/api/gallery/purgatory", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ root: state.root, paths, action }),
-      });
-      return resp.ok;
+      const grouped = groupKeysByRoot(paths);
+      for (const [rootId, rPaths] of grouped.entries()) {
+        const resp = await fetch("/api/gallery/purgatory", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ root: rootId, paths: rPaths, action }),
+        });
+        if (!resp.ok) return false;
+      }
+      return true;
     } catch (_) {
       return false;
     }
@@ -1245,12 +1298,16 @@
   async function burnItems(paths) {
     if (!paths || paths.length === 0) return false;
     try {
-      const resp = await fetch("/api/gallery/delete_items", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ root: state.root, paths }),
-      });
-      return resp.ok;
+      const grouped = groupKeysByRoot(paths);
+      for (const [rootId, rPaths] of grouped.entries()) {
+        const resp = await fetch("/api/gallery/delete_items", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ root: rootId, paths: rPaths }),
+        });
+        if (!resp.ok) return false;
+      }
+      return true;
     } catch (_) {
       return false;
     }
@@ -1420,7 +1477,7 @@
     });
 
     $("btnGalRemoveRoot")?.addEventListener("click", async () => {
-      if (state.root === "primary") return;
+      if (state.root === "primary" || state.root === "all") return;
       const resp = await fetch("/api/gallery/roots/remove", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -1782,7 +1839,7 @@
         };
         reader.readAsDataURL(logoFile);
       }
-      const firstPath = wmTargetPaths[0];
+      const firstRef = decodeSelectionKey(wmTargetPaths[0]);
       const baseImg = new Image();
       baseImg.onload = () => {
         wmBaseImg = baseImg;
@@ -1791,10 +1848,10 @@
       baseImg.onerror = () => {
         if (!baseImg.dataset.fallback) {
           baseImg.dataset.fallback = "1";
-          baseImg.src = `/api/gallery/media?root=${encodeURIComponent(state.root)}&path=${encodeURIComponent(firstPath)}`;
+          baseImg.src = `/api/gallery/media?root=${encodeURIComponent(firstRef.root)}&path=${encodeURIComponent(firstRef.path)}`;
         }
       };
-      baseImg.src = `/api/gallery/thumb?root=${encodeURIComponent(state.root)}&path=${encodeURIComponent(firstPath)}`;
+      baseImg.src = `/api/gallery/thumb?root=${encodeURIComponent(firstRef.root)}&path=${encodeURIComponent(firstRef.path)}`;
       if (baseImg.complete && baseImg.naturalWidth > 0) {
         wmBaseImg = baseImg;
         renderWmPreview();
@@ -1813,7 +1870,7 @@
     $("btnGalLbWatermark")?.addEventListener("click", () => {
       const item = state.items[state.lbIndex];
       if (!item || !item.path) return;
-      openWatermarkModalForPaths([item.path]);
+      openWatermarkModalForPaths([itemSelectionKey(item)]);
     });
     $("btnGalWmClose")?.addEventListener("click", closeWmModal);
     $("btnGalWmCancel")?.addEventListener("click", closeWmModal);
@@ -1932,12 +1989,13 @@
         updateProg(0, isDe ? `Starte (0 / ${total})…` : `Starting (0 / ${total})…`);
         for (let i = 0; i < total; i++) {
           updateProg(i, isDe ? `Verarbeite Bild ${i + 1} / ${total}…` : `Processing image ${i + 1} / ${total}…`);
+          const targetRef = decodeSelectionKey(wmTargetPaths[i]);
           const resp = await fetch("/api/gallery/watermark", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-              root: state.root,
-              paths: [wmTargetPaths[i]],
+              root: targetRef.root,
+              paths: [targetRef.path],
               mode: wmMode,
               text: $("inpGalWmText")?.value || "© Studio Cockpit",
               font_name: $("selGalWmFont")?.value || "",
@@ -2145,7 +2203,7 @@
       await fetch("/api/gallery/open_folder", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ root: state.root, path: item.path }),
+        body: JSON.stringify({ root: item.root || state.root, path: item.path }),
       });
     });
 
@@ -2207,7 +2265,7 @@
     $("btnGalLbCleanPng")?.addEventListener("click", () => {
       const item = state.items[state.lbIndex];
       if (!item || item.media_type === "video") return;
-      const rQ = encodeURIComponent(state.root);
+      const rQ = encodeURIComponent(item.root || state.root);
       const pQ = encodeURIComponent(item.path);
       const a = document.createElement("a");
       a.href = `/api/gallery/clean_png?root=${rQ}&path=${pQ}`;
@@ -2220,7 +2278,7 @@
     $("btnGalLbRescue")?.addEventListener("click", async () => {
       const item = state.items[state.lbIndex];
       if (!item) return;
-      if (await stageOrRescuePurgatory([item.path], "rescue")) {
+      if (await stageOrRescuePurgatory([itemSelectionKey(item)], "rescue")) {
         closeLightbox();
         await fetchItems(false);
       }
@@ -2229,7 +2287,7 @@
     $("btnGalLbDelete")?.addEventListener("click", async () => {
       const item = state.items[state.lbIndex];
       if (!item) return;
-      if (await stageOrRescuePurgatory([item.path], "stage")) {
+      if (await stageOrRescuePurgatory([itemSelectionKey(item)], "stage")) {
         closeLightbox();
         await fetchItems(false);
       }
@@ -2240,7 +2298,7 @@
       if (!item) return;
       const msg = gt("confirm_single_delete", { name: item.name });
       if (!(await galConfirm(msg))) return;
-      if (await burnItems([item.path])) {
+      if (await burnItems([itemSelectionKey(item)])) {
         closeLightbox();
         await fetchItems(false);
       }
@@ -2347,7 +2405,7 @@
             }
           } else {
             const act = item.purgatory ? "rescue" : "stage";
-            if (await stageOrRescuePurgatory([item.path], act)) {
+            if (await stageOrRescuePurgatory([itemSelectionKey(item)], act)) {
               closeLightbox();
               await fetchItems(false);
             }
