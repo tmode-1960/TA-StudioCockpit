@@ -2,6 +2,11 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.00] – 2026-12-06
+### Gallery — Maximierte Lightbox-Bilddarstellung
+- **Volle Viewport-Nutzung in der Lightbox (`web/style.css`):**
+  - Das feste `min(1320px, 96vw)` / `min(860px, 92vh)`-Limit von `.gal-lightbox-dialog` wurde aufgehoben (`calc(100vw - 16px)` × `calc(100vh - 16px)`) und das Außen- sowie Stage-Padding (`.gal-lightbox`, `.gal-lightbox-stage`) von `20px` auf `8px` reduziert, sodass geöffnete Bilder und Videos deutlich größer und nahezu bildschirmfüllend dargestellt werden.
+
 ## [v2.99] – 2026-12-06
 ### Gallery — Kompakte Hover-Topbar für Karten-Infos
 - **Einzeilige Top-Leiste bei Hover (`web/gallery_module.js`, `web/style.css`):**

@@ -1,4 +1,4 @@
-# thomo.ART StudioCockpit (v2.99 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.00 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -181,6 +181,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v3.00:**
+  * **Gallery — Full-Viewport Lightbox Sizing (`web/style.css`):** Replaced the `min(1320px, 96vw)` × `min(860px, 92vh)` cap on `.gal-lightbox-dialog` with `calc(100vw - 16px)` × `calc(100vh - 16px)` and reduced `.gal-lightbox` and `.gal-lightbox-stage` padding from `20px` to `8px` so opened images fill almost the entire window.
+
 * **v2.99:**
   * **Gallery — Single-Row Hover Top Bar (`web/gallery_module.js`, `web/style.css`):** Grouped `.gal-card-apply` (`⚡`), `.gal-card-wf-badge` (`WF ✓` / `WF ✕`), and `.gal-card-fav` (`★`/`☆`) into a single `.gal-card-top-bar` row and made the `WF` badge hover-only (`opacity: 0` → `1` on `.gal-card:hover`).
 
@@ -193,11 +196,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v2.95:**
   * **Library — „🌐 All Folders“ Overview (`modules/gallery_indexer.py`, `web/gallery_module.js`):** Added a virtual **🌐 Alle Ordner / 🌐 All Folders** (`root=all`) option at the top of `#selGalRoot` when multiple roots are mounted, aggregating items, counts, filtering, sorting, pagination, and rescans across all roots while hiding the folder tree and routing per-item actions (favorites, Purgatory, notes, delete, watermark, open folder, clean PNG) to each item's `root`.
 
+<details>
+<summary>Older releases (v1.21 – v2.94)</summary>
+
 * **v2.94:**
   * **Image Studio — Full-HD Layout Fixes (`web/style.css`):** Scoped under `@media (max-width: 1920px)` (leaving `> 1920px` monitors untouched), `.prompt-hub-toolbar` wraps cleanly into two rows so the mode/category `<select>` no longer overlaps the `Auto` checkbox and `💾 Speichern` is no longer clipped, and `#cardLora .card-header` stays on a single line so the collapse chevron (`▾`) no longer wraps.
-
-<details>
-<summary>Older releases (v1.21 – v2.93)</summary>
 
 * **v2.93:**
   * **Watermark Studio — X/Y Position Fine-Tuning (`web/index.html`, `web/gallery_module.js`, `modules/gallery_indexer.py`):** Added percentage **Offset X** and **Offset Y** sliders (`-25%` to `+25%`, `0.5%` step) plus a `↺ 0` reset button, with live canvas preview, `localStorage` persistence (`ta_gal_wm_prefs_v1`), and matching backend placement in `watermark_items()` for both text and logo modes.
