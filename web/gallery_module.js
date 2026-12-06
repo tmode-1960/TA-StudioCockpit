@@ -154,6 +154,7 @@
       lb_pure_exit_title: "Vollbild schließen (H / Esc)",
       lb_model_seed: "Modell / Seed",
       lb_tech_details: "Technik & LoRAs",
+      lb_file_info: "Datei & Format",
       lb_positive_prompt: "Positiver Prompt",
       lb_additional_prompt: "Zusatz-Prompt",
       lb_negative_prompt: "Negativer Prompt",
@@ -322,6 +323,7 @@
       lb_pure_exit_title: "Exit Full View (H / Esc)",
       lb_model_seed: "Model / Seed",
       lb_tech_details: "Tech & LoRAs",
+      lb_file_info: "File & Format",
       lb_positive_prompt: "Positive Prompt",
       lb_additional_prompt: "Additional Prompt",
       lb_negative_prompt: "Negative Prompt",
@@ -401,11 +403,7 @@
     if (state.lbIndex >= 0 && state.items[state.lbIndex]) {
       const item = state.items[state.lbIndex];
       updateLightboxFavBtn(item);
-      const metaEl = $("galLbMetaRow");
-      if (metaEl) {
-        const dims = item.width ? `${item.width} × ${item.height} · ` : "";
-        metaEl.textContent = `${dims}${formatBytes(item.size)} · ${formatDate(item.mtime)}`;
-      }
+      renderLbFileInfo(item);
     }
   }
 
@@ -1332,6 +1330,55 @@
     }
   }
 
+  function formatAspectRatio(w, h) {
+    if (!w || !h) return "";
+    const gcd = (a, b) => (b ? gcd(b, a % b) : a);
+    const g = gcd(w, h);
+    const rw = w / g;
+    const rh = h / g;
+    if (rw <= 25 && rh <= 25) return `${rw}:${rh}`;
+    const target = w / h;
+    const common = [
+      [1, 1], [4, 5], [5, 4], [3, 4], [4, 3], [2, 3], [3, 2],
+      [9, 16], [16, 9], [9, 21], [21, 9], [5, 7], [7, 5],
+    ];
+    let best = null;
+    let bestDiff = Infinity;
+    for (const [cw, ch] of common) {
+      const diff = Math.abs(target - cw / ch) / target;
+      if (diff < bestDiff) {
+        bestDiff = diff;
+        best = `${cw}:${ch}`;
+      }
+    }
+    if (best && bestDiff < 0.025) return `~${best}`;
+    return w >= h ? `${(w / h).toFixed(2)}:1` : `1:${(h / w).toFixed(2)}`;
+  }
+
+  function renderLbFileInfo(item) {
+    const wrap = $("galLbFileInfoWrap");
+    const chipsEl = $("galLbFileInfoChips");
+    if (!wrap || !chipsEl || !item) return;
+    chipsEl.innerHTML = "";
+    const pills = [];
+    if (item.width && item.height) {
+      pills.push(`${item.width} × ${item.height}`);
+      const mp = ((item.width * item.height) / 1e6).toFixed(2);
+      pills.push(`${mp} MP`);
+      const ratio = formatAspectRatio(item.width, item.height);
+      if (ratio) pills.push(ratio);
+    }
+    if (item.size) pills.push(formatBytes(item.size));
+    if (item.mtime) pills.push(formatDate(item.mtime));
+    wrap.hidden = pills.length === 0;
+    pills.forEach((text) => {
+      const span = document.createElement("span");
+      span.className = "gal-lb-tech-chip";
+      span.textContent = text;
+      chipsEl.appendChild(span);
+    });
+  }
+
   function openLightbox(index) {
     if (index < 0 || index >= state.items.length) return;
     state.lbIndex = index;
@@ -1395,8 +1442,7 @@
     }
 
     $("galLbFilename").textContent = item.name;
-    const dims = item.width ? `${item.width} × ${item.height} · ` : "";
-    $("galLbMetaRow").textContent = `${dims}${formatBytes(item.size)} · ${formatDate(item.mtime)}`;
+    renderLbFileInfo(item);
     $("galLbModelSeed").textContent = `${item.model || "—"}  |  Seed: ${item.seed ?? "—"}`;
     $("galLbPrompt").textContent = item.prompt || "—";
 

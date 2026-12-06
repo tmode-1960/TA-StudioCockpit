@@ -2,6 +2,12 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.01] – 2026-12-06
+### Gallery — Lightbox-Inspektor: „Datei & Format“-Chips unterhalb von „Technik & LoRAs“
+- **Strukturierte Datei- & Format-Infos (`web/index.html`, `web/gallery_module.js`):**
+  - Die bisherige Textzeile `#galLbMetaRow` unterhalb des Dateinamens wurde entfernt und durch ein eigenes `.gal-lb-field`-Chip-Panel (`#galLbFileInfoWrap` / `#galLbFileInfoChips`, **Datei & Format** / **File & Format**) direkt unterhalb von **Technik & LoRAs** ersetzt.
+  - Zeigt Auflösung (`1536 × 1920`), Megapixel (`2.95 MP`), Seitenverhältnis (`formatAspectRatio()`, z. B. `4:5`), Dateigröße (`3.7 MB`) und Erstellungsdatum als einheitliche Chips an.
+
 ## [v3.00] – 2026-12-06
 ### Gallery — Maximierte Lightbox-Bilddarstellung
 - **Volle Viewport-Nutzung in der Lightbox (`web/style.css`):**
