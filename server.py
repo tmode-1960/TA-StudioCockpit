@@ -41,7 +41,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "3.05"
+APP_VERSION = "3.07"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -932,6 +932,8 @@ def _extract_inline_loras(text: str) -> list[dict]:
             w = round(float(m.group(2)), 2) if m.group(2) is not None else 1.0
         except Exception:
             w = 1.0
+        if w == 0.0:
+            continue
         out.append({"name": name, "weight": w})
     return out
 
@@ -1001,6 +1003,7 @@ def extract_image_metadata(img_path: str) -> dict:
     is_generated_only = False
     prefer_sidecar_pos = False
     hub_pos = ""
+    inactive_loras: set[str] = set()
     # 1. Prioritize embedded PNG/WebP metadata (contains clean TAPromptHub inputs without concatenated tags)
     try:
         from PIL import Image, ImageDraw, ImageFont, ImageStat, PngImagePlugin
@@ -1170,44 +1173,74 @@ def extract_image_metadata(img_path: str) -> dict:
                     inp = n.get("inputs", {})
                     if "LoraLoader" in ct:
                         lname = _clean_asset_basename(inp.get("lora_name", ""))
+                        w = inp.get("strength_model", inp.get("strength", 1.0))
+                        wc = inp.get("strength_clip", w)
+                        try:
+                            wf = round(float(w), 2)
+                        except Exception:
+                            wf = 1.0
+                        try:
+                            wcf = round(float(wc), 2)
+                        except Exception:
+                            wcf = wf
+                        if wf == 0.0 and wcf == 0.0:
+                            if lname:
+                                inactive_loras.add(lname.lower())
+                            continue
                         if lname and lname.lower() not in seen_loras:
                             seen_loras.add(lname.lower())
-                            w = inp.get("strength_model", inp.get("strength", 1.0))
-                            try:
-                                wf = round(float(w), 2)
-                            except Exception:
-                                wf = 1.0
                             meta["loras"].append({"name": lname, "weight": wf})
                     elif "Power Lora Loader" in ct:
                         for k, v in inp.items():
-                            if k.startswith("lora_") and isinstance(v, dict) and v.get("on", True):
+                            if k.startswith("lora_") and isinstance(v, dict):
                                 lname = _clean_asset_basename(v.get("lora", ""))
+                                try:
+                                    wf = round(float(v.get("strength", 1.0)), 2)
+                                except Exception:
+                                    wf = 1.0
+                                try:
+                                    w2 = round(float(v.get("strengthTwo", wf)), 2)
+                                except Exception:
+                                    w2 = wf
+                                if not v.get("on", True) or (wf == 0.0 and w2 == 0.0):
+                                    if lname:
+                                        inactive_loras.add(lname.lower())
+                                    continue
                                 if lname and lname.lower() not in seen_loras:
                                     seen_loras.add(lname.lower())
-                                    try:
-                                        wf = round(float(v.get("strength", 1.0)), 2)
-                                    except Exception:
-                                        wf = 1.0
                                     meta["loras"].append({"name": lname, "weight": wf})
                     elif "Lora Loader (LoraManager)" in ct:
                         l_list = inp.get("loras")
+                        if isinstance(l_list, dict) and "__value__" in l_list:
+                            l_list = l_list["__value__"]
                         if isinstance(l_list, list):
                             for v in l_list:
-                                if isinstance(v, dict) and v.get("active", True):
-                                    lname = _clean_asset_basename(v.get("name", "") or v.get("lora", ""))
-                                    if lname and lname.lower() not in seen_loras:
-                                        seen_loras.add(lname.lower())
-                                        try:
-                                            wf = round(float(v.get("strength", 1.0)), 2)
-                                        except Exception:
-                                            wf = 1.0
-                                        meta["loras"].append({"name": lname, "weight": wf})
-                        l_txt = inp.get("text")
-                        if isinstance(l_txt, str) and "<lora:" in l_txt:
-                            for il in _extract_inline_loras(l_txt):
-                                if il["name"].lower() not in seen_loras:
-                                    seen_loras.add(il["name"].lower())
-                                    meta["loras"].append(il)
+                                if not isinstance(v, dict):
+                                    continue
+                                lname = _clean_asset_basename(v.get("name", "") or v.get("lora", ""))
+                                if not lname:
+                                    continue
+                                try:
+                                    wf = round(float(v.get("strength", 1.0)), 2)
+                                except Exception:
+                                    wf = 1.0
+                                try:
+                                    wcf = round(float(v.get("clipStrength", wf)), 2)
+                                except Exception:
+                                    wcf = wf
+                                if not v.get("active", True) or (wf == 0.0 and wcf == 0.0):
+                                    inactive_loras.add(lname.lower())
+                                    continue
+                                if lname.lower() not in seen_loras:
+                                    seen_loras.add(lname.lower())
+                                    meta["loras"].append({"name": lname, "weight": wf})
+                        else:
+                            l_txt = inp.get("text")
+                            if isinstance(l_txt, str) and "<lora:" in l_txt:
+                                for il in _extract_inline_loras(l_txt):
+                                    if il["name"].lower() not in seen_loras and il["name"].lower() not in inactive_loras:
+                                        seen_loras.add(il["name"].lower())
+                                        meta["loras"].append(il)
 
             elif raw_params and isinstance(raw_params, str):
                 # Fallback: A1111 / Forge parameters text
@@ -1274,7 +1307,7 @@ def extract_image_metadata(img_path: str) -> dict:
     if meta["positive_prompt"]:
         existing_l = {l["name"].lower() for l in meta["loras"]}
         for il in _extract_inline_loras(meta["positive_prompt"]):
-            if il["name"].lower() not in existing_l:
+            if il["name"].lower() not in existing_l and il["name"].lower() not in inactive_loras:
                 meta["loras"].append(il)
                 existing_l.add(il["name"].lower())
 

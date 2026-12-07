@@ -4216,8 +4216,9 @@ input[type="range"] {
   color: var(--text);
 }
 .gal-lb-tech-chip.is-lora {
-  border-color: rgba(124, 92, 255, 0.45);
-  color: var(--accent-soft, #c4b5fd);
+  background: var(--accent-soft, rgba(139, 92, 246, 0.14));
+  border-color: var(--accent-border, rgba(139, 92, 246, 0.45));
+  color: var(--accent-bright, #c4b5fd);
 }
 .gal-lb-note-input {
   width: 100%;

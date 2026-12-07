@@ -2,6 +2,14 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.07] – 2026-12-07
+### Gallery — Lesbare LoRA-Chips & Filterung inaktiver LoRAs
+- **LoRA-Chip-Kontrast (`web/style.css`):**
+  - `.gal-lb-tech-chip.is-lora` verwendete fälschlich `--accent-soft` (14%-Transparenz-Hintergrundfarbe) als Textfarbe, wodurch LoRA-Chips im Lightbox-Inspektor unleserlich waren. Geändert auf `color: var(--accent-bright, #c4b5fd)`, `background: var(--accent-soft)` und `border-color: var(--accent-border)`.
+- **Nur aktive LoRAs anzeigen (`server.py`, `modules/gallery_indexer.py`):**
+  - In `extract_image_metadata()` wird `Lora Loader (LoraManager)` (`inp["loras"]`, inkl. `{"__value__": [...]}`-Wrapper) nun korrekt ausgewertet: deaktivierte LoRAs (`active: false`) sowie LoRAs mit Stärke `0` (`LoraLoader`, `Power Lora Loader`, `LoraManager`, Inline-`<lora:...:0>`) werden nicht mehr als verwendete LoRAs übernommen und auch nicht nachträglich über das `text`-Feld wieder hinzugefügt.
+  - `meta_v` in `modules/gallery_indexer.py` von `3` auf `4` erhöht, damit bestehende Galerie-Einträge beim nächsten Scan automatisch bereinigt werden.
+
 ## [v3.05] – 2026-12-06
 ### Gallery — Einheitliches Cockpit-Styling für `.btn-primary`
 - **Button-Styling (`web/style.css`):**

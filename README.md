@@ -1,4 +1,4 @@
-# thomo.ART StudioCockpit (v3.05 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.07 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -183,6 +183,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v3.07:**
+  * **Gallery — Readable LoRA Chips & Active-Only Filtering (`web/style.css`, `server.py`, `modules/gallery_indexer.py`):** Fixed `.gal-lb-tech-chip.is-lora` using `--accent-soft` (14% opacity) as text color instead of `--accent-bright` (`#c4b5fd`), making LoRA chips in the Lightbox Inspector crisp and readable; fixed `extract_image_metadata()` to unwrap `Lora Loader (LoraManager)`'s `{"__value__": [...]}` payload, exclude `active: false` and zero-strength LoRAs across all loader nodes instead of re-importing them from the raw `text` field, and bumped `meta_v` (`3` → `4`) so cached gallery items refresh automatically.
+
 * **v3.05:**
   * **Gallery — Unified Cockpit Styling for `.btn-primary` (`web/style.css`):** Styled `.btn-primary` (used by `#btnGalLbApply` *Load parameters into Images* and `#btnGalWmApply` *Apply (Copy)*) with the signature Cockpit accent gradient matching `.btn-generate`, replacing the unstyled browser default button.
 
@@ -195,11 +198,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v3.02:**
   * **Gallery — Audio Lyrics Viewer, Local Whisper (GPU) & Headless Folder Fallback (`modules/gallery_indexer.py`, `modules/music_maker/srt_translate.py`, `web/index.html`, `web/gallery_module.js`, `web/style.css`):** Added an Audio Lyrics panel in the Gallery Lightbox Inspector reading embedded `Plenio FLAC` metadata, audio tags, and `.srt`/`.lrc`/`.txt` sidecars with clickable seekable cues; added local `faster-whisper` transcription (`/api/gallery/audio_lyrics/detect`) with a language selector (`Auto / EN / DE / FR / ES`) and sidecar saving (`/api/gallery/audio_lyrics/save`); enabled automatic CUDA GPU detection (`small` → `base` on `float16` with CPU fallback), model caching, and instrumental hallucination filtering in `srt_translate.py`; and added a `window.prompt` folder-path fallback for `+ Folder` in browser/headless mode.
 
+<details>
+<summary>Older releases (v1.21 – v3.01)</summary>
+
 * **v3.01 (includes v2.97 – v3.01):**
   * **Gallery — Workflow Badge, Hover Top Bar, Full-Viewport Lightbox & File/Format Chips (`web/index.html`, `web/gallery_module.js`, `web/style.css`):** Added hover-only `WF ✓` / `WF ✕` badges on gallery cards (and inline `.gal-row-wf-badge` in `mode-rows`) grouped with `⚡` and `★`/`☆` in a single `.gal-card-top-bar` row; expanded `.gal-lightbox-dialog` to `calc(100vw - 16px)` × `calc(100vh - 16px)` with `8px` padding so opened images fill nearly the entire window; and replaced `#galLbMetaRow` with a dedicated **Datei & Format / File & Format** chip box (`#galLbFileInfoWrap`) below **Tech & LoRAs** showing resolution, `MP`, aspect ratio (`formatAspectRatio()`, e.g. `4:5`), file size, and date.
-
-<details>
-<summary>Older releases (v1.21 – v2.96)</summary>
 
 * **v2.96:**
   * **VideoMaker — Model Download Progress & Size Fix (`modules/video_models.py`, `modules/video_maker.py`, `web/style.css`):** Fixed `size_gb` for `minimax_h3_video_vae_fp16.safetensors` (`0.4` → `4.85` GB) and `minimax_h3_audio_vae_fp32.safetensors` (`0.3` → `0.56` GB), added upfront `_probe_remote_size()` total-byte probing, state reset, and retry byte rollback in `_download_worker()` / `download_chunk()` so download progress no longer jumps to `100%` early, and styled `.vm-modals-root .progress-wrap` / `.progress-bar` so the modal progress bar is visible.
