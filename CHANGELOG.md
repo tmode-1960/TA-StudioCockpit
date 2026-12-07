@@ -2,6 +2,12 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.08] – 2026-12-07
+### Gallery — Keine Geister-LoRAs aus Prompt-Text bei ComfyUI-Workflows
+- **ComfyUI-Prompt-Filter (`server.py`, `modules/gallery_indexer.py`):**
+  - Inline-`<lora:...>`-Tags aus `positive_prompt` (z. B. `TAPromptHub`) werden in `extract_image_metadata()` nur noch bei Nicht-ComfyUI-Prompts (A1111/Forge) gemerged (`if meta["positive_prompt"] and not has_comfy_prompt:`), da ComfyUI diese Tags im positiven Prompt nicht lädt, sondern ausschließlich über echte LoRA-Loader-Nodes (`LoraLoader`, `Power Lora Loader`, `Lora Loader (LoraManager)`).
+  - `meta_v` in `modules/gallery_indexer.py` von `4` auf `5` erhöht, sodass betroffene Galerie-Einträge beim nächsten Scan automatisch bereinigt werden.
+
 ## [v3.07] – 2026-12-07
 ### Gallery — Lesbare LoRA-Chips & Filterung inaktiver LoRAs
 - **LoRA-Chip-Kontrast (`web/style.css`):**

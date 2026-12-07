@@ -41,7 +41,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "3.07"
+APP_VERSION = "3.08"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -1003,6 +1003,7 @@ def extract_image_metadata(img_path: str) -> dict:
     is_generated_only = False
     prefer_sidecar_pos = False
     hub_pos = ""
+    has_comfy_prompt = False
     inactive_loras: set[str] = set()
     # 1. Prioritize embedded PNG/WebP metadata (contains clean TAPromptHub inputs without concatenated tags)
     try:
@@ -1016,6 +1017,7 @@ def extract_image_metadata(img_path: str) -> dict:
 
             if raw_prompt and isinstance(raw_prompt, str):
                 pdata = json.loads(raw_prompt)
+                has_comfy_prompt = isinstance(pdata, dict)
                 ctrl_mode = ""
                 llm_active = False
                 for n in pdata.values():
@@ -1303,8 +1305,9 @@ def extract_image_metadata(img_path: str) -> dict:
     if not meta["positive_prompt"] and hub_pos and not is_generated_only:
         meta["positive_prompt"] = hub_pos
 
-    # Merge inline <lora:...> tags if not already captured
-    if meta["positive_prompt"]:
+    # Merge inline <lora:...> tags only for non-ComfyUI prompts (e.g. A1111/Forge);
+    # ComfyUI does not execute <lora:...> tags inside positive_prompt / TAPromptHub.
+    if meta["positive_prompt"] and not has_comfy_prompt:
         existing_l = {l["name"].lower() for l in meta["loras"]}
         for il in _extract_inline_loras(meta["positive_prompt"]):
             if il["name"].lower() not in existing_l and il["name"].lower() not in inactive_loras:
