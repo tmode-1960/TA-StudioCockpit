@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v3.18 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.19 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -185,8 +185,8 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
-* **v3.18:**
-  * **VideoMaker — Clean Mode Switcher, Sidebar Persistence & RelayVSR Fix (`web/style.css`, `web/video_module.js`, `modules/video_comfy.py`):** Converted the VideoMaker mode switcher into a clean 2-column grid with single-line labels; persisted `#vm_selUpscaleEngine` and `#vm_selProfile` changes (including `applyHardwareProfile()` resolution and auto-upscale values) across restarts; and fixed `upscale_video_relayvsr()` referencing non-existent output index `["4", 2]` on `RelayVSRConditioning` (which outputs `[positive (0), latent (1)]`).
+* **v3.19:**
+  * **VideoMaker — Clean Mode Switcher, Sidebar Persistence & RelayVSR Fix (`web/style.css`, `modules/video_maker.py`, `web/video_module.js`, `modules/video_comfy.py`):** Converted the VideoMaker mode switcher into a clean 2-column grid with single-line labels; added `"ui_state"` to `DEFAULT_VIDEO_CONFIG` and `load_config()` in `modules/video_maker.py` (fixing `save_config()` silently dropping saved UI state) alongside `#vm_selUpscaleEngine` and `#vm_selProfile` persistence so sidebar settings survive restarts; and fixed `upscale_video_relayvsr()` referencing non-existent output index `["4", 2]` on `RelayVSRConditioning` (which outputs `[positive (0), latent (1)]`).
 
 * **v3.08:**
   * **Gallery — Skip Unused Inline `<lora:...>` Prompt Tags in ComfyUI Workflows (`server.py`, `modules/gallery_indexer.py`):** Stopped `extract_image_metadata()` from merging inline `<lora:...>` tags found in `positive_prompt` (e.g. `TAPromptHub`) when `has_comfy_prompt` is true (ComfyUI only loads LoRAs via dedicated loader nodes, not from prompt text), and bumped `meta_v` (`4` → `5`) so cached entries refresh automatically.

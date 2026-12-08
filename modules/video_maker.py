@@ -57,6 +57,7 @@ DEFAULT_VIDEO_CONFIG = {
     "video_engine": "minimax_h3",
     "subtitles_enabled": False,
     "comfy_dir": "",
+    "ui_state": {},
 }
 
 
@@ -156,6 +157,7 @@ def load_config() -> dict:
         "cache_mode": local.get("cache_mode", "auto"),
         "video_engine": local.get("video_engine", "minimax_h3"),
         "subtitles_enabled": local.get("subtitles_enabled", False),
+        "ui_state": local.get("ui_state") or {},
     }
     return merged
 

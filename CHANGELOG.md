@@ -2,11 +2,12 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
-## [v3.18] – 2026-12-08
+## [v3.19] – 2026-12-08
 ### VideoMaker — Clean Mode Switcher, Sidebar Persistence & RelayVSR Fix
 - **Clean Mode Switcher Layout (`web/style.css`):**
   - Converted `.studio-layout-video .seg` (`#vm_modeSeg`) from a cramped 5-column flex row into a balanced 2-column grid (full-width `Storyboard Director` on top + symmetrical 2×2 grid below for `Quick Clip`, `Long Clip`, `Lipsync & Avatar`, and `Morph & Transform`), with single-line `white-space: nowrap`, uniform `34px` height, and subtle hover states.
-- **Persist Sidebar Settings Across Restarts (`web/video_module.js`):**
+- **Persist Sidebar Settings Across Restarts (`modules/video_maker.py`, `web/video_module.js`):**
+  - Added `"ui_state"` to `DEFAULT_VIDEO_CONFIG` and `load_config()` in `modules/video_maker.py` so `save_config()` and `GET /api/video/config` actually persist and return the saved UI state (previously `ui_state` was silently dropped on save).
   - Added `upscaleEngine` (`#vm_selUpscaleEngine`) to `collectUiState()` and `restoreUiState()`, and triggered immediate `saveUiState(true)` when changing `#vm_selProfile` so programmatic updates from `applyHardwareProfile()` (resolution, auto-upscale) persist across restarts.
 - **RelayVSR Upscaler Node Wiring Fix (`modules/video_comfy.py`):**
   - Fixed `upscale_video_relayvsr()` referencing non-existent output index `["4", 2]` on `RelayVSRConditioning` (which outputs `[positive (0), latent (1)]`), resolving the ComfyUI `KSampler` `list index out of range` validation error.
