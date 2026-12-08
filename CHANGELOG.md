@@ -3,122 +3,122 @@
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
 ## [v3.08] – 2026-12-07
-### Gallery — Keine Geister-LoRAs aus Prompt-Text bei ComfyUI-Workflows
-- **ComfyUI-Prompt-Filter (`server.py`, `modules/gallery_indexer.py`):**
-  - Inline-`<lora:...>`-Tags aus `positive_prompt` (z. B. `TAPromptHub`) werden in `extract_image_metadata()` nur noch bei Nicht-ComfyUI-Prompts (A1111/Forge) gemerged (`if meta["positive_prompt"] and not has_comfy_prompt:`), da ComfyUI diese Tags im positiven Prompt nicht lädt, sondern ausschließlich über echte LoRA-Loader-Nodes (`LoraLoader`, `Power Lora Loader`, `Lora Loader (LoraManager)`).
-  - `meta_v` in `modules/gallery_indexer.py` von `4` auf `5` erhöht, sodass betroffene Galerie-Einträge beim nächsten Scan automatisch bereinigt werden.
+### Gallery — Skip Unused Inline `<lora:...>` Tags in ComfyUI Prompts
+- **ComfyUI Prompt Filter (`server.py`, `modules/gallery_indexer.py`):**
+  - Inline `<lora:...>` tags from `positive_prompt` (e.g., `TAPromptHub`) are now merged in `extract_image_metadata()` only for non-ComfyUI prompts (A1111/Forge) (`if meta["positive_prompt"] and not has_comfy_prompt:`), as ComfyUI does not load LoRAs from positive prompt text and only uses dedicated loader nodes (`LoraLoader`, `Power Lora Loader`, `Lora Loader (LoraManager)`).
+  - Bumped `meta_v` in `modules/gallery_indexer.py` from `4` to `5` so affected gallery entries are automatically refreshed on the next scan.
 
 ## [v3.07] – 2026-12-07
-### Gallery — Lesbare LoRA-Chips & Filterung inaktiver LoRAs
-- **LoRA-Chip-Kontrast (`web/style.css`):**
-  - `.gal-lb-tech-chip.is-lora` verwendete fälschlich `--accent-soft` (14%-Transparenz-Hintergrundfarbe) als Textfarbe, wodurch LoRA-Chips im Lightbox-Inspektor unleserlich waren. Geändert auf `color: var(--accent-bright, #c4b5fd)`, `background: var(--accent-soft)` und `border-color: var(--accent-border)`.
-- **Nur aktive LoRAs anzeigen (`server.py`, `modules/gallery_indexer.py`):**
-  - In `extract_image_metadata()` wird `Lora Loader (LoraManager)` (`inp["loras"]`, inkl. `{"__value__": [...]}`-Wrapper) nun korrekt ausgewertet: deaktivierte LoRAs (`active: false`) sowie LoRAs mit Stärke `0` (`LoraLoader`, `Power Lora Loader`, `LoraManager`, Inline-`<lora:...:0>`) werden nicht mehr als verwendete LoRAs übernommen und auch nicht nachträglich über das `text`-Feld wieder hinzugefügt.
-  - `meta_v` in `modules/gallery_indexer.py` von `3` auf `4` erhöht, damit bestehende Galerie-Einträge beim nächsten Scan automatisch bereinigt werden.
+### Gallery — Readable LoRA Chips & Active-Only Filtering
+- **LoRA Chip Contrast (`web/style.css`):**
+  - `.gal-lb-tech-chip.is-lora` mistakenly used `--accent-soft` (14% opacity background color) as its text color, making LoRA chips in the Lightbox Inspector unreadable. Updated to `color: var(--accent-bright, #c4b5fd)`, `background: var(--accent-soft)`, and `border-color: var(--accent-border)`.
+- **Show Only Active LoRAs (`server.py`, `modules/gallery_indexer.py`):**
+  - `extract_image_metadata()` now properly evaluates `Lora Loader (LoraManager)` (`inp["loras"]`, including the `{"__value__": [...]}` wrapper): disabled LoRAs (`active: false`) and zero-strength LoRAs (`LoraLoader`, `Power Lora Loader`, `LoraManager`, inline `<lora:...:0>`) are excluded and are no longer re-imported from the `text` field.
+  - Bumped `meta_v` in `modules/gallery_indexer.py` from `3` to `4` so existing gallery entries are automatically cleaned up on the next scan.
 
 ## [v3.05] – 2026-12-06
-### Gallery — Einheitliches Cockpit-Styling für `.btn-primary`
-- **Button-Styling (`web/style.css`):**
-  - `.btn-primary` (verwendet von `#btnGalLbApply` „⚡ Parameter ins Images-Modul laden“ und `#btnGalWmApply` „💧 Anwenden (Kopie)“) im einheitlichen Akzent-Gradient-Design analog zu `.btn-generate` ergänzt, statt auf den ungestylten Browser-Standardbutton zurückzufallen.
+### Gallery — Unified Cockpit Styling for `.btn-primary`
+- **Button Styling (`web/style.css`):**
+  - Styled `.btn-primary` (used by `#btnGalLbApply` "⚡ Load parameters into Images" and `#btnGalWmApply` "💧 Apply (Copy)") with the unified accent gradient matching `.btn-generate`, instead of falling back to the unstyled browser default button.
 
 ## [v3.04] – 2026-12-06
-### Gallery → Images — Vorschau-Fix bei Multi-Root-Übernahme & Button-Umbenennung
-- **Vorschau-Bild beim Übernehmen in das Images-Modul (`web/app.js`):**
-  - `extractAndApplyImageMetadata()` lädt `mainPreview.src` bei Bildern aus der Galerie nun über `/api/gallery/media?root=...&path=...` statt über `/output/<encoded_path>`, sodass Bilder aus sekundären Roots (z. B. `2025`) und Unterordnern korrekt in der Vorschau angezeigt werden.
-- **Klarere Button-Beschriftung (`web/index.html`, `web/gallery_module.js`):**
-  - `⚡ Parameter ins Cockpit laden` / `⚡ Load parameters into Cockpit` in **`⚡ Parameter ins Images-Modul laden`** / **`⚡ Load parameters into Images`** umbenannt.
+### Gallery → Images — Multi-Root Preview Fix & Button Rename
+- **Preview Image on Load into Images (`web/app.js`):**
+  - `extractAndApplyImageMetadata()` now loads `mainPreview.src` for gallery images via `/api/gallery/media?root=...&path=...` instead of `/output/<encoded_path>`, ensuring images from secondary roots (e.g., `2025`) and subfolders display properly in the preview.
+- **Clearer Button Label (`web/index.html`, `web/gallery_module.js`):**
+  - Renamed `⚡ Parameter ins Cockpit laden` / `⚡ Load parameters into Cockpit` to **`⚡ Parameter ins Images-Modul laden`** / **`⚡ Load parameters into Images`**.
 
 ## [v3.03] – 2026-12-06
-### Gallery — Lightbox Audio-Stage Sichtbarkeits-Fix
-- **CSS `[hidden]`-Fix (`.gal-lb-audio-stage[hidden]` in `web/style.css`):**
-  - `.gal-lb-audio-stage[hidden] { display: none !important; }` ergänzt, da `display: flex` auf `.gal-lb-audio-stage` das HTML-Attribut `hidden` überschrieb und der Audio-Player dadurch fälschlich auch bei geöffneten Bildern/Videos in der Lightbox sichtbar blieb.
+### Gallery — Lightbox Audio-Stage Visibility Fix
+- **CSS `[hidden]` Fix (`.gal-lb-audio-stage[hidden]` in `web/style.css`):**
+  - Added `.gal-lb-audio-stage[hidden] { display: none !important; }` because `display: flex` on `.gal-lb-audio-stage` overrode the HTML `hidden` attribute, causing the audio player to remain visible when viewing images or videos in the Lightbox.
 
 ## [v3.02] – 2026-12-06
-### Gallery — Audio-Lyrics-Viewer, lokale Whisper-Erkennung (GPU) & Headless-Ordner-Fallback
-- **Audio-Lyrics im Galerie-Inspektor (`modules/gallery_indexer.py`, `web/index.html`, `web/gallery_module.js`, `web/style.css`):**
-  - Neuer Lyrics-Bereich im Lightbox-Inspektor für Audio-Dateien: liest eingebettete Lyrics aus `Plenio FLAC`-Metadaten, Audio-Tags sowie `.srt`/`.lrc`/`.txt`-Sidecar-Dateien (`/api/gallery/audio_lyrics`) und stellt Zeitstempel-Cues klickbar zum direkten Anspringen im Audio-Player dar.
-  - **Lokale Whisper-Erkennung (`/api/gallery/audio_lyrics/detect`):** Transkribiert Songs ohne eingebettete Lyrics lokal über `faster-whisper` inkl. Sprachauswahl (`Auto / EN / DE / FR / ES`, `#selGalLbLyricsLang`) und **`💾 Speichern`** (`/api/gallery/audio_lyrics/save`) als `.srt`/`.txt`-Sidecar neben der Audiodatei.
-- **Whisper CUDA-GPU-Beschleunigung & Halluzinationsfilter (`modules/music_maker/srt_translate.py`):**
-  - `_load_whisper_model()` erkennt verfügbare CUDA-GPUs automatisch und lädt bevorzugt `small` (Fallback `base`) auf `cuda` (`float16` / `int8_float16`) mit CPU-Fallback (`base` / `tiny`, `int8`) sowie In-Memory-Modell-Cache.
-  - `_is_garbled_whisper_segment()` filtert Instrumental-Halluzinationen (`Music`, `You`, `Thank you` etc.), niedrige Konfidenz-/Stille-Segmente und exotischen Zeichensalat in Instrumental-Passagen heraus.
-- **Headless-/Browser-Fallback für `+ Ordner` (`web/gallery_module.js`):**
-  - Fehlt `window.pywebview` (reiner Browser-/Headless-Betrieb), öffnet `#btnGalAddRoot` direkt ein `window.prompt`-Eingabefeld für den Ordnerpfad statt auf `/api/browse_folder` zu blockieren.
-  - `escapeHtml()` und Zeitstempel-Parsing (`cue.time` / `cue.start`) in `renderAudioLyricsCues()` ergänzt.
+### Gallery — Audio Lyrics Viewer, Local Whisper (GPU) & Headless Folder Fallback
+- **Audio Lyrics in Gallery Inspector (`modules/gallery_indexer.py`, `web/index.html`, `web/gallery_module.js`, `web/style.css`):**
+  - Added a Lyrics panel in the Lightbox Inspector for audio files: reads embedded lyrics from `Plenio FLAC` metadata, audio tags, and `.srt`/`.lrc`/`.txt` sidecar files (`/api/gallery/audio_lyrics`) and renders clickable timestamp cues to seek directly in the audio player.
+  - **Local Whisper Detection (`/api/gallery/audio_lyrics/detect`):** Transcribes songs without embedded lyrics locally via `faster-whisper` with language selection (`Auto / EN / DE / FR / ES`, `#selGalLbLyricsLang`) and **`💾 Save`** (`/api/gallery/audio_lyrics/save`) as `.srt`/`.txt` sidecars next to the audio file.
+- **Whisper CUDA GPU Acceleration & Hallucination Filter (`modules/music_maker/srt_translate.py`):**
+  - `_load_whisper_model()` automatically detects available CUDA GPUs and prefers loading `small` (fallback `base`) on `cuda` (`float16` / `int8_float16`) with CPU fallback (`base` / `tiny`, `int8`) plus in-memory model caching.
+  - `_is_garbled_whisper_segment()` filters out instrumental hallucinations (`Music`, `You`, `Thank you`, etc.), low-confidence/silence segments, and garbled characters during instrumental passages.
+- **Headless/Browser Fallback for `+ Folder` (`web/gallery_module.js`):**
+  - When `window.pywebview` is unavailable (browser/headless mode), `#btnGalAddRoot` opens a `window.prompt` input dialog for the folder path instead of blocking on `/api/browse_folder`.
+  - Added `escapeHtml()` and timestamp parsing (`cue.time` / `cue.start`) in `renderAudioLyricsCues()`.
 
-## [v3.01] – 2026-12-06 *(umfasst v2.97 – v3.01)*
-### Gallery — Workflow-Badge, Hover-Topbar, maximierte Lightbox & „Datei & Format“-Chips
-- **Workflow-Status-Badge & einzeilige Hover-Topbar (`web/gallery_module.js`, `web/style.css`):**
-  - Jede Galerie-Karte zeigt beim Hover oben in einer gemeinsamen Leiste (`.gal-card-top-bar`) neben `⚡` (`.gal-card-apply`) und `★`/`☆` (`.gal-card-fav`) ein kompaktes Status-Badge: **grünes `WF ✓`** bei eingebettetem ComfyUI-Workflow (`item.has_workflow`) bzw. **rotes `WF ✕`** ohne eingebetteten Workflow (inkl. zweisprachigem Tooltip DE/EN).
-  - In der **Explorer-Zeilenansicht (`mode-rows`)** wird das Badge platzsparend inline neben dem Dateinamen (`.gal-row-wf-badge`) dargestellt.
-- **Maximierte Lightbox-Bilddarstellung (`web/style.css`):**
-  - Das feste `min(1320px, 96vw)` / `min(860px, 92vh)`-Limit von `.gal-lightbox-dialog` wurde aufgehoben (`calc(100vw - 16px)` × `calc(100vh - 16px)`) und das Außen- sowie Stage-Padding (`.gal-lightbox`, `.gal-lightbox-stage`) von `20px` auf `8px` reduziert, sodass geöffnete Bilder und Videos nahezu bildschirmfüllend dargestellt werden.
-- **Lightbox-Inspektor: „Datei & Format“-Chips (`web/index.html`, `web/gallery_module.js`):**
-  - Die bisherige Textzeile `#galLbMetaRow` unterhalb des Dateinamens wurde durch ein eigenes `.gal-lb-field`-Chip-Panel (`#galLbFileInfoWrap` / `#galLbFileInfoChips`, **Datei & Format** / **File & Format**) direkt unterhalb von **Technik & LoRAs** ersetzt.
-  - Zeigt Auflösung (`1536 × 1920`), Megapixel (`2.95 MP`), Seitenverhältnis (`formatAspectRatio()`, z. B. `4:5`), Dateigröße (`3.7 MB`) und Erstellungsdatum als einheitliche Chips an.
+## [v3.01] – 2026-12-06 *(includes v2.97 – v3.01)*
+### Gallery — Workflow Badge, Hover Top Bar, Full-Viewport Lightbox & "File & Format" Chips
+- **Workflow Status Badge & Single-Row Hover Top Bar (`web/gallery_module.js`, `web/style.css`):**
+  - Each gallery card displays a compact status badge on hover inside a shared top bar (`.gal-card-top-bar`) alongside `⚡` (`.gal-card-apply`) and `★`/`☆` (`.gal-card-fav`): **green `WF ✓`** when an embedded ComfyUI workflow is present (`item.has_workflow`) or **red `WF ✕`** without an embedded workflow (with bilingual DE/EN tooltip).
+  - In **Explorer Rows view (`mode-rows`)**, the badge is rendered inline next to the filename (`.gal-row-wf-badge`) to save space.
+- **Maximized Lightbox Image Display (`web/style.css`):**
+  - Removed the fixed `min(1320px, 96vw)` / `min(860px, 92vh)` cap on `.gal-lightbox-dialog` (`calc(100vw - 16px)` × `calc(100vh - 16px)`) and reduced outer/stage padding (`.gal-lightbox`, `.gal-lightbox-stage`) from `20px` to `8px` so opened images and videos fill nearly the entire viewport.
+- **Lightbox Inspector: "File & Format" Chips (`web/index.html`, `web/gallery_module.js`):**
+  - Replaced the previous `#galLbMetaRow` text line below the filename with a dedicated `.gal-lb-field` chip panel (`#galLbFileInfoWrap` / `#galLbFileInfoChips`, **File & Format**) directly below **Tech & LoRAs**.
+  - Displays resolution (`1536 × 1920`), megapixels (`2.95 MP`), aspect ratio (`formatAspectRatio()`, e.g. `4:5`), file size (`3.7 MB`), and creation date as unified chips.
 
 ## [v2.96] – 2026-12-06
 ### VideoMaker — Model Download Progress & Size Fix
-- **Echte Dateigrößen & präzise Fortschrittsanzeige (`modules/video_models.py`, `modules/video_maker.py`):**
-  - `size_gb` für `minimax_h3_video_vae_fp16.safetensors` (`0.4` → `4.85` GB) und `minimax_h3_audio_vae_fp32.safetensors` (`0.3` → `0.56` GB) auf die tatsächlichen HuggingFace-Dateigrößen korrigiert, da die zu niedrige Schätzung (`0.7 GB` gesamt) dazu führte, dass der Download-Fortschritt bereits nach ~750 MB auf `100%` sprang.
-  - `_download_worker()` setzt `progress_pct`, `speed_mbps` und `current_file` beim Start sauber zurück und ermittelt über `_probe_remote_size()` vorab die exakte `Content-Range`/`Content-Length`-Gesamtgröße aller fehlenden Modelle.
-  - `download_chunk()` zieht bei einem Chunk-Retry die bereits geschriebenen Bytes des fehlgeschlagenen Versuchs wieder ab, damit Wiederholungen den Prozentwert nicht künstlich aufblähen.
-- **Sichtbarer Fortschrittsbalken im Download-Modal (`web/style.css`):**
-  - `.vm-modals-root .progress-wrap` und `.vm-modals-root .progress-bar` ergänzt, damit der Fortschrittsbalken im Modell-Prüfungs-Modal (`#vm_modelModal`) korrekt dargestellt wird.
+- **Accurate File Sizes & Progress Reporting (`modules/video_models.py`, `modules/video_maker.py`):**
+  - Corrected `size_gb` for `minimax_h3_video_vae_fp16.safetensors` (`0.4` → `4.85` GB) and `minimax_h3_audio_vae_fp32.safetensors` (`0.3` → `0.56` GB) to match actual HuggingFace file sizes, preventing download progress from jumping to `100%` after ~750 MB.
+  - `_download_worker()` cleanly resets `progress_pct`, `speed_mbps`, and `current_file` on start and probes exact `Content-Range`/`Content-Length` total sizes of all missing models upfront via `_probe_remote_size()`.
+  - `download_chunk()` subtracts bytes already written during a failed attempt on chunk retries so retries do not artificially inflate the percentage.
+- **Visible Progress Bar in Download Modal (`web/style.css`):**
+  - Added `.vm-modals-root .progress-wrap` and `.vm-modals-root .progress-bar` styles so the progress bar renders properly in the model check modal (`#vm_modelModal`).
 
 ## [v2.95] – 2026-12-06
-### Library — „🌐 Alle Ordner“ Gesamtübersicht (`root=all`)
-- **Übergreifende Medien-Ansicht (`modules/gallery_indexer.py`, `web/gallery_module.js`):**
-  - Im Root-Dropdown (`#selGalRoot`) steht ab sofort bei mehreren eingebundenen Ordnern der Eintrag **🌐 Alle Ordner** (`🌐 All Folders`, `root=all`) ganz oben zur Verfügung.
-  - `/api/gallery/items` aggregiert bei `root=all` alle existierenden Roots gemeinsam (inkl. Suche, Filter, Sortierung, Pagination und summierter Zähler für `Alle Medien`, `Favoriten`, `(Stammordner)` und `Purgatory`); `/api/gallery/rescan` scannt im `all`-Modus alle Roots neu.
-  - Der Ordnerbaum (`#galFolderTree`), `+ Neu`, Ordner-Zielauswahl in der Batch-Leiste, Root-Entfernen und Duplikat-Suche werden im `all`-Modus ausgeblendet; Favoriten, Purgatory, Notizen, Löschen, Wasserzeichen, Explorer-Öffnen und Clean-PNG nutzen im `all`-Modus jeweils `item.root` pro Bild.
+### Library — "🌐 All Folders" Overview (`root=all`)
+- **Cross-Root Media View (`modules/gallery_indexer.py`, `web/gallery_module.js`):**
+  - When multiple roots are mounted, the root dropdown (`#selGalRoot`) now includes **🌐 All Folders** (`root=all`) at the very top.
+  - `/api/gallery/items` aggregates all existing roots when `root=all` (including search, filtering, sorting, pagination, and summed counts for `All Media`, `Favorites`, `(Root Folder)`, and `Purgatory`); `/api/gallery/rescan` rescans all roots in `all` mode.
+  - Hides the folder tree (`#galFolderTree`), `+ New`, batch folder target selector, remove-root button, and duplicate finder in `all` mode; favorites, Purgatory, notes, delete, watermark, open-folder, and clean-PNG actions route to each item's `item.root`.
 
 ## [v2.94] – 2026-12-06
 ### Image Studio — Full-HD Layout Fixes (`<= 1920px`)
-- **Prompt-Hub & LoRA-Stack Header (`web/style.css`):**
-  - Unter `@media (max-width: 1920px)` brechen `.prompt-hub-toolbar` (Prompts- und Styles-Zeilen im Prompt-Hub) nun sauber zweizeilig um, sodass das Modus-/Kategorie-`<select>` nicht mehr mit der `Auto`-Checkbox kollidiert und `💾 Speichern` nicht mehr am rechten Rand abgeschnitten wird.
-  - `#cardLora .card-header` bleibt unter `<= 1920px` einzeilig (`flex-wrap: nowrap`), damit das Einklapp-Dreieck (`▾`) nicht in eine zweite Zeile rutscht.
-  - Größere Monitore (`> 1920px`, z. B. `2560×1440`) bleiben vollständig unverändert.
+- **Prompt Hub & LoRA Stack Header (`web/style.css`):**
+  - Under `@media (max-width: 1920px)`, `.prompt-hub-toolbar` (Prompt and Style rows in Prompt Hub) wraps cleanly into two lines so the mode/category `<select>` no longer collides with the `Auto` checkbox and `💾 Save` is no longer clipped on the right edge.
+  - `#cardLora .card-header` remains single-line below `<= 1920px` (`flex-wrap: nowrap`) so the collapse chevron (`▾`) does not wrap onto a second line.
+  - Larger monitors (`> 1920px`, e.g., `2560×1440`) remain completely unchanged.
 
 ## [v2.93] – 2026-12-06
-### Watermark Studio — Feinjustierung (Versatz X/Y Slider)
-- **Positions-Feinjustierung (`web/index.html`, `web/gallery_module.js`, `modules/gallery_indexer.py`):**
-  - Zwei zusätzliche prozentuale Slider **Versatz X** (`#rngGalWmOffsetX`, `-25%` bis `+25%`, Schritt `0.5%`) und **Versatz Y** (`#rngGalWmOffsetY`, `-25%` bis `+25%`, Schritt `0.5%`) samt **↺ 0**-Reset-Button (`#btnGalWmOffsetReset`) im Watermark Studio hinzugefügt.
-  - Die X/Y-Werte werden live in der Canvas-Vorschau (`renderWmPreview()`) dargestellt, über `offset_x`/`offset_y` an `/api/gallery/watermark` und `watermark_items()` (Text- & Logo-Modus) übergeben und automatisch in `localStorage` (`ta_gal_wm_prefs_v1`) gespeichert.
+### Watermark Studio — Fine-Tuning (Offset X/Y Sliders)
+- **Position Fine-Tuning (`web/index.html`, `web/gallery_module.js`, `modules/gallery_indexer.py`):**
+  - Added two percentage sliders **Offset X** (`#rngGalWmOffsetX`, `-25%` to `+25%`, `0.5%` step) and **Offset Y** (`#rngGalWmOffsetY`, `-25%` to `+25%`, `0.5%` step) plus a **↺ 0** reset button (`#btnGalWmOffsetReset`) in Watermark Studio.
+  - X/Y values render live in the canvas preview (`renderWmPreview()`), pass through `offset_x`/`offset_y` to `/api/gallery/watermark` and `watermark_items()` (both Text and Logo modes), and persist automatically in `localStorage` (`ta_gal_wm_prefs_v1`).
 
 ## [v2.92] – 2026-12-06
 ### Gallery — Stale Purgatory Cleanup & Watermark Visibility Fix
-- **Purgatory-Bereinigung (`modules/gallery_indexer.py`):**
-  - `scan_and_index()` entfernt nun auch verwaiste Pfade aus `self._purgatory` (`purgatory.json`), deren Dateien nicht mehr auf der Platte existieren, sodass neu erzeugte Dateien mit gleichem Dateinamen (z. B. `*_wm.<ext>`) nicht mehr automatisch im Purgatory landen.
-  - `watermark_items()` entfernt neu erstellte `outputs`-Pfade zusätzlich explizit aus `self._purgatory`, bevor der Rescan läuft.
+- **Purgatory Cleanup (`modules/gallery_indexer.py`):**
+  - `scan_and_index()` now also prunes stale paths from `self._purgatory` (`purgatory.json`) when files no longer exist on disk, preventing newly generated files with the same filename (e.g., `*_wm.<ext>`) from automatically landing in Purgatory.
+  - `watermark_items()` also explicitly removes newly created `outputs` paths from `self._purgatory` before running the rescan.
 
 ## [v2.91] – 2026-12-05
-### VideoMaker — Storyboard Zeilen-Split & LM Studio Support
-- **Zeilenweise Szenen-Aufteilung (`modules/video_maker.py`):**
-  - `_split_storyboard_lines()` erkennt mehrzeilige Eingaben im Storyboard-Assistenten (`vm_aiIdeaInput`), sodass jede nicht-leere Zeile als eigene Szene in chronologischer Reihenfolge entworfen wird, statt den gesamten Textblock in jede Szene zu kopieren (`_generate_storyboard_template()`, `_normalize_storyboard_scenes()`, `_build_storyboard_llm_prompt()`).
+### VideoMaker — Storyboard Line-by-Line Split & LM Studio Support
+- **Line-by-Line Scene Splitting (`modules/video_maker.py`):**
+  - `_split_storyboard_lines()` detects multi-line input in the Storyboard Assistant (`vm_aiIdeaInput`) so each non-empty line is drafted as its own scene in chronological order instead of copying the entire text block into every scene (`_generate_storyboard_template()`, `_normalize_storyboard_scenes()`, `_build_storyboard_llm_prompt()`).
 - **LM Studio (`lms`) Support (`modules/video_maker.py`):**
-  - `query_lmstudio_storyboard()` und `generate_ai_storyboard_director()` unterstützen nun auch direkt **LM Studio** (`lms_url`, z. B. `http://127.0.0.1:1234/v1` bzw. `LMStudio/<modell>`) über die OpenAI-kompatible API zusätzlich zu Ollama und Gemini.
+  - `query_lmstudio_storyboard()` and `generate_ai_storyboard_director()` now also support **LM Studio** directly (`lms_url`, e.g., `http://127.0.0.1:1234/v1` or `LMStudio/<model>`) via the OpenAI-compatible API alongside Ollama and Gemini.
 
 ## [v2.89] – 2026-12-05
-### Watermark Studio — Persistentes Logo & Einstellungen
-- **LocalStorage-Persistenz (`web/gallery_module.js`):**
-  - Das ausgewählte PNG/WebP-Logo (`logoDataUrl` + Dateiname) sowie alle Watermark-Studio-Einstellungen (Modus, Text, Schriftart, Position, Farbe, Deckkraft, Größe und „Prompt & Metadaten behalten“) werden jetzt unter `ta_gal_wm_prefs_v1` im `localStorage` gespeichert und beim Neustart bzw. Neuladen automatisch wiederhergestellt.
+### Watermark Studio — Persistent Logo & Settings
+- **LocalStorage Persistence (`web/gallery_module.js`):**
+  - The selected PNG/WebP logo (`logoDataUrl` + filename) and all Watermark Studio settings (mode, text, font, position, color, opacity, size, and "Keep prompt & metadata") are now persisted under `ta_gal_wm_prefs_v1` in `localStorage` and automatically restored on reload or restart.
 
 ## [v2.88] – 2026-12-05
-### Watermark Studio — Optionale Prompt- & Metadaten-Übernahme
-- **Metadata-Option (`web/index.html`, `web/gallery_module.js`, `modules/gallery_indexer.py`):**
-  - Neue Checkbox `#chkGalWmKeepMeta` („Prompt & Metadaten behalten (PNG/EXIF)“ / „Keep prompt & metadata (PNG/EXIF)“, standardmäßig deaktiviert = ohne Prompt).
-  - Bei aktivierter Option übernimmt `watermark_items()` vorhandene `im.text`-Chunks (`PngImagePlugin.PngInfo`) bei PNGs sowie `exif`-Daten bei JPEG/WebP in die erzeugte `*_wm.<ext>`-Kopie.
+### Watermark Studio — Optional Prompt & Metadata Preservation
+- **Metadata Option (`web/index.html`, `web/gallery_module.js`, `modules/gallery_indexer.py`):**
+  - Added `#chkGalWmKeepMeta` checkbox ("Keep prompt & metadata (PNG/EXIF)", unchecked by default so exported copies strip prompts).
+  - When enabled, `watermark_items()` copies existing `im.text` chunks (`PngImagePlugin.PngInfo`) for PNGs and `exif` data for JPEG/WebP into the generated `*_wm.<ext>` copy.
 
 ## [v2.87] – 2026-12-05
-### Watermark Studio — Sofortige Galerie-Aktualisierung
-- **Gallery-Index-Fix (`modules/gallery_indexer.py`):**
-  - In `watermark_items()` wird vor `self.scan_and_index(force=False)` nun `self._last_scan_ts = 0.0` zurückgesetzt, damit der 2,5-Sekunden-Scan-Cooldown neu erzeugte `*_wm.<ext>`-Dateien nicht überspringt und diese nach **Anwenden (Kopie)** sofort in der Galerie sichtbar sind.
+### Watermark Studio — Immediate Gallery Refresh
+- **Gallery Index Fix (`modules/gallery_indexer.py`):**
+  - Reset `self._last_scan_ts = 0.0` in `watermark_items()` before `self.scan_and_index(force=False)` so the 2.5-second scan cooldown no longer skips newly created `*_wm.<ext>` files, making them visible in the Gallery immediately after clicking **Apply (Copy)**.
 
 ## [v2.86] – 2026-12-05
-### Watermark Studio — Font-Auswahl im Text-Modus
-- **Font-Auswahl (`web/index.html`, `web/gallery_module.js`, `modules/gallery_indexer.py`):**
-  - Im Watermark Studio (`#galWatermarkModal`) unter **📝 Text** das Dropdown `#selGalWmFont` mit denselben 9 Schriftarten wie im Image-Modul (`Caveat`, `Roboto`, `Quicksand`, `Young Serif`, `Oswald`, `Impact`, `Comic`, `Pixelify`, `Alumni Sans`) ergänzt.
-  - Neuer Endpunkt `GET /api/gallery/font?name=...` sowie `_find_font_file()` in `modules/gallery_indexer.py` (durchsucht Comfyroll-, App- und Windows-Font-Verzeichnisse) für echte Live-Vorschau im Canvas (`FontFace`) und Rendering per `ImageFont.truetype()` in `watermark_items()`.
+### Watermark Studio — Font Selector in Text Mode
+- **Font Selection (`web/index.html`, `web/gallery_module.js`, `modules/gallery_indexer.py`):**
+  - Added the `#selGalWmFont` dropdown in Watermark Studio (`#galWatermarkModal`) under **📝 Text** with the same 9 fonts as the Image module (`Caveat`, `Roboto`, `Quicksand`, `Young Serif`, `Oswald`, `Impact`, `Comic`, `Pixelify`, `Alumni Sans`).
+  - Added `GET /api/gallery/font?name=...` and `_find_font_file()` in `modules/gallery_indexer.py` (searching Comfyroll, app, and Windows font directories) for live canvas preview (`FontFace`) and `ImageFont.truetype()` rendering in `watermark_items()`.
 
 ## [v2.85] – 2026-12-05 (includes v2.76 – v2.85)
 ### Galerie — Boolean Search, Duplicate Finder, Watermark Studio (Live-Vorschau & PNG-Logo) & UI/Docs
