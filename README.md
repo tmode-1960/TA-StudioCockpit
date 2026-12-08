@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v3.25 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.26 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -185,6 +185,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v3.26:**
+  * **VideoMaker — Prevent Startup Profile Overwrite (`web/video_module.js`):** Guarded `saveUiState()` with `_vmReadyForPersist` until `loadServerConfig()` + `restoreUiState()` complete and added `skipSave` to `renderScenes()` for startup and language-sync re-renders, stopping `studio-language-changed` / `studio-module-changed` from overwriting saved GPU profiles (e.g. `Ultra 24 GB+`) with default `eco` / `480p` DOM values on launch.
+
 * **v3.25:**
   * **VideoMaker — Fix Trailing 404 on HTTP API Handlers (`modules/video_maker.py`):** Fixed `handle_get()` and `handle_post()` returning `None` instead of `True` on handled routes (including `/api/video/config` and `/api/video/status`), which previously caused `server.py` to fall through and send a trailing `404` after `200 OK` JSON responses.
 
@@ -197,11 +200,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v3.21:**
   * **VideoMaker — SeedVR2 AI 2K/4K Video Upscaler & Unified Auto-Upscale UI (`modules/video_comfy.py`, `modules/video_stitcher.py`, `modules/video_maker.py`, `web/index.html`, `web/video_module.js`):** Added `SeedVR2VideoUpscaler` support (`resolve_seedvr2_models()`, `upscale_video_seedvr2()`) and `1080p` / `2K (1440p QHD)` / `4K (2160p UHD)` target resolution support across Auto-Upscale (Storyboard, Quick Clip, Morph, Stitch) and FFmpeg Lanczos (`upscale_video_ffmpeg()`, fixing missing `upscale_video_1080p()`); unified the redundant Auto-Upscale checkbox and target selector into `#vm_selUpscaleTarget` (`Off` / `1080p` / `2K` / `4K`) stacked directly above `#vm_upscaleEngineField` (auto-hidden when `Off`); and added `POST /api/video/upscale` plus a dedicated **💎 AI Video Upscaler (YouTube 2K / 4K)** card in the Studio Player & Edit tab to upscale existing videos to 2K/4K without re-rendering.
 
+<details>
+<summary>Older releases (v1.21 – v3.19)</summary>
+
 * **v3.19:**
   * **VideoMaker — Clean Mode Switcher, Sidebar Persistence & RelayVSR Fix (`web/style.css`, `modules/video_maker.py`, `web/video_module.js`, `modules/video_comfy.py`):** Converted the VideoMaker mode switcher into a clean 2-column grid with single-line labels; added `"ui_state"` to `DEFAULT_VIDEO_CONFIG` and `load_config()` in `modules/video_maker.py` (fixing `save_config()` silently dropping saved UI state) alongside `#vm_selUpscaleEngine` and `#vm_selProfile` persistence so sidebar settings survive restarts; and fixed `upscale_video_relayvsr()` referencing non-existent output index `["4", 2]` on `RelayVSRConditioning` (which outputs `[positive (0), latent (1)]`).
-
-<details>
-<summary>Older releases (v1.21 – v3.08)</summary>
 
 * **v3.08:**
   * **Gallery — Skip Unused Inline `<lora:...>` Prompt Tags in ComfyUI Workflows (`server.py`, `modules/gallery_indexer.py`):** Stopped `extract_image_metadata()` from merging inline `<lora:...>` tags found in `positive_prompt` (e.g. `TAPromptHub`) when `has_comfy_prompt` is true (ComfyUI only loads LoRAs via dedicated loader nodes, not from prompt text), and bumped `meta_v` (`4` → `5`) so cached entries refresh automatically.

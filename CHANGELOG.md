@@ -2,6 +2,12 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.26] – 2026-12-08
+### VideoMaker — Prevent Startup `renderScenes()` from Overwriting Saved Profile
+- **UI State Persistence (`web/video_module.js`):**
+  - Added `_vmReadyForPersist` guard in `saveUiState()` so UI state cannot be written to `localStorage` or `/api/video/config` before `initVideoModuleOnce()` finishes `loadServerConfig()` and `restoreUiState()`.
+  - Added `skipSave` parameter to `renderScenes(skipSave = false)` and passed `true` from `initVideoModuleOnce()`, `syncStudioLang()`, and `studio-language-changed` so startup/language re-renders no longer overwrite saved GPU profile and resolution settings with default `eco` / `480p` DOM values.
+
 ## [v3.25] – 2026-12-08
 ### VideoMaker — Fix Trailing 404 on HTTP API Handlers
 - **VideoMaker HTTP Routing (`modules/video_maker.py`):**

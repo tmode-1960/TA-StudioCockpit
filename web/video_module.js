@@ -26,7 +26,7 @@
     }
     if (typeof applyI18n === "function") applyI18n();
     if (typeof renderScenes === "function" && typeof state !== "undefined" && Array.isArray(state.scenes)) {
-      renderScenes();
+      renderScenes(true);
     }
   }
 
@@ -1236,6 +1236,7 @@ window.alert = function(msg) {
 
 // --- Initialization ---
 let _vmInitialized = false;
+let _vmReadyForPersist = false;
 async function initVideoModuleOnce() {
   if (_vmInitialized) return;
   _vmInitialized = true;
@@ -1246,8 +1247,9 @@ async function initVideoModuleOnce() {
   initEventListeners();
   initSettingsModal();
   restoreUiState();
+  _vmReadyForPersist = true;
   updateLipsyncSegmentBadge();
-  renderScenes();
+  renderScenes(true);
   pollStatus();
   setInterval(pollStatus, 3000);
 }
@@ -1402,7 +1404,7 @@ if (typeof window !== "undefined") {
 }
 
 function saveUiState(immediate = false) {
-  if (state._restoringUi) return;
+  if (state._restoringUi || !_vmReadyForPersist) return;
   const ui = collectUiState();
   state.config.ui_state = ui;
   _pendingServerUiSync = ui;
@@ -2552,7 +2554,7 @@ function removeSceneFrame(idx, type) {
 }
 
 // --- Storyboard Rendering ---
-function renderScenes() {
+function renderScenes(skipSave = false) {
   const container = vmGetEl("sceneList");
   container.innerHTML = "";
 
@@ -2690,7 +2692,7 @@ function renderScenes() {
 
     container.appendChild(card);
   });
-  saveUiState();
+  if (!skipSave) saveUiState();
 }
 
 function updateScenePrompt(idx, val) { state.scenes[idx].prompt = val; saveUiState(); }
@@ -5924,7 +5926,7 @@ async function renderMorphClip() {
     localStorage.setItem("tavideomaker.lang", currentLang);
     applyI18n();
     if (typeof renderScenes === "function" && typeof state !== "undefined" && Array.isArray(state.scenes)) {
-      renderScenes();
+      renderScenes(true);
     }
   });
 
