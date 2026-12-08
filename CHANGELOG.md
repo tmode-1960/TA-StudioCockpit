@@ -2,6 +2,11 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.13] – 2026-12-08
+### VideoMaker — 1:1 Draft-Preserving Finalize via RelayVSR AI Upscale
+- **1:1 Draft → Finalize (`modules/video_maker.py`):**
+  - Updated `render_phase="finalize"` in `/api/video/render_quick` and `/api/video/render_scene` so that when an approved Draft video exists, **Finalize** refines that exact Draft 1:1 via **RelayVSR AI 2× Upscaling** (with automatic FFmpeg Lanczos 1080p fallback) instead of re-sampling from `denoise=1.0` at a larger tensor resolution (which caused motion/composition drift even with a locked seed).
+
 ## [v3.12] – 2026-12-08
 ### VideoMaker — Contextual Draft Finalize / Re-Export Bar in Studio Player
 - **Studio Player & Edit (`web/index.html`, `web/video_module.js`):**

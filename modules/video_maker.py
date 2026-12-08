@@ -1493,18 +1493,25 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
         clip_name = f"scene_{safe_scene_id}{phase_tag}_{int(time.time())}.mp4"
         clip_path = os.path.join(get_output_dir(), clip_name)
 
-        if render_phase == "redecode":
-            src_video = resolve_output_video_file(draft_video_url)
-            if not src_video:
+        src_draft_video = resolve_output_video_file(draft_video_url) if render_phase in ("redecode", "finalize") else None
+        if render_phase == "redecode" or (render_phase == "finalize" and src_draft_video):
+            if not src_draft_video:
                 _send_json(handler, {"ok": False, "error": "Kein Draft-/Basis-Video für Re-Export gefunden."}, status=400)
                 return
+            is_fin = render_phase == "finalize"
+            req_upscale_engine = body.get("upscale_engine", "ffmpeg")
+            eff_upscale_engine = (
+                "relayvsr"
+                if (is_fin and _get_comfy().is_alive() and req_upscale_engine in ("", "ffmpeg", "relayvsr"))
+                else req_upscale_engine
+            )
             ok, out_path = _redecode_video_postprocess(
-                source_video_path=src_video,
+                source_video_path=src_draft_video,
                 dest_path=clip_path,
                 fps=fps,
                 prompt=prompt,
-                auto_upscale=bool(body.get("auto_upscale", False)),
-                upscale_engine=body.get("upscale_engine", "ffmpeg"),
+                auto_upscale=True if is_fin else bool(body.get("auto_upscale", False)),
+                upscale_engine=eff_upscale_engine,
                 lut_path=lut_path,
             )
             if ok:
@@ -1512,7 +1519,7 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
                     "ok": True,
                     "video_url": f"/api/video/output/{clip_name}",
                     "path": out_path,
-                    "render_phase": "redecode",
+                    "render_phase": render_phase,
                     "seed": seed,
                 })
             else:
@@ -1692,13 +1699,19 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
             def _quick_cancel():
                 return active_job.get("cancel_requested", False)
 
-            if render_phase == "redecode":
-                src_video = resolve_output_video_file(draft_video_url)
-                if not src_video:
+            src_draft_video = resolve_output_video_file(draft_video_url) if render_phase in ("redecode", "finalize") else None
+            if render_phase == "redecode" or (render_phase == "finalize" and src_draft_video):
+                if not src_draft_video:
                     _send_json(handler, {"ok": False, "error": "Kein Basis-/Draft-Video für Re-Export gefunden."}, status=400)
                     return
+                is_fin = render_phase == "finalize"
+                eff_upscale_engine = (
+                    "relayvsr"
+                    if (is_fin and _get_comfy().is_alive() and upscale_engine in ("", "ffmpeg", "relayvsr"))
+                    else upscale_engine
+                )
                 ok, out_path = _redecode_video_postprocess(
-                    source_video_path=src_video,
+                    source_video_path=src_draft_video,
                     dest_path=clip_path,
                     fps=fps,
                     end_hold=end_hold,
@@ -1707,8 +1720,8 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
                     audio_start=audio_start,
                     audio_volume=audio_volume,
                     prompt=prompt,
-                    auto_upscale=auto_upscale,
-                    upscale_engine=upscale_engine,
+                    auto_upscale=True if is_fin else auto_upscale,
+                    upscale_engine=eff_upscale_engine,
                     lut_path=lut_path,
                     progress_cb=_quick_progress,
                     cancel_cb=_quick_cancel,
@@ -1724,7 +1737,7 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
                         "path": out_path,
                         "elapsed_sec": elapsed_sec,
                         "duration_formatted": formatted_time,
-                        "render_phase": "redecode",
+                        "render_phase": render_phase,
                         "seed": seed,
                     })
                 else:
