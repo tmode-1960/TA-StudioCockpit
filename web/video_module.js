@@ -1958,13 +1958,15 @@ async function pollStatus() {
         gpuTextEl.textContent = `GPU: ${data.hardware.gpu_name} • ${data.hardware.vram_gb} GB VRAM`;
       }
       
+      // Only apply detected hardware profile when ComfyUI is actually connected (never the offline 8 GB eco fallback)
+      if (!state.hasRestoredUiState && !state.hardwareProfileAutoApplied && data.hardware.connected && data.hardware.profile) {
+        state.hardwareProfileAutoApplied = true;
+        vmGetEl("selProfile").value = data.hardware.profile;
+        applyHardwareProfile(data.hardware.profile);
+      }
+
       if (!state.modelsCheckedOnStartup) {
         state.modelsCheckedOnStartup = true;
-        // Only apply default hardware profile if the user has no saved UI state yet
-        if (!state.hasRestoredUiState && data.hardware.profile) {
-          vmGetEl("selProfile").value = data.hardware.profile;
-          applyHardwareProfile(data.hardware.profile);
-        }
 
         const hasPathsConfigured = Boolean(
           (state.config.models_dir && state.config.models_dir.trim()) ||

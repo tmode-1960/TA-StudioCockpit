@@ -2,6 +2,12 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.23] – 2026-12-08
+### VideoMaker — Fix Offline 8 GB Eco Profile Overwrite on Startup
+- **Hardware Profile Auto-Detection (`web/video_module.js`):**
+  - Prevented `pollStatus()` from applying and persisting the backend's offline `8.0 GB VRAM / eco` fallback (`data.hardware.connected === false`) when ComfyUI is not yet running on startup.
+  - Added `state.hardwareProfileAutoApplied` so automatic GPU profile detection only runs once ComfyUI is actually connected and only if no saved `ui_state` was restored.
+
 ## [v3.22] – 2026-12-08
 ### VideoMaker — Unified Auto-Upscale & Target Resolution Controls
 - **Sidebar Upscale UI (`web/index.html`, `web/video_module.js`):**
