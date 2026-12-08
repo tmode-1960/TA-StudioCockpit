@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v3.11 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.12 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -185,6 +185,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v3.12:**
+  * **VideoMaker — Draft-Finalize-Leiste direkt im Studio Player (`web/index.html`, `web/video_module.js`):** Kontextuelle Draft-Leiste (`#vm_playerDraftActions`) direkt unter dem Video-Player in **Studio Player & Edit** ergänzt, sodass **✨ Finalize (Full Res)** und **🎞️ Re-Export / Post** nach der Vorschau eines Quick-Clip- oder Szenen-Drafts sofort ohne Tab-Wechsel erreichbar sind.
+
 * **v3.11:**
   * **VideoMaker — Aufgeräumter Mode-Switcher (`web/style.css`):** Die gedrängte, mehrzeilig umbrechende 5er-Flex-Leiste in `.studio-layout-video .seg` (`#vm_modeSeg`) auf ein ruhiges 2-Spalten-Raster umgestellt (`Storyboard Director` volle Breite oben, symmetrisches 2×2-Raster für die übrigen 4 Modi darunter) mit einzeiligen Labels, einheitlicher Button-Höhe und dezentem Hover-Feedback.
 
@@ -197,11 +200,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v3.07:**
   * **Gallery — Lesbare LoRA-Chips & Filterung aktiver LoRAs (`web/style.css`, `server.py`, `modules/gallery_indexer.py`):** `.gal-lb-tech-chip.is-lora` nutzt nun `--accent-bright` (`#c4b5fd`) statt `--accent-soft` (14 % Deckkraft) als Textfarbe, wodurch LoRA-Chips im Lightbox-Inspektor klar lesbar sind; `extract_image_metadata()` entpackt nun `{"__value__": [...]}` in `Lora Loader (LoraManager)`, schließt `active: false` sowie LoRAs mit Stärke `0` über alle Loader-Nodes hinweg aus (ohne sie nachträglich aus `text` zu importieren) und erhöht `meta_v` (`3` → `4`), damit gecachte Galerie-Einträge automatisch bereinigt werden.
 
+<details>
+<summary>Ältere Releases (v1.21 – v3.05)</summary>
+
 * **v3.05:**
   * **Gallery — Einheitliches Cockpit-Styling für `.btn-primary` (`web/style.css`):** `.btn-primary` (genutzt von `#btnGalLbApply` *Parameter ins Images-Modul laden* und `#btnGalWmApply` *Anwenden (Kopie)*) im einheitlichen Akzent-Gradient-Design analog zu `.btn-generate` gestaltet statt des ungestylten Browser-Standardbuttons.
-
-<details>
-<summary>Ältere Releases (v1.21 – v3.04)</summary>
 
 * **v3.04:**
   * **Gallery → Images — Vorschau-Fix & Button-Umbenennung (`web/app.js`, `web/index.html`, `web/gallery_module.js`):** `extractAndApplyImageMetadata()` lädt `mainPreview.src` beim Übernehmen von Bildern aus sekundären Gallery-Roots oder Unterordnern nun über `/api/gallery/media?root=...&path=...` (behebt das defekte Vorschau-Icon) und benennt `Parameter ins Cockpit laden` in **Parameter ins Images-Modul laden** um.

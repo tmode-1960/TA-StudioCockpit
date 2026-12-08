@@ -2689,6 +2689,46 @@ function clearAllScenes() {
   showToast(currentLang === "de" ? "Alle Szenen geleert." : "All scenes cleared.", "info");
 }
 
+function getActivePlayerDraftContext(videoUrl = "") {
+  const targetUrl = videoUrl || vmGetEl("studioVideoPlayer")?.getAttribute("src") || "";
+  if (!targetUrl) return null;
+  if (state.quickClip?.has_draft && state.quickClip.draft_video_url === targetUrl) {
+    return { type: "quick", seed: state.quickClip.draft_seed };
+  }
+  if (Array.isArray(state.scenes)) {
+    const idx = state.scenes.findIndex((s) => s && s.has_draft && s.draft_video_url === targetUrl);
+    if (idx >= 0) {
+      return { type: "scene", idx, seed: state.scenes[idx].draft_seed };
+    }
+  }
+  return null;
+}
+
+function syncDraftActionBars(videoUrl = "") {
+  const quickBar = vmGetEl("quickDraftActions");
+  const quickInfo = vmGetEl("quickDraftInfo");
+  if (quickBar && quickInfo) {
+    if (state.quickClip?.has_draft) {
+      quickInfo.textContent = t("quickDraftBadge", { seed: state.quickClip.draft_seed || "" });
+      quickBar.style.display = "flex";
+    } else {
+      quickBar.style.display = "none";
+    }
+  }
+
+  const playerBar = vmGetEl("playerDraftActions");
+  const playerInfo = vmGetEl("vm_playerDraftInfo") || vmGetEl("playerDraftInfo");
+  if (playerBar && playerInfo) {
+    const ctx = getActivePlayerDraftContext(videoUrl);
+    if (ctx) {
+      playerInfo.textContent = t("quickDraftBadge", { seed: ctx.seed || "" });
+      playerBar.style.display = "flex";
+    } else {
+      playerBar.style.display = "none";
+    }
+  }
+}
+
 function playClip(url, autoplay = false) {
   const player = vmGetEl("studioVideoPlayer");
   if (player && url) {
@@ -2700,6 +2740,7 @@ function playClip(url, autoplay = false) {
       player.pause();
       player.currentTime = 0;
     }
+    syncDraftActionBars(url);
     const playerTabBtn = document.querySelector('.tabs button[data-tab="player"]');
     if (playerTabBtn) playerTabBtn.click();
   }
@@ -3290,16 +3331,7 @@ async function renderQuickClip(renderPhase = "full") {
         state.quickClip.has_draft = false;
       }
 
-      const draftActionsEl = vmGetEl("quickDraftActions");
-      const draftInfoEl = vmGetEl("quickDraftInfo");
-      if (draftActionsEl && draftInfoEl) {
-        if (state.quickClip.has_draft) {
-          draftInfoEl.textContent = t("quickDraftBadge", { seed: state.quickClip.draft_seed || reqSeed });
-          draftActionsEl.style.display = "flex";
-        } else {
-          draftActionsEl.style.display = "none";
-        }
-      }
+      syncDraftActionBars(data.video_url);
 
       const durationFormatted = data.duration_formatted || formatDurationReadable(elapsedSeconds);
       const soundInfo = data.sound_track ? ` • 🎵 ${data.sound_track}` : "";
@@ -4811,6 +4843,32 @@ function initEventListeners() {
   if (btnFinalizeQuick) btnFinalizeQuick.addEventListener("click", () => renderQuickClip("finalize"));
   const btnRedecodeQuick = vmGetEl("btnRedecodeQuick");
   if (btnRedecodeQuick) btnRedecodeQuick.addEventListener("click", () => renderQuickClip("redecode"));
+
+  const runPlayerDraftAction = async (phase, btnEl) => {
+    const ctx = getActivePlayerDraftContext();
+    if (!ctx) return;
+    if (btnEl) btnEl.disabled = true;
+    showToast(
+      phase === "finalize"
+        ? (currentLang === "de" ? "✨ Finalize gestartet..." : "✨ Finalize started...")
+        : (currentLang === "de" ? "🎞️ Re-Export gestartet..." : "🎞️ Re-Export started..."),
+      "info",
+      4000
+    );
+    try {
+      if (ctx.type === "scene") {
+        await renderSingleScene(ctx.idx, phase);
+      } else {
+        await renderQuickClip(phase);
+      }
+    } finally {
+      if (btnEl) btnEl.disabled = false;
+    }
+  };
+  const btnFinalizePlayer = vmGetEl("btnFinalizePlayer");
+  if (btnFinalizePlayer) btnFinalizePlayer.addEventListener("click", () => runPlayerDraftAction("finalize", btnFinalizePlayer));
+  const btnRedecodePlayer = vmGetEl("btnRedecodePlayer");
+  if (btnRedecodePlayer) btnRedecodePlayer.addEventListener("click", () => runPlayerDraftAction("redecode", btnRedecodePlayer));
   vmGetEl("btnAiDraft").addEventListener("click", generateAiStoryboard);
   vmGetEl("btnCancelModal").addEventListener("click", async () => {
     try {

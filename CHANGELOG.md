@@ -2,6 +2,11 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.12] – 2026-12-08
+### VideoMaker — Contextual Draft Finalize / Re-Export Bar in Studio Player
+- **Studio Player & Edit (`web/index.html`, `web/video_module.js`):**
+  - Added `#vm_playerDraftActions` directly below `#vm_studioVideoPlayer` so when a Quick Clip or single-scene Draft opens in `Studio Player & Edit`, **✨ Finalize (Full Res)** and **🎞️ Re-Export / Post** are immediately available without switching tabs.
+
 ## [v3.11] – 2026-12-08
 ### VideoMaker — Clean Mode Switcher Layout
 - **Mode Switcher (`web/style.css`):**
