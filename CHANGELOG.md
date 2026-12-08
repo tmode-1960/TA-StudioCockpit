@@ -2,6 +2,11 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.34] – 2026-12-08
+### Auto-Updater — Parallel Multi-Stream Range Downloads
+- **Faster GitHub Release Downloads (`modules/updater.py`):**
+  - Added `_download_update_archive()` and `_download_single_stream()` using up to 6 concurrent HTTP `Range` streams (`256 KB` buffer per read, pre-allocated target file, per-range retries, and automatic single-stream fallback) to bypass single-TCP-stream throttling on GitHub's asset CDN.
+
 ## [v3.33] – 2026-12-08
 ### MusicMaker — Move Music Outputs Without Duplicates
 - **Custom Music Output Folder (`modules/music_maker/music_service.py`):**

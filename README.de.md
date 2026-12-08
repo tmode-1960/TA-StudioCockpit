@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v3.33 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.34 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -185,6 +185,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v3.34:**
+  * **Auto-Updater — Parallele Multi-Stream-Range-Downloads (`modules/updater.py`):** `_download_update_archive()` und `_download_single_stream()` mit bis zu 6 parallelen HTTP-`Range`-Streams (`256 KB`-Puffer, vorallokierte Zieldatei, Retries pro Range und automatischem Single-Stream-Fallback) ergänzt, um langsame Single-Stream-Drosselungen am GitHub-Asset-CDN zu umgehen.
+
 * **v3.33:**
   * **MusicMaker — Musik-Ausgaben ohne Duplikate verschieben (`modules/music_maker/music_service.py`):** `_move_file_clean()` und `_move_media_to_custom_dir()` ergänzt, sodass bei gesetztem **Musik-Ausgabeordner** (`music_output_dir`) in den Einstellungen erzeugte Audiodateien, Sidecar-`.srt`-Untertitel sowie Plenio-v2-/Voice-Swap-Ausgaben direkt aus `ComfyUI/output/<Unterordner>` und `data/music/renders` in den `music_output_dir` **verschoben** werden, statt doppelte Kopien zu hinterlassen; `_view()`, `fetch_audio_to_file()` und `delete_history_item()` auf direktes Auflösen und Löschen im `music_output_dir` erweitert.
 
@@ -198,11 +201,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v3.07:**
   * **Gallery — Lesbare LoRA-Chips & Filterung aktiver LoRAs (`web/style.css`, `server.py`, `modules/gallery_indexer.py`):** `.gal-lb-tech-chip.is-lora` nutzt nun `--accent-bright` (`#c4b5fd`) statt `--accent-soft` (14 % Deckkraft) als Textfarbe, wodurch LoRA-Chips im Lightbox-Inspektor klar lesbar sind; `extract_image_metadata()` entpackt nun `{"__value__": [...]}` in `Lora Loader (LoraManager)`, schließt `active: false` sowie LoRAs mit Stärke `0` über alle Loader-Nodes hinweg aus (ohne sie nachträglich aus `text` zu importieren) und erhöht `meta_v` (`3` → `4`), damit gecachte Galerie-Einträge automatisch bereinigt werden.
 
+<details>
+<summary>Ältere Releases (v1.21 – v3.05)</summary>
+
 * **v3.05:**
   * **Gallery — Einheitliches Cockpit-Styling für `.btn-primary` (`web/style.css`):** `.btn-primary` (genutzt von `#btnGalLbApply` *Parameter ins Images-Modul laden* und `#btnGalWmApply` *Anwenden (Kopie)*) im einheitlichen Akzent-Gradient-Design analog zu `.btn-generate` gestaltet statt des ungestylten Browser-Standardbuttons.
-
-<details>
-<summary>Ältere Releases (v1.21 – v3.04)</summary>
 
 * **v3.04:**
   * **Gallery → Images — Vorschau-Fix & Button-Umbenennung (`web/app.js`, `web/index.html`, `web/gallery_module.js`):** `extractAndApplyImageMetadata()` lädt `mainPreview.src` beim Übernehmen von Bildern aus sekundären Gallery-Roots oder Unterordnern nun über `/api/gallery/media?root=...&path=...` (behebt das defekte Vorschau-Icon) und benennt `Parameter ins Cockpit laden` in **Parameter ins Images-Modul laden** um.

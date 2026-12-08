@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import concurrent.futures
 import hashlib
 import json
 import os
@@ -321,6 +322,154 @@ def _verify_file_sha256(file_path: str, sha256_url: str, asset_name: str) -> Non
         raise RuntimeError(f"SHA-256 checksum mismatch for {asset_name}.")
 
 
+def _download_single_stream(
+    download_url: str,
+    archive_path: str,
+    total_hint: int,
+    user_agent: str,
+) -> None:
+    """Fallback single-stream download with 256 KB buffer."""
+    req = urllib.request.Request(
+        download_url,
+        headers={"User-Agent": user_agent},
+        method="GET",
+    )
+    with urllib.request.urlopen(req, timeout=60) as resp:
+        final_url = resp.geturl() or download_url
+        if not _is_allowed_download_url(final_url):
+            raise RuntimeError("Untrusted redirect target for update download.")
+        total = int(resp.headers.get("Content-Length") or total_hint or 0)
+        if total > _MAX_UPDATE_ARCHIVE_BYTES:
+            raise RuntimeError("Update archive exceeds maximum allowed size.")
+        downloaded = 0
+        chunk_size = 262144
+        with open(archive_path, "wb") as out_fh:
+            while True:
+                chunk = resp.read(chunk_size)
+                if not chunk:
+                    break
+                downloaded += len(chunk)
+                if downloaded > _MAX_UPDATE_ARCHIVE_BYTES:
+                    raise RuntimeError("Update archive exceeds maximum allowed size.")
+                out_fh.write(chunk)
+                if total > 0:
+                    pct = min(75, 5 + int((downloaded / total) * 70))
+                    _set_install_state(progress=pct)
+
+
+def _download_update_archive(
+    download_url: str,
+    archive_path: str,
+    total_hint: int,
+    user_agent: str,
+    max_workers: int = 6,
+) -> None:
+    """Download update archive using parallel HTTP Range streams when supported, with single-stream fallback."""
+    probe_req = urllib.request.Request(
+        download_url,
+        headers={"User-Agent": user_agent, "Range": "bytes=0-0"},
+        method="GET",
+    )
+    total = 0
+    range_url = download_url
+    supports_ranges = False
+    try:
+        with urllib.request.urlopen(probe_req, timeout=30) as probe_resp:
+            final_url = probe_resp.geturl() or download_url
+            if not _is_allowed_download_url(final_url):
+                raise RuntimeError("Untrusted redirect target for update download.")
+            range_url = final_url
+            cr = probe_resp.headers.get("Content-Range") or ""
+            m = re.match(r"bytes\s+\d+-\d+/(\d+)", cr, re.IGNORECASE)
+            if probe_resp.status == 206 and m:
+                total = int(m.group(1))
+                supports_ranges = total >= 4 * 1024 * 1024
+    except RuntimeError:
+        raise
+    except Exception:
+        supports_ranges = False
+
+    if not supports_ranges or total <= 0:
+        _download_single_stream(download_url, archive_path, total_hint, user_agent)
+        return
+
+    if total > _MAX_UPDATE_ARCHIVE_BYTES:
+        raise RuntimeError("Update archive exceeds maximum allowed size.")
+
+    num_parts = min(max_workers, max(2, total // (4 * 1024 * 1024)))
+    part_size = (total + num_parts - 1) // num_parts
+    ranges: list[tuple[int, int, int]] = []
+    for idx in range(num_parts):
+        start = idx * part_size
+        end = min(total - 1, start + part_size - 1)
+        if start <= end:
+            ranges.append((idx, start, end))
+
+    # Pre-allocate target file so each range can write at its exact byte offset
+    with open(archive_path, "wb") as pre_fh:
+        pre_fh.truncate(total)
+
+    write_lock = threading.Lock()
+    progress_lock = threading.Lock()
+    range_done = [0] * len(ranges)
+
+    def _fetch_range(idx: int, start: int, end: int) -> None:
+        expected = end - start + 1
+        last_err: Exception | None = None
+        for attempt in range(3):
+            with progress_lock:
+                range_done[idx] = 0
+            try:
+                target_url = range_url if attempt == 0 else download_url
+                r_req = urllib.request.Request(
+                    target_url,
+                    headers={"User-Agent": user_agent, "Range": f"bytes={start}-{end}"},
+                    method="GET",
+                )
+                with urllib.request.urlopen(r_req, timeout=60) as r_resp:
+                    r_final = r_resp.geturl() or target_url
+                    if not _is_allowed_download_url(r_final):
+                        raise RuntimeError("Untrusted redirect target for update download.")
+                    if r_resp.status != 206:
+                        raise RuntimeError(f"Expected HTTP 206 for range request, got {r_resp.status}")
+                    offset = start
+                    received = 0
+                    while True:
+                        chunk = r_resp.read(262144)
+                        if not chunk:
+                            break
+                        if received + len(chunk) > expected:
+                            chunk = chunk[: expected - received]
+                        if not chunk:
+                            break
+                        with write_lock:
+                            with open(archive_path, "r+b") as out_fh:
+                                out_fh.seek(offset)
+                                out_fh.write(chunk)
+                        offset += len(chunk)
+                        received += len(chunk)
+                        with progress_lock:
+                            range_done[idx] = received
+                            pct = min(75, 5 + int((sum(range_done) / total) * 70))
+                            _set_install_state(progress=pct)
+                    if received != expected:
+                        raise RuntimeError(f"Incomplete range {start}-{end}: {received}/{expected} bytes")
+                    return
+            except Exception as ex:
+                last_err = ex
+                time.sleep(0.4 * (attempt + 1))
+        raise RuntimeError(f"Range download failed ({start}-{end}): {last_err}")
+
+    try:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=len(ranges)) as pool:
+            futures = [pool.submit(_fetch_range, idx, start, end) for idx, start, end in ranges]
+            for fut in concurrent.futures.as_completed(futures):
+                fut.result()
+    except Exception:
+        # Clean fallback to single-stream if parallel ranges fail mid-flight
+        _download_single_stream(download_url, archive_path, total_hint or total, user_agent)
+
+
 def _run_install_worker(info: dict) -> None:
     download_url = info.get("download_url", "")
     asset_name = info.get("asset_name", "update.zip")
@@ -343,32 +492,13 @@ def _run_install_worker(info: dict) -> None:
         if not safe_asset_name or safe_asset_name in (".", ".."):
             raise RuntimeError("Invalid update asset filename.")
         archive_path = os.path.join(staging_dir, safe_asset_name)
-        req = urllib.request.Request(
-            download_url,
-            headers={"User-Agent": f"TA-StudioCockpit/{_STATE['app_version']}"},
-            method="GET",
+        user_agent = f"TA-StudioCockpit/{_STATE['app_version']}"
+        _download_update_archive(
+            download_url=download_url,
+            archive_path=archive_path,
+            total_hint=int(info.get("asset_size") or 0),
+            user_agent=user_agent,
         )
-        with urllib.request.urlopen(req, timeout=60) as resp:
-            final_url = resp.geturl() or download_url
-            if not _is_allowed_download_url(final_url):
-                raise RuntimeError("Untrusted redirect target for update download.")
-            total = int(resp.headers.get("Content-Length") or info.get("asset_size") or 0)
-            if total > _MAX_UPDATE_ARCHIVE_BYTES:
-                raise RuntimeError("Update archive exceeds maximum allowed size.")
-            downloaded = 0
-            chunk_size = 65536
-            with open(archive_path, "wb") as out_fh:
-                while True:
-                    chunk = resp.read(chunk_size)
-                    if not chunk:
-                        break
-                    downloaded += len(chunk)
-                    if downloaded > _MAX_UPDATE_ARCHIVE_BYTES:
-                        raise RuntimeError("Update archive exceeds maximum allowed size.")
-                    out_fh.write(chunk)
-                    if total > 0:
-                        pct = min(75, 5 + int((downloaded / total) * 70))
-                        _set_install_state(progress=pct)
 
         sha256_url = info.get("sha256_url", "")
         if sha256_url:

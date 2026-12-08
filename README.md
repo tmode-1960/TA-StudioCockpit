@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v3.33 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.34 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -185,6 +185,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v3.34:**
+  * **Auto-Updater — Parallel Multi-Stream Range Downloads (`modules/updater.py`):** Added `_download_update_archive()` and `_download_single_stream()` using up to 6 concurrent HTTP `Range` streams (`256 KB` buffer, pre-allocated target file, per-range retries, and automatic single-stream fallback) to avoid slow single-stream throttling on GitHub's asset CDN.
+
 * **v3.33:**
   * **MusicMaker — Move Music Outputs Without Duplicates (`modules/music_maker/music_service.py`):** Added `_move_file_clean()` and `_move_media_to_custom_dir()` so that when a **Music Output Folder** (`music_output_dir`) is configured in Settings, generated audio files, sidecar `.srt` subtitles, and Plenio v2 / Voice Swap outputs are **moved** from `ComfyUI/output/<subfolder>` and `data/music/renders` into `music_output_dir` instead of leaving duplicate copies behind; updated `_view()`, `fetch_audio_to_file()`, and `delete_history_item()` to resolve and delete files directly in `music_output_dir`.
 
@@ -198,11 +201,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v3.07:**
   * **Gallery — Readable LoRA Chips & Active-Only Filtering (`web/style.css`, `server.py`, `modules/gallery_indexer.py`):** Fixed `.gal-lb-tech-chip.is-lora` using `--accent-soft` (14% opacity) as text color instead of `--accent-bright` (`#c4b5fd`), making LoRA chips in the Lightbox Inspector crisp and readable; fixed `extract_image_metadata()` to unwrap `Lora Loader (LoraManager)`'s `{"__value__": [...]}` payload, exclude `active: false` and zero-strength LoRAs across all loader nodes instead of re-importing them from the raw `text` field, and bumped `meta_v` (`3` → `4`) so cached gallery items refresh automatically.
 
+<details>
+<summary>Older releases (v1.21 – v3.05)</summary>
+
 * **v3.05:**
   * **Gallery — Unified Cockpit Styling for `.btn-primary` (`web/style.css`):** Styled `.btn-primary` (used by `#btnGalLbApply` *Load parameters into Images* and `#btnGalWmApply` *Apply (Copy)*) with the signature Cockpit accent gradient matching `.btn-generate`, replacing the unstyled browser default button.
-
-<details>
-<summary>Older releases (v1.21 – v3.04)</summary>
 
 * **v3.04:**
   * **Gallery → Images Preview Fix & Button Rename (`web/app.js`, `web/index.html`, `web/gallery_module.js`):** Fixed `extractAndApplyImageMetadata()` to load `mainPreview.src` via `/api/gallery/media?root=...&path=...` when adopting images from secondary Gallery roots or subfolders (fixing the broken preview icon), and renamed `Load parameters into Cockpit` to **Load parameters into Images**.
