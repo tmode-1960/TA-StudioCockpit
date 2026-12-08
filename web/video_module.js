@@ -185,7 +185,8 @@ const I18N = {
     upscaleFfmpeg: "⚡ FFmpeg Lanczos (Fast)",
     upscaleRelayvsr: "✨ RelayVSR AI 2x (AI-HD)",
     upscaleSeedvr2: "💎 SeedVR2 AI (Diffusion 2K/4K)",
-    upscaleTargetLabel: "Target Resolution",
+    upscaleTargetLabel: "Auto-Upscale (Target Resolution)",
+    upscaleTargetOff: "Off (Keep Render Resolution)",
     upscaleTarget1080: "1080p Full HD (1920×1080)",
     upscaleTarget2k: "2K QHD / 1440p (2560×1440 — YouTube)",
     upscaleTarget4k: "4K UHD / 2160p (3840×2160)",
@@ -572,7 +573,8 @@ const I18N = {
     upscaleFfmpeg: "⚡ FFmpeg Lanczos (Schnell)",
     upscaleRelayvsr: "✨ RelayVSR AI 2x (KI-HD)",
     upscaleSeedvr2: "💎 SeedVR2 AI (Diffusion 2K/4K)",
-    upscaleTargetLabel: "Upscale-Zielauflösung",
+    upscaleTargetLabel: "Auto-Upscale (Zielauflösung)",
+    upscaleTargetOff: "Aus (Render-Auflösung beibehalten)",
     upscaleTarget1080: "1080p Full HD (1920×1080)",
     upscaleTarget2k: "2K QHD / 1440p (2560×1440 — YouTube)",
     upscaleTarget4k: "4K UHD / 2160p (3840×2160)",
@@ -1279,7 +1281,24 @@ function updateLipsyncSegmentBadge() {
 // --- UI State Persistence (Server config.json + localStorage) ---
 let _saveUiTimer = null;
 
+function getAutoUpscaleConfig() {
+  const target = vmGetEl("selUpscaleTarget")?.value || "off";
+  const enabled = target !== "off";
+  return {
+    enabled,
+    engine: vmGetEl("selUpscaleEngine")?.value || "ffmpeg",
+    target: enabled ? target : "1080p",
+  };
+}
+
+function updateUpscaleEngineVisibility() {
+  const field = vmGetEl("upscaleEngineField");
+  const target = vmGetEl("selUpscaleTarget")?.value || "off";
+  if (field) field.style.display = target !== "off" ? "" : "none";
+}
+
 function collectUiState() {
+  const upscaleCfg = getAutoUpscaleConfig();
   return {
     saved: true,
     saved_at: Date.now(),
@@ -1287,9 +1306,9 @@ function collectUiState() {
     activeTab: state.activeTab || "storyboard",
     profile: vmGetEl("selProfile")?.value || "ultra",
     resolution: vmGetEl("selResolution")?.value || "1080p",
-    autoUpscale: !!vmGetEl("chkAutoUpscale")?.checked,
-    upscaleEngine: vmGetEl("selUpscaleEngine")?.value || "ffmpeg",
-    upscaleTarget: vmGetEl("selUpscaleTarget")?.value || "1080p",
+    autoUpscale: upscaleCfg.enabled,
+    upscaleEngine: upscaleCfg.engine,
+    upscaleTarget: vmGetEl("selUpscaleTarget")?.value || "off",
     filmLut: vmGetEl("selFilmLut")?.value || "",
     fps: vmGetEl("selFps")?.value || "24",
     turboMode: vmGetEl("selTurboMode")?.value || "turbo",
@@ -1458,14 +1477,17 @@ function restoreUiState(customUi = null) {
     if (ui.resolution && vmGetEl("selResolution")) {
       vmGetEl("selResolution").value = ui.resolution;
     }
-    if (typeof ui.autoUpscale === "boolean" && vmGetEl("chkAutoUpscale")) {
-      vmGetEl("chkAutoUpscale").checked = ui.autoUpscale;
-    }
     if (ui.upscaleEngine && vmGetEl("selUpscaleEngine")) {
       vmGetEl("selUpscaleEngine").value = ui.upscaleEngine;
     }
-    if (ui.upscaleTarget && vmGetEl("selUpscaleTarget")) {
-      vmGetEl("selUpscaleTarget").value = ui.upscaleTarget;
+    if (vmGetEl("selUpscaleTarget")) {
+      // Migrate legacy checkbox state: if autoUpscale was explicitly false, keep target at "off"
+      if (ui.autoUpscale === false) {
+        vmGetEl("selUpscaleTarget").value = "off";
+      } else if (ui.upscaleTarget) {
+        vmGetEl("selUpscaleTarget").value = ui.upscaleTarget;
+      }
+      updateUpscaleEngineVisibility();
     }
     if (ui.filmLut !== undefined && vmGetEl("selFilmLut")) {
       vmGetEl("selFilmLut").dataset.pendingValue = ui.filmLut;
@@ -2003,8 +2025,11 @@ function applyHardwareProfile(profile) {
   if (profile === "eco") {
     selRes.value = isPortrait ? "480p_portrait" : "480p";
     if (notice) notice.style.display = "block";
-    const chkUpscale = vmGetEl("chkAutoUpscale");
-    if (chkUpscale) chkUpscale.checked = true;
+    const selTarget = vmGetEl("selUpscaleTarget");
+    if (selTarget && selTarget.value === "off") {
+      selTarget.value = "1080p";
+      updateUpscaleEngineVisibility();
+    }
   } else if (profile === "balanced") {
     selRes.value = isPortrait ? "720p_portrait" : "720p";
     if (notice) notice.style.display = "none";
@@ -3017,7 +3042,7 @@ async function renderAllScenes(engine = "comfyui") {
   const resVal = vmGetEl("selResolution").value;
   const fpsVal = parseInt(vmGetEl("selFps").value) || 24;
   const seedVal = getEffectiveVideoSeed();
-  const autoUpscale = vmGetEl("chkAutoUpscale").checked;
+  const upscaleCfg = getAutoUpscaleConfig();
   const bgmPath = vmGetEl("bgmPath").value.trim();
   const musicStyle = (vmGetEl("storyboardMusicStyleInput")?.value || "").trim();
 
@@ -3031,9 +3056,9 @@ async function renderAllScenes(engine = "comfyui") {
         resolution: resVal,
         fps: fpsVal,
         seed: seedVal,
-        auto_upscale: autoUpscale,
-        upscale_engine: vmGetEl("selUpscaleEngine")?.value || "ffmpeg",
-        upscale_target: vmGetEl("selUpscaleTarget")?.value || "1080p",
+        auto_upscale: upscaleCfg.enabled,
+        upscale_engine: upscaleCfg.engine,
+        upscale_target: upscaleCfg.target,
         bgm_path: bgmPath,
         music_style: musicStyle,
         engine: engine,
@@ -3133,7 +3158,7 @@ async function stitchAllScenes() {
     );
     return;
   }
-  const autoUpscale = vmGetEl("chkAutoUpscale").checked;
+  const upscaleCfg = getAutoUpscaleConfig();
   const bgmPath = vmGetEl("bgmPath").value.trim();
   const lutVal = vmGetEl("selFilmLut")?.value || "";
 
@@ -3143,8 +3168,8 @@ async function stitchAllScenes() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         clips: clips,
-        upscale_1080p: autoUpscale,
-        upscale_target: vmGetEl("selUpscaleTarget")?.value || "1080p",
+        upscale_1080p: upscaleCfg.enabled,
+        upscale_target: upscaleCfg.target,
         bgm_path: bgmPath,
         lut: lutVal,
       })
@@ -3251,10 +3276,9 @@ async function renderQuickClip() {
         audio_volume: state.quickClip.audio_volume ?? 1.0,
         turbo: isTurboMode(),
         turbo_mode: getTurboMode(),
-        auto_upscale: !!vmGetEl("chkAutoUpscale")?.checked,
-        upscale_engine: vmGetEl("selUpscaleEngine")?.value || "ffmpeg",
-        upscale_target: vmGetEl("selUpscaleTarget")?.value || "1080p",
-        upscale_target: vmGetEl("selUpscaleTarget")?.value || "1080p",
+        auto_upscale: getAutoUpscaleConfig().enabled,
+        upscale_engine: getAutoUpscaleConfig().engine,
+        upscale_target: getAutoUpscaleConfig().target,
         refpacks: Array.isArray(state.quickClip.refpacks) ? state.quickClip.refpacks : [],
         ...getH3MemPatchFlags(),
       })
@@ -5404,7 +5428,6 @@ function initEventListeners() {
   // Persist all UI control changes automatically
   const persistedIds = [
     "selResolution",
-    "chkAutoUpscale",
     "selUpscaleEngine",
     "selUpscaleTarget",
     "selFilmLut",
@@ -5448,6 +5471,12 @@ function initEventListeners() {
       }
     }
   });
+
+  const selUpscaleTarget = vmGetEl("selUpscaleTarget");
+  if (selUpscaleTarget) {
+    selUpscaleTarget.addEventListener("change", updateUpscaleEngineVisibility);
+    updateUpscaleEngineVisibility();
+  }
 
   const selUpscaleEngine = vmGetEl("selUpscaleEngine");
   if (selUpscaleEngine) {
@@ -5597,10 +5626,9 @@ async function renderMorphClip() {
         morph_mode: true,
         lora_strength: loraStrength,
         end_hold: parseFloat(vmGetEl("morphEndHold")?.value) || 0,
-        auto_upscale: !!vmGetEl("chkAutoUpscale")?.checked,
-        upscale_engine: vmGetEl("selUpscaleEngine")?.value || "ffmpeg",
-        upscale_target: vmGetEl("selUpscaleTarget")?.value || "1080p",
-        upscale_target: vmGetEl("selUpscaleTarget")?.value || "1080p",
+        auto_upscale: getAutoUpscaleConfig().enabled,
+        upscale_engine: getAutoUpscaleConfig().engine,
+        upscale_target: getAutoUpscaleConfig().target,
         ...getH3MemPatchFlags(),
       }),
     });

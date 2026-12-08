@@ -2,6 +2,13 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.22] – 2026-12-08
+### VideoMaker — Unified Auto-Upscale & Target Resolution Controls
+- **Sidebar Upscale UI (`web/index.html`, `web/video_module.js`):**
+  - Removed the redundant `Auto-upscale final video to 1080p+` checkbox (`#vm_chkAutoUpscale`) and merged it into `#vm_selUpscaleTarget` with `Off (Keep Render Resolution)` as the default first option alongside `1080p`, `2K / 1440p`, and `4K / 2160p`.
+  - Grouped `#vm_selUpscaleTarget` and `#vm_upscaleEngineField` directly below **Resolution & Format** and automatically hide `#vm_upscaleEngineField` when `Off` is selected.
+  - Added `getAutoUpscaleConfig()`, `updateUpscaleEngineVisibility()`, and legacy `ui_state.autoUpscale === false` migration in `restoreUiState()`, and removed duplicate `upscale_target` keys in Quick Clip and Morph Clip payloads.
+
 ## [v3.21] – 2026-12-08
 ### VideoMaker — SeedVR2 AI 2K/4K Video Upscaler (YouTube-Ready)
 - **SeedVR2 Video Upscaling (`modules/video_comfy.py`):**
@@ -11,7 +18,7 @@ All notable changes to **thomo.ART StudioCockpit** are documented in this file.
   - Updated `apply_upscale_if_requested()`, `concat_segments()`, Storyboard, Quick Clip, Morph, and Stitch to support `upscale_engine` (`seedvr2`, `relayvsr`, `ffmpeg`) and `upscale_target` (`1080p`, `2k`, `4k`).
   - Added `POST /api/video/upscale` endpoint and `_upscale_video_worker()` for standalone post-render upscaling of any loaded video without re-generating.
 - **UI & Persistence (`web/index.html`, `web/video_module.js`):**
-  - Added `SeedVR2 AI` option to `#vm_selUpscaleEngine` and new target resolution selector `#vm_selUpscaleTarget` (`1080p`, `2K / 1440p`, `4K / 2160p`) in the sidebar with `ui_state` persistence.
+  - Added `SeedVR2 AI` option to `#vm_selUpscaleEngine` and unified Auto-Upscale + Target Resolution into a single `#vm_selUpscaleTarget` dropdown (`Off (Keep Render Resolution)`, `1080p`, `2K / 1440p`, `4K / 2160p`) placed directly above `#vm_upscaleEngineField` (automatically shown only when upscaling is enabled, with `ui_state` persistence and legacy `autoUpscale` migration).
   - Added a dedicated **💎 AI Video Upscaler (YouTube 2K / 4K)** card (`#vm_postUpscaleCard`) in the Studio Player & Edit tab with target resolution, engine selector, live progress bar, cancel support, and automatic playback of the upscaled `_2K.mp4` / `_4K.mp4` output.
 
 ## [v3.19] – 2026-12-08

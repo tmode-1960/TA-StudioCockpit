@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>thomo.ART StudioCockpit v3.21 (FLEXMOD Edition)</title>
+  <title>thomo.ART StudioCockpit v3.22 (FLEXMOD Edition)</title>
   <link rel="icon" type="image/png" href="/logo.png?v=1.45">
   <link rel="icon" href="/favicon.ico?v=1.45">
   <script>
@@ -1477,24 +1477,21 @@
           </optgroup>
         </select>
       </div>
-      <label class="check">
-        <input type="checkbox" id="vm_chkAutoUpscale">
-        <span data-video-i18n="autoUpscale1080"></span>
-      </label>
-      <div class="field" style="margin-top:4px;">
+      <div class="field" style="margin-top:6px;">
+        <span style="font-size:11px; color:var(--mute);" data-video-i18n="upscaleTargetLabel">Auto-Upscale (Zielauflösung)</span>
+        <select id="vm_selUpscaleTarget">
+          <option value="off" selected data-video-i18n="upscaleTargetOff">Aus (Render-Auflösung beibehalten)</option>
+          <option value="1080p" data-video-i18n="upscaleTarget1080">1080p Full HD (1920×1080)</option>
+          <option value="2k" data-video-i18n="upscaleTarget2k">2K QHD / 1440p (2560×1440 — YouTube)</option>
+          <option value="4k" data-video-i18n="upscaleTarget4k">4K UHD / 2160p (3840×2160)</option>
+        </select>
+      </div>
+      <div class="field" id="vm_upscaleEngineField" style="margin-top:4px; display:none;">
         <span style="font-size:11px; color:var(--mute);" data-video-i18n="upscaleEngineLabel">Upscale-Engine</span>
         <select id="vm_selUpscaleEngine">
           <option value="ffmpeg" selected data-video-i18n="upscaleFfmpeg">⚡ FFmpeg Lanczos (Schnell)</option>
           <option value="relayvsr" data-video-i18n="upscaleRelayvsr">✨ RelayVSR AI 2x (KI-HD)</option>
           <option value="seedvr2" data-video-i18n="upscaleSeedvr2">💎 SeedVR2 AI (Diffusion 2K/4K)</option>
-        </select>
-      </div>
-      <div class="field" style="margin-top:4px;">
-        <span style="font-size:11px; color:var(--mute);" data-video-i18n="upscaleTargetLabel">Upscale-Zielauflösung</span>
-        <select id="vm_selUpscaleTarget">
-          <option value="1080p" selected data-video-i18n="upscaleTarget1080">1080p Full HD (1920×1080)</option>
-          <option value="2k" data-video-i18n="upscaleTarget2k">2K QHD / 1440p (2560×1440 — YouTube)</option>
-          <option value="4k" data-video-i18n="upscaleTarget4k">4K UHD / 2160p (3840×2160)</option>
         </select>
       </div>
       <div class="field" style="margin-top:6px;">
@@ -3947,7 +3944,7 @@
   <!-- Toast Notification Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="/app.js?v=3.21"></script>
+  <script src="/app.js?v=3.22"></script>
   <script src="/gif_module.js?v=0.79"></script>
   <script src="/gallery_module.js?v=6"></script>
   <script src="/video_module.js?v=1.00"></script>

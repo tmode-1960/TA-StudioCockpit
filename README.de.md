@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v3.21 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.22 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -185,8 +185,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v3.22:**
+  * **VideoMaker — Vereinheitlichte Auto-Upscale- & Zielauflösungs-Steuerung (`web/index.html`, `web/video_module.js`):** Die redundante Checkbox `Fertigen Film automatisch auf 1080p+ upscalen` (`#vm_chkAutoUpscale`) entfernt und mit `#vm_selUpscaleTarget` (`Aus (Render-Auflösung beibehalten)` / `1080p` / `2K` / `4K`) direkt über `#vm_upscaleEngineField` zusammengeführt (Engine wird bei `Aus` automatisch ausgeblendet), inkl. Migration älterer `ui_state`-Einträge in `restoreUiState()`.
+
 * **v3.21:**
-  * **VideoMaker — SeedVR2 KI 2K/4K Video-Upscaler (`modules/video_comfy.py`, `modules/video_stitcher.py`, `modules/video_maker.py`, `web/index.html`, `web/video_module.js`):** `SeedVR2VideoUpscaler`-Unterstützung (`resolve_seedvr2_models()`, `upscale_video_seedvr2()`) sowie Zielauflösungen `1080p` / `2K (1440p QHD)` / `4K (2160p UHD)` für Auto-Upscale (Storyboard, Quick Clip, Morph, Stitch) und FFmpeg Lanczos (`upscale_video_ffmpeg()`, inkl. Fix für fehlendes `upscale_video_1080p()`) integriert; `POST /api/video/upscale` sowie eine eigene **💎 KI Video-Upscaler (YouTube 2K / 4K)**-Karte im Studio-Player-Tab ergänzt, um fertige Videos ohne Neurendering auf 2K/4K hochzuskalieren.
+  * **VideoMaker — SeedVR2 KI 2K/4K Video-Upscaler & vereinfachtes Auto-Upscale-UI (`modules/video_comfy.py`, `modules/video_stitcher.py`, `modules/video_maker.py`, `web/index.html`, `web/video_module.js`):** `SeedVR2VideoUpscaler`-Unterstützung (`resolve_seedvr2_models()`, `upscale_video_seedvr2()`) sowie Zielauflösungen `1080p` / `2K (1440p QHD)` / `4K (2160p UHD)` für Auto-Upscale (Storyboard, Quick Clip, Morph, Stitch) und FFmpeg Lanczos (`upscale_video_ffmpeg()`, inkl. Fix für fehlendes `upscale_video_1080p()`) integriert; die redundante Auto-Upscale-Checkbox und Zielauflösung in `#vm_selUpscaleTarget` (`Aus` / `1080p` / `2K` / `4K`) direkt über `#vm_upscaleEngineField` zusammengefasst (Engine wird bei `Aus` automatisch ausgeblendet); sowie `POST /api/video/upscale` und eine eigene **💎 KI Video-Upscaler (YouTube 2K / 4K)**-Karte im Studio-Player-Tab ergänzt, um fertige Videos ohne Neurendering auf 2K/4K hochzuskalieren.
 
 * **v3.19:**
   * **VideoMaker — Aufgeräumter Mode-Switcher, gemerkte Seitenleiste & RelayVSR-Fix (`web/style.css`, `modules/video_maker.py`, `web/video_module.js`, `modules/video_comfy.py`):** Mode-Switcher auf ein ruhiges, einzeiliges 2-Spalten-Raster umgestellt; `"ui_state"` in `DEFAULT_VIDEO_CONFIG` und `load_config()` in `modules/video_maker.py` ergänzt (zuvor verwarf `save_config()` den gespeicherten UI-Status stillschweigend) sowie `#vm_selUpscaleEngine` und `#vm_selProfile`-Wechsel persistiert, damit alle Seitenleisten-Einstellungen nach einem Neustart erhalten bleiben; und die fehlerhaften Ausgangsindizes in `upscale_video_relayvsr()` auf `RelayVSRConditioning` (`[positive (0), latent (1)]` statt `["4", 2]`) behoben.
@@ -197,11 +200,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v3.07:**
   * **Gallery — Lesbare LoRA-Chips & Filterung aktiver LoRAs (`web/style.css`, `server.py`, `modules/gallery_indexer.py`):** `.gal-lb-tech-chip.is-lora` nutzt nun `--accent-bright` (`#c4b5fd`) statt `--accent-soft` (14 % Deckkraft) als Textfarbe, wodurch LoRA-Chips im Lightbox-Inspektor klar lesbar sind; `extract_image_metadata()` entpackt nun `{"__value__": [...]}` in `Lora Loader (LoraManager)`, schließt `active: false` sowie LoRAs mit Stärke `0` über alle Loader-Nodes hinweg aus (ohne sie nachträglich aus `text` zu importieren) und erhöht `meta_v` (`3` → `4`), damit gecachte Galerie-Einträge automatisch bereinigt werden.
 
+<details>
+<summary>Ältere Releases (v1.21 – v3.05)</summary>
+
 * **v3.05:**
   * **Gallery — Einheitliches Cockpit-Styling für `.btn-primary` (`web/style.css`):** `.btn-primary` (genutzt von `#btnGalLbApply` *Parameter ins Images-Modul laden* und `#btnGalWmApply` *Anwenden (Kopie)*) im einheitlichen Akzent-Gradient-Design analog zu `.btn-generate` gestaltet statt des ungestylten Browser-Standardbuttons.
-
-<details>
-<summary>Ältere Releases (v1.21 – v3.04)</summary>
 
 * **v3.04:**
   * **Gallery → Images — Vorschau-Fix & Button-Umbenennung (`web/app.js`, `web/index.html`, `web/gallery_module.js`):** `extractAndApplyImageMetadata()` lädt `mainPreview.src` beim Übernehmen von Bildern aus sekundären Gallery-Roots oder Unterordnern nun über `/api/gallery/media?root=...&path=...` (behebt das defekte Vorschau-Icon) und benennt `Parameter ins Cockpit laden` in **Parameter ins Images-Modul laden** um.
