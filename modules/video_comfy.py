@@ -3257,16 +3257,6 @@ class ComfyClient:
 
         return wf
 
-    @staticmethod
-    def resolve_draft_resolution(resolution: str) -> str:
-        """Maps a target resolution to its fast 480p draft equivalent preserving aspect ratio."""
-        res = (resolution or "720p").strip()
-        if res in ("720p_portrait", "1080p_portrait", "720x1280", "1080x1920", "480p_portrait", "480x832"):
-            return "480p_portrait"
-        if res == "512x512":
-            return "512x512"
-        return "480p"
-
     def render_quick_clip_native(
         self,
         prompt: str,
@@ -3285,7 +3275,6 @@ class ComfyClient:
         h3_chunk_ffn: bool = False,
         h3_fused_mod: bool = False,
         retake_stitch: Optional[dict] = None,
-        render_phase: str = "full",
         progress_callback: Optional[Callable[[int, str], None]] = None,
         cancel_check: Optional[Callable[[], bool]] = None,
     ) -> Tuple[bool, str]:
@@ -3296,10 +3285,6 @@ class ComfyClient:
         is_ok, err_msg, _ = self.check_minimax_render_prerequisites(progress_callback=progress_callback)
         if not is_ok:
             return False, err_msg
-
-        phase = (render_phase or "full").strip().lower()
-        effective_res = self.resolve_draft_resolution(resolution) if phase == "draft" else resolution
-        effective_turbo = True if phase == "draft" else turbo
 
         res_map = {
             "480p": (832, 480),
@@ -3314,11 +3299,10 @@ class ComfyClient:
             "720x1280": (704, 1280),
             "1080x1920": (1088, 1920),
         }
-        w, h = res_map.get(effective_res, (1280, 704))
+        w, h = res_map.get(resolution, (1280, 704))
 
         if progress_callback:
-            phase_label = "Draft (480p)" if phase == "draft" else ("Finalize" if phase == "finalize" else "Quick-Clip")
-            progress_callback(5, f"Initialisiere MiniMax H3 {phase_label} Workflow...")
+            progress_callback(5, "Initialisiere MiniMax H3 Quick-Clip Workflow...")
 
         try:
             workflow = self.build_native_quick_clip_workflow(
@@ -3330,7 +3314,7 @@ class ComfyClient:
                 seed=seed,
                 first_frame_path=first_frame_path,
                 last_frame_path=last_frame_path,
-                turbo=effective_turbo,
+                turbo=turbo,
                 turbo_mode=turbo_mode,
                 extra_lora=extra_lora,
                 extra_lora_strength=extra_lora_strength,
@@ -4045,12 +4029,10 @@ class ComfyClient:
         refpacks: Optional[List[dict]] = None,
         h3_chunk_ffn: bool = False,
         h3_fused_mod: bool = False,
-        render_phase: str = "full",
         progress_callback: Optional[Callable[[int, str], None]] = None,
         cancel_check: Optional[Callable[[], bool]] = None,
     ) -> Tuple[bool, str]:
         """Submits a single scene prompt. Uses native MiniMaxH3 pipeline if available, otherwise Director."""
-        phase = (render_phase or "full").strip().lower()
         if self.check_node_exists("MiniMaxH3ImageToVideo") or (refpacks and self.has_refpacks_support()):
             full_prompt = prompt or ""
             if camera_preset and camera_preset.lower() not in full_prompt.lower():
@@ -4076,13 +4058,10 @@ class ComfyClient:
                 refpacks=refpacks,
                 h3_chunk_ffn=h3_chunk_ffn,
                 h3_fused_mod=h3_fused_mod,
-                render_phase=phase,
                 progress_callback=progress_callback,
                 cancel_check=cancel_check,
             )
 
-        effective_res = self.resolve_draft_resolution(resolution) if phase == "draft" else resolution
-        effective_turbo = True if phase == "draft" else turbo
         scenes = [{
             "duration": duration,
             "prompt": prompt,
@@ -4095,12 +4074,12 @@ class ComfyClient:
         }]
         return self.render_storyboard_ai(
             scenes=scenes,
-            resolution=effective_res,
+            resolution=resolution,
             fps=fps,
             seed=seed,
             dest_path=dest_path,
             music_style=music_style,
-            turbo=effective_turbo,
+            turbo=turbo,
             progress_callback=progress_callback,
             cancel_check=cancel_check,
         )

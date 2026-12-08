@@ -2,6 +2,12 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.18] – 2026-12-08
+### VideoMaker — Remove Draft → Finalize Workflow Bloat (Keep Fixes)
+- **Cleanup (`modules/video_comfy.py`, `modules/video_maker.py`, `web/index.html`, `web/video_module.js`):**
+  - Removed the `480p` Draft → Finalize / Re-Export buttons, `render_phase` branching, and `.draft.json` sidecar handling to keep the Quick Clip, Storyboard, and Studio Player UI clean and focused on direct `720p`/`1080p` rendering.
+  - Preserved the **2-column mode switcher layout** (`web/style.css`), **sidebar settings persistence** (`upscaleEngine` + `#vm_selProfile` save), and the **`RelayVSRConditioning` output-index fix** (`["4", 0]`, `["4", 1]`).
+
 ## [v3.17] – 2026-12-08
 ### VideoMaker — Persist Profile, Upscale Engine & Sidebar Settings Across Restarts
 - **Sidebar State Persistence (`web/video_module.js`):**

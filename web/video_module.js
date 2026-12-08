@@ -144,14 +144,6 @@ const I18N = {
     btnSyncAudioPos: "⏱️ From Player Position",
     quickAudioVolumePrefix: "🔊 Volume: {vol}%",
     btnRenderQuick: "🚀 Render Quick Clip",
-    btnDraftQuick: "⚡ Draft (480p)",
-    btnDraftQuickTip: "Render a fast 480p Turbo draft first to verify motion and composition before full-res rendering",
-    btnFinalizeQuick: "✨ Finalize (Full Res)",
-    btnRedecodeQuick: "🎞️ Re-Export / Post",
-    btnDraftScene: "⚡ Draft",
-    btnFinalizeScene: "✨ Finalize",
-    btnRedecodeScene: "🎞️ Re-Export",
-    quickDraftBadge: "⚡ Draft ready (Seed #{seed}) — Review & Finalize at full resolution or Re-Export:",
 
     // Long Clip
     longClipTitle: "🎵 Long Clip (Continuous MiniMax H3 Take)",
@@ -531,14 +523,6 @@ const I18N = {
     btnSyncAudioPos: "⏱️ Aus Player übernehmen",
     quickAudioVolumePrefix: "🔊 Lautstärke: {vol}%",
     btnRenderQuick: "🚀 Quick Clip Rendern",
-    btnDraftQuick: "⚡ Draft (480p)",
-    btnDraftQuickTip: "Rendert zuerst einen schnellen 480p-Turbo-Draft zur Prüfung von Bewegung & Komposition",
-    btnFinalizeQuick: "✨ Finalize (Full Res)",
-    btnRedecodeQuick: "🎞️ Re-Export / Post",
-    btnDraftScene: "⚡ Draft",
-    btnFinalizeScene: "✨ Finalize",
-    btnRedecodeScene: "🎞️ Re-Export",
-    quickDraftBadge: "⚡ Draft bereit (Seed #{seed}) — Jetzt in voller Auflösung finalisieren oder Re-Export:",
 
     // Long Clip
     longClipTitle: "🎵 Long Clip (MiniMax H3 Continuous Take)",
@@ -1306,9 +1290,6 @@ function collectUiState() {
       first_frame: state.quickClip.first_frame,
       last_frame: state.quickClip.last_frame,
       video_url: state.quickClip.video_url,
-      has_draft: !!state.quickClip.has_draft,
-      draft_video_url: state.quickClip.draft_video_url || null,
-      draft_seed: state.quickClip.draft_seed || null,
       title: vmGetEl("quickTitleInput")?.value || "",
       prompt: vmGetEl("quickPrompt")?.value || "",
       duration: vmGetEl("quickDuration")?.value || "5",
@@ -1564,13 +1545,8 @@ function restoreUiState(customUi = null) {
         }
         loadQuickAudioWaveform(qc.audio_file);
       }
-      state.quickClip.video_url = qc.video_url || null;
-      state.quickClip.has_draft = !!qc.has_draft;
-      state.quickClip.draft_video_url = qc.draft_video_url || null;
-      state.quickClip.draft_seed = qc.draft_seed || null;
       state.quickClip.refpacks = Array.isArray(qc.refpacks) ? qc.refpacks : [];
       if (typeof renderRefPacksPanel === "function") renderRefPacksPanel("quick");
-      syncDraftActionBars();
     }
 
     // 3b. Long Clip
@@ -1874,22 +1850,14 @@ function initTabs() {
       if (tab === "player") {
         const player = vmGetEl("studioVideoPlayer");
         if (player && (!player.src || player.src.endsWith("/") || player.src === window.location.href)) {
-          if (state.quickClip?.has_draft && state.quickClip.draft_video_url) {
-            player.src = state.quickClip.draft_video_url;
-            syncDraftActionBars(state.quickClip.draft_video_url);
-          } else {
-            fetch("/api/video/media").then(r => r.json()).then(data => {
-              if (data && data.items && data.items.length > 0) {
-                const latest = data.items.find(x => x.name.endsWith(".mp4") || x.name.endsWith(".webm"));
-                if (latest) {
-                  player.src = latest.url;
-                  syncDraftActionBars(latest.url);
-                }
+          fetch("/api/video/media").then(r => r.json()).then(data => {
+            if (data && data.items && data.items.length > 0) {
+              const latest = data.items.find(x => x.name.endsWith(".mp4") || x.name.endsWith(".webm"));
+              if (latest) {
+                player.src = latest.url;
               }
-            }).catch(() => {});
-          }
-        } else {
-          syncDraftActionBars();
+            }
+          }).catch(() => {});
         }
       }
 
@@ -2642,10 +2610,7 @@ function renderScenes() {
           <span style="font-size:12px; color:var(--mute);">${t("sceneDuration")}:</span>
           <input type="number" min="2" max="60" step="0.5" value="${sc.duration}" style="width:65px; padding:3px 6px;" onchange="updateSceneDuration(${idx}, this.value)">
           ${sc.video_url ? `<button class="secondary" id="btnRetakeScene_${idx}" style="padding:4px 8px; font-size:11px;" onclick="retakeSingleScene(${idx})" title="Segment mit neuem Seed neu rendern">🔄 Retake</button>` : ""}
-          ${sc.has_draft && sc.video_url ? `<button class="primary" id="btnFinalizeScene_${idx}" style="padding:4px 8px; font-size:11px;" onclick="renderSingleScene(${idx}, 'finalize')">${t("btnFinalizeScene")}</button>` : ""}
-          ${sc.video_url ? `<button class="secondary" id="btnRedecodeScene_${idx}" style="padding:4px 8px; font-size:11px;" onclick="renderSingleScene(${idx}, 'redecode')">${t("btnRedecodeScene")}</button>` : ""}
-          <button class="secondary" id="btnDraftScene_${idx}" style="padding:4px 8px; font-size:11px;" onclick="renderSingleScene(${idx}, 'draft')">${t("btnDraftScene")}</button>
-          <button class="primary" id="btnRenderScene_${idx}" style="padding:4px 10px; font-size:11px;" onclick="renderSingleScene(${idx}, 'full')">${sc.status === 'rendering' ? '⏳ Rendering...' : t("renderScene")}</button>
+          <button class="primary" id="btnRenderScene_${idx}" style="padding:4px 10px; font-size:11px;" onclick="renderSingleScene(${idx})">${sc.status === 'rendering' ? '⏳ Rendering...' : t("renderScene")}</button>
         </div>
       </div>
     `;
@@ -2709,53 +2674,6 @@ function clearAllScenes() {
   showToast(currentLang === "de" ? "Alle Szenen geleert." : "All scenes cleared.", "info");
 }
 
-function getActivePlayerDraftContext(videoUrl = "") {
-  const rawUrl = videoUrl || vmGetEl("studioVideoPlayer")?.getAttribute("src") || vmGetEl("studioVideoPlayer")?.currentSrc || "";
-  if (!rawUrl) return null;
-  let targetUrl = rawUrl;
-  try {
-    targetUrl = new URL(rawUrl, window.location.origin).pathname;
-  } catch (e) {}
-  if (state.quickClip?.has_draft && state.quickClip.draft_video_url === targetUrl) {
-    return { type: "quick", seed: state.quickClip.draft_seed };
-  }
-  if (Array.isArray(state.scenes)) {
-    const idx = state.scenes.findIndex((s) => s && s.has_draft && s.draft_video_url === targetUrl);
-    if (idx >= 0) {
-      return { type: "scene", idx, seed: state.scenes[idx].draft_seed };
-    }
-  }
-  if (/_draft(_\d+)?\.mp4(\?|$)/i.test(targetUrl)) {
-    return { type: "quick", seed: state.quickClip?.draft_seed || vmGetEl("videoSeed")?.value || "" };
-  }
-  return null;
-}
-
-function syncDraftActionBars(videoUrl = "") {
-  const quickBar = vmGetEl("quickDraftActions");
-  const quickInfo = vmGetEl("quickDraftInfo");
-  if (quickBar && quickInfo) {
-    if (state.quickClip?.has_draft) {
-      quickInfo.textContent = t("quickDraftBadge", { seed: state.quickClip.draft_seed || "" });
-      quickBar.style.display = "flex";
-    } else {
-      quickBar.style.display = "none";
-    }
-  }
-
-  const playerBar = vmGetEl("playerDraftActions");
-  const playerInfo = vmGetEl("playerDraftInfo");
-  if (playerBar && playerInfo) {
-    const ctx = getActivePlayerDraftContext(videoUrl);
-    if (ctx) {
-      playerInfo.textContent = t("quickDraftBadge", { seed: ctx.seed || "" });
-      playerBar.style.display = "flex";
-    } else {
-      playerBar.style.display = "none";
-    }
-  }
-}
-
 function playClip(url, autoplay = false) {
   const player = vmGetEl("studioVideoPlayer");
   if (player && url) {
@@ -2767,7 +2685,6 @@ function playClip(url, autoplay = false) {
       player.pause();
       player.currentTime = 0;
     }
-    syncDraftActionBars(url);
     const playerTabBtn = document.querySelector('.tabs button[data-tab="player"]');
     if (playerTabBtn) playerTabBtn.click();
   }
@@ -2948,18 +2865,17 @@ function retakeSingleScene(idx) {
 }
 
 // --- Single Scene Render ---
-async function renderSingleScene(idx, renderPhase = "full") {
-  const phase = typeof renderPhase === "string" ? renderPhase : "full";
+async function renderSingleScene(idx) {
   const sc = state.scenes[idx];
   const btn = vmGetEl(`btnRenderScene_${idx}`);
   if (btn) {
     btn.disabled = true;
-    btn.textContent = phase === "draft" ? "⏳ Draft..." : (phase === "redecode" ? "⏳ Re-Export..." : "⏳ Rendering...");
+    btn.textContent = "⏳ Rendering...";
   }
   sc.status = "rendering";
 
   const engine = state.comfyConnected ? "comfyui" : "animatic";
-  if (engine === "comfyui" && phase !== "redecode") {
+  if (engine === "comfyui") {
     const isReady = await ensureDirectorReady();
     if (!isReady) {
       sc.status = "ready";
@@ -2972,15 +2888,13 @@ async function renderSingleScene(idx, renderPhase = "full") {
     }
   }
 
-  if (!state.comfyConnected && phase !== "redecode") {
+  if (!state.comfyConnected) {
     showToast(t("animaticOfflineNotice") || (currentLang === "de" ? "ComfyUI offline — erstelle Storyboard Animatic..." : "ComfyUI offline — generating Animatic Preview..."), "info", 4000);
   }
 
   const resVal = vmGetEl("selResolution")?.value || "720p";
   const fpsVal = parseInt(vmGetEl("selFps")?.value || "24", 10);
-  const seedVal = sc._retakeSeed
-    ? sc._retakeSeed
-    : ((phase === "finalize" && sc.draft_seed) ? sc.draft_seed : getEffectiveVideoSeed());
+  const seedVal = sc._retakeSeed ? sc._retakeSeed : getEffectiveVideoSeed();
   delete sc._retakeSeed;
 
   try {
@@ -2990,8 +2904,6 @@ async function renderSingleScene(idx, renderPhase = "full") {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         scene_id: sc.id || (idx + 1),
-        render_phase: phase,
-        draft_video_url: sc.draft_video_url || sc.video_url || "",
         prompt: sc.prompt,
         duration: sc.duration,
         resolution: resVal,
@@ -3006,22 +2918,12 @@ async function renderSingleScene(idx, renderPhase = "full") {
         camera_preset: sc.camera_preset || "",
         music_style: musicStyle,
         turbo: isTurboMode(),
-        lut: vmGetEl("selFilmLut")?.value || "",
-        auto_upscale: !!vmGetEl("chkAutoUpscale")?.checked,
-        upscale_engine: vmGetEl("selUpscaleEngine")?.value || "ffmpeg",
       })
     });
     const data = await res.json();
     if (data.ok && data.video_url) {
       sc.video_url = data.video_url;
       sc.status = "done";
-      if (phase === "draft") {
-        sc.has_draft = true;
-        sc.draft_video_url = data.video_url;
-        sc.draft_seed = data.seed || seedVal;
-      } else if (phase === "finalize") {
-        sc.has_draft = false;
-      }
       renderScenes();
       showToast(t("sceneRendered"), "success");
       playClip(data.video_url, false);
@@ -3247,10 +3149,9 @@ function getEffectiveVideoSeed() {
 }
 
 // --- Quick Clip Render ---
-async function renderQuickClip(renderPhase = "full") {
-  const phase = typeof renderPhase === "string" ? renderPhase : "full";
+async function renderQuickClip() {
   const prompt = vmGetEl("quickPrompt").value.trim();
-  if (!prompt && phase !== "redecode") {
+  if (!prompt) {
     showToast(t("quickPromptRequired"), "warn");
     return;
   }
@@ -3279,13 +3180,12 @@ async function renderQuickClip(renderPhase = "full") {
   const resVal = vmGetEl("selResolution").value;
   const fpsVal = parseInt(vmGetEl("selFps").value) || 24;
 
-  if (state.comfyConnected && phase !== "redecode") {
+  if (state.comfyConnected) {
     const isReady = await ensureDirectorReady();
     if (!isReady) return;
   }
 
   const btn = vmGetEl("btnRenderQuick");
-  const btnDraft = vmGetEl("btnDraftQuick");
   const pBox = vmGetEl("quickProgressBox");
   const pBar = vmGetEl("quickProgressBar");
   const pStats = vmGetEl("quickProgressStats");
@@ -3293,7 +3193,6 @@ async function renderQuickClip(renderPhase = "full") {
   const pDoneBadge = vmGetEl("quickDoneBadge");
 
   btn.disabled = true;
-  if (btnDraft) btnDraft.disabled = true;
   resetCancelButtons();
   pBox.style.display = "block";
   pBar.style.width = "10%";
@@ -3311,21 +3210,16 @@ async function renderQuickClip(renderPhase = "full") {
   const pollInterval = startJobProgressPoller(pBar, pStats, pTitle);
 
   try {
-    const reqSeed = (phase === "finalize" && state.quickClip.draft_seed)
-      ? state.quickClip.draft_seed
-      : getEffectiveVideoSeed();
     const res = await fetch("/api/video/render_quick", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        render_phase: phase,
-        draft_video_url: state.quickClip.draft_video_url || state.quickClip.video_url || vmGetEl("studioVideoPlayer")?.getAttribute("src") || "",
         title: clipTitle,
         prompt,
         duration,
         resolution: resVal,
         fps: fpsVal,
-        seed: reqSeed,
+        seed: getEffectiveVideoSeed(),
         first_frame: state.quickClip.first_frame,
         last_frame: state.quickClip.last_frame,
         auto_sound: !!vmGetEl("chkQuickAudio")?.checked,
@@ -3336,7 +3230,6 @@ async function renderQuickClip(renderPhase = "full") {
         turbo_mode: getTurboMode(),
         auto_upscale: !!vmGetEl("chkAutoUpscale")?.checked,
         upscale_engine: vmGetEl("selUpscaleEngine")?.value || "ffmpeg",
-        lut: vmGetEl("selFilmLut")?.value || "",
         refpacks: Array.isArray(state.quickClip.refpacks) ? state.quickClip.refpacks : [],
         ...getH3MemPatchFlags(),
       })
@@ -3350,15 +3243,6 @@ async function renderQuickClip(renderPhase = "full") {
       pBar.style.width = "100%";
       pStats.textContent = "100%";
       state.quickClip.video_url = data.video_url;
-      if (phase === "draft") {
-        state.quickClip.draft_video_url = data.video_url;
-        state.quickClip.draft_seed = data.seed || reqSeed;
-        state.quickClip.has_draft = true;
-      } else if (phase === "finalize") {
-        state.quickClip.has_draft = false;
-      }
-
-      syncDraftActionBars(data.video_url);
 
       const durationFormatted = data.duration_formatted || formatDurationReadable(elapsedSeconds);
       const soundInfo = data.sound_track ? ` • 🎵 ${data.sound_track}` : "";
@@ -3376,14 +3260,12 @@ async function renderQuickClip(renderPhase = "full") {
       setTimeout(() => {
         pBox.style.display = "none";
         btn.disabled = false;
-        if (btnDraft) btnDraft.disabled = false;
         playClip(data.video_url, false);
       }, 1500);
     } else {
       showToast(t("quickRenderFailed") + (data.error || ""), "error");
       pBox.style.display = "none";
       btn.disabled = false;
-      if (btnDraft) btnDraft.disabled = false;
     }
   } catch (err) {
     clearInterval(timerInterval);
@@ -3391,7 +3273,6 @@ async function renderQuickClip(renderPhase = "full") {
     showToast(t("quickRenderError") + err, "error");
     pBox.style.display = "none";
     btn.disabled = false;
-    if (btnDraft) btnDraft.disabled = false;
   }
 }
 
@@ -4863,39 +4744,7 @@ function initEventListeners() {
       }
     });
   }
-  vmGetEl("btnRenderQuick").addEventListener("click", () => renderQuickClip("full"));
-  const btnDraftQuick = vmGetEl("btnDraftQuick");
-  if (btnDraftQuick) btnDraftQuick.addEventListener("click", () => renderQuickClip("draft"));
-  const btnFinalizeQuick = vmGetEl("btnFinalizeQuick");
-  if (btnFinalizeQuick) btnFinalizeQuick.addEventListener("click", () => renderQuickClip("finalize"));
-  const btnRedecodeQuick = vmGetEl("btnRedecodeQuick");
-  if (btnRedecodeQuick) btnRedecodeQuick.addEventListener("click", () => renderQuickClip("redecode"));
-
-  const runPlayerDraftAction = async (phase, btnEl) => {
-    const ctx = getActivePlayerDraftContext();
-    if (!ctx) return;
-    if (btnEl) btnEl.disabled = true;
-    showToast(
-      phase === "finalize"
-        ? (currentLang === "de" ? "✨ Finalize gestartet..." : "✨ Finalize started...")
-        : (currentLang === "de" ? "🎞️ Re-Export gestartet..." : "🎞️ Re-Export started..."),
-      "info",
-      4000
-    );
-    try {
-      if (ctx.type === "scene") {
-        await renderSingleScene(ctx.idx, phase);
-      } else {
-        await renderQuickClip(phase);
-      }
-    } finally {
-      if (btnEl) btnEl.disabled = false;
-    }
-  };
-  const btnFinalizePlayer = vmGetEl("btnFinalizePlayer");
-  if (btnFinalizePlayer) btnFinalizePlayer.addEventListener("click", () => runPlayerDraftAction("finalize", btnFinalizePlayer));
-  const btnRedecodePlayer = vmGetEl("btnRedecodePlayer");
-  if (btnRedecodePlayer) btnRedecodePlayer.addEventListener("click", () => runPlayerDraftAction("redecode", btnRedecodePlayer));
+  vmGetEl("btnRenderQuick").addEventListener("click", renderQuickClip);
   vmGetEl("btnAiDraft").addEventListener("click", generateAiStoryboard);
   vmGetEl("btnCancelModal").addEventListener("click", async () => {
     try {

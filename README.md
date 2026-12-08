@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v3.17 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.18 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -185,6 +185,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v3.18:**
+  * **VideoMaker — Remove Draft → Finalize UI & Logic (`modules/video_comfy.py`, `modules/video_maker.py`, `web/index.html`, `web/video_module.js`):** Removed the `480p` Draft → Finalize / Re-Export controls and `render_phase` branching to keep the UI clean, while keeping the 2-column mode switcher (`web/style.css`), sidebar persistence (`v3.17`), and `RelayVSRConditioning` fix (`v3.14`).
+
 * **v3.17:**
   * **VideoMaker — Persist Sidebar Settings (`web/video_module.js`):** Added `upscaleEngine` (`#vm_selUpscaleEngine`) to `collectUiState()` / `restoreUiState()` and triggered `saveUiState(true)` when changing `#vm_selProfile` (so programmatic updates from `applyHardwareProfile()` to resolution and auto-upscale are persisted across restarts).
 
@@ -197,11 +200,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v3.14:**
   * **VideoMaker — Fix RelayVSR Upscaler Node Wiring (`modules/video_comfy.py`):** Fixed `upscale_video_relayvsr()` referencing non-existent output index `["4", 2]` on `RelayVSRConditioning` (which outputs `[positive (0), latent (1)]`), resolving the ComfyUI `KSampler` `list index out of range` validation error during **✨ Finalize** and RelayVSR upscaling.
 
+<details>
+<summary>Older releases (v1.21 – v3.13)</summary>
+
 * **v3.13:**
   * **VideoMaker — 1:1 Draft-Preserving Finalize (`modules/video_maker.py`):** Updated `render_phase="finalize"` in `/api/video/render_quick` and `/api/video/render_scene` to refine the exact approved Draft video 1:1 via **RelayVSR AI 2× Upscaling** (with FFmpeg Lanczos 1080p fallback) instead of re-sampling from `denoise=1.0` at a new tensor size, preserving exact motion, framing, and audio.
-
-<details>
-<summary>Older releases (v1.21 – v3.12)</summary>
 
 * **v3.12:**
   * **VideoMaker — Draft Finalize Bar in Studio Player (`web/index.html`, `web/video_module.js`):** Added a contextual Draft Ready bar (`#vm_playerDraftActions`) directly below the video player in **Studio Player & Edit** so **✨ Finalize (Full Res)** and **🎞️ Re-Export / Post** are available right after reviewing a Quick Clip or scene draft without switching tabs.
