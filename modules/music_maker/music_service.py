@@ -440,14 +440,30 @@ def brief_options() -> dict:
                         result["_audio_sr_models"] = sr_opts
     except Exception:
         pass
-    if "template" not in result or not result["template"]:
-        if os.path.isfile(PLENIO_TEMPLATES_PATH):
+    merged_tmpls = {}
+    bundle_tmpls_path = os.path.join(BUNDLE_DIR, "data", "plenio_templates.json")
+    for tp in (bundle_tmpls_path, PLENIO_TEMPLATES_PATH):
+        if tp and os.path.isfile(tp):
             try:
-                tmpls = load_json(PLENIO_TEMPLATES_PATH, {})
-                if tmpls:
-                    result["template"] = ["none"] + sorted(tmpls.keys())
+                d = load_json(tp, {})
+                if isinstance(d, dict):
+                    merged_tmpls.update(d)
             except Exception:
                 pass
+    if merged_tmpls:
+        existing = list(result.get("template") or [])
+        if not existing:
+            result["template"] = ["none"] + sorted(merged_tmpls.keys())
+        else:
+            seen = set(existing)
+            extras = sorted(k for k in merged_tmpls.keys() if k not in seen)
+            if extras:
+                # Insert custom local templates right after "none" (or at start) if not already in ComfyUI's list
+                for k in extras:
+                    existing.append(k)
+                head = ["none"] if "none" in existing else []
+                body = sorted(k for k in existing if k != "none")
+                result["template"] = head + body
     return result
 
 
@@ -3119,7 +3135,14 @@ class _MusicHandlerProxy:
             if path == "/api/options":
                 return self._json(brief_options())
             if path == "/api/templates":
-                return self._json(load_json(PLENIO_TEMPLATES_PATH, {}))
+                merged = {}
+                bundle_tmpls_path = os.path.join(BUNDLE_DIR, "data", "plenio_templates.json")
+                for tp in (bundle_tmpls_path, PLENIO_TEMPLATES_PATH):
+                    if tp and os.path.isfile(tp):
+                        d = load_json(tp, {})
+                        if isinstance(d, dict):
+                            merged.update(d)
+                return self._json(merged)
             if path == "/api/last_settings":
                 return self._json(load_json(LAST_SETTINGS_PATH, {}))
             if path == "/api/config":

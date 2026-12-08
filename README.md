@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v3.28 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.29 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -185,8 +185,8 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
-* **v3.28 (includes v3.27):**
-  * **MusicMaker — Editor Engine/Lyrics Restoration & Viking Dark Nordic Template (`web/music/app.js`, `modules/music_maker/music_service.py`, `data/plenio_templates.json`):** Updated `loadSongIntoEditor()` to restore the song's `engine` (`YuE2` vs. `MiniMax Music 3`) from `options.engine` and fall back to `record` / `brief["vocals.lyrics"]` for lyrics, title, and style; populated `sheet` and `title` in `_postprocess_song_results()` for `auto` / MiniMax renders; and added the `folk/viking-dark-nordic-vocal` (*Cinematic Viking / Dark Nordic*) template (mapped safely to `"none"` in `_coerce_brief()` for ComfyUI/Plenio).
+* **v3.29 (includes v3.27 – v3.29):**
+  * **MusicMaker — Editor Engine/Lyrics Restoration & Viking Dark Nordic Template (`web/music/app.js`, `modules/music_maker/music_service.py`, `data/plenio_templates.json`):** Updated `loadSongIntoEditor()` to restore the song's `engine` (`YuE2` vs. `MiniMax Music 3`) from `options.engine` and fall back to `record` / `brief["vocals.lyrics"]` for lyrics, title, and style; populated `sheet` and `title` in `_postprocess_song_results()` for `auto` / MiniMax renders; and added the `folk/viking-dark-nordic-vocal` (*Cinematic Viking / Dark Nordic*) template (merged into live `options["template"]` / `/api/music/templates` and mapped safely to `"none"` in `_coerce_brief()` for ComfyUI/Plenio).
 
 * **v3.26 (includes v3.23 – v3.26):**
   * **VideoMaker — Fix GPU Profile Persistence Across Restarts (`web/video_module.js`, `modules/video_maker.py`):** Guarded `saveUiState()` with `_vmReadyForPersist` until `loadServerConfig()` + `restoreUiState()` complete and skipped saving during startup/language `renderScenes()` calls so default `eco` / `480p` DOM values no longer overwrite saved profiles; prevented `pollStatus()` from applying the offline `8.0 GB / eco` fallback before ComfyUI connects; and fixed `handle_get()` / `handle_post()` returning `None` instead of `True` (eliminating trailing `404` responses after `200 OK` JSON replies).

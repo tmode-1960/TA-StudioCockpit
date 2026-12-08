@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v3.28 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.29 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -185,8 +185,8 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
-* **v3.28 (umfasst v3.27):**
-  * **MusicMaker — Wiederherstellung von Engine/Lyrics im Editor & „Cinematic Viking / Dark Nordic“-Template (`web/music/app.js`, `modules/music_maker/music_service.py`, `data/plenio_templates.json`):** `loadSongIntoEditor()` stellt nun die verwendete Song-Engine (`YuE2` vs. `MiniMax Music 3`) aus `options.engine` wieder her und nutzt `record` sowie `brief["vocals.lyrics"]` als Fallback für Songtext, Titel und Stil; `_postprocess_song_results()` befüllt `sheet` und `title` nun auch bei `auto`- bzw. MiniMax-Rendern; und die neue Vorlage `folk/viking-dark-nordic-vocal` (*Cinematic Viking / Dark Nordic*) wurde ergänzt (inkl. sicherem Mapping auf `"none"` in `_coerce_brief()` für ComfyUI/Plenio).
+* **v3.29 (umfasst v3.27 – v3.29):**
+  * **MusicMaker — Wiederherstellung von Engine/Lyrics im Editor & „Cinematic Viking / Dark Nordic“-Template (`web/music/app.js`, `modules/music_maker/music_service.py`, `data/plenio_templates.json`):** `loadSongIntoEditor()` stellt nun die verwendete Song-Engine (`YuE2` vs. `MiniMax Music 3`) aus `options.engine` wieder her und nutzt `record` sowie `brief["vocals.lyrics"]` als Fallback für Songtext, Titel und Stil; `_postprocess_song_results()` befüllt `sheet` und `title` nun auch bei `auto`- bzw. MiniMax-Rendern; und die neue Vorlage `folk/viking-dark-nordic-vocal` (*Cinematic Viking / Dark Nordic*) wurde ergänzt (auch bei aktivem ComfyUI in `options["template"]` / `/api/music/templates` zusammengeführt und in `_coerce_brief()` sicher auf `"none"` gemappt).
 
 * **v3.26 (umfasst v3.23 – v3.26):**
   * **VideoMaker — Dauerhafte Speicherung des GPU-Profils über Neustarts hinweg (`web/video_module.js`, `modules/video_maker.py`):** `saveUiState()` ist über `_vmReadyForPersist` gesperrt, bis `loadServerConfig()` + `restoreUiState()` abgeschlossen sind, und `renderScenes()` überspringt das Speichern beim Start-/Sprachwechsel-Rendering, sodass Standardwerte (`eco` / `480p`) gespeicherte Profile nicht mehr überschreiben; `pollStatus()` wendet den Offline-Fallback (`8.0 GB / eco`) nicht mehr vor dem Verbindungsaufbau zu ComfyUI an; und `handle_get()` / `handle_post()` geben nun `True` statt `None` zurück (verhindert nachlaufende `404`-Antworten nach `200 OK`-JSON).
