@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v3.13 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.14 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -185,6 +185,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v3.14:**
+  * **VideoMaker — Fix RelayVSR Upscaler Node Wiring (`modules/video_comfy.py`):** Fixed `upscale_video_relayvsr()` referencing non-existent output index `["4", 2]` on `RelayVSRConditioning` (which outputs `[positive (0), latent (1)]`), resolving the ComfyUI `KSampler` `list index out of range` validation error during **✨ Finalize** and RelayVSR upscaling.
+
 * **v3.13:**
   * **VideoMaker — 1:1 Draft-Preserving Finalize (`modules/video_maker.py`):** Updated `render_phase="finalize"` in `/api/video/render_quick` and `/api/video/render_scene` to refine the exact approved Draft video 1:1 via **RelayVSR AI 2× Upscaling** (with FFmpeg Lanczos 1080p fallback) instead of re-sampling from `denoise=1.0` at a new tensor size, preserving exact motion, framing, and audio.
 
@@ -197,11 +200,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v3.10:**
   * **VideoMaker — Two-Pass Draft → Finalize & FFmpeg Re-Export (`modules/video_comfy.py`, `modules/video_maker.py`, `web/index.html`, `web/video_module.js`):** Added non-breaking `render_phase` (`full`, `draft`, `finalize`, `redecode`) support to Quick Clip and single-scene rendering: `draft` renders a fast 480p Turbo preview and saves a `.draft.json` sidecar with the locked seed, `finalize` renders at full target resolution with that locked seed, and `redecode` re-exports/post-processes via FFmpeg (LUT, end-hold, audio mix, upscale) without re-running diffusion sampling.
 
+<details>
+<summary>Older releases (v1.21 – v3.08)</summary>
+
 * **v3.08:**
   * **Gallery — Skip Unused Inline `<lora:...>` Prompt Tags in ComfyUI Workflows (`server.py`, `modules/gallery_indexer.py`):** Stopped `extract_image_metadata()` from merging inline `<lora:...>` tags found in `positive_prompt` (e.g. `TAPromptHub`) when `has_comfy_prompt` is true (ComfyUI only loads LoRAs via dedicated loader nodes, not from prompt text), and bumped `meta_v` (`4` → `5`) so cached entries refresh automatically.
-
-<details>
-<summary>Older releases (v1.21 – v3.07)</summary>
 
 * **v3.07:**
   * **Gallery — Readable LoRA Chips & Active-Only Filtering (`web/style.css`, `server.py`, `modules/gallery_indexer.py`):** Fixed `.gal-lb-tech-chip.is-lora` using `--accent-soft` (14% opacity) as text color instead of `--accent-bright` (`#c4b5fd`), making LoRA chips in the Lightbox Inspector crisp and readable; fixed `extract_image_metadata()` to unwrap `Lora Loader (LoraManager)`'s `{"__value__": [...]}` payload, exclude `active: false` and zero-strength LoRAs across all loader nodes instead of re-importing them from the raw `text` field, and bumped `meta_v` (`3` → `4`) so cached gallery items refresh automatically.

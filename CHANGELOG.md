@@ -2,6 +2,11 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.14] – 2026-12-08
+### VideoMaker — Fix RelayVSRConditioning Output Indices in Upscaler Workflow
+- **RelayVSR Workflow Fix (`modules/video_comfy.py`):**
+  - Fixed `upscale_video_relayvsr()` wiring for `RelayVSRConditioning`, which outputs `[positive (0), latent (1)]` (2 outputs, not 3). Changed `KSampler` inputs from `negative: ["4", 1], latent_image: ["4", 2]` (which caused `list index out of range` validation errors in ComfyUI) to `negative: ["4", 0], latent_image: ["4", 1]`.
+
 ## [v3.13] – 2026-12-08
 ### VideoMaker — 1:1 Draft-Preserving Finalize via RelayVSR AI Upscale
 - **1:1 Draft → Finalize (`modules/video_maker.py`):**
