@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v3.26 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.28 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -185,6 +185,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v3.28 (umfasst v3.27):**
+  * **MusicMaker — Wiederherstellung von Engine/Lyrics im Editor & „Cinematic Viking / Dark Nordic“-Template (`web/music/app.js`, `modules/music_maker/music_service.py`, `data/plenio_templates.json`):** `loadSongIntoEditor()` stellt nun die verwendete Song-Engine (`YuE2` vs. `MiniMax Music 3`) aus `options.engine` wieder her und nutzt `record` sowie `brief["vocals.lyrics"]` als Fallback für Songtext, Titel und Stil; `_postprocess_song_results()` befüllt `sheet` und `title` nun auch bei `auto`- bzw. MiniMax-Rendern; und die neue Vorlage `folk/viking-dark-nordic-vocal` (*Cinematic Viking / Dark Nordic*) wurde ergänzt (inkl. sicherem Mapping auf `"none"` in `_coerce_brief()` für ComfyUI/Plenio).
+
 * **v3.26 (umfasst v3.23 – v3.26):**
   * **VideoMaker — Dauerhafte Speicherung des GPU-Profils über Neustarts hinweg (`web/video_module.js`, `modules/video_maker.py`):** `saveUiState()` ist über `_vmReadyForPersist` gesperrt, bis `loadServerConfig()` + `restoreUiState()` abgeschlossen sind, und `renderScenes()` überspringt das Speichern beim Start-/Sprachwechsel-Rendering, sodass Standardwerte (`eco` / `480p`) gespeicherte Profile nicht mehr überschreiben; `pollStatus()` wendet den Offline-Fallback (`8.0 GB / eco`) nicht mehr vor dem Verbindungsaufbau zu ComfyUI an; und `handle_get()` / `handle_post()` geben nun `True` statt `None` zurück (verhindert nachlaufende `404`-Antworten nach `200 OK`-JSON).
 
@@ -197,11 +200,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v3.19:**
   * **VideoMaker — Aufgeräumter Mode-Switcher, gemerkte Seitenleiste & RelayVSR-Fix (`web/style.css`, `modules/video_maker.py`, `web/video_module.js`, `modules/video_comfy.py`):** Mode-Switcher auf ein ruhiges, einzeiliges 2-Spalten-Raster umgestellt; `"ui_state"` in `DEFAULT_VIDEO_CONFIG` und `load_config()` in `modules/video_maker.py` ergänzt (zuvor verwarf `save_config()` den gespeicherten UI-Status stillschweigend) sowie `#vm_selUpscaleEngine` und `#vm_selProfile`-Wechsel persistiert, damit alle Seitenleisten-Einstellungen nach einem Neustart erhalten bleiben; und die fehlerhaften Ausgangsindizes in `upscale_video_relayvsr()` auf `RelayVSRConditioning` (`[positive (0), latent (1)]` statt `["4", 2]`) behoben.
 
+<details>
+<summary>Ältere Releases (v1.21 – v3.08)</summary>
+
 * **v3.08:**
   * **Gallery — Ungenutzte Inline-`<lora:...>`-Prompt-Tags in ComfyUI-Workflows ignorieren (`server.py`, `modules/gallery_indexer.py`):** `extract_image_metadata()` übernimmt Inline-`<lora:...>`-Tags aus `positive_prompt` (z. B. `TAPromptHub`) nicht mehr, wenn `has_comfy_prompt` wahr ist (ComfyUI lädt LoRAs nur über dedizierte Loader-Nodes, nicht aus dem Prompt-Text), und erhöht `meta_v` (`4` → `5`), sodass gecachte Einträge automatisch aktualisiert werden.
-
-<details>
-<summary>Ältere Releases (v1.21 – v3.07)</summary>
 
 * **v3.07:**
   * **Gallery — Lesbare LoRA-Chips & Filterung aktiver LoRAs (`web/style.css`, `server.py`, `modules/gallery_indexer.py`):** `.gal-lb-tech-chip.is-lora` nutzt nun `--accent-bright` (`#c4b5fd`) statt `--accent-soft` (14 % Deckkraft) als Textfarbe, wodurch LoRA-Chips im Lightbox-Inspektor klar lesbar sind; `extract_image_metadata()` entpackt nun `{"__value__": [...]}` in `Lora Loader (LoraManager)`, schließt `active: false` sowie LoRAs mit Stärke `0` über alle Loader-Nodes hinweg aus (ohne sie nachträglich aus `text` zu importieren) und erhöht `meta_v` (`3` → `4`), damit gecachte Galerie-Einträge automatisch bereinigt werden.

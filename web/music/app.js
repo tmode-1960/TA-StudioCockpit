@@ -161,6 +161,7 @@ const TEMPLATE_FALLBACK = [
   "folk/nordic-folk-vocal",
   "folk/romantic-solo-guitar",
   "folk/sea-shanty-vocal",
+  "folk/viking-dark-nordic-vocal",
   "funk/classic-funk-instrumental",
   "funk/nu-disco-funk",
   "gospel/contemporary-worship-vocal",
@@ -3643,15 +3644,31 @@ function loadSongIntoEditor(songData) {
     S.brief = { ...S.brief, ...songData.brief };
     buildForm();
   }
+  const savedEng = songData.options?.engine === "minimax" ? "minimax" : "yue2";
+  const canMinimax = !!(S.status?.plenio_api_v2 && S.status?.minimax_ready);
+  const targetEng = (savedEng === "minimax" && canMinimax) ? "minimax" : "yue2";
+  $$("#engineSeg button").forEach((b) => b.classList.toggle("active", b.dataset.engine === targetEng));
+
   const s = songData.sheet || {};
-  if ($("#shTitle")) $("#shTitle").value = s.title || songData.title || "";
-  if ($("#shStyle")) $("#shStyle").value = s.style || "";
-  if ($("#shLyrics")) $("#shLyrics").value = s.lyrics || "";
-  if ($("#shArt")) $("#shArt").value = s.artwork_prompt || "";
-  for (const k of DOC_KEYS) S.sheetState[k] = s[k] ? "manual" : "auto";
+  const rec = songData.record || {};
+  const briefLyrics = songData.brief?.["vocals.lyrics"] || "";
+  const resolvedTitle = s.title || songData.title || rec.title || "";
+  const resolvedStyle = s.style || rec.style || "";
+  const resolvedLyrics = s.lyrics || rec.lyrics || briefLyrics || "";
+  const resolvedArt = s.artwork_prompt || rec.artwork_prompt || "";
+
+  if ($("#shTitle")) $("#shTitle").value = resolvedTitle;
+  if ($("#shStyle")) $("#shStyle").value = resolvedStyle;
+  if ($("#shLyrics")) $("#shLyrics").value = resolvedLyrics;
+  if ($("#shArt")) $("#shArt").value = resolvedArt;
+  S.sheetState.title = resolvedTitle ? "manual" : "auto";
+  S.sheetState.style = resolvedStyle ? "manual" : "auto";
+  S.sheetState.lyrics = resolvedLyrics ? "manual" : "auto";
+  S.sheetState.artwork_prompt = resolvedArt ? "manual" : "auto";
   refreshDocBadges();
   setMode("review");
   updateLyricCount();
+  persist();
   showTab("sheet");
   toast(t("songLoadedIntoEditor") || "Song mit allen Einstellungen in den Editor geladen.");
 }

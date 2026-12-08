@@ -1474,6 +1474,23 @@
     "vocals": "instrumental",
     "length": "standard (about 3:00)"
   },
+  "folk/viking-dark-nordic-vocal": {
+    "id": "folk/viking-dark-nordic-vocal",
+    "description": "Cinematic dark Nordic Viking folk: heavy pounding war drums, deep ritualistic horn drones, bowed tagelharpa strings, and a strong, resonant female lead vocal with subtle ancestral choir chants. Raw, organic, atmospheric production.",
+    "name": "Cinematic Viking / Dark Nordic",
+    "group": "Folk",
+    "genre": "dark nordic folk, viking folk",
+    "mood": "dark, epic, ritualistic, fierce",
+    "tempo": "Midtempo (80-95 BPM)",
+    "key": "D minor",
+    "meter": "4/4",
+    "vocals": "sung",
+    "language": "English",
+    "voice": "strong resonant female vocal, dark Nordic folk timbre",
+    "theme": "An ancient Nordic ritual beneath blood-red northern skies, war drums across frozen fjords, and an oath of honor.",
+    "lyrics": "About an ancient Nordic oath sworn beneath northern skies, with war drums echoing across frozen fjords.",
+    "length": "standard (about 3:00)"
+  },
   "folk/nordic-folk-vocal": {
     "id": "folk/nordic-folk-vocal",
     "description": "Haunting, minimal Nordic folk: intimate vocal, acoustic guitar, bowed strings, wooden flute and subtle frame drum, with occasional wordless calling. Cold mystical landscape atmosphere, ancient-sounding modal melodies and very restrained production with lots of space.",

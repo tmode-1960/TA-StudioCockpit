@@ -2,6 +2,14 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.28] – 2026-12-08 (includes v3.27)
+### MusicMaker — Editor Engine/Lyrics Restoration & Viking Dark Nordic Template
+- **Editor State & Lyrics Restoration (`web/music/app.js`, `modules/music_maker/music_service.py`):**
+  - Updated `loadSongIntoEditor()` to restore the active Song Engine (`YuE2` vs. `MiniMax Music 3`) from `songData.options.engine` (when MiniMax is available) and persist the restored editor state.
+  - Added fallback resolution for `title`, `style`, `lyrics`, and `artwork_prompt` from `songData.record` and `songData.brief["vocals.lyrics"]` in `loadSongIntoEditor()`, and populated `sheet` / `title` in `_postprocess_song_results()` from embedded FLAC `record` metadata, `brief["vocals.lyrics"]`, or the output filename when rendering in `auto` or `minimax` mode without an explicit `sheet`.
+- **Cinematic Viking / Dark Nordic Template (`data/plenio_templates.json`, `web/music/app.js`, `modules/music_maker/music_service.py`):**
+  - Added the `folk/viking-dark-nordic-vocal` (*Cinematic Viking / Dark Nordic*) template with focused Nordic dark folk, war drum, tagelharpa, and resonant female vocal defaults, and mapped `_LOCAL_ONLY_TEMPLATES` to `"none"` inside `_coerce_brief()` so ComfyUI/Plenio never rejects local-only UI templates.
+
 ## [v3.26] – 2026-12-08 (includes v3.23 – v3.26)
 ### VideoMaker — Fix GPU Profile Persistence Across Restarts
 - **Startup & Auto-Detection Guards (`web/video_module.js`):**

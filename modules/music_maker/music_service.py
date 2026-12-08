@@ -1116,12 +1116,17 @@ def _brief_supports_creativity() -> bool:
     return "creativity" in (inp.get("required") or {}) or "creativity" in (inp.get("optional") or {})
 
 
+_LOCAL_ONLY_TEMPLATES = {"folk/viking-dark-nordic-vocal"}
+
+
 def _coerce_brief(brief: dict) -> dict:
     out = {}
     supports_creativity = _brief_supports_creativity()
     for key, value in (brief or {}).items():
         if value is None:
             continue
+        if key == "template" and value in _LOCAL_ONLY_TEMPLATES:
+            value = "none"
         if key == "creativity":
             if not supports_creativity:
                 continue
@@ -2278,9 +2283,22 @@ def _postprocess_song_results(j: dict, req: dict, auto: bool) -> None:
                 rec = srt_translate.extract_plenio_record_from_flac(tmp_song)
             except Exception:
                 pass
+        req_sheet = dict(req.get("sheet") or {})
+        req_brief = req.get("brief") or {}
+        if isinstance(rec, dict):
+            for k in ("title", "style", "lyrics", "artwork_prompt"):
+                if not req_sheet.get(k) and rec.get(k):
+                    req_sheet[k] = rec[k]
+        if not req_sheet.get("lyrics") and req_brief.get("vocals.lyrics"):
+            req_sheet["lyrics"] = req_brief.get("vocals.lyrics")
+        if not req_sheet.get("title") and audio:
+            base_audio_title = os.path.splitext(os.path.basename(audio[0].get("name") or ""))[0]
+            m_date = re.match(r"^\d{4}-\d{2}-\d{2}\s+(.+)$", base_audio_title)
+            req_sheet["title"] = m_date.group(1) if m_date else base_audio_title
+        saved_title = req_sheet.get("title") or (req.get("sheet", {}).get("title") if not auto else "")
         history.insert(0, {
-            "id": uuid.uuid4().hex[:10], "ts": int(time.time()), "title": req.get("sheet", {}).get("title") if
-            not auto else "", "brief": req.get("brief"), "sheet": req.get("sheet"),
+            "id": uuid.uuid4().hex[:10], "ts": int(time.time()), "title": saved_title,
+            "brief": req.get("brief"), "sheet": req_sheet or req.get("sheet"),
             "options": req.get("options"), "record": rec, "media": kept_media, "texts": res.get("texts", []), "auto": auto,
         })
     save_json(HISTORY_PATH, history[:200])

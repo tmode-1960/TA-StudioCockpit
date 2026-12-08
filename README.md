@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v3.26 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.28 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -185,6 +185,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v3.28 (includes v3.27):**
+  * **MusicMaker — Editor Engine/Lyrics Restoration & Viking Dark Nordic Template (`web/music/app.js`, `modules/music_maker/music_service.py`, `data/plenio_templates.json`):** Updated `loadSongIntoEditor()` to restore the song's `engine` (`YuE2` vs. `MiniMax Music 3`) from `options.engine` and fall back to `record` / `brief["vocals.lyrics"]` for lyrics, title, and style; populated `sheet` and `title` in `_postprocess_song_results()` for `auto` / MiniMax renders; and added the `folk/viking-dark-nordic-vocal` (*Cinematic Viking / Dark Nordic*) template (mapped safely to `"none"` in `_coerce_brief()` for ComfyUI/Plenio).
+
 * **v3.26 (includes v3.23 – v3.26):**
   * **VideoMaker — Fix GPU Profile Persistence Across Restarts (`web/video_module.js`, `modules/video_maker.py`):** Guarded `saveUiState()` with `_vmReadyForPersist` until `loadServerConfig()` + `restoreUiState()` complete and skipped saving during startup/language `renderScenes()` calls so default `eco` / `480p` DOM values no longer overwrite saved profiles; prevented `pollStatus()` from applying the offline `8.0 GB / eco` fallback before ComfyUI connects; and fixed `handle_get()` / `handle_post()` returning `None` instead of `True` (eliminating trailing `404` responses after `200 OK` JSON replies).
 
@@ -197,11 +200,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v3.19:**
   * **VideoMaker — Clean Mode Switcher, Sidebar Persistence & RelayVSR Fix (`web/style.css`, `modules/video_maker.py`, `web/video_module.js`, `modules/video_comfy.py`):** Converted the VideoMaker mode switcher into a clean 2-column grid with single-line labels; added `"ui_state"` to `DEFAULT_VIDEO_CONFIG` and `load_config()` in `modules/video_maker.py` (fixing `save_config()` silently dropping saved UI state) alongside `#vm_selUpscaleEngine` and `#vm_selProfile` persistence so sidebar settings survive restarts; and fixed `upscale_video_relayvsr()` referencing non-existent output index `["4", 2]` on `RelayVSRConditioning` (which outputs `[positive (0), latent (1)]`).
 
+<details>
+<summary>Older releases (v1.21 – v3.08)</summary>
+
 * **v3.08:**
   * **Gallery — Skip Unused Inline `<lora:...>` Prompt Tags in ComfyUI Workflows (`server.py`, `modules/gallery_indexer.py`):** Stopped `extract_image_metadata()` from merging inline `<lora:...>` tags found in `positive_prompt` (e.g. `TAPromptHub`) when `has_comfy_prompt` is true (ComfyUI only loads LoRAs via dedicated loader nodes, not from prompt text), and bumped `meta_v` (`4` → `5`) so cached entries refresh automatically.
-
-<details>
-<summary>Older releases (v1.21 – v3.07)</summary>
 
 * **v3.07:**
   * **Gallery — Readable LoRA Chips & Active-Only Filtering (`web/style.css`, `server.py`, `modules/gallery_indexer.py`):** Fixed `.gal-lb-tech-chip.is-lora` using `--accent-soft` (14% opacity) as text color instead of `--accent-bright` (`#c4b5fd`), making LoRA chips in the Lightbox Inspector crisp and readable; fixed `extract_image_metadata()` to unwrap `Lora Loader (LoraManager)`'s `{"__value__": [...]}` payload, exclude `active: false` and zero-strength LoRAs across all loader nodes instead of re-importing them from the raw `text` field, and bumped `meta_v` (`3` → `4`) so cached gallery items refresh automatically.
