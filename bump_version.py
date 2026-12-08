@@ -20,6 +20,7 @@ VERSION_FILE = os.path.join(BASE_DIR, "version.txt")
 SERVER_FILE = os.path.join(BASE_DIR, "server.py")
 HTML_FILE = os.path.join(BASE_DIR, "web", "index.html")
 README_FILE = os.path.join(BASE_DIR, "README.md")
+README_DE_FILE = os.path.join(BASE_DIR, "README.de.md")
 
 
 def read_version() -> str:
@@ -93,18 +94,19 @@ def update_html(ver: str) -> None:
 
 
 def update_readme(ver: str) -> None:
-    if not os.path.isfile(README_FILE):
-        return
-    with open(README_FILE, "r", encoding="utf-8") as fh:
-        content = fh.read()
-    content = re.sub(
-        r"# thomo\.ART StudioCockpit.*",
-        f"# thomo.ART StudioCockpit (v{ver} - FLEXMOD Edition)",
-        content,
-        count=1,
-    )
-    with open(README_FILE, "w", encoding="utf-8", newline="\n") as fh:
-        fh.write(content)
+    for path in (README_FILE, README_DE_FILE):
+        if not os.path.isfile(path):
+            continue
+        with open(path, "r", encoding="utf-8") as fh:
+            content = fh.read()
+        content = re.sub(
+            r"# thomo\.ART StudioCockpit.*",
+            f"# thomo.ART StudioCockpit (v{ver} - FLEXMOD Edition)",
+            content,
+            count=1,
+        )
+        with open(path, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write(content)
 
 
 def main():

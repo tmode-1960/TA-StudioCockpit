@@ -1,0 +1,421 @@
+🌐 **Sprache:** [English](README.md) | **Deutsch**
+
+# thomo.ART StudioCockpit (v3.08 - FLEXMOD Edition)
+
+Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
+
+![thomo.ART StudioCockpit — Integrierte Studio-Module im Überblick](assets/hero-showcase.gif)
+
+> **💬 Feedback & Community:** Du hast eine Idee, Frage oder einen Bugreport? Mach mit bei den **[GitHub Discussions](https://github.com/tmode-1960/TA-StudioCockpit/discussions)** oder erstelle ein **[Issue](https://github.com/tmode-1960/TA-StudioCockpit/issues/new/choose)** — StudioCockpit wird aktiv weiterentwickelt und frühes Nutzer-Feedback fließt direkt in neue Features ein!
+
+---
+
+## 🧩 Integrierte Studio-Module
+
+### 🎨 Image Studio
+* **Model & LoRA Hub:** Wähle Modell-Presets (*ZImage*, *Qwen-Image 2.1*, *Krea2-Turbo*, *FLUX3-Klein*, *MOSS-Image*, *FLUX1-DEV-FP8*, *Minimax H3 Image* usw.) mit Schnellzugriff-Favoriten-Pills, nativen Themed-Editoren für Model- & Sampler-Presets inkl. Drag-and-Drop-Sortierung sowie einem integrierten LoRA-Stack mit Live-Stärkereglern und automatischer Trigger-Word-Erkennung.
+* **KI-Prompt-Engine (3-Wege):** Wechsle zwischen `🚫 Manual`, `✨ T2I Booster` und `🖼️ I2I Analysis` (Vision-LLM + Bildupload) für `positive`, `additional` und `negative` Prompt-Kanäle mit lokalen LLMs (LM Studio, Ollama) oder optionalen Cloud-Providern (Gemini, OpenAI, OpenRouter, Groq).
+* **Prompt Hub (`🎲 Prompts` & `🎨 Styles`, `🧩 Builder`, `🪄 Extract`, `✨ AI Pick`, `📚 / 🎨 Library`, `💾 Save`, `↺ Default`):** Würfle Motive aus der **Datenbank** (435+ kuratierte Prompts), Offline-**Wildcards** oder per **KI (LLM)**, baue strukturierte Prompts im **Modular Prompt Builder** (`AND`/`OR`/`NOT`-Tag-Regeln & **AI Extract** aus Text/Bildern), erhalte **AI Style Pick**-Vorschläge und lade oder mische bis zu 4 visuelle Stile über den **Style Mixer** (`➕ Mix` mit `0.4×–1.4×` Gewichtung, deterministisches **🔗 Combine** oder LLM-gestütztes **✨ AI Mix** mit Negative-Prompt-Deduplizierung) aus 274 integrierten **Fooocus Styles** (GPL-3.0, siehe [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)) — mit optionalem `Auto`-Roll bei Generierung, 1-Klick-Reset `↺ Default`, Favoriten, eigenen JSON-Packs sowie JSON/CSV/TXT-Import & -Export.
+* **Sampling, Upscaling & Overlays:** 1-Klick-Sampler- & Seitenverhältnis-Presets (`16:9`, `1:1`, `9:16`, `4:3`, `21:9`), KI-Upscaling, Schärfen, Hintergrundentfernung, Signatur-/Text-Overlays mit Auto-Kontrast-Schriftfarbe und Vorher/Nachher-Vergleich.
+* **Studio Viewer & Session Filmstrip:** Prüfe Generierungen mit 1-Klick-Aktionen (*Seed wiederverwenden*, *Alle Parameter übernehmen*, *An DiscordGIF senden*, *An VideoMaker senden*).
+
+![Image Studio — Model Presets, Prompt Hub & Live Preview](assets/Modul-Image-2.jpg)
+
+<details>
+<summary>Technische Details & Tabs (Image Studio)</summary>
+
+* **ComfyUI / FLEXMOD Nodes ([TA-ComfyUI-Nodes-Pack](https://github.com/tmode-1960/TA-ComfyUI-Nodes-Pack)):** Angetrieben von `TAModelPreset`, `TASamplerPreset`, `TASmartLLM`, `TAPromptHub`, `TAPromptController`, `TASeedVR2Gate` und `TAFastLaplacianSharpen`.
+* **Opt-In Plato's Keys:** Unterstützt `PlatosKeyPatchCLIP` (`ComfyUI-H3-Text-Encoders`) und `ComfyUI-PlatoKeys` mit ComfyUI-Key-Erkennung, Encoder-Kompatibilitätsprüfung und integriertem Hugging-Face-`.safetensors`-Key-Downloader.
+* **Rechte Panel-Tabs:** Aufgeteilt in **Sampling** (Seed-Modus, Sampler-Presets, Dimensionen), **Upscale & FX** (SeedVR2, Schärfen & Filmkorn), **Export** (verlustfreies PNG, **🏷️ Civitai Export** mit A1111-`parameters` & AutoV2-Hashing sowie Ausgabeoptionen) und **Signature** (Signatur- & Text-Overlays).
+* **Sicherheit:** Cloud-LLM-API-Keys werden verschlüsselt per Windows DPAPI (`CryptProtectData`) gespeichert.
+
+</details>
+
+### 🖼️ Gallery
+* **Schneller Multi-Root-Indexer:** Durchsuche lokale Bilder und Videos (`.png`, `.jpg`, `.webp`, `.mp4`, `.webm`, `.mov`) über mehrere gespeicherte Root-Ordner hinweg mit persistentem JPEG/FFmpeg-Thumbnail-Cache und automatischem Nachladen per Infinite Scroll.
+* **Flexible Ansichten & Organisation:** Wechsle zwischen **Masonry**, **1:1 Grid** und **Explorer Rows** mit Live-Layout-Anpassung, eigenen Benutzerordnern, Favoriten, Suche/Filterung und einem Filter für persönliche Notizen.
+* **Lightbox-Inspektor & 1-Klick-Wiederverwendung:** Inspiziere zoombare Medien mit unterem Filmstreifen, persönlichen Notizen und eingebetteten Generierungs-Metadaten — und springe per **Parameter laden**, **Prompt → T2I** oder **Als I2I nutzen** direkt zurück ins **Image Studio** oder übergebe direkt an **DiscordGIF** / **VideoMaker**.
+* **Batch-Aktionen & sicheres Löschen:** Wähle mehrere Elemente zum Verschieben, Kopieren, Vormerken in **Purgatory** (mit 1-Klick-Rettung) oder endgültigen Löschen (mit themed Bestätigungsdialog) sowie integriertem Tastenkürzel-Modal.
+
+![Gallery — Multi-Root Media Indexer & Layout Controls](assets/Modul-Gallery-2.jpg)
+
+![Gallery — Full-Viewport Lightbox, Workflow Inspector & File/Format Chips](assets/Modul-Gallery-3.jpg)
+
+<details>
+<summary>Metadaten- & Workflow-Details (Gallery)</summary>
+
+* **Metadaten-Extraktion:** Löst verkabelte Text-Nodes, `UnetLoaderGGUF`-Checkpoints sowie LLM-/I2I-Sidecar-Prompts direkt aus generierten Dateien auf.
+* **Pure View & Zoom:** Unterstützt 1:1-Pixel-Zoom, Anpassen an Bildschirmgröße und ablenkungsfreien Pure-Modus in der Lightbox.
+
+</details>
+
+### 👾 DiscordGIF
+* **Lokale Bibliothek & Tenor-Suche:** Verwalte deine lokale Sammlung animierter GIFs, filtere über Kategorie-Pills, organisiere Favoriten und suche/lade GIFs direkt von Tenor herunter.
+* **KI Image-to-GIF:** Animiere jedes hochgeladene Bild — oder ein direkt aus **Image Studio** oder **Gallery** gesendetes Bild — mit ComfyUI-Animations-Workflows.
+* **Discord Quick-Paste (`Alt+G`):** Sende oder kopiere GIFs direkt nach Discord über Win32-Zwischenablage/File-Drop-Integration mit optionalem Auto-Paste und konfigurierbarem globalem Hotkey.
+
+![DiscordGIF — Local GIF Collection & Discord Quick-Paste](assets/Modul-DiscordGIF-1.jpg)
+
+<details>
+<summary>Workflow- & Konfigurationsdetails (DiscordGIF)</summary>
+
+* **Direkte Modul-Übergabe:** Sowohl der Image-Studio-Viewer als auch die Gallery-Lightbox enthalten eine 1-Klick-Aktion *An DiscordGIF senden*, die das Bild direkt in den KI-GIF-Generator lädt.
+* **Eigener GIF-Ordner:** Konfiguriere und scanne beliebige lokale Ordner als aktive GIF-Sammlung.
+
+</details>
+
+### 🎬 VideoMaker
+* **Komplette MiniMax H3 / Wan 2.2 Suite:** Integrierter 7-Tab-ComfyUI-Videoproduktions-Workspace direkt in StudioCockpit:
+  * **Storyboard & Director:** Multi-Shot-Sequenzen mit FL2V-Kontinuität (`from_prev`) und integriertem KI-Storyboard-Assistenten.
+  * **Quick Clip, Morph & Transform, Long Clip:** Schnelle Einzel-Takes, Frame-zu-Frame-Morphing und längere Multi-Segment-Clips (mit optionalen **BExplains RefPacks** für wiederverwendbare VAE-gecachte Charakter-, Outfit-, Location- und Stil-Referenzen).
+  * **Lipsync & Avatar Studio:** Audiogesteuerte Portrait-Animation (MiniMax H3 + Wav2Vec2 + Eclipse) mit optionaler Demucs-Stimmisolation und Untertiteln.
+  * **Player & FFmpeg Stitcher:** Kombiniere Szenen, wende mitgelieferte Film-LUTs (`.cube`) an, füge automatisch passende Soundscapes hinzu und skaliere Eco-Renders auf 1080p hoch.
+  * **Models:** Pre-Flight-Checkpoint-Prüfung, Speicherplatz-Check und fortsetzbarer Multi-Part-Downloader.
+* **Projekt- & Modul-Übergabe:** Speichere/lade komplette Videoprojekte und sende Bilder direkt aus **Image Studio** oder **Gallery** in den VideoMaker.
+
+![VideoMaker — Storyboard Director, Quick Clip & Lipsync Studio](assets/Modul-VideoMaker-1.png)
+
+<details>
+<summary>Hardware- & Setup-Details (VideoMaker)</summary>
+
+* **Hardware-Profile & Turbo-Modus:** Passt Auflösungs-/Preset-Standardwerte an dein GPU-Profil an und verfolgt den Live-ComfyUI-Renderfortschritt inklusive Abbruch-Unterstützung.
+* **Extensions & ComfyUI-Steuerung:** Integrierte Extension-Statusprüfung, Installer und ComfyUI-Neustart-Button (inklusive optionalem `BExplains RefPacks` + `MiniMax H3 RefPacks`, die bestehende H3-Gewichte ohne zusätzliche KI-Modelldownloads wiederverwenden).
+
+</details>
+
+### 🎵 MusicMaker
+* **KI-Songgenerierung (`YuE2-Song` & `MiniMax Music 3`):** Erstelle komplette Songs mit wählbarer `YuE2`- oder `MiniMax Music 3` (Plenio 2.0)-Engine aus Stil-Prompts, **Lyrics & Song Sheet**-Strukturen und Plenio-Vorlagen — inklusive generiertem Cover-Artwork und persistentem **History**-Tab.
+* **Mastering, Refine & Voice Swap:** Optionale 48-kHz-Audioveredelung (`Refine`) und eigene Stimmkonvertierung (**RVC**) über ein lokales Applio-Backend mit wählbaren Stimmmodellen.
+* **Untertitel & Übersetzung:** Automatische `.srt`-Lyric-Ausrichtung via `faster-whisper`, bidirektionale **EN ↔ DE** `.srt`-Übersetzung und DaVinci-Resolve-fertiger Untertitel-Export.
+* **Integrierter Player, Results & Models:** Höre Tracks mit synchronisierten Lyrics im **Player**-Tab, lade Audio, Cover-Artwork und `.srt`-Dateien unter **Results** herunter und prüfe oder lade Modellgewichte unter **Models & Status**.
+
+![MusicMaker — AI Song Generation, Lyrics & Song Sheet](assets/Modul-MusicMaker-1.png)
+
+<details>
+<summary>Tab-Struktur & Audio-Backends (MusicMaker)</summary>
+
+* **6 Tabs:** **Lyrics & Sheet**, **Mastering & Refine**, **Player**, **Results**, **History** und **Models & Status** (ComfyUI-Modellprüfung & 1-Klick-Hugging-Face-Downloader).
+* **Optionales RVC-Setup:** Konfiguriere ein eigenes Stimmmodell-Verzeichnis (oder nutze den Applio-Standard) in den MusicMaker-Einstellungen; enthält eine Anleitung für Referenz-Stimmaufnahmen (`Stimmaufnahme-Vorlage-RVC.pdf`).
+* **Antigravity Skills (`.exe` & Repo):** Repo-Nutzer erhalten sowohl `studio-cockpit` (alle 4 Module + modulübergreifende Pipelines) als auch `music-maker` automatisch aus `.agents/skills/`. Standalone-`.exe`- / Release-ZIP-Nutzer können `antigravity\skills\*` nach `%USERPROFILE%\.gemini\config\skills\` kopieren (erfordert Python 3 und ein laufendes Studio Cockpit auf Port `8095`), um Image Studio, VideoMaker, MusicMaker und DiscordGIF direkt aus Antigravity heraus zu steuern.
+
+</details>
+
+---
+
+## ⚙️ Plattform- & Desktop-Funktionen
+* **Native Desktop-App (`pywebview` / Edge WebView2):** Läuft als eigenständige Windows-App (`StudioCockpit.exe`) oder über `--browser` in jedem Browser auf Port `8095`.
+* **Themes & Lokalisierung:** Mehrere Dark-/Light-Studio-Themes + Akzentfarben, zweisprachige UI (**Deutsch / English**) und über Neustarts hinweg gemerktes aktives Modul.
+* **Hardware- & ComfyUI-Steuerung:** Live-GPU-/VRAM-Überwachung, ComfyUI-Launcher, **Restart ComfyUI**-Steuerung & Statusanzeige (Port `8188`), optionaler **Extra Models & LoRAs Folder** sowie integrierter GitHub-Release-Updater mit formatierten HTML-Release-Notes.
+
+---
+
+## 📋 Voraussetzungen & Einrichtung
+
+> **GPU-Kompatibilität:** **NVIDIA RTX GPUs (CUDA)** werden für volle Feature-Unterstützung empfohlen (inklusive `SageAttention`, `Kitchen INT8`, `SeedVR2` und **VideoMaker** / **MusicMaker**). **AMD GPUs** werden über ComfyUI unterstützt (am besten unter **WSL2 + ROCm** oder Windows ZLUDA/DirectML) — stelle dazu in **Image Studio** unter **Fine-Tuning & Finish → Attention Engine** auf **Standard** um und deaktiviere **Kitchen INT8**; CUDA-spezifische Optimierungen und einige Video-/Audio-Nodes stehen ggf. nicht oder nur eingeschränkt zur Verfügung.
+
+### Option A: Standalone Windows-Release (`StudioCockpit.exe`)
+1. Lade die neueste `tA-Studio-Cockpit_vX.XX_win64.zip` von den [GitHub Releases](https://github.com/tmode-1960/TA-StudioCockpit/releases) herunter und entpacke sie.
+2. Starte **ComfyUI** (`http://127.0.0.1:8188`) — oder konfiguriere den ComfyUI-Launcher direkt in StudioCockpit.
+3. Starte **`StudioCockpit.exe`** (oder **`start.bat`** beim Betrieb aus den Quellen). Das Desktop-Fenster öffnet sich automatisch (Browser-Fallback: `http://127.0.0.1:8095`).
+
+> **Hinweis zu Windows SmartScreen:** `StudioCockpit.exe` ist nicht digital signiert, daher zeigt Windows beim ersten Start ggf. eine Meldung *„Unbekannter Herausgeber“* — klicke auf *Weitere Informationen → Trotzdem ausführen*.
+
+<details>
+<summary>SHA-256 in PowerShell prüfen</summary>
+
+```powershell
+Get-FileHash -Algorithm SHA256 -LiteralPath ".\tA-Studio-Cockpit_vX.XX_win64.zip"
+```
+
+Vergleiche den ausgegebenen Hash mit der zugehörigen `.sha256`-Datei beim jeweiligen Release unter [GitHub Releases](https://github.com/tmode-1960/TA-StudioCockpit/releases). Der integrierte Auto-Updater prüft `.sha256`-Prüfsummen ebenfalls automatisch, sofern vorhanden.
+
+</details>
+
+### Option B: Start aus Python-Quellcode
+1. Python **3.11+** (Windows) und Git.
+2. Repository klonen:
+   ```bash
+   git clone https://github.com/tmode-1960/TA-StudioCockpit.git
+   cd TA-StudioCockpit
+   ```
+3. Python-Abhängigkeiten installieren:
+   ```bash
+   pip install -r requirements.txt
+   ```
+4. App starten:
+   ```bash
+   python server.py
+   ```
+   Nutze `python server.py --browser`, um die Oberfläche im Standardbrowser statt im Desktop-Fenster zu öffnen.
+
+### Erforderliche externe Backends & ComfyUI Nodes
+* **ComfyUI (`http://127.0.0.1:8188`):** Erforderliches Backend für **Image Studio**, **VideoMaker**, **MusicMaker** und **DiscordGIF** (KI Image-to-GIF; lokale GIF-Bibliothek, Tenor-Suche und Quick-Paste funktionieren eigenständig).
+* **Image Studio Core Nodes ([TA-ComfyUI-Nodes-Pack](https://github.com/tmode-1960/TA-ComfyUI-Nodes-Pack)):** **Erforderlich** für die Bildgenerierung in **Image Studio** (`TA-FLEXMOD-LLM` & `TA-*` Nodes in ComfyUI `custom_nodes`).
+* **Modulspezifische ComfyUI Nodes:** Nur erforderlich, wenn die jeweiligen Module genutzt werden — z. B. MiniMax H3 / Wan 2.2 / VHS / Eclipse (für **VideoMaker**), `SeedVR2` / Background-Removal (für **Upscale & FX** / **BG-Remover**) oder `YuE2` (für **MusicMaker**).
+
+### Optionale externe Tools & Backends
+* **FFmpeg (`ffmpeg` / `ffprobe` im `PATH`):** Erforderlich für Video-Stitching, LUT-Grading, GIF-Erstellung und Video-Thumbnails in der Gallery.
+* **LM Studio / Ollama:** Optionale lokale LLM-Backends für Prompt-Boosting und I2I-Bildanalyse.
+* **Applio (RVC):** Optionale lokale Installation für Stimmkonvertierung in MusicMaker.
+* **BExplains RefPacks (`ComfyUI-RefPacks` + `ComfyUI-MiniMax-H3-RefPacks`):** Optionale Erweiterungen für wiederverwendbare VAE-gecachte Referenzpakete in **VideoMaker** (über den Extensions-Tab installierbar; keine zusätzlichen KI-Modellgewichte erforderlich).
+
+---
+
+## 🛡️ Sichere Updates & private Daten (`data/`)
+* **In-App Auto-Updater:** StudioCockpit prüft automatisch GitHub Releases, zeigt formatierte Release-Notes an, verifiziert die zugehörige `.sha256`-Prüfsumme (falls vorhanden) und aktualisiert sicher, ohne `data/` anzutasten.
+* **Manuelle / Git-Updates:** Das Ersetzen der `StudioCockpit.exe` aus einem neuen Release-ZIP (oder `git pull --ff-only` beim Betrieb aus den Quellen) erhält alle Einstellungen und persönlichen Bibliotheken.
+
+Alle persönlichen Daten liegen strikt im per `.gitignore` ausgeschlossenen Ordner `data/`:
+* `data/config.json` — ComfyUI-Pfade, verschlüsselte API-Keys und UI-/Moduleinstellungen
+* `data/gallery_cache/` — Nicht-destruktiver Galerie-Index, Thumbnails, Favoriten, Purgatory, Notizen und eingebundene Root-Ordner
+* `data/user_prompts.json` & `data/user_styles.json` — Persönliche Prompts, Favoriten und eigene Styles
+* `data/gif_config.json` & `data/gif_library.json` — DiscordGIF-Einstellungen und gespeicherte GIF-Sammlung
+* `data/webview/` — Desktop-WebView-Profil und Fensterzustand
+
+In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrücklich eine Aktion auslöst (Verschieben, Kopieren, Löschen oder Exportieren von Kopien mit Wasserzeichen).
+
+---
+
+## 🔒 Sicherheitshinweise
+* **Standardmäßig nur lokal:** StudioCockpit bindet an `127.0.0.1:8095` und validiert `Host`- sowie `Origin`- / `Sec-Fetch-Site`-Header zum Schutz vor DNS-Rebinding und Cross-Site-Anfragen.
+* **Verschlüsselte API-Keys:** Cloud-LLM-API-Keys werden im Ruhezustand per Windows DPAPI (`CryptProtectData`) verschlüsselt und niemals unmaskiert an den Browser gesendet.
+* **Netzwerkfreigabe (`--host 0.0.0.0`):** StudioCockpit besitzt derzeit **keine integrierte Benutzerauthentifizierung**. Gib `--host 0.0.0.0` **nicht** in nicht vertrauenswürdigen oder öffentlichen Netzwerken frei.
+
+---
+
+## 📝 Letzte Änderungen (Changelog)
+
+* **v3.08:**
+  * **Gallery — Ungenutzte Inline-`<lora:...>`-Prompt-Tags in ComfyUI-Workflows ignorieren (`server.py`, `modules/gallery_indexer.py`):** `extract_image_metadata()` übernimmt Inline-`<lora:...>`-Tags aus `positive_prompt` (z. B. `TAPromptHub`) nicht mehr, wenn `has_comfy_prompt` wahr ist (ComfyUI lädt LoRAs nur über dedizierte Loader-Nodes, nicht aus dem Prompt-Text), und erhöht `meta_v` (`4` → `5`), sodass gecachte Einträge automatisch aktualisiert werden.
+
+* **v3.07:**
+  * **Gallery — Lesbare LoRA-Chips & Filterung aktiver LoRAs (`web/style.css`, `server.py`, `modules/gallery_indexer.py`):** `.gal-lb-tech-chip.is-lora` nutzt nun `--accent-bright` (`#c4b5fd`) statt `--accent-soft` (14 % Deckkraft) als Textfarbe, wodurch LoRA-Chips im Lightbox-Inspektor klar lesbar sind; `extract_image_metadata()` entpackt nun `{"__value__": [...]}` in `Lora Loader (LoraManager)`, schließt `active: false` sowie LoRAs mit Stärke `0` über alle Loader-Nodes hinweg aus (ohne sie nachträglich aus `text` zu importieren) und erhöht `meta_v` (`3` → `4`), damit gecachte Galerie-Einträge automatisch bereinigt werden.
+
+* **v3.05:**
+  * **Gallery — Einheitliches Cockpit-Styling für `.btn-primary` (`web/style.css`):** `.btn-primary` (genutzt von `#btnGalLbApply` *Parameter ins Images-Modul laden* und `#btnGalWmApply` *Anwenden (Kopie)*) im einheitlichen Akzent-Gradient-Design analog zu `.btn-generate` gestaltet statt des ungestylten Browser-Standardbuttons.
+
+* **v3.04:**
+  * **Gallery → Images — Vorschau-Fix & Button-Umbenennung (`web/app.js`, `web/index.html`, `web/gallery_module.js`):** `extractAndApplyImageMetadata()` lädt `mainPreview.src` beim Übernehmen von Bildern aus sekundären Gallery-Roots oder Unterordnern nun über `/api/gallery/media?root=...&path=...` (behebt das defekte Vorschau-Icon) und benennt `Parameter ins Cockpit laden` in **Parameter ins Images-Modul laden** um.
+
+* **v3.03:**
+  * **Gallery — Lightbox Audio-Stage Sichtbarkeits-Fix (`web/style.css`):** `.gal-lb-audio-stage[hidden] { display: none !important; }` ergänzt, damit `display: flex` das `hidden`-Attribut nicht mehr überschreibt und der Audio-Player bei Bildern oder Videos in der Lightbox ausgeblendet bleibt.
+
+<details>
+<summary>Ältere Releases (v1.21 – v3.02)</summary>
+
+* **v3.02:**
+  * **Gallery — Audio-Lyrics-Viewer, lokales Whisper (GPU) & Headless-Ordner-Fallback (`modules/gallery_indexer.py`, `modules/music_maker/srt_translate.py`, `web/index.html`, `web/gallery_module.js`, `web/style.css`):** Audio-Lyrics-Bereich im Gallery Lightbox-Inspektor zum Auslesen eingebetteter `Plenio FLAC`-Metadaten, Audio-Tags und `.srt`/`.lrc`/`.txt`-Sidecars mit klickbaren Cues; lokale `faster-whisper`-Transkription (`/api/gallery/audio_lyrics/detect`) mit Sprachauswahl (`Auto / EN / DE / FR / ES`) und Sidecar-Speicherung (`/api/gallery/audio_lyrics/save`); automatische CUDA-GPU-Erkennung (`small` → `base` auf `float16` mit CPU-Fallback), Modell-Caching und Halluzinationsfilter in `srt_translate.py`; sowie `window.prompt`-Ordnerpfad-Fallback für `+ Ordner` im Browser-/Headless-Modus.
+
+* **v3.01 (umfasst v2.97 – v3.01):**
+  * **Gallery — Workflow-Badge, Hover-Topbar, bildschirmfüllende Lightbox & Datei-/Format-Chips (`web/index.html`, `web/gallery_module.js`, `web/style.css`):** Hover-`WF ✓` / `WF ✕`-Badges auf Galerie-Karten (und inline `.gal-row-wf-badge` in `mode-rows`) zusammen mit `⚡` und `★`/`☆` in einer gemeinsamen `.gal-card-top-bar`-Zeile; `.gal-lightbox-dialog` auf `calc(100vw - 16px)` × `calc(100vh - 16px)` mit `8px` Padding erweitert; und `#galLbMetaRow` durch ein eigenes **Datei & Format / File & Format**-Chip-Panel (`#galLbFileInfoWrap`) unter **Technik & LoRAs** ersetzt (Auflösung, `MP`, Seitenverhältnis via `formatAspectRatio()`, Dateigröße, Datum).
+
+* **v2.96:**
+  * **VideoMaker — Modell-Download-Fortschritt & Größen-Fix (`modules/video_models.py`, `modules/video_maker.py`, `web/style.css`):** `size_gb` für `minimax_h3_video_vae_fp16.safetensors` (`0.4` → `4.85` GB) und `minimax_h3_audio_vae_fp32.safetensors` (`0.3` → `0.56` GB) korrigiert, Vorab-Gesamtgrößenprüfung per `_probe_remote_size()`, Status-Reset und Byte-Rollback bei Retries in `_download_worker()` / `download_chunk()` ergänzt sowie `.vm-modals-root .progress-wrap` / `.progress-bar` sichtbar gestylt.
+
+* **v2.95:**
+  * **Library — „🌐 Alle Ordner“ Gesamtübersicht (`modules/gallery_indexer.py`, `web/gallery_module.js`):** Virtuellen Eintrag **🌐 Alle Ordner / 🌐 All Folders** (`root=all`) oben in `#selGalRoot` bei mehreren Roots ergänzt; aggregiert Einträge, Zähler, Suche, Filter, Sortierung, Pagination und Rescans über alle Roots und leitet Einzelaktionen (Favoriten, Purgatory, Notizen, Löschen, Wasserzeichen, Ordner öffnen, Clean PNG) an das jeweilige `item.root` weiter.
+
+* **v2.94:**
+  * **Image Studio — Full-HD-Layout-Fixes (`web/style.css`):** Unter `@media (max-width: 1920px)` (ohne Änderung für `> 1920px`-Monitore) bricht `.prompt-hub-toolbar` sauber zweizeilig um, damit `<select>` nicht mehr mit `Auto` überlappt und `💾 Speichern` nicht abgeschnitten wird; `#cardLora .card-header` bleibt einzeilig.
+
+* **v2.93:**
+  * **Watermark Studio — X/Y-Positions-Feinjustierung (`web/index.html`, `web/gallery_module.js`, `modules/gallery_indexer.py`):** Prozentuale Slider **Versatz X** und **Versatz Y** (`-25%` bis `+25%`, `0.5%` Schritt) sowie `↺ 0`-Reset-Button mit Live-Canvas-Vorschau, `localStorage`-Persistenz (`ta_gal_wm_prefs_v1`) und passender Backend-Platzierung in `watermark_items()` für Text und Logo ergänzt.
+
+* **v2.92:**
+  * **Gallery — Verwaiste Purgatory-Einträge bereinigen & Wasserzeichen-Sichtbarkeit (`modules/gallery_indexer.py`):** `scan_and_index()` entfernt nicht mehr existierende Pfade aus `self._purgatory` (`purgatory.json`) und `watermark_items()` entfernt neu erzeugte `*_wm.<ext>`-Ausgaben explizit aus `self._purgatory`.
+
+* **v2.91:**
+  * **VideoMaker — Zeilenweises Storyboard & LM-Studio-Support (`modules/video_maker.py`):** Mehrzeilige Eingaben im Storyboard-Assistenten (`vm_aiIdeaInput`) werden zeilenweise in einzelne Szenen aufgeteilt; **LM Studio** (`lms_url` / `LMStudio/...`) zusätzlich zu Ollama und Gemini in `generate_ai_storyboard_director()` ergänzt.
+
+* **v2.89:**
+  * **Watermark Studio — Persistentes Logo & Einstellungen (`web/gallery_module.js`):** Ausgewähltes PNG/WebP-Logo (`logoDataUrl` + Dateiname) sowie alle Watermark-Studio-Einstellungen werden in `localStorage` (`ta_gal_wm_prefs_v1`) gespeichert.
+
+* **v2.88:**
+  * **Watermark Studio — Optionale Prompt- & Metadaten-Übernahme (`web/index.html`, `web/gallery_module.js`, `modules/gallery_indexer.py`):** Checkbox `#chkGalWmKeepMeta` ergänzt (standardmäßig aus, sodass `*_wm`-Kopien ohne Prompts/Metadaten exportiert werden); bei Aktivierung bleiben PNG-Chunks (`PngInfo`) und JPEG/WebP-`exif`-Daten erhalten.
+
+* **v2.87:**
+  * **Watermark Studio — Sofortige Galerie-Aktualisierung (`modules/gallery_indexer.py`):** `self._last_scan_ts = 0.0` in `watermark_items()` vor `self.scan_and_index(force=False)` zurückgesetzt, sodass neu erzeugte `*_wm.<ext>`-Kopien sofort nach **Anwenden (Kopie)** in der Galerie erscheinen.
+
+* **v2.86:**
+  * **Watermark Studio — Text-Schriftartauswahl (`web/index.html`, `web/gallery_module.js`, `modules/gallery_indexer.py`):** 9-Schriftarten-Auswahl des Image-Moduls (`#selGalWmFont`) im **📝 Text**-Tab des Watermark Studios ergänzt, unterstützt durch `GET /api/gallery/font` (`FontFace`-Live-Vorschau) und `_find_font_file()` / `ImageFont.truetype()`.
+
+* **v2.85 (umfasst v2.76 – v2.85):**
+  * **Gallery — Boolesche Suche, Duplikat-Finder, Watermark Studio (Live-Vorschau & PNG-Logo) & UI/Docs (`modules/gallery_indexer.py`, `web/index.html`, `web/gallery_module.js`, `README.md`, `TODO.md`):** Boolesche Suche (`AND`, `OR`/`|`, `"exakte Phrasen"`, `-Ausschlüsse`), exakter SHA-256-**Duplikat-Finder** (`👯 Duplikate`) mit unbeschnittenen `220px`-Vorschauen und Purgatory-Bereinigung, nicht-destruktives **Watermark Studio** (`💧 Wasserzeichen` via **`☑ Auswählen (Strg+Klick)`** oder direkt in der **Lightbox**) mit Live-Canvas-Vorschau, **Text**- & **PNG/WebP/SVG-Logo-Stempel**-Modi, Fortschrittsbalken und schneller inkrementeller Indexierung; `galStatsBadge` an das rechte Ende der Toolbar verschoben, **Wotan** unter *Besonderer Dank* erwähnt und den Abschnitt **Sichere Updates & private Daten (`data/`)** in `README.md` ergänzt.
+
+* **v2.75:**
+  * **VideoMaker — Einzel-Szenen-Auflösung, FPS & Seed-Fix (`web/video_module.js`):** `renderSingleScene()` liest nun `selResolution`, `selFps` und `getEffectiveVideoSeed()` statt nicht existierender Element-IDs (`selectResolution`/`selectFps`/`inputVideoSeed`), sodass Einzel-Szenen-Renders Format, FPS und Seed korrekt übernehmen.
+
+* **v2.74:**
+  * **MusicMaker — YuE2-Checkpoint-Tiefenprüfung, Schreibschutz-Prüfung & `HF_ENDPOINT`-Support (`modules/music_maker/music_service.py`, `web/music/app.js`, `TODO.md`):** Safetensors-Header-Prüfung für YuE2-Checkpoint-Layer-Anzahl (Warnung bei >28-Layer-Checkpoints wie 4.6B und Blockieren gemischter Music/Text-Hälften), zuverlässige `_is_dir_writable()`-Prüfung zum Überspringen schreibgeschützter ComfyUI-Modellordner, `HF_ENDPOINT`-Mirror-Support für Hugging-Face-Downloads und optionale Plenio 2.0+-Punkte in `TODO.md` ergänzt.
+
+* **v2.73 (umfasst v2.69 – v2.73):**
+  * **VideoMaker — Storyboard-Keyframes, UI-Handler-Exporte, Durchsuchen-Buttons & Szenen-Persistenz (`modules/video_comfy.py`, `web/index.html`, `web/video_module.js`):** `NGContextImage`-Validierungsfehler behoben (`"content": "composition"` statt `"scene"`), inline aufgerufene Storyboard-/VideoMaker-Handler (`deleteScene`, `renderSingleScene`, `triggerSceneImageUpload`, `removeSceneFrame`, `cancelActiveRender`, etc.) aus der IIFE auf `window` exportiert, kompakte linksbündige **📂 Browse / 📂 Durchsuchen**-Buttons unter allen VideoMaker-Dropzones ergänzt und `saved_at`-Zeitstempel-Sync + `pagehide` `keepalive`-Speicherung für zuverlässige Szenen-Persistenz hinzugefügt.
+
+* **v2.68:**
+  * **Stabilität, Range-Streaming, Limits & Frontend-Hardening (`modules/discord_gif.py`, `modules/music_maker/`, `modules/video_*.py`, `modules/updater.py`, `web/`):** `600s`-ComfyUI-Polling-Timeout in DiscordGIF, HTTP-`bytes=-N`-Suffix-Ranges korrigiert, lokales Audio-Fallback-Matching verschärft und `_history_lock` in MusicMaker ergänzt; Frame-/FPS- & ZIP-Entpack-Limits in `video_comfy.py` und `updater.py`, Newline-Filterung in `video_stitcher.py`, begrenzter `_whisper_cache` (32 Einträge), `mktemp` in `wsl_vocal_align.py` ersetzt sowie `encodeURIComponent` + `_safeHrefUrl()` im Frontend ergänzt.
+
+* **v2.67:**
+  * **Nicht-brechendes Sicherheits-, Bug- & Concurrency-Hardening (`server.py`, `comfy_client.py`, `modules/`, `web/video_module.js`, `web/gif_module.js`):** Fehlende `base64`/`copy`-Imports sowie `uvr_stems/`-Stem-Löschung + `utf-8-sig`-SRT-Lesen in MusicMaker korrigiert, überflüssiges `super().do_GET()` in `video_maker.py` und `KNOWN_LORA_TRIGGERS`-Shadowing in `comfy_client.py` entfernt, Schreibziel-Dateinamen gegen Path Traversal gehärtet (`video_maker.py`, `discord_gif.py`, `updater.py`), Extension-/Tenor-DOM-Ausgaben gegen XSS escaped, `voice_swap.py`-Worker-Args auf JSON-`sys.argv` umgestellt, `TA_WSL_PYTHON`/Auto-Erkennung in `srt_translate.py` ergänzt und atomare JSON-Schreibvorgänge mit eindeutigen Temp-Dateinamen und Locks abgesichert.
+
+* **v2.66:**
+  * **Style Mixer — Aktives LLM-Badge (`web/index.html`, `web/style_library.js`):** Live-Badge `#styleMixerLlmBadge` in der **🎨 Style Mixer**-Leiste ergänzt, das vor dem Klick auf **✨ AI Mix** das aktuell gewählte Cockpit-LLM anzeigt und sich bei `#selLLMModel`-Änderungen automatisch synchronisiert.
+
+* **v2.65:**
+  * **Style Library — Multi-Select Style Mixer & AI Blend (`modules/style_library.py`, `web/style_library.js`, `web/index.html`, `web/style.css`):** Nicht-brechendes **➕ Mix**-Toggle auf Style-Karten (bis zu 4 Stile) mit Gewichtungsauswahl (`0.4×`–`1.4×`), **🔗 Combine** (gewichtetes Zusammenführen + deduplizierte Negative Prompts) und **✨ AI Mix** (`POST /api/styles/mix` für widerspruchsfreie Hybrid-Prompts mit Offline-Fallback).
+
+* **v2.64:**
+  * **SHA-256-Prüfsummen-Doku & Auto-Updater-Verifizierung (`README.md`, `modules/updater.py`):** Einklappbare **SHA-256 in PowerShell prüfen** (`Get-FileHash`)-Anleitung unter *Option A: Standalone Windows-Release* ergänzt und den integrierten GitHub-Auto-Updater so erweitert, dass er automatisch das passende `.sha256`-Asset herunterlädt und vor dem Entpacken verifiziert.
+
+* **v2.63:**
+  * **Prompt- & Style-Randomizer — Redundanten „Aus“-Modus entfernt (`web/index.html`, `web/prompt_library.js`, `web/style_library.js`):** Die Option `Off`/`Aus` aus `#selRandomPromptMode` und `#selRandomStyleCategory` entfernt, sodass **🎲 Prompts**, **🎨 Styles** und **Auto** immer direkt nutzbar sind; das Aktivieren des Workflow-LLM deaktiviert nun einfach **Auto**, statt den Prompt-Randomizer zu sperren.
+
+* **v2.62:**
+  * **AI Style Pick Verbesserungen (`modules/style_library.py`, `web/style_library.js`):** LLM-Kandidatenkatalog auf eine kompakte, vorbewertete & kategoriediverse Teilmenge (max. 90 Styles) für kleinere lokale Kontextfenster reduziert, naive Teilstring-Fallback-Suche durch Stoppwort-gefiltertes Ganzwort-Scoring ersetzt und `no_llm` vs. `bad_response` (`tried_model`) im Status-Header unterschieden.
+
+* **v2.61:**
+  * **AI Extract Abbrechen-Button (`web/index.html`, `web/prompt_library.js`):** Lokalisierten **Abbrechen / Cancel**-Button (`#btnExtractCancel`) in `#promptExtractPanel` ergänzt, um das Panel direkt zu schließen.
+
+* **v2.60:**
+  * **LM Studio Modell-ID-Auflösung (`modules/prompt_library.py`):** `_resolve_lmstudio_model()` in `call_configured_llm()` ergänzt, um Cockpit-/ComfyUI-Modellnamen gegen LM Studios Live-`/v1/models`-IDs (inkl. `/` vs. `_` und JIT-Laden) für **🪄 Extract** und **✨ AI Pick** aufzulösen.
+
+* **v2.59 (umfasst v2.52 – v2.59):**
+  * **LLM-Modell-Persistenz & Vision-Validierung (`web/app.js`, `server.py`):** Verhindert, dass `checkLLMStatus()`, `setLLMMode()` und `loadLLMModelsFromComfy()` gespeicherte lokale `T2I`/`I2I`-Modelle bei kurzen lokalen Timeouts mit Cloud-Modellen überschreiben; lokale/Vision-Defaults bevorzugt, `restoreState`-Reihenfolge korrigiert, Warnbadge `⚠️ Kein Vision-Modell` im `I2I`-Modus ergänzt und Health-Check-Timeout auf `2.0s` erhöht.
+  * **Modular Prompt Builder, AI Extract & AI Style Pick (`modules/prompt_library.py`, `modules/style_library.py`, `web/prompt_library.js`, `web/style_library.js`, `web/index.html`, `server.py`):** **🧩 Builder** (Kategorien, Options-Chips, `AND`/`OR`/`NOT`-Tag-Regeln, JSON-Merge/-Export mit Abbrechen-Button), **🪄 Extract** (Text/Bild → Builder-Blöcke über konfiguriertes Cockpit-LLM), **✨ AI Pick** (Top-3-Stilempfehlungen mit Offline-Fallback), vollständige DE/EN-Lokalisierung, `#txtPrompt`-Selektor-Fix und **„Auswahl merken“**-Checkbox (`confirm_close: false` über `/api/config`) im Schließen-Dialog ergänzt.
+
+* **v2.50:**
+  * **Style Library — Eigene Styles bearbeiten (`web/style_library.js`, `web/index.html`, `modules/style_library.py`):** **`✏️` Bearbeiten**-Button für eigene Styles im **Style Library**-Modal ergänzt, um Titel, Style-Text (Additional Prompt), Negative Prompt, Kategorie und Tags direkt an Ort und Stelle zu ändern.
+
+* **v2.49 (umfasst v2.39 – v2.49):**
+  * **Image Studio — Civitai-fertiger PNG-Export & Drop-Fix (`server.py`, `web/index.html`, `web/app.js`):** **🏷️ Civitai Export** (editierbares A1111-`parameters`-Modal, `TASamplerPreset`/`TAModelPreset`/`LoraManager`-Auflösung, nicht-blockierendes AutoV2-SHA256-Hashing mit nativer WSL/Windows-`comfy_root`-Erkennung, **ComfyUI-Workflow behalten** standardmäßig aus, nativer Speichern-unter-Dialog) und **Civitai-Metadaten automatisch einbetten** unter **💾 Export** (mit DE/EN-`(?)`-Hilfe) ergänzt sowie `#dropOverlay`-Handler auf `#moduleImageView` begrenzt.
+  * **VideoMaker — Opt-In-Erweiterungen & Fixes (`modules/video_models.py`, `modules/video_comfy.py`, `modules/video_maker.py`, `web/index.html`, `web/video_module.js`):** Optionales **Pika H3 Flex (6-Step)** LoRA, Opt-In `ComfyUI-sol-attn` H3-Memory-Patches, **Retake Range (MiniMax H3 Stitch)**, Auflösung & Format `?`-Hilfe-Popover, `To VideoMaker`-Bildübernahme-Fix und globale Morph-Dauer-/Reset-Handler ergänzt.
+
+* **v2.38:**
+  * **In-App-Changelog aus MusicMaker entfernt (`web/music/index.html`, `web/music/app.js`, `web/music/i18n.js`, `modules/music_maker/music_service.py`):** Einklappbare Changelog-/Versionshistorie-Box, Markdown-Renderer, i18n-Strings und `/api/changelog`-Endpunkt aus den MusicMaker-Einstellungen entfernt (Changelog und Release-Notes werden auf GitHub gepflegt).
+
+* **v2.37:**
+
+* **v2.36:**
+  * **MusicMaker Top-Layer-`?`-Tooltips & RVC/Applio-Hinweis (`web/music/app.js`, `web/music/style.css`, `web/music/i18n.js`):** `#globalTooltip` auf `popover="manual"` umgestellt, sodass `?`-Tooltips über offenen `<dialog>`-Modals erscheinen, Hover- + Klick-zum-Anpinnen analog zu `.help-popover` ergänzt und in `tip_voice_swap` klargestellt, dass Applio unter `%LOCALAPPDATA%\Applio` (oder `APPLIO_PATH`) erwartet wird.
+
+* **v2.35:**
+  * **„DISABLED“-Prompt-Kollision behoben (`server.py`):** `TA Smart LLM Status` `ShowText|pysssss`-Nodes (`2115`, `2116` / `"DISABLED"`) in `handle_extract_image_params` herausgefiltert, gezielt Node `1108` (`"Generated Prompt"`) ausgelesen, `KSampler.inputs.positive` verfolgt und negative `CLIPTextEncode`-Nodes übersprungen.
+
+* **v2.34:**
+  * **Generierte Image2Prompt-/LLM-Prompts laden (`server.py`):** `handle_extract_image_params` priorisiert bei **Parameter laden** den generierten Prompt (`ShowText|pysssss`, Sidecar-`.txt` oder `CLIPTextEncode`) vor `TAPromptHub`, sobald `TAPromptController` nicht auf `Manual Only` steht oder `TASmartLLM` aktiv ist.
+
+* **v2.33:**
+  * **Library-Modal-Aktionsbuttons Fix (`web/style.css`):** `width: 100%` auf `.prompt-hub-toolbar .prompt-tb-btn` begrenzt, damit `⭐`, `Use` und `🗑️` in den Prompt- & Style-Library-Modals kompakt nebeneinander sichtbar bleiben.
+* **v2.32:**
+  * **Sidecar-`.txt`-Promptdatei standardmäßig aus (`web/index.html`, `web/app.js`, `server.py`, `comfy_client.py`):** **Prompt als .txt-Datei speichern** (`save_txt_main`) für neue Setups und API-Aufrufe standardmäßig deaktiviert (bestehende gespeicherte Nutzereinstellungen bleiben erhalten).
+
+* **v2.31:**
+  * **Konsistente Sidecar-`.txt`-Sortierung im Explorer (`server.py`):** Änderungszeitstempel generierter Sidecar-`.txt`-Promptdateien nach Bildspeicherung/-Sync/Overlays auf `img_mtime + 0.1s` gesetzt, damit der Windows Explorer bei *Änderungsdatum (aufsteigend)* stets zuerst das Bild und direkt danach die `.txt`-Datei listet.
+
+* **v2.29:**
+  * **LoRA-Stack & SeedVarianceEnhancer-Standards (`web/index.html`, `web/app.js`):** **Match Model** als Standardfilter im **LoRA-Stack** gesetzt und **Auto-Preset pro Modell** beim Aktivieren von **SeedVarianceEnhancer** automatisch aktiviert.
+  * **Additional Prompt Standard & 1-Klick-Reset (`web/index.html`, `web/style_library.js`):** **`↺ Default` / `↺ Standard`** neben *Quality & Style* ergänzt, um `"This image is a masterpiece. The subject is sharply depicted with outstanding detail."` per 1 Klick wiederherzustellen (`Shift+Klick` für eigene Defaults).
+  * **Legacy-Workflow `Parameter laden`-Fixes & Cleanup (`web/app.js`, `assets/`):** Clientseitige PNG-Prompt-Extraktion für ältere Workflows (`FluxGuidance`, `StringConcatenate`, `TAPromptController`, `CLIP TE neg`) verbessert, aktuelle `FILENAMES & FOLDERS`-Einstellungen beim Laden erhalten und ungenutztes `assets/Modul-Image-1.jpg` entfernt.
+
+* **v2.22:**
+  * **Style Randomizer & Fooocus Style Library (`modules/style_library.py`, `web/style_library.js`, `data/styles_builtin.json`, `THIRD_PARTY_NOTICES.md`):** 274 integrierte Stile basierend auf `lllyasviel/Fooocus` (`sdxl_styles/*.json`, GNU GPL-3.0) mit vollständiger Quellenangabe, persistentem `data/user_styles.json` sowie Fooocus-JSON- / A1111-CSV- / TXT-Import ergänzt.
+  * **Grid-ausgerichtete `🎲 Prompts` & `🎨 Styles`-Toolbars (`web/index.html`, `web/style.css`, `web/prompt_library.js`, `web/style_library.js`, `web/app.js`):** Beide einzeiligen Toolbars unter `#txtNegPrompt` in einem gemeinsamen 5-spaltigen CSS-Grid gestapelt, DE/EN-`?`-Hilfebox aktualisiert und `README.md` (`assets/Modul-Image-2.jpg`) aufgefrischt.
+* **v2.18:**
+  * **Formatierte Update-Release-Notes (`web/index.html`, `web/style.css`, `web/app.js`):** GitHub-Release-Notes im Update-Modal als sauberes, XSS-sicheres formatiertes HTML statt rohem Markdown dargestellt.
+
+* **v2.17:**
+  * **Image-Modul: Random Prompt Generator & Prompt Library (`modules/prompt_library.py`, `web/prompt_library.js`, `data/prompts_builtin.json`, `data/prompt_packs/community_apache2.json`, `data/prompt_wildcards.json`):** DE/EN-lokalisierte Toolbar unter dem Negative Prompt (`🎲 Random` mit `Off / Database / Wildcards / AI (LLM)`, optionalem `Auto`-Roll bei `GENERATE IMAGE`, `📚 Library` und `💾 Save`), 435+ kuratierte Prompts über 8 Kategorien (35 integriert + 400 Apache-2.0-Community-Prompts), Offline-Wildcards, persistentes `data/user_prompts.json` + Favoriten, JSON/CSV/TXT-Import, JSON-Export und Option zum Erhalten bestehender Additional-/Negative-Prompts.
+  * **Smartes `AI (LLM)` & Schutzmechanismen (`modules/prompt_library.py`, `web/app.js`):** `AI (LLM)` nutzt exakt das in `LLM (LOCAL / CLOUD)` gewählte Modell (inkl. `/free`-VRAM-Freigabe, `/no_think`, `180s`-Timeout und anschließendem Entladen lokaler LLMs), ist offline ausgegraut, sperrt `GENERATE IMAGE` beim Klick und setzt Workflow-`T2I`/`I2I` auf `LLM Off` bei Nutzung von Randomizer/Library.
+
+* **v2.03:**
+  * **Auto-Updater-Fortschritt & Verbindungsabbruch-Fix (`modules/updater.py`, `web/app.js`):** Race Condition in `start_install()` behoben und `pollInstallStatus()` so erweitert, dass Server-Disconnects (`update_connection_lost`) oder Neustart-Übergänge sauber gemeldet werden, statt still bei `0%` zu hängen.
+  * **Hinweis für bestehende Nutzer (v1.94 – v2.01):** Falls der 1-Klick-Auto-Updater bei `Installing… 0%` hängt, auf **Auf GitHub öffnen** klicken, `tA-Studio-Cockpit_v2.03_win64.zip` herunterladen und `StudioCockpit.exe` einmal manuell ersetzen (`data/` und Einstellungen bleiben erhalten).
+
+* **v2.01:**
+  * **MusicMaker: MiniMax Music 3 Engine (Plenio 2.0):** Opt-In **MiniMax Music 3** (`minimax-song` über Plenio Song API v2) in MusicMaker ergänzt, inklusive **Song Engine (`YuE2` | `MiniMax Music 3`)**-Auswahl in `#plenio2Card`.
+  * **MusicMaker: `⚙️ Models & Status`-Tab & 1-Klick-Downloader:** Plenio-Modellprüfung in eigenen `⚙️ Models & Status`-Tab mit DE/EN-`?`-Tooltips, Ordnerprüfung (`/models/diffusion_models`, `/models/text_encoders`, `/models/vae`) und 1-Klick-Hugging-Face-Downloads verschoben.
+  * **MusicMaker: Saubere Songtitel-Dateinamen:** Plenio-v2-/MiniMax-Music-3-Downloads nutzen den Song-Sheet-Titel (`YYYY-MM-DD <title>.<ext>`) ohne `v2_<timestamp>_`-Präfix.
+* **v1.94:**
+  * **Opt-In Plato's Keys Support (`TA-FLEXMOD-LLM_v2.93.json`):** Opt-In-Integration für `PlatosKeyPatchCLIP` und `plato_keys.Load` / `plato_keys.PatchCLIP`, `COMBO`-Key-Erkennung, Encoder-Kompatibilitätsprüfung, 1-Klick-Node-Installation, Hugging-Face-Downloader und UI/Settings-Manager.
+  * **Native Themed Preset-Editoren:** `iframe`-Editoren für Model- & Sampler-Presets durch native StudioCockpit-Modals mit Drag-and-Drop-Sortierung, **Restart ComfyUI**-Button und Tracking gelöschter Standard-Presets ersetzt.
+  * **ComfyUI-Neustart & UI-Feinschliff:** Toolbar-Button **Restart ComfyUI**, exakte Modell-Quick-Pill-Hervorhebung und einheitliche `▾`-Pfeile.
+
+* **v1.74:** WinForms/WebView2-UI-Thread-Deadlock in `on_closing()` (`server.py`) durch asynchrones `threading.Timer`-Dispatching von `window.__requestCloseConfirm()` behoben.
+* **v1.73:** Einklapp-Pfeil (`▾`) vom Prompt-Controller-Header direkt auf das **Delimiter**-Label verschoben (standardmäßig eingeklappt).
+* **v1.72:** Nativen Windows-Schließen-Dialog durch ein themed In-App-Modal (`#confirmAppCloseModal`) passend zu Theme und DE/EN-Sprache ersetzt.
+* **v1.71:** **Delimiter**-Feld im **Prompt Controller** über Header-Chevron (`▾`) einklappbar gemacht.
+* **v1.70:** Gallery Lightbox **Filmstrip**- und **Vollbild**-Buttons vertikal gestapelt und `.gal-lb-hud-right` rechts verankert, damit **`✕ Vollbild schließen`** konsistent oben rechts bleibt.
+
+* **v1.69:** Beschriftete DE/EN-Buttons **Filmstrip** und **Vollbild / Pure View** in der Gallery-Lightbox sowie konfigurierbaren **Schließen-Bestätigungsdialog** (`confirm_close`) in Settings und `server.py` ergänzt.
+* **v1.68:** Klickfläche des linken Gallery-Lightbox-Navigationsbuttons (`.gal-lb-prev`) durch `z-index: 6` auf `.gal-lb-nav` korrigiert.
+* **v1.67:** Temporäre `Failed to fetch`-Fehlertoasts während des Auto-Updater-Neustarts unterdrückt (`window.__studioUpdating`).
+* **v1.66:** Pre-Flight-VAE-Prüfung in `/api/generate` (`server.py`) sowie verständliche Fehlerübersetzung für fehlende Preset-VAEs ergänzt.
+* **v1.65:** Optionalen **Extra Models & LoRAs Folder** (`extra_models_dir`) in den ComfyUI-Einstellungen ergänzt, erzeugt separates `data/studio_extra_model_paths.yaml` für `--extra-model-paths-config`.
+* **v1.64:** **Durchsuchen**-Button im Models-Modal von VideoMaker durch `POST /api/video/browse_folder` in `modules/video_maker.py` korrigiert.
+* **v1.62:** Inline-`?`-Hilfebuttons und DE/EN-Hilfeboxen für **Prompt Controller** und **LLM (Local / Cloud) – T2I & I2I** ergänzt.
+* **v1.61:** Provider-spezifische LLM-Verfügbarkeitsprüfung, automatischen Fallback, `offline`-Markierung im Dropdown und Generierungs-Sperre bei Offline-Provider ergänzt.
+* **v1.60:** Windows-Auto-Updater (`server.py`, `modules/updater.py`, `web/app.js`) so korrigiert, dass der App-Prozess sauber beendet wird, das stille PowerShell-Update ohne Windows Terminal läuft und PyInstaller-`_MEIPASS*`-Variablen beim Neustart bereinigt werden.
+* **v1.57:** Distributionspaket mit aktualisiertem **`studio-cockpit`**-Skill neu gebaut (`video adopt-audio`, `video adopt` Upload-Fallback, korrigierte URL-Doku).
+* **v1.56:** Vereinheitlichten **`studio-cockpit`**-Antigravity-Skill (`.agents/skills/studio-cockpit/`) für alle 4 Module inklusive Cross-Module-Pipelines ergänzt und in `dist\` / Release-ZIP gebündelt.
+* **v1.55:** `music-maker`-Antigravity-Skill in `dist\` und Release-ZIP gebündelt inklusive Setup-Anleitung in der README.
+* **v1.54:** Wechsel auf den **History**-Tab in **MusicMaker** aktualisiert automatisch die Songliste (`loadHistory()`); `.agents/skills/music-maker/`-Skill + CLI-Client ergänzt.
+* **v1.53:** Hilfetext zu **Fine-Tuning & Finish** (`help_tuning_html`, DE & EN) an den **Upscale & FX**-Tab angepasst.
+* **v1.52:** Einheitliche Icons für alle VideoMaker-Tabs ergänzt und **Morph & Transform** hinter **Lipsync Studio** platziert.
+* **v1.51:** `.frame-box-label`-Umbruch in VideoMaker korrigiert und Gallery-**DiscordGIF**-Button direkt mit dem **AI GIF**-Tab verdrahtet.
+* **v1.50:** `sendImageToVideoMaker` befüllt beim Senden eines Bildes gleichzeitig die **Quick Clip**- und **Long Clip**-Startframe-Slots.
+* **v1.49:** Tab-Wechsel in `sendImageToVideoMaker` auf **Quick Clip** korrigiert und `/api/video/adopt_studio_image` für `/api/gallery/media?...` und relative Galerie-Pfade erweitert.
+
+* **v1.48:** `sendImageToVideoMaker` rendert gesendete Bilder aus Gallery, Image Studio oder DiscordGIF sofort in der **Quick Clip**- (und **Lipsync**-)Dropzone.
+* **v1.47:** `app.ico`, `web/favicon.ico`, `web/logo.png` und `assets/branding/logo_tA.png` auf das verbundene 3D-Glassmorphism-**`tA`-Squircle-Logo** umgestellt.
+* **v1.46:** Platzhalter-Emoji durch das neue 3D-Glassmorphism-**`tA`-App-Logo** ersetzt (`StudioCockpit.spec`).
+* **v1.44:** Optionale **BExplains RefPacks / MiniMax H3 RefPacks**-Unterstützung in **VideoMaker** ergänzt.
+* **v1.43:** Optionale eigene Ausgabeordner für **VideoMaker** und **MusicMaker** in den Einstellungen ergänzt.
+* **v1.42:** Tab **Upscale** in Image Studio in **Upscale & FX** umbenannt.
+* **v1.41:** Standard-App-Sprache über alle Module hinweg auf **Englisch (`en`)** gestellt (Deutsch bleibt in den Einstellungen wählbar).
+* **v1.40:** `#emptyState` ausgeblendet und `#mainPreview` beim Laden eines Bildes aus Filmstrip/Gallery angezeigt.
+* **v1.39:** Signatur-Overlay standardmäßig deaktiviert und vorbelegten `thomo.ART`-Signaturtext entfernt.
+* **v1.38:** Defektes Initial-Vorschaubild-Icon in der Standalone-`.exe` behoben.
+* **v1.37:** Projektlizenz auf **GNU GPL v3.0** (`LICENSE`, `NOTICE`, `README.md`) umgestellt und **Credits & Acknowledgements** ergänzt.
+* **v1.36:** Dokumentation der **Integrierten Studio-Module** ausgebaut.
+* **v1.35:** Updater-Download-URLs auf offizielle GitHub-Domains beschränkt, 256-MB-`do_POST`-Limit (`HTTP 413`), `requirements.txt`, automatische `.sha256`-Prüfsummen in `build_dist.bat` und GitHub-Bug-Report-Vorlage ergänzt.
+* **v1.34:** Automatisches Nachladen per Infinite Scroll in der Gallery ergänzt.
+* **v1.33:** Button **Prompt → T2I** in der Gallery-Lightbox ergänzt.
+* **v1.32:** Multi-Root-Parameterübernahme und Button **Als I2I nutzen** in der Gallery-Lightbox ergänzt.
+* **v1.31:** Ausgewählten Gallery-Root-Ordner über Neustarts hinweg gespeichert.
+* **v1.30:** Verkabelte Text-Nodes und `UnetLoaderGGUF` in den Gallery-Metadaten aufgelöst.
+* **v1.23–v1.29:** Aktives Studio-Modul gemerkt, explizite endgültige Löschbuttons, Gallery-Shortcuts-Modal, themed Lösch-Bestätigungsmodal, eigene Benutzerordner in der Sidebar, markierbarer Lightbox-Prompttext, LLM-/I2I-Sidecar-Prompt-Extraktion und Auto-Kontrast-Text-Overlays.
+* **v1.21–v1.22:** Sicherheits-Hardening (Path Traversal, Zip-Slip, Command-/Filter-Injection, `Host`/`Origin`-Validierung, `ALLOWED_CONFIG_KEYS`-Whitelist, Download-Limits) und Repository-Bereinigung.
+
+</details>
+
+👉 Ausführliche Release-Notes: [CHANGELOG.md](CHANGELOG.md)
+
+---
+
+## 💬 Feedback, Feature-Wünsche & Bugreports
+
+StudioCockpit wird aktiv weiterentwickelt — dein Feedback, deine Workflow-Ideen und Bugreports helfen dabei zu entscheiden, was als Nächstes gebaut wird!
+
+* **💡 Ideen, Fragen & Showcases:** Starte einen Thread in den **[GitHub Discussions](https://github.com/tmode-1960/TA-StudioCockpit/discussions)**, um Feedback zu teilen, Setup-Fragen zu stellen oder Ergebnisse zu zeigen.
+* **✨ Feature-Wünsche:** Du hast ein konkretes Feature oder einen ComfyUI-Workflow im Kopf? Öffne einen **[Feature Request](https://github.com/tmode-1960/TA-StudioCockpit/issues/new?template=feature_request.yml)**.
+* **🐛 Bugreports:** Fehler oder unerwartetes Verhalten gefunden? Reiche einen **[Bug Report](https://github.com/tmode-1960/TA-StudioCockpit/issues/new?template=bug_report.yml)** ein (Konsolen-Logs und Modul-Infos helfen bei der schnellen Behebung).
+
+---
+
+## 🙏 Danksagungen & Referenzen
+
+* **Integrierte Konzepte & Workflow-Referenzen:**
+  * **[HammelArt-Atelier](https://github.com/HammelArt/HammelArt-Atelier)** — Inspiration und Feature-Konzepte hinter dem **Gallery**-Modul.
+  * **[Plenio Music Production System](https://github.com/jplenio/Plenio-Music-Production-System)** — Referenz-Templates und Konzepte hinter dem **MusicMaker**-Modul.
+  * **VideoMaker-Workflow-Basis:** Aufgebaut auf ComfyUI **MiniMax H3 / Wan 2.2** Video- & Lipsync-Workflows (inkl. `minimaxH3Lipsync_v41.json` als Referenz).
+  * **[BExplains ComfyUI-RefPacks](https://github.com/BExplains/ComfyUI-RefPacks) & [ComfyUI-MiniMax-H3-RefPacks](https://github.com/BExplains/ComfyUI-MiniMax-H3-RefPacks):** Optionale wiederverwendbare VAE-gecachte Referenzpakete & rollenbewusstes MiniMax-H3-Prompting in VideoMaker.
+  * **CEA808 (Prompt Creator):** Inspiration hinter dem **Modular Prompt Builder**, dem regelbasierten Tag-Abhängigkeitssystem (`AND`/`OR`/`NOT`), **AI Block Extraction** und **AI Style Pick**.
+* **Kern-Ökosystem & Backends:** ComfyUI, MiniMax H3, Wan 2.2, Wav2Vec2, Eclipse, Demucs, `YuE2-Song`, `faster-whisper`, Applio (RVC) und FFmpeg.
+* **Besonderer Dank:** **CodexMundi** und **Wotan** für ausführliches Testen, Bugreports und wertvolles Feedback.
+
+---
+
+## 📄 Lizenz
+
+Copyright © 2026 Thomas Möhrling (thomo.ART)  
+Lizenziert unter der **GNU General Public License v3.0 (GPL-3.0)** — Details siehe [LICENSE](LICENSE) und [NOTICE](NOTICE).  
+`thomo.ART`, `StudioCockpit`, Logos und Anwendungs-Icons bleiben vorbehaltene Marken-Assets von **Thomas Möhrling (thomo.ART)**.
