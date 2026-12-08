@@ -1305,6 +1305,9 @@ function collectUiState() {
       first_frame: state.quickClip.first_frame,
       last_frame: state.quickClip.last_frame,
       video_url: state.quickClip.video_url,
+      has_draft: !!state.quickClip.has_draft,
+      draft_video_url: state.quickClip.draft_video_url || null,
+      draft_seed: state.quickClip.draft_seed || null,
       title: vmGetEl("quickTitleInput")?.value || "",
       prompt: vmGetEl("quickPrompt")?.value || "",
       duration: vmGetEl("quickDuration")?.value || "5",
@@ -1557,8 +1560,13 @@ function restoreUiState(customUi = null) {
         }
         loadQuickAudioWaveform(qc.audio_file);
       }
+      state.quickClip.video_url = qc.video_url || null;
+      state.quickClip.has_draft = !!qc.has_draft;
+      state.quickClip.draft_video_url = qc.draft_video_url || null;
+      state.quickClip.draft_seed = qc.draft_seed || null;
       state.quickClip.refpacks = Array.isArray(qc.refpacks) ? qc.refpacks : [];
       if (typeof renderRefPacksPanel === "function") renderRefPacksPanel("quick");
+      syncDraftActionBars();
     }
 
     // 3b. Long Clip
@@ -2701,6 +2709,9 @@ function getActivePlayerDraftContext(videoUrl = "") {
       return { type: "scene", idx, seed: state.scenes[idx].draft_seed };
     }
   }
+  if (/_draft(_\d+)?\.mp4(\?|$)/i.test(targetUrl)) {
+    return { type: "quick", seed: state.quickClip?.draft_seed || vmGetEl("videoSeed")?.value || "" };
+  }
   return null;
 }
 
@@ -3292,7 +3303,7 @@ async function renderQuickClip(renderPhase = "full") {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         render_phase: phase,
-        draft_video_url: state.quickClip.draft_video_url || state.quickClip.video_url || "",
+        draft_video_url: state.quickClip.draft_video_url || state.quickClip.video_url || vmGetEl("studioVideoPlayer")?.getAttribute("src") || "",
         title: clipTitle,
         prompt,
         duration,

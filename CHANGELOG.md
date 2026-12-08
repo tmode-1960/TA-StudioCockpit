@@ -2,6 +2,12 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.15] – 2026-12-08
+### VideoMaker — Persist & Auto-Detect Draft State Across Reloads
+- **Draft State Persistence (`web/video_module.js`):**
+  - Saved `has_draft`, `draft_video_url`, and `draft_seed` inside `collectUiState()` and restored them in `restoreUiState()` with `syncDraftActionBars()`.
+  - Added `_draft_*.mp4` URL fallback detection in `getActivePlayerDraftContext()` and `studioVideoPlayer.src` fallback in `renderQuickClip()` so existing draft clips remain directly finalizable after an app restart.
+
 ## [v3.14] – 2026-12-08
 ### VideoMaker — Fix RelayVSRConditioning Output Indices in Upscaler Workflow
 - **RelayVSR Workflow Fix (`modules/video_comfy.py`):**
