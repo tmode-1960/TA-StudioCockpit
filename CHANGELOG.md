@@ -3,58 +3,13 @@
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
 ## [v3.18] – 2026-12-08
-### VideoMaker — Remove Draft → Finalize Workflow Bloat (Keep Fixes)
-- **Cleanup (`modules/video_comfy.py`, `modules/video_maker.py`, `web/index.html`, `web/video_module.js`):**
-  - Removed the `480p` Draft → Finalize / Re-Export buttons, `render_phase` branching, and `.draft.json` sidecar handling to keep the Quick Clip, Storyboard, and Studio Player UI clean and focused on direct `720p`/`1080p` rendering.
-  - Preserved the **2-column mode switcher layout** (`web/style.css`), **sidebar settings persistence** (`upscaleEngine` + `#vm_selProfile` save), and the **`RelayVSRConditioning` output-index fix** (`["4", 0]`, `["4", 1]`).
-
-## [v3.17] – 2026-12-08
-### VideoMaker — Persist Profile, Upscale Engine & Sidebar Settings Across Restarts
-- **Sidebar State Persistence (`web/video_module.js`):**
-  - Added `upscaleEngine` (`#vm_selUpscaleEngine`) to `collectUiState()` and `restoreUiState()`.
-  - Triggered immediate `saveUiState(true)` on `#vm_selProfile` change (since `applyHardwareProfile()` updates `#vm_selResolution` and `#vm_chkAutoUpscale` programmatically without firing their `change` events), ensuring all sidebar format/VRAM/upscale/seed settings persist across restarts.
-
-## [v3.16] – 2026-12-08
-### VideoMaker — Sync Draft Bar When Opening Studio Player Tab
-- **Studio Player Tab Auto-Load (`web/video_module.js`):**
-  - Fixed `initTabs()` (`tab === "player"`) not calling `syncDraftActionBars()` after auto-loading the latest clip from `/api/video/media` (or restoring `state.quickClip.draft_video_url`), and normalized `getActivePlayerDraftContext()` URL matching via `URL(...).pathname`.
-
-## [v3.15] – 2026-12-08
-### VideoMaker — Persist & Auto-Detect Draft State Across Reloads
-- **Draft State Persistence (`web/video_module.js`):**
-  - Saved `has_draft`, `draft_video_url`, and `draft_seed` inside `collectUiState()` and restored them in `restoreUiState()` with `syncDraftActionBars()`.
-  - Added `_draft_*.mp4` URL fallback detection in `getActivePlayerDraftContext()` and `studioVideoPlayer.src` fallback in `renderQuickClip()` so existing draft clips remain directly finalizable after an app restart.
-
-## [v3.14] – 2026-12-08
-### VideoMaker — Fix RelayVSRConditioning Output Indices in Upscaler Workflow
-- **RelayVSR Workflow Fix (`modules/video_comfy.py`):**
-  - Fixed `upscale_video_relayvsr()` wiring for `RelayVSRConditioning`, which outputs `[positive (0), latent (1)]` (2 outputs, not 3). Changed `KSampler` inputs from `negative: ["4", 1], latent_image: ["4", 2]` (which caused `list index out of range` validation errors in ComfyUI) to `negative: ["4", 0], latent_image: ["4", 1]`.
-
-## [v3.13] – 2026-12-08
-### VideoMaker — 1:1 Draft-Preserving Finalize via RelayVSR AI Upscale
-- **1:1 Draft → Finalize (`modules/video_maker.py`):**
-  - Updated `render_phase="finalize"` in `/api/video/render_quick` and `/api/video/render_scene` so that when an approved Draft video exists, **Finalize** refines that exact Draft 1:1 via **RelayVSR AI 2× Upscaling** (with automatic FFmpeg Lanczos 1080p fallback) instead of re-sampling from `denoise=1.0` at a larger tensor resolution (which caused motion/composition drift even with a locked seed).
-
-## [v3.12] – 2026-12-08
-### VideoMaker — Contextual Draft Finalize / Re-Export Bar in Studio Player
-- **Studio Player & Edit (`web/index.html`, `web/video_module.js`):**
-  - Added `#vm_playerDraftActions` directly below `#vm_studioVideoPlayer` so when a Quick Clip or single-scene Draft opens in `Studio Player & Edit`, **✨ Finalize (Full Res)** and **🎞️ Re-Export / Post** are immediately available without switching tabs.
-
-## [v3.11] – 2026-12-08
-### VideoMaker — Clean Mode Switcher Layout
-- **Mode Switcher (`web/style.css`):**
-  - Converted `.studio-layout-video .seg` (`#vm_modeSeg`) from a cramped 5-column flex row with multi-line text wrapping into a balanced 2-column grid (full-width top button for `Storyboard Director` + symmetrical 2×2 grid below for `Quick Clip`, `Long Clip`, `Lipsync & Avatar`, and `Morph & Transform`), with single-line `white-space: nowrap`, uniform `34px` height, and subtle hover states.
-
-## [v3.10] – 2026-12-08
-### VideoMaker — Two-Pass Draft → Finalize & FFmpeg Re-Export (`render_phase`)
-- **Two-Pass Render Pipeline (`modules/video_comfy.py`, `modules/video_maker.py`):**
-  - Added `render_phase` (`"full"` default, `"draft"`, `"finalize"`, `"redecode"`) to `render_quick_clip_native()`, `render_scene()`, `/api/video/render_quick`, and `/api/video/render_scene` with zero breaking changes to existing callers.
-  - **`draft`:** Automatically downshifts to `480p` (or `480p_portrait` / `512x512` preserving aspect ratio) with Turbo enabled and writes a `.draft.json` sidecar file storing the locked `seed` and render parameters.
-  - **`finalize`:** Re-renders at full target resolution using the locked draft `seed` so approved motion and composition are preserved.
-  - **`redecode`:** Re-encodes and post-processes an existing clip via FFmpeg (`_redecode_video_postprocess()`, supporting LUTs, end-frame hold, audio mix, and upscaling) without re-running diffusion sampling.
-- **Quick Clip & Storyboard Scene UI (`web/index.html`, `web/video_module.js`):**
-  - Added **⚡ Draft (480p)** alongside **🚀 Render Quick Clip**, plus a contextual **Draft Ready** bar with **✨ Finalize (Full Res)** and **🎞️ Re-Export / Post** actions.
-  - Added **⚡ Draft**, **✨ Finalize**, and **🎞️ Re-Export** controls to individual Storyboard scene cards.
+### VideoMaker — Clean Mode Switcher, Sidebar Persistence & RelayVSR Fix
+- **Clean Mode Switcher Layout (`web/style.css`):**
+  - Converted `.studio-layout-video .seg` (`#vm_modeSeg`) from a cramped 5-column flex row into a balanced 2-column grid (full-width `Storyboard Director` on top + symmetrical 2×2 grid below for `Quick Clip`, `Long Clip`, `Lipsync & Avatar`, and `Morph & Transform`), with single-line `white-space: nowrap`, uniform `34px` height, and subtle hover states.
+- **Persist Sidebar Settings Across Restarts (`web/video_module.js`):**
+  - Added `upscaleEngine` (`#vm_selUpscaleEngine`) to `collectUiState()` and `restoreUiState()`, and triggered immediate `saveUiState(true)` when changing `#vm_selProfile` so programmatic updates from `applyHardwareProfile()` (resolution, auto-upscale) persist across restarts.
+- **RelayVSR Upscaler Node Wiring Fix (`modules/video_comfy.py`):**
+  - Fixed `upscale_video_relayvsr()` referencing non-existent output index `["4", 2]` on `RelayVSRConditioning` (which outputs `[positive (0), latent (1)]`), resolving the ComfyUI `KSampler` `list index out of range` validation error.
 
 ## [v3.08] – 2026-12-07
 ### Gallery — Skip Unused Inline `<lora:...>` Tags in ComfyUI Prompts

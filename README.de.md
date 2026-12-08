@@ -186,34 +186,7 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 ## 📝 Letzte Änderungen (Changelog)
 
 * **v3.18:**
-  * **VideoMaker — Draft → Finalize sauber entfernt (`modules/video_comfy.py`, `modules/video_maker.py`, `web/index.html`, `web/video_module.js`):** `480p`-Draft → Finalize / Re-Export-Buttons und `render_phase`-Logik entfernt, damit die UI schlank bleibt; der 2-Spalten-Mode-Switcher (`web/style.css`), die gemerkten Seitenleisten-Einstellungen (`v3.17`) und der `RelayVSRConditioning`-Fix (`v3.14`) bleiben erhalten.
-
-* **v3.17:**
-  * **VideoMaker — Seitenleisten-Einstellungen dauerhaft merken (`web/video_module.js`):** `upscaleEngine` (`#vm_selUpscaleEngine`) in `collectUiState()` / `restoreUiState()` ergänzt und `saveUiState(true)` beim Wechsel von `#vm_selProfile` ausgelöst, sodass auch durch `applyHardwareProfile()` gesetzte Werte (Auflösung, Auto-Upscale) nach einem Neustart erhalten bleiben.
-
-* **v3.16:**
-  * **VideoMaker — Draft-Leiste beim Öffnen des Player-Tabs synchronisieren (`web/video_module.js`):** Behoben, dass `tab === "player"` in `initTabs()` beim automatischen Laden aus `/api/video/media` (bzw. `state.quickClip.draft_video_url`) `syncDraftActionBars()` nicht aufrief, und URL-Abgleich in `getActivePlayerDraftContext()` normalisiert, sodass **✨ Finalize** / **🎞️ Re-Export** beim Öffnen des Players zuverlässig erscheinen.
-
-* **v3.15:**
-  * **VideoMaker — Draft-Status nach Neustart erhalten (`web/video_module.js`):** `has_draft`, `draft_video_url` und `draft_seed` werden nun im UI-State gespeichert/wiederhergestellt und `_draft_*.mp4`-Clips in `getActivePlayerDraftContext()` automatisch erkannt, sodass **✨ Finalize** / **🎞️ Re-Export** auch nach einem App-Neustart direkt im Player sichtbar bleiben.
-
-* **v3.14:**
-  * **VideoMaker — Fix für RelayVSR-Upscaler-Node-Verkabelung (`modules/video_comfy.py`):** Fehlerhafte Ausgangs-Indizes in `upscale_video_relayvsr()` behoben (`RelayVSRConditioning` liefert `[positive (0), latent (1)]`, nicht 3 Ausgänge); `KSampler` nutzt nun `negative: ["4", 0]` und `latent_image: ["4", 1]`, wodurch der ComfyUI-Validierungsfehler `list index out of range` bei **✨ Finalize** und RelayVSR behoben ist.
-
-<details>
-<summary>Ältere Releases (v1.21 – v3.13)</summary>
-
-* **v3.13:**
-  * **VideoMaker — 1:1-Draft-Treues Finalize (`modules/video_maker.py`):** `render_phase="finalize"` in `/api/video/render_quick` und `/api/video/render_scene` veredelt nun bei vorhandenem Draft-Clip genau dieses genehmigte Video 1:1 über **RelayVSR AI 2× Upscaling** (mit FFmpeg-Lanczos-1080p-Fallback), statt bei größerer Tensor-Auflösung mit `denoise=1.0` komplett neu zu samplen – Bewegung, Bildaufbau und Audio bleiben exakt erhalten.
-
-* **v3.12:**
-  * **VideoMaker — Draft-Finalize-Leiste direkt im Studio Player (`web/index.html`, `web/video_module.js`):** Kontextuelle Draft-Leiste (`#vm_playerDraftActions`) direkt unter dem Video-Player in **Studio Player & Edit** ergänzt, sodass **✨ Finalize (Full Res)** und **🎞️ Re-Export / Post** nach der Vorschau eines Quick-Clip- oder Szenen-Drafts sofort ohne Tab-Wechsel erreichbar sind.
-
-* **v3.11:**
-  * **VideoMaker — Aufgeräumter Mode-Switcher (`web/style.css`):** Die gedrängte, mehrzeilig umbrechende 5er-Flex-Leiste in `.studio-layout-video .seg` (`#vm_modeSeg`) auf ein ruhiges 2-Spalten-Raster umgestellt (`Storyboard Director` volle Breite oben, symmetrisches 2×2-Raster für die übrigen 4 Modi darunter) mit einzeiligen Labels, einheitlicher Button-Höhe und dezentem Hover-Feedback.
-
-* **v3.10:**
-  * **VideoMaker — Two-Pass Draft → Finalize & FFmpeg Re-Export (`modules/video_comfy.py`, `modules/video_maker.py`, `web/index.html`, `web/video_module.js`):** Abwärtskompatibles `render_phase` (`full`, `draft`, `finalize`, `redecode`) für Quick Clip und Einzel-Szenen ergänzt: `draft` rendert eine schnelle 480p-Turbo-Vorschau und speichert eine `.draft.json`-Sidecar-Datei mit fixiertem Seed, `finalize` rendert mit diesem Seed in voller Zielauflösung, und `redecode` re-exportiert/veredelt bestehende Clips per FFmpeg (LUT, End-Hold, Audio-Mix, Upscale) ohne erneutes Diffusion-Sampling.
+  * **VideoMaker — Aufgeräumter Mode-Switcher, gemerkte Seitenleiste & RelayVSR-Fix (`web/style.css`, `web/video_module.js`, `modules/video_comfy.py`):** Mode-Switcher auf ein ruhiges, einzeiliges 2-Spalten-Raster umgestellt; `#vm_selUpscaleEngine` und `#vm_selProfile`-Wechsel (inkl. der durch `applyHardwareProfile()` gesetzten Auflösung und Auto-Upscale) bleiben nun über Neustarts hinweg gespeichert; und die fehlerhaften Ausgangsindizes in `upscale_video_relayvsr()` auf `RelayVSRConditioning` (`[positive (0), latent (1)]` statt `["4", 2]`) behoben.
 
 * **v3.08:**
   * **Gallery — Ungenutzte Inline-`<lora:...>`-Prompt-Tags in ComfyUI-Workflows ignorieren (`server.py`, `modules/gallery_indexer.py`):** `extract_image_metadata()` übernimmt Inline-`<lora:...>`-Tags aus `positive_prompt` (z. B. `TAPromptHub`) nicht mehr, wenn `has_comfy_prompt` wahr ist (ComfyUI lädt LoRAs nur über dedizierte Loader-Nodes, nicht aus dem Prompt-Text), und erhöht `meta_v` (`4` → `5`), sodass gecachte Einträge automatisch aktualisiert werden.
@@ -226,6 +199,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 * **v3.04:**
   * **Gallery → Images — Vorschau-Fix & Button-Umbenennung (`web/app.js`, `web/index.html`, `web/gallery_module.js`):** `extractAndApplyImageMetadata()` lädt `mainPreview.src` beim Übernehmen von Bildern aus sekundären Gallery-Roots oder Unterordnern nun über `/api/gallery/media?root=...&path=...` (behebt das defekte Vorschau-Icon) und benennt `Parameter ins Cockpit laden` in **Parameter ins Images-Modul laden** um.
+
+<details>
+<summary>Ältere Releases (v1.21 – v3.03)</summary>
 
 * **v3.03:**
   * **Gallery — Lightbox Audio-Stage Sichtbarkeits-Fix (`web/style.css`):** `.gal-lb-audio-stage[hidden] { display: none !important; }` ergänzt, damit `display: flex` das `hidden`-Attribut nicht mehr überschreibt und der Audio-Player bei Bildern oder Videos in der Lightbox ausgeblendet bleibt.

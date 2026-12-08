@@ -186,34 +186,7 @@ Nothing is written into your media directories unless you explicitly trigger an 
 ## 📝 Recent Changes (Changelog)
 
 * **v3.18:**
-  * **VideoMaker — Remove Draft → Finalize UI & Logic (`modules/video_comfy.py`, `modules/video_maker.py`, `web/index.html`, `web/video_module.js`):** Removed the `480p` Draft → Finalize / Re-Export controls and `render_phase` branching to keep the UI clean, while keeping the 2-column mode switcher (`web/style.css`), sidebar persistence (`v3.17`), and `RelayVSRConditioning` fix (`v3.14`).
-
-* **v3.17:**
-  * **VideoMaker — Persist Sidebar Settings (`web/video_module.js`):** Added `upscaleEngine` (`#vm_selUpscaleEngine`) to `collectUiState()` / `restoreUiState()` and triggered `saveUiState(true)` when changing `#vm_selProfile` (so programmatic updates from `applyHardwareProfile()` to resolution and auto-upscale are persisted across restarts).
-
-* **v3.16:**
-  * **VideoMaker — Sync Draft Bar on Player Tab Open (`web/video_module.js`):** Fixed `tab === "player"` in `initTabs()` not calling `syncDraftActionBars()` when auto-loading the latest clip from `/api/video/media` (or `state.quickClip.draft_video_url`), and normalized URL matching in `getActivePlayerDraftContext()` so the **✨ Finalize** / **🎞️ Re-Export** bar always appears when opening the Player tab on a draft.
-
-* **v3.15:**
-  * **VideoMaker — Persist & Auto-Detect Draft State (`web/video_module.js`):** Persisted `has_draft`, `draft_video_url`, and `draft_seed` across UI reloads and added `_draft_*.mp4` auto-detection in `getActivePlayerDraftContext()` so existing draft clips keep showing **✨ Finalize** / **🎞️ Re-Export** in **Studio Player & Edit** after an app restart.
-
-* **v3.14:**
-  * **VideoMaker — Fix RelayVSR Upscaler Node Wiring (`modules/video_comfy.py`):** Fixed `upscale_video_relayvsr()` referencing non-existent output index `["4", 2]` on `RelayVSRConditioning` (which outputs `[positive (0), latent (1)]`), resolving the ComfyUI `KSampler` `list index out of range` validation error during **✨ Finalize** and RelayVSR upscaling.
-
-<details>
-<summary>Older releases (v1.21 – v3.13)</summary>
-
-* **v3.13:**
-  * **VideoMaker — 1:1 Draft-Preserving Finalize (`modules/video_maker.py`):** Updated `render_phase="finalize"` in `/api/video/render_quick` and `/api/video/render_scene` to refine the exact approved Draft video 1:1 via **RelayVSR AI 2× Upscaling** (with FFmpeg Lanczos 1080p fallback) instead of re-sampling from `denoise=1.0` at a new tensor size, preserving exact motion, framing, and audio.
-
-* **v3.12:**
-  * **VideoMaker — Draft Finalize Bar in Studio Player (`web/index.html`, `web/video_module.js`):** Added a contextual Draft Ready bar (`#vm_playerDraftActions`) directly below the video player in **Studio Player & Edit** so **✨ Finalize (Full Res)** and **🎞️ Re-Export / Post** are available right after reviewing a Quick Clip or scene draft without switching tabs.
-
-* **v3.11:**
-  * **VideoMaker — Clean Mode Switcher Layout (`web/style.css`):** Replaced the cramped multi-line 5-button flex row in `.studio-layout-video .seg` (`#vm_modeSeg`) with a clean 2-column grid (full-width `Storyboard Director` on top, symmetrical 2×2 grid for the remaining 4 modes below), single-line labels, uniform button heights, and subtle hover feedback.
-
-* **v3.10:**
-  * **VideoMaker — Two-Pass Draft → Finalize & FFmpeg Re-Export (`modules/video_comfy.py`, `modules/video_maker.py`, `web/index.html`, `web/video_module.js`):** Added non-breaking `render_phase` (`full`, `draft`, `finalize`, `redecode`) support to Quick Clip and single-scene rendering: `draft` renders a fast 480p Turbo preview and saves a `.draft.json` sidecar with the locked seed, `finalize` renders at full target resolution with that locked seed, and `redecode` re-exports/post-processes via FFmpeg (LUT, end-hold, audio mix, upscale) without re-running diffusion sampling.
+  * **VideoMaker — Clean Mode Switcher, Sidebar Persistence & RelayVSR Fix (`web/style.css`, `web/video_module.js`, `modules/video_comfy.py`):** Converted the VideoMaker mode switcher into a clean 2-column grid with single-line labels; persisted `#vm_selUpscaleEngine` and `#vm_selProfile` changes (including `applyHardwareProfile()` resolution and auto-upscale values) across restarts; and fixed `upscale_video_relayvsr()` referencing non-existent output index `["4", 2]` on `RelayVSRConditioning` (which outputs `[positive (0), latent (1)]`).
 
 * **v3.08:**
   * **Gallery — Skip Unused Inline `<lora:...>` Prompt Tags in ComfyUI Workflows (`server.py`, `modules/gallery_indexer.py`):** Stopped `extract_image_metadata()` from merging inline `<lora:...>` tags found in `positive_prompt` (e.g. `TAPromptHub`) when `has_comfy_prompt` is true (ComfyUI only loads LoRAs via dedicated loader nodes, not from prompt text), and bumped `meta_v` (`4` → `5`) so cached entries refresh automatically.
@@ -226,6 +199,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 * **v3.04:**
   * **Gallery → Images Preview Fix & Button Rename (`web/app.js`, `web/index.html`, `web/gallery_module.js`):** Fixed `extractAndApplyImageMetadata()` to load `mainPreview.src` via `/api/gallery/media?root=...&path=...` when adopting images from secondary Gallery roots or subfolders (fixing the broken preview icon), and renamed `Load parameters into Cockpit` to **Load parameters into Images**.
+
+<details>
+<summary>Older releases (v1.21 – v3.03)</summary>
 
 * **v3.03:**
   * **Gallery — Lightbox Audio-Stage Visibility Fix (`web/style.css`):** Added `.gal-lb-audio-stage[hidden] { display: none !important; }` so `display: flex` no longer overrides the `hidden` attribute and hides the audio player properly when viewing images or videos in the Lightbox.
