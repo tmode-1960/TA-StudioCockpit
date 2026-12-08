@@ -2,6 +2,12 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.17] – 2026-12-08
+### VideoMaker — Persist Profile, Upscale Engine & Sidebar Settings Across Restarts
+- **Sidebar State Persistence (`web/video_module.js`):**
+  - Added `upscaleEngine` (`#vm_selUpscaleEngine`) to `collectUiState()` and `restoreUiState()`.
+  - Triggered immediate `saveUiState(true)` on `#vm_selProfile` change (since `applyHardwareProfile()` updates `#vm_selResolution` and `#vm_chkAutoUpscale` programmatically without firing their `change` events), ensuring all sidebar format/VRAM/upscale/seed settings persist across restarts.
+
 ## [v3.16] – 2026-12-08
 ### VideoMaker — Sync Draft Bar When Opening Studio Player Tab
 - **Studio Player Tab Auto-Load (`web/video_module.js`):**

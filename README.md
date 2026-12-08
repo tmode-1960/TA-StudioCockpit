@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v3.16 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.17 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -185,6 +185,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v3.17:**
+  * **VideoMaker — Persist Sidebar Settings (`web/video_module.js`):** Added `upscaleEngine` (`#vm_selUpscaleEngine`) to `collectUiState()` / `restoreUiState()` and triggered `saveUiState(true)` when changing `#vm_selProfile` (so programmatic updates from `applyHardwareProfile()` to resolution and auto-upscale are persisted across restarts).
+
 * **v3.16:**
   * **VideoMaker — Sync Draft Bar on Player Tab Open (`web/video_module.js`):** Fixed `tab === "player"` in `initTabs()` not calling `syncDraftActionBars()` when auto-loading the latest clip from `/api/video/media` (or `state.quickClip.draft_video_url`), and normalized URL matching in `getActivePlayerDraftContext()` so the **✨ Finalize** / **🎞️ Re-Export** bar always appears when opening the Player tab on a draft.
 
@@ -197,11 +200,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v3.13:**
   * **VideoMaker — 1:1 Draft-Preserving Finalize (`modules/video_maker.py`):** Updated `render_phase="finalize"` in `/api/video/render_quick` and `/api/video/render_scene` to refine the exact approved Draft video 1:1 via **RelayVSR AI 2× Upscaling** (with FFmpeg Lanczos 1080p fallback) instead of re-sampling from `denoise=1.0` at a new tensor size, preserving exact motion, framing, and audio.
 
+<details>
+<summary>Older releases (v1.21 – v3.12)</summary>
+
 * **v3.12:**
   * **VideoMaker — Draft Finalize Bar in Studio Player (`web/index.html`, `web/video_module.js`):** Added a contextual Draft Ready bar (`#vm_playerDraftActions`) directly below the video player in **Studio Player & Edit** so **✨ Finalize (Full Res)** and **🎞️ Re-Export / Post** are available right after reviewing a Quick Clip or scene draft without switching tabs.
-
-<details>
-<summary>Older releases (v1.21 – v3.11)</summary>
 
 * **v3.11:**
   * **VideoMaker — Clean Mode Switcher Layout (`web/style.css`):** Replaced the cramped multi-line 5-button flex row in `.studio-layout-video .seg` (`#vm_modeSeg`) with a clean 2-column grid (full-width `Storyboard Director` on top, symmetrical 2×2 grid for the remaining 4 modes below), single-line labels, uniform button heights, and subtle hover feedback.

@@ -1288,6 +1288,7 @@ function collectUiState() {
     profile: vmGetEl("selProfile")?.value || "ultra",
     resolution: vmGetEl("selResolution")?.value || "1080p",
     autoUpscale: !!vmGetEl("chkAutoUpscale")?.checked,
+    upscaleEngine: vmGetEl("selUpscaleEngine")?.value || "ffmpeg",
     filmLut: vmGetEl("selFilmLut")?.value || "",
     fps: vmGetEl("selFps")?.value || "24",
     turboMode: vmGetEl("selTurboMode")?.value || "turbo",
@@ -1461,6 +1462,9 @@ function restoreUiState(customUi = null) {
     }
     if (typeof ui.autoUpscale === "boolean" && vmGetEl("chkAutoUpscale")) {
       vmGetEl("chkAutoUpscale").checked = ui.autoUpscale;
+    }
+    if (ui.upscaleEngine && vmGetEl("selUpscaleEngine")) {
+      vmGetEl("selUpscaleEngine").value = ui.upscaleEngine;
     }
     if (ui.filmLut !== undefined && vmGetEl("selFilmLut")) {
       vmGetEl("selFilmLut").dataset.pendingValue = ui.filmLut;
@@ -5377,6 +5381,7 @@ function initEventListeners() {
 
   vmGetEl("selProfile").addEventListener("change", (e) => {
     applyHardwareProfile(e.target.value);
+    saveUiState(true);
   });
 
   // Load built-in .cube film LUTs
