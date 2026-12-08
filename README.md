@@ -185,14 +185,8 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
-* **v3.26:**
-  * **VideoMaker — Prevent Startup Profile Overwrite (`web/video_module.js`):** Guarded `saveUiState()` with `_vmReadyForPersist` until `loadServerConfig()` + `restoreUiState()` complete and added `skipSave` to `renderScenes()` for startup and language-sync re-renders, stopping `studio-language-changed` / `studio-module-changed` from overwriting saved GPU profiles (e.g. `Ultra 24 GB+`) with default `eco` / `480p` DOM values on launch.
-
-* **v3.25:**
-  * **VideoMaker — Fix Trailing 404 on HTTP API Handlers (`modules/video_maker.py`):** Fixed `handle_get()` and `handle_post()` returning `None` instead of `True` on handled routes (including `/api/video/config` and `/api/video/status`), which previously caused `server.py` to fall through and send a trailing `404` after `200 OK` JSON responses.
-
-* **v3.23:**
-  * **VideoMaker — Fix Offline 8 GB Eco Profile Overwrite (`web/video_module.js`):** Stopped `pollStatus()` from applying and saving the backend's `8.0 GB VRAM / eco` fallback while ComfyUI is offline (`data.hardware.connected === false`), so user-selected GPU profiles (e.g. `Ultra 24 GB+`) are no longer overwritten when starting StudioCockpit before ComfyUI.
+* **v3.26 (includes v3.23 – v3.26):**
+  * **VideoMaker — Fix GPU Profile Persistence Across Restarts (`web/video_module.js`, `modules/video_maker.py`):** Guarded `saveUiState()` with `_vmReadyForPersist` until `loadServerConfig()` + `restoreUiState()` complete and skipped saving during startup/language `renderScenes()` calls so default `eco` / `480p` DOM values no longer overwrite saved profiles; prevented `pollStatus()` from applying the offline `8.0 GB / eco` fallback before ComfyUI connects; and fixed `handle_get()` / `handle_post()` returning `None` instead of `True` (eliminating trailing `404` responses after `200 OK` JSON replies).
 
 * **v3.22:**
   * **VideoMaker — Unified Auto-Upscale & Target Resolution Controls (`web/index.html`, `web/video_module.js`):** Removed the redundant `Auto-upscale final video to 1080p+` checkbox (`#vm_chkAutoUpscale`) and merged it into `#vm_selUpscaleTarget` (`Off (Keep Render Resolution)` / `1080p` / `2K` / `4K`) placed directly above `#vm_upscaleEngineField` (auto-hidden when `Off` is selected), with legacy `ui_state` migration in `restoreUiState()`.
@@ -200,14 +194,14 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v3.21:**
   * **VideoMaker — SeedVR2 AI 2K/4K Video Upscaler & Unified Auto-Upscale UI (`modules/video_comfy.py`, `modules/video_stitcher.py`, `modules/video_maker.py`, `web/index.html`, `web/video_module.js`):** Added `SeedVR2VideoUpscaler` support (`resolve_seedvr2_models()`, `upscale_video_seedvr2()`) and `1080p` / `2K (1440p QHD)` / `4K (2160p UHD)` target resolution support across Auto-Upscale (Storyboard, Quick Clip, Morph, Stitch) and FFmpeg Lanczos (`upscale_video_ffmpeg()`, fixing missing `upscale_video_1080p()`); unified the redundant Auto-Upscale checkbox and target selector into `#vm_selUpscaleTarget` (`Off` / `1080p` / `2K` / `4K`) stacked directly above `#vm_upscaleEngineField` (auto-hidden when `Off`); and added `POST /api/video/upscale` plus a dedicated **💎 AI Video Upscaler (YouTube 2K / 4K)** card in the Studio Player & Edit tab to upscale existing videos to 2K/4K without re-rendering.
 
-<details>
-<summary>Older releases (v1.21 – v3.19)</summary>
-
 * **v3.19:**
   * **VideoMaker — Clean Mode Switcher, Sidebar Persistence & RelayVSR Fix (`web/style.css`, `modules/video_maker.py`, `web/video_module.js`, `modules/video_comfy.py`):** Converted the VideoMaker mode switcher into a clean 2-column grid with single-line labels; added `"ui_state"` to `DEFAULT_VIDEO_CONFIG` and `load_config()` in `modules/video_maker.py` (fixing `save_config()` silently dropping saved UI state) alongside `#vm_selUpscaleEngine` and `#vm_selProfile` persistence so sidebar settings survive restarts; and fixed `upscale_video_relayvsr()` referencing non-existent output index `["4", 2]` on `RelayVSRConditioning` (which outputs `[positive (0), latent (1)]`).
 
 * **v3.08:**
   * **Gallery — Skip Unused Inline `<lora:...>` Prompt Tags in ComfyUI Workflows (`server.py`, `modules/gallery_indexer.py`):** Stopped `extract_image_metadata()` from merging inline `<lora:...>` tags found in `positive_prompt` (e.g. `TAPromptHub`) when `has_comfy_prompt` is true (ComfyUI only loads LoRAs via dedicated loader nodes, not from prompt text), and bumped `meta_v` (`4` → `5`) so cached entries refresh automatically.
+
+<details>
+<summary>Older releases (v1.21 – v3.07)</summary>
 
 * **v3.07:**
   * **Gallery — Readable LoRA Chips & Active-Only Filtering (`web/style.css`, `server.py`, `modules/gallery_indexer.py`):** Fixed `.gal-lb-tech-chip.is-lora` using `--accent-soft` (14% opacity) as text color instead of `--accent-bright` (`#c4b5fd`), making LoRA chips in the Lightbox Inspector crisp and readable; fixed `extract_image_metadata()` to unwrap `Lora Loader (LoraManager)`'s `{"__value__": [...]}` payload, exclude `active: false` and zero-strength LoRAs across all loader nodes instead of re-importing them from the raw `text` field, and bumped `meta_v` (`3` → `4`) so cached gallery items refresh automatically.

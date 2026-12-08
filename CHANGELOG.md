@@ -2,22 +2,13 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
-## [v3.26] – 2026-12-08
-### VideoMaker — Prevent Startup `renderScenes()` from Overwriting Saved Profile
-- **UI State Persistence (`web/video_module.js`):**
-  - Added `_vmReadyForPersist` guard in `saveUiState()` so UI state cannot be written to `localStorage` or `/api/video/config` before `initVideoModuleOnce()` finishes `loadServerConfig()` and `restoreUiState()`.
-  - Added `skipSave` parameter to `renderScenes(skipSave = false)` and passed `true` from `initVideoModuleOnce()`, `syncStudioLang()`, and `studio-language-changed` so startup/language re-renders no longer overwrite saved GPU profile and resolution settings with default `eco` / `480p` DOM values.
-
-## [v3.25] – 2026-12-08
-### VideoMaker — Fix Trailing 404 on HTTP API Handlers
-- **VideoMaker HTTP Routing (`modules/video_maker.py`):**
-  - Updated all handled branches in `handle_get()` and `handle_post()` (including `GET/POST /api/video/config` and `/api/video/status`) to `return True` instead of bare `return` (`None`), preventing `server.py` from falling through and appending a spurious `404` response after `200 OK` JSON responses.
-
-## [v3.23] – 2026-12-08
-### VideoMaker — Fix Offline 8 GB Eco Profile Overwrite on Startup
-- **Hardware Profile Auto-Detection (`web/video_module.js`):**
-  - Prevented `pollStatus()` from applying and persisting the backend's offline `8.0 GB VRAM / eco` fallback (`data.hardware.connected === false`) when ComfyUI is not yet running on startup.
-  - Added `state.hardwareProfileAutoApplied` so automatic GPU profile detection only runs once ComfyUI is actually connected and only if no saved `ui_state` was restored.
+## [v3.26] – 2026-12-08 (includes v3.23 – v3.26)
+### VideoMaker — Fix GPU Profile Persistence Across Restarts
+- **Startup & Auto-Detection Guards (`web/video_module.js`):**
+  - Guarded `saveUiState()` with `_vmReadyForPersist` until `initVideoModuleOnce()` finishes `loadServerConfig()` and `restoreUiState()`, and added `skipSave` to `renderScenes(skipSave = false)` for startup/language re-renders (`initVideoModuleOnce()`, `syncStudioLang()`, `studio-language-changed`) so uninitialized default DOM values (`eco` / `480p`) no longer overwrite saved GPU profiles.
+  - Prevented `pollStatus()` from applying and persisting the offline `8.0 GB VRAM / eco` fallback (`data.hardware.connected === false`) before ComfyUI connects, and added `state.hardwareProfileAutoApplied` so auto-detection only runs once when ComfyUI is connected and no saved `ui_state` exists.
+- **HTTP API Routing (`modules/video_maker.py`):**
+  - Updated all handled branches in `handle_get()` and `handle_post()` (including `/api/video/config` and `/api/video/status`) to `return True` instead of `None`, preventing `server.py` from appending a trailing `404` after `200 OK` JSON responses.
 
 ## [v3.22] – 2026-12-08
 ### VideoMaker — Unified Auto-Upscale & Target Resolution Controls
