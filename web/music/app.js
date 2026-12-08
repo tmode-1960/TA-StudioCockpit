@@ -1160,7 +1160,7 @@ async function startJob(path, body) {
   try {
     const job = await api(path, body);
     S.job = job; busy(true);
-    $("#progress").hidden = false; $("#pBar").style.width = "0%";
+    $("#progress").hidden = false; $("#pBar").style.width = "0%"; $("#pBar").classList.remove("is-indeterminate");
     clearInterval(S.timer); S.timer = setInterval(pollJob, 800); pollJob();
   } catch (e) { toast(e.message, true); }
 }
@@ -1173,9 +1173,11 @@ async function pollJob() {
   $("#pPhase").textContent = job.runs > 1 ? `${ph} (Song ${job.run}/${job.runs})` : ph;
   $("#pDetail").textContent = job.detail || "";
   $("#pBar").style.width = Math.round(job.progress * 100) + "%";
+  $("#pBar").classList.toggle("is-indeterminate", !!job.indeterminate);
   $("#pTime").textContent = fmtTime(Date.now() / 1000 - job.started);
   if (["done", "error", "cancelled"].includes(job.status)) {
     clearInterval(S.timer); S.job = null; busy(false);
+    $("#pBar").classList.remove("is-indeterminate");
     $("#progress").hidden = true;
     finishJob(job);
   }

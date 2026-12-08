@@ -2,6 +2,12 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.30] – 2026-12-08
+### MusicMaker — Live MiniMax Music 3 / Plenio v2 Progress & Phase Feedback
+- **Progress Polling & Indeterminate Bar (`modules/music_maker/music_service.py`, `web/music/app.js`, `web/music/style.css`):**
+  - Updated `_poll_plenio_v2_job()` to parse numeric `progress`, `percent`, `value`/`max`, and `step`/`total` fields as well as `stage` labels (`phase.queued` / `phase.render`) instead of stalling on `phase.preparing` at `0%`.
+  - Added a smooth time-based asymptotic progress estimate (`~XX%`) with `indeterminate: true` whenever Plenio v2 runs without intermediate step counts, paired with an animated `#pBar.is-indeterminate` gradient sweep in `web/music/style.css` and `pollJob()` in `web/music/app.js`.
+
 ## [v3.29] – 2026-12-08 (includes v3.27 – v3.29)
 ### MusicMaker — Editor Engine/Lyrics Restoration & Viking Dark Nordic Template
 - **Editor State & Lyrics Restoration (`web/music/app.js`, `modules/music_maker/music_service.py`):**

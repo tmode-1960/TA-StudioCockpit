@@ -2057,26 +2057,70 @@ def _build_plenio_v2_song_fields(req: dict) -> dict:
 
 def _poll_plenio_v2_job(job: dict, v2_id: str, stop_on_review: bool = False) -> dict:
     """Polls a Plenio v2 job until it succeeds or stops for review, updating MusicMaker job state."""
+    poll_start = time.time()
     while True:
         if job.get("cancel"):
             client().plenio_v2_cancel_job(v2_id)
             job["status"] = "cancelled"
+            job["indeterminate"] = False
             return {"status": "cancelled"}
         cur = client().plenio_v2_get_job(v2_id)
         st = cur.get("status")
-        prog = cur.get("progress") or {}
-        if isinstance(prog, dict) and isinstance(prog.get("fraction"), (int, float)):
-            job["progress"] = max(0.05, min(0.95, float(prog["fraction"])))
-        stage = cur.get("stage") or {}
+        prog = cur.get("progress")
+        frac = None
+        detail_msg = ""
+        if isinstance(prog, (int, float)):
+            frac = float(prog)
+        elif isinstance(prog, dict):
+            if isinstance(prog.get("fraction"), (int, float)):
+                frac = float(prog["fraction"])
+            elif isinstance(prog.get("percent"), (int, float)):
+                frac = float(prog["percent"]) / 100.0
+            elif isinstance(prog.get("value"), (int, float)) and isinstance(prog.get("max"), (int, float)) and prog["max"] > 0:
+                frac = float(prog["value"]) / float(prog["max"])
+            elif isinstance(prog.get("step"), (int, float)) and isinstance(prog.get("total"), (int, float)) and prog["total"] > 0:
+                frac = float(prog["step"]) / float(prog["total"])
+                detail_msg = f"{int(prog['step'])}/{int(prog['total'])}"
+            if not detail_msg and isinstance(prog.get("label"), str) and prog.get("label"):
+                detail_msg = prog["label"]
+            elif not detail_msg and isinstance(prog.get("message"), str) and prog.get("message"):
+                detail_msg = prog["message"]
+
+        if frac is not None and frac > 0:
+            job["progress"] = max(0.05, min(0.95, frac))
+            job["indeterminate"] = False
+            job["detail"] = detail_msg or f"{int(round(job['progress'] * 100))}%"
+        elif st in ("running", "queued"):
+            elapsed = max(0.0, time.time() - float(job.get("started") or poll_start))
+            est = 0.04 + 0.86 * (elapsed / (elapsed + 180.0))
+            job["progress"] = round(est, 4)
+            job["indeterminate"] = True
+            job["detail"] = detail_msg or f"~{int(round(est * 100))}%"
+
+        stage = cur.get("stage")
+        stage_label = ""
         if isinstance(stage, dict) and stage.get("label"):
-            job["phase"] = stage["label"]
+            stage_label = str(stage["label"])
+        elif isinstance(stage, str) and stage:
+            stage_label = stage
+
+        if stage_label:
+            job["phase"] = stage_label
+        elif st == "queued":
+            job["phase"] = "phase.queued"
+        elif st == "running" and job.get("phase") in (None, "", "phase.preparing", "phase.queued"):
+            job["phase"] = "phase.render"
+
         if st == "waiting_for_review":
+            job["indeterminate"] = False
             if stop_on_review:
                 return cur
             client().plenio_v2_approve_job(v2_id)
         elif st == "succeeded":
+            job["indeterminate"] = False
             return cur
         elif st in ("failed", "cancelled"):
+            job["indeterminate"] = False
             err = cur.get("error") or {}
             msg = err.get("message") if isinstance(err, dict) else str(err)
             if st == "cancelled":

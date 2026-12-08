@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v3.29 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.30 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -185,6 +185,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v3.30:**
+  * **MusicMaker — Live MiniMax Music 3 / Plenio v2 Progress & Phase Feedback (`modules/music_maker/music_service.py`, `web/music/app.js`, `web/music/style.css`):** Updated `_poll_plenio_v2_job()` to parse `progress` (`fraction`, `percent`, `value`/`max`, `step`/`total`) and `stage` labels (`phase.queued` / `phase.render`) instead of stalling at `0%` (`Preparing`), and added a smooth asymptotic `~XX%` progress fallback with an animated `#pBar.is-indeterminate` shimmer when Plenio v2 does not report intermediate steps.
+
 * **v3.29 (includes v3.27 – v3.29):**
   * **MusicMaker — Editor Engine/Lyrics Restoration & Viking Dark Nordic Template (`web/music/app.js`, `modules/music_maker/music_service.py`, `data/plenio_templates.json`):** Updated `loadSongIntoEditor()` to restore the song's `engine` (`YuE2` vs. `MiniMax Music 3`) from `options.engine` and fall back to `record` / `brief["vocals.lyrics"]` for lyrics, title, and style; populated `sheet` and `title` in `_postprocess_song_results()` for `auto` / MiniMax renders; and added the `folk/viking-dark-nordic-vocal` (*Cinematic Viking / Dark Nordic*) template (merged into live `options["template"]` / `/api/music/templates` and mapped safely to `"none"` in `_coerce_brief()` for ComfyUI/Plenio).
 
@@ -197,11 +200,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v3.21:**
   * **VideoMaker — SeedVR2 AI 2K/4K Video Upscaler & Unified Auto-Upscale UI (`modules/video_comfy.py`, `modules/video_stitcher.py`, `modules/video_maker.py`, `web/index.html`, `web/video_module.js`):** Added `SeedVR2VideoUpscaler` support (`resolve_seedvr2_models()`, `upscale_video_seedvr2()`) and `1080p` / `2K (1440p QHD)` / `4K (2160p UHD)` target resolution support across Auto-Upscale (Storyboard, Quick Clip, Morph, Stitch) and FFmpeg Lanczos (`upscale_video_ffmpeg()`, fixing missing `upscale_video_1080p()`); unified the redundant Auto-Upscale checkbox and target selector into `#vm_selUpscaleTarget` (`Off` / `1080p` / `2K` / `4K`) stacked directly above `#vm_upscaleEngineField` (auto-hidden when `Off`); and added `POST /api/video/upscale` plus a dedicated **💎 AI Video Upscaler (YouTube 2K / 4K)** card in the Studio Player & Edit tab to upscale existing videos to 2K/4K without re-rendering.
 
+<details>
+<summary>Older releases (v1.21 – v3.19)</summary>
+
 * **v3.19:**
   * **VideoMaker — Clean Mode Switcher, Sidebar Persistence & RelayVSR Fix (`web/style.css`, `modules/video_maker.py`, `web/video_module.js`, `modules/video_comfy.py`):** Converted the VideoMaker mode switcher into a clean 2-column grid with single-line labels; added `"ui_state"` to `DEFAULT_VIDEO_CONFIG` and `load_config()` in `modules/video_maker.py` (fixing `save_config()` silently dropping saved UI state) alongside `#vm_selUpscaleEngine` and `#vm_selProfile` persistence so sidebar settings survive restarts; and fixed `upscale_video_relayvsr()` referencing non-existent output index `["4", 2]` on `RelayVSRConditioning` (which outputs `[positive (0), latent (1)]`).
-
-<details>
-<summary>Older releases (v1.21 – v3.08)</summary>
 
 * **v3.08:**
   * **Gallery — Skip Unused Inline `<lora:...>` Prompt Tags in ComfyUI Workflows (`server.py`, `modules/gallery_indexer.py`):** Stopped `extract_image_metadata()` from merging inline `<lora:...>` tags found in `positive_prompt` (e.g. `TAPromptHub`) when `has_comfy_prompt` is true (ComfyUI only loads LoRAs via dedicated loader nodes, not from prompt text), and bumped `meta_v` (`4` → `5`) so cached entries refresh automatically.

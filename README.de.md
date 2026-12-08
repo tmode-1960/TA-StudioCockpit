@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v3.29 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.30 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -185,6 +185,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v3.30:**
+  * **MusicMaker — Live-Fortschritt & Phasen-Anzeige für MiniMax Music 3 / Plenio v2 (`modules/music_maker/music_service.py`, `web/music/app.js`, `web/music/style.css`):** `_poll_plenio_v2_job()` wertet nun `progress` (`fraction`, `percent`, `value`/`max`, `step`/`total`) sowie `stage`-Labels (`phase.queued` / `phase.render`) aus, statt bei `0 %` (`Vorbereitung`) stehen zu bleiben, und ergänzt bei fehlenden Zwischenschritten eine laufende `~XX %`-Schätzung samt animiertem `#pBar.is-indeterminate`-Balken.
+
 * **v3.29 (umfasst v3.27 – v3.29):**
   * **MusicMaker — Wiederherstellung von Engine/Lyrics im Editor & „Cinematic Viking / Dark Nordic“-Template (`web/music/app.js`, `modules/music_maker/music_service.py`, `data/plenio_templates.json`):** `loadSongIntoEditor()` stellt nun die verwendete Song-Engine (`YuE2` vs. `MiniMax Music 3`) aus `options.engine` wieder her und nutzt `record` sowie `brief["vocals.lyrics"]` als Fallback für Songtext, Titel und Stil; `_postprocess_song_results()` befüllt `sheet` und `title` nun auch bei `auto`- bzw. MiniMax-Rendern; und die neue Vorlage `folk/viking-dark-nordic-vocal` (*Cinematic Viking / Dark Nordic*) wurde ergänzt (auch bei aktivem ComfyUI in `options["template"]` / `/api/music/templates` zusammengeführt und in `_coerce_brief()` sicher auf `"none"` gemappt).
 
@@ -197,11 +200,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v3.21:**
   * **VideoMaker — SeedVR2 KI 2K/4K Video-Upscaler & vereinfachtes Auto-Upscale-UI (`modules/video_comfy.py`, `modules/video_stitcher.py`, `modules/video_maker.py`, `web/index.html`, `web/video_module.js`):** `SeedVR2VideoUpscaler`-Unterstützung (`resolve_seedvr2_models()`, `upscale_video_seedvr2()`) sowie Zielauflösungen `1080p` / `2K (1440p QHD)` / `4K (2160p UHD)` für Auto-Upscale (Storyboard, Quick Clip, Morph, Stitch) und FFmpeg Lanczos (`upscale_video_ffmpeg()`, inkl. Fix für fehlendes `upscale_video_1080p()`) integriert; die redundante Auto-Upscale-Checkbox und Zielauflösung in `#vm_selUpscaleTarget` (`Aus` / `1080p` / `2K` / `4K`) direkt über `#vm_upscaleEngineField` zusammengefasst (Engine wird bei `Aus` automatisch ausgeblendet); sowie `POST /api/video/upscale` und eine eigene **💎 KI Video-Upscaler (YouTube 2K / 4K)**-Karte im Studio-Player-Tab ergänzt, um fertige Videos ohne Neurendering auf 2K/4K hochzuskalieren.
 
+<details>
+<summary>Ältere Releases (v1.21 – v3.19)</summary>
+
 * **v3.19:**
   * **VideoMaker — Aufgeräumter Mode-Switcher, gemerkte Seitenleiste & RelayVSR-Fix (`web/style.css`, `modules/video_maker.py`, `web/video_module.js`, `modules/video_comfy.py`):** Mode-Switcher auf ein ruhiges, einzeiliges 2-Spalten-Raster umgestellt; `"ui_state"` in `DEFAULT_VIDEO_CONFIG` und `load_config()` in `modules/video_maker.py` ergänzt (zuvor verwarf `save_config()` den gespeicherten UI-Status stillschweigend) sowie `#vm_selUpscaleEngine` und `#vm_selProfile`-Wechsel persistiert, damit alle Seitenleisten-Einstellungen nach einem Neustart erhalten bleiben; und die fehlerhaften Ausgangsindizes in `upscale_video_relayvsr()` auf `RelayVSRConditioning` (`[positive (0), latent (1)]` statt `["4", 2]`) behoben.
-
-<details>
-<summary>Ältere Releases (v1.21 – v3.08)</summary>
 
 * **v3.08:**
   * **Gallery — Ungenutzte Inline-`<lora:...>`-Prompt-Tags in ComfyUI-Workflows ignorieren (`server.py`, `modules/gallery_indexer.py`):** `extract_image_metadata()` übernimmt Inline-`<lora:...>`-Tags aus `positive_prompt` (z. B. `TAPromptHub`) nicht mehr, wenn `has_comfy_prompt` wahr ist (ComfyUI lädt LoRAs nur über dedizierte Loader-Nodes, nicht aus dem Prompt-Text), und erhöht `meta_v` (`4` → `5`), sodass gecachte Einträge automatisch aktualisiert werden.
