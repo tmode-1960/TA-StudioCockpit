@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>thomo.ART StudioCockpit v3.19 (FLEXMOD Edition)</title>
+  <title>thomo.ART StudioCockpit v3.21 (FLEXMOD Edition)</title>
   <link rel="icon" type="image/png" href="/logo.png?v=1.45">
   <link rel="icon" href="/favicon.ico?v=1.45">
   <script>
@@ -1486,6 +1486,15 @@
         <select id="vm_selUpscaleEngine">
           <option value="ffmpeg" selected data-video-i18n="upscaleFfmpeg">⚡ FFmpeg Lanczos (Schnell)</option>
           <option value="relayvsr" data-video-i18n="upscaleRelayvsr">✨ RelayVSR AI 2x (KI-HD)</option>
+          <option value="seedvr2" data-video-i18n="upscaleSeedvr2">💎 SeedVR2 AI (Diffusion 2K/4K)</option>
+        </select>
+      </div>
+      <div class="field" style="margin-top:4px;">
+        <span style="font-size:11px; color:var(--mute);" data-video-i18n="upscaleTargetLabel">Upscale-Zielauflösung</span>
+        <select id="vm_selUpscaleTarget">
+          <option value="1080p" selected data-video-i18n="upscaleTarget1080">1080p Full HD (1920×1080)</option>
+          <option value="2k" data-video-i18n="upscaleTarget2k">2K QHD / 1440p (2560×1440 — YouTube)</option>
+          <option value="4k" data-video-i18n="upscaleTarget4k">4K UHD / 2160p (3840×2160)</option>
         </select>
       </div>
       <div class="field" style="margin-top:6px;">
@@ -2210,6 +2219,45 @@
           <span style="font-size:12px; color:var(--mute);" data-video-i18n="bgmLabel"></span>
           <input type="text" id="vm_bgmPath" data-video-i18n-placeholder="bgmPlaceholder" style="flex:1;">
           <button class="secondary" id="vm_btnReStitch" data-video-i18n="btnReStitch"></button>
+        </div>
+      </div>
+
+      <div class="card" id="vm_postUpscaleCard" style="margin-top:14px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:8px;">
+          <h2 style="margin:0; font-size:14px;" data-video-i18n="postUpscaleTitle">💎 KI Video-Upscaler (YouTube 2K / 4K)</h2>
+          <span style="font-size:11px; color:var(--mute);" data-video-i18n="postUpscaleHint">1440p (2K) aktiviert YouTube VP9/AV1 High-Bitrate</span>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr auto; gap:10px; align-items:end;">
+          <div class="field">
+            <span data-video-i18n="upscaleTargetLabel">Zielauflösung</span>
+            <select id="vm_selPostUpscaleTarget">
+              <option value="1080p" data-video-i18n="upscaleTarget1080">1080p Full HD (1920×1080)</option>
+              <option value="2k" selected data-video-i18n="upscaleTarget2k">2K QHD / 1440p (2560×1440 — YouTube)</option>
+              <option value="4k" data-video-i18n="upscaleTarget4k">4K UHD / 2160p (3840×2160)</option>
+            </select>
+          </div>
+          <div class="field">
+            <span data-video-i18n="upscaleEngineLabel">Upscale-Engine</span>
+            <select id="vm_selPostUpscaleEngine">
+              <option value="seedvr2" selected data-video-i18n="upscaleSeedvr2">💎 SeedVR2 AI (Diffusion 2K/4K)</option>
+              <option value="relayvsr" data-video-i18n="upscaleRelayvsr">✨ RelayVSR AI 2x (KI-HD)</option>
+              <option value="ffmpeg" data-video-i18n="upscaleFfmpeg">⚡ FFmpeg Lanczos (Schnell)</option>
+            </select>
+          </div>
+          <button type="button" class="primary" id="vm_btnRunPostUpscale" data-video-i18n="btnRunPostUpscale">✨ Video upscalen</button>
+        </div>
+        <div id="vm_postUpscaleProgressBox" style="display:none; margin-top:10px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; font-size:12px; margin-bottom:4px;">
+            <span id="vm_postUpscaleStage" style="color:var(--accent2);">Initialisiere...</span>
+            <div style="display:flex; gap:10px; align-items:center;">
+              <span style="font-family:Consolas, monospace; color:var(--accent);" id="vm_postUpscaleTimer">⏱️ 00:00</span>
+              <span id="vm_postUpscaleStats">0%</span>
+              <button type="button" class="btn-cancel-render" onclick="cancelActiveRender()" data-video-i18n="btnCancelRender">✕ Abbrechen</button>
+            </div>
+          </div>
+          <div class="progress-wrap">
+            <div class="progress-bar" id="vm_postUpscaleProgressBar" style="width:0%;"></div>
+          </div>
         </div>
       </div>
 
@@ -3899,7 +3947,7 @@
   <!-- Toast Notification Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="/app.js?v=3.19"></script>
+  <script src="/app.js?v=3.21"></script>
   <script src="/gif_module.js?v=0.79"></script>
   <script src="/gallery_module.js?v=6"></script>
   <script src="/video_module.js?v=1.00"></script>

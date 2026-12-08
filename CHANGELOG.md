@@ -2,6 +2,18 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.21] – 2026-12-08
+### VideoMaker — SeedVR2 AI 2K/4K Video Upscaler (YouTube-Ready)
+- **SeedVR2 Video Upscaling (`modules/video_comfy.py`):**
+  - Added `resolve_seedvr2_models()` and `upscale_video_seedvr2()` using ComfyUI's `ComfyUI-SeedVR2_VideoUpscaler` (`SeedVR2LoadDiTModel`, `SeedVR2LoadVAEModel`, `SeedVR2VideoUpscaler`) + `VHS_LoadVideo` / `VHS_VideoCombine` with tiled VAE encoding/decoding, `blocks_to_swap=15`, `color_correction="lab"`, and temporal batching.
+- **2K (1440p) & 4K (2160p) Target Support (`modules/video_stitcher.py`, `modules/video_maker.py`):**
+  - Added `UPSCALE_TARGETS` (`1080p` / `2k` [1440p QHD] / `4k` [2160p UHD]), `probe_video_info()`, and `upscale_video_ffmpeg()` (Lanczos + subtle `unsharp` + H.264 `crf 17` `yuv420p` `+faststart`), plus backward-compatible `upscale_video_1080p()` wrapper.
+  - Updated `apply_upscale_if_requested()`, `concat_segments()`, Storyboard, Quick Clip, Morph, and Stitch to support `upscale_engine` (`seedvr2`, `relayvsr`, `ffmpeg`) and `upscale_target` (`1080p`, `2k`, `4k`).
+  - Added `POST /api/video/upscale` endpoint and `_upscale_video_worker()` for standalone post-render upscaling of any loaded video without re-generating.
+- **UI & Persistence (`web/index.html`, `web/video_module.js`):**
+  - Added `SeedVR2 AI` option to `#vm_selUpscaleEngine` and new target resolution selector `#vm_selUpscaleTarget` (`1080p`, `2K / 1440p`, `4K / 2160p`) in the sidebar with `ui_state` persistence.
+  - Added a dedicated **💎 AI Video Upscaler (YouTube 2K / 4K)** card (`#vm_postUpscaleCard`) in the Studio Player & Edit tab with target resolution, engine selector, live progress bar, cancel support, and automatic playback of the upscaled `_2K.mp4` / `_4K.mp4` output.
+
 ## [v3.19] – 2026-12-08
 ### VideoMaker — Clean Mode Switcher, Sidebar Persistence & RelayVSR Fix
 - **Clean Mode Switcher Layout (`web/style.css`):**

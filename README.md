@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v3.19 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.21 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -185,6 +185,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v3.21:**
+  * **VideoMaker — SeedVR2 AI 2K/4K Video Upscaler (`modules/video_comfy.py`, `modules/video_stitcher.py`, `modules/video_maker.py`, `web/index.html`, `web/video_module.js`):** Added `SeedVR2VideoUpscaler` support (`resolve_seedvr2_models()`, `upscale_video_seedvr2()`) and `1080p` / `2K (1440p QHD)` / `4K (2160p UHD)` target resolution support across Auto-Upscale (Storyboard, Quick Clip, Morph, Stitch) and FFmpeg Lanczos (`upscale_video_ffmpeg()`, fixing missing `upscale_video_1080p()`); added `POST /api/video/upscale` and a dedicated **💎 AI Video Upscaler (YouTube 2K / 4K)** card in the Studio Player & Edit tab to upscale existing videos to 2K/4K without re-rendering.
+
 * **v3.19:**
   * **VideoMaker — Clean Mode Switcher, Sidebar Persistence & RelayVSR Fix (`web/style.css`, `modules/video_maker.py`, `web/video_module.js`, `modules/video_comfy.py`):** Converted the VideoMaker mode switcher into a clean 2-column grid with single-line labels; added `"ui_state"` to `DEFAULT_VIDEO_CONFIG` and `load_config()` in `modules/video_maker.py` (fixing `save_config()` silently dropping saved UI state) alongside `#vm_selUpscaleEngine` and `#vm_selProfile` persistence so sidebar settings survive restarts; and fixed `upscale_video_relayvsr()` referencing non-existent output index `["4", 2]` on `RelayVSRConditioning` (which outputs `[positive (0), latent (1)]`).
 
@@ -197,11 +200,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v3.05:**
   * **Gallery — Unified Cockpit Styling for `.btn-primary` (`web/style.css`):** Styled `.btn-primary` (used by `#btnGalLbApply` *Load parameters into Images* and `#btnGalWmApply` *Apply (Copy)*) with the signature Cockpit accent gradient matching `.btn-generate`, replacing the unstyled browser default button.
 
+<details>
+<summary>Older releases (v1.21 – v3.04)</summary>
+
 * **v3.04:**
   * **Gallery → Images Preview Fix & Button Rename (`web/app.js`, `web/index.html`, `web/gallery_module.js`):** Fixed `extractAndApplyImageMetadata()` to load `mainPreview.src` via `/api/gallery/media?root=...&path=...` when adopting images from secondary Gallery roots or subfolders (fixing the broken preview icon), and renamed `Load parameters into Cockpit` to **Load parameters into Images**.
-
-<details>
-<summary>Older releases (v1.21 – v3.03)</summary>
 
 * **v3.03:**
   * **Gallery — Lightbox Audio-Stage Visibility Fix (`web/style.css`):** Added `.gal-lb-audio-stage[hidden] { display: none !important; }` so `display: flex` no longer overrides the `hidden` attribute and hides the audio player properly when viewing images or videos in the Lightbox.

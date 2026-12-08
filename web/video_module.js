@@ -184,6 +184,14 @@ const I18N = {
     upscaleEngineLabel: "Upscale Engine",
     upscaleFfmpeg: "⚡ FFmpeg Lanczos (Fast)",
     upscaleRelayvsr: "✨ RelayVSR AI 2x (AI-HD)",
+    upscaleSeedvr2: "💎 SeedVR2 AI (Diffusion 2K/4K)",
+    upscaleTargetLabel: "Target Resolution",
+    upscaleTarget1080: "1080p Full HD (1920×1080)",
+    upscaleTarget2k: "2K QHD / 1440p (2560×1440 — YouTube)",
+    upscaleTarget4k: "4K UHD / 2160p (3840×2160)",
+    postUpscaleTitle: "💎 AI Video Upscaler (YouTube 2K / 4K)",
+    postUpscaleHint: "1440p (2K) unlocks YouTube VP9/AV1 High-Bitrate",
+    btnRunPostUpscale: "✨ Upscale Video",
     filmLutLabel: "Film LUT (Color Look)",
     filmLutNone: "No LUT (Original)",
     btnRenderLong: "🎵 Generate Long Clip",
@@ -563,6 +571,14 @@ const I18N = {
     upscaleEngineLabel: "Upscale-Engine",
     upscaleFfmpeg: "⚡ FFmpeg Lanczos (Schnell)",
     upscaleRelayvsr: "✨ RelayVSR AI 2x (KI-HD)",
+    upscaleSeedvr2: "💎 SeedVR2 AI (Diffusion 2K/4K)",
+    upscaleTargetLabel: "Upscale-Zielauflösung",
+    upscaleTarget1080: "1080p Full HD (1920×1080)",
+    upscaleTarget2k: "2K QHD / 1440p (2560×1440 — YouTube)",
+    upscaleTarget4k: "4K UHD / 2160p (3840×2160)",
+    postUpscaleTitle: "💎 KI Video-Upscaler (YouTube 2K / 4K)",
+    postUpscaleHint: "1440p (2K) aktiviert YouTube VP9/AV1 High-Bitrate",
+    btnRunPostUpscale: "✨ Video upscalen",
     filmLutLabel: "Film-LUT (Farblook)",
     filmLutNone: "Kein LUT (Original)",
     btnRenderLong: "🎵 Long Clip generieren",
@@ -1273,6 +1289,7 @@ function collectUiState() {
     resolution: vmGetEl("selResolution")?.value || "1080p",
     autoUpscale: !!vmGetEl("chkAutoUpscale")?.checked,
     upscaleEngine: vmGetEl("selUpscaleEngine")?.value || "ffmpeg",
+    upscaleTarget: vmGetEl("selUpscaleTarget")?.value || "1080p",
     filmLut: vmGetEl("selFilmLut")?.value || "",
     fps: vmGetEl("selFps")?.value || "24",
     turboMode: vmGetEl("selTurboMode")?.value || "turbo",
@@ -1446,6 +1463,9 @@ function restoreUiState(customUi = null) {
     }
     if (ui.upscaleEngine && vmGetEl("selUpscaleEngine")) {
       vmGetEl("selUpscaleEngine").value = ui.upscaleEngine;
+    }
+    if (ui.upscaleTarget && vmGetEl("selUpscaleTarget")) {
+      vmGetEl("selUpscaleTarget").value = ui.upscaleTarget;
     }
     if (ui.filmLut !== undefined && vmGetEl("selFilmLut")) {
       vmGetEl("selFilmLut").dataset.pendingValue = ui.filmLut;
@@ -3012,6 +3032,8 @@ async function renderAllScenes(engine = "comfyui") {
         fps: fpsVal,
         seed: seedVal,
         auto_upscale: autoUpscale,
+        upscale_engine: vmGetEl("selUpscaleEngine")?.value || "ffmpeg",
+        upscale_target: vmGetEl("selUpscaleTarget")?.value || "1080p",
         bgm_path: bgmPath,
         music_style: musicStyle,
         engine: engine,
@@ -3122,6 +3144,7 @@ async function stitchAllScenes() {
       body: JSON.stringify({
         clips: clips,
         upscale_1080p: autoUpscale,
+        upscale_target: vmGetEl("selUpscaleTarget")?.value || "1080p",
         bgm_path: bgmPath,
         lut: lutVal,
       })
@@ -3230,6 +3253,8 @@ async function renderQuickClip() {
         turbo_mode: getTurboMode(),
         auto_upscale: !!vmGetEl("chkAutoUpscale")?.checked,
         upscale_engine: vmGetEl("selUpscaleEngine")?.value || "ffmpeg",
+        upscale_target: vmGetEl("selUpscaleTarget")?.value || "1080p",
+        upscale_target: vmGetEl("selUpscaleTarget")?.value || "1080p",
         refpacks: Array.isArray(state.quickClip.refpacks) ? state.quickClip.refpacks : [],
         ...getH3MemPatchFlags(),
       })
@@ -4663,6 +4688,104 @@ function initEventListeners() {
   }
   vmGetEl("btnStitch").addEventListener("click", stitchAllScenes);
   vmGetEl("btnReStitch").addEventListener("click", stitchAllScenes);
+  const btnRunPostUpscale = vmGetEl("btnRunPostUpscale");
+  if (btnRunPostUpscale) {
+    btnRunPostUpscale.addEventListener("click", async () => {
+      const player = vmGetEl("studioVideoPlayer");
+      const src = player?.getAttribute("src") || player?.currentSrc || "";
+      if (!src) {
+        showToast(currentLang === "de" ? "Bitte zuerst ein Video im Player laden." : "Please load a video in the player first.", "warning");
+        return;
+      }
+      const upscaleTarget = vmGetEl("selPostUpscaleTarget")?.value || "2k";
+      const upscaleEngine = vmGetEl("selPostUpscaleEngine")?.value || "seedvr2";
+      const pBox = vmGetEl("postUpscaleProgressBox");
+      const pBar = vmGetEl("postUpscaleProgressBar");
+      const pStage = vmGetEl("postUpscaleStage");
+      const pStats = vmGetEl("postUpscaleStats");
+      const pTimer = vmGetEl("postUpscaleTimer");
+
+      btnRunPostUpscale.disabled = true;
+      resetCancelButtons();
+      if (pBox) pBox.style.display = "block";
+      if (pBar) pBar.style.width = "2%";
+      if (pStats) pStats.textContent = "2%";
+      if (pStage) pStage.textContent = currentLang === "de" ? `Starte ${upscaleEngine.toUpperCase()} (${upscaleTarget.toUpperCase()})...` : `Starting ${upscaleEngine.toUpperCase()} (${upscaleTarget.toUpperCase()})...`;
+
+      let elapsedSec = 0;
+      if (pTimer) pTimer.textContent = "⏱️ 00:00";
+      const timerInterval = setInterval(() => {
+        elapsedSec++;
+        const m = String(Math.floor(elapsedSec / 60)).padStart(2, "0");
+        const s = String(elapsedSec % 60).padStart(2, "0");
+        if (pTimer) pTimer.textContent = `⏱️ ${m}:${s}`;
+      }, 1000);
+
+      try {
+        const res = await fetch("/api/video/upscale", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            video_url: src.replace(window.location.origin, "").split("?")[0],
+            upscale_engine: upscaleEngine,
+            upscale_target: upscaleTarget,
+          }),
+        });
+        const data = await res.json();
+        if (!data.ok) {
+          clearInterval(timerInterval);
+          if (pBox) pBox.style.display = "none";
+          btnRunPostUpscale.disabled = false;
+          showToast(data.error || "Upscale failed", "error", 6000);
+          return;
+        }
+
+        const pollInterval = setInterval(async () => {
+          try {
+            const stRes = await fetch("/api/video/status");
+            const st = await stRes.json();
+            const pct = Math.max(2, Math.min(100, parseInt(st.progress_pct || 0, 10)));
+            if (pBar) pBar.style.width = `${pct}%`;
+            if (pStats) pStats.textContent = `${pct}%`;
+            if (pStage && st.stage) pStage.textContent = st.stage;
+
+            if (!st.is_running) {
+              clearInterval(pollInterval);
+              clearInterval(timerInterval);
+              btnRunPostUpscale.disabled = false;
+              resetCancelButtons();
+              if (st.stage === "done" && st.output_file) {
+                if (pBar) pBar.style.width = "100%";
+                if (pStats) pStats.textContent = "100%";
+                playClip(`${st.output_file}?t=${Date.now()}`, false);
+                showToast(
+                  currentLang === "de"
+                    ? `Video erfolgreich auf ${upscaleTarget.toUpperCase()} upscaled!`
+                    : `Video upscaled to ${upscaleTarget.toUpperCase()}!`,
+                  "success",
+                  7000
+                );
+                setTimeout(() => {
+                  if (pBox) pBox.style.display = "none";
+                }, 2000);
+              } else if (st.stage === "cancelled") {
+                if (pBox) pBox.style.display = "none";
+                showToast(currentLang === "de" ? "Upscaling abgebrochen." : "Upscaling cancelled.", "warning");
+              } else {
+                if (pBox) pBox.style.display = "none";
+                showToast(st.error || "Upscaling failed", "error", 7000);
+              }
+            }
+          } catch (_) {}
+        }, 1000);
+      } catch (err) {
+        clearInterval(timerInterval);
+        if (pBox) pBox.style.display = "none";
+        btnRunPostUpscale.disabled = false;
+        showToast(String(err), "error");
+      }
+    });
+  }
   const btnRunRetakeStitch = vmGetEl("btnRunRetakeStitch");
   if (btnRunRetakeStitch) {
     btnRunRetakeStitch.addEventListener("click", async () => {
@@ -5283,6 +5406,7 @@ function initEventListeners() {
     "selResolution",
     "chkAutoUpscale",
     "selUpscaleEngine",
+    "selUpscaleTarget",
     "selFilmLut",
     "selFps",
     "selTurboMode",
@@ -5475,6 +5599,8 @@ async function renderMorphClip() {
         end_hold: parseFloat(vmGetEl("morphEndHold")?.value) || 0,
         auto_upscale: !!vmGetEl("chkAutoUpscale")?.checked,
         upscale_engine: vmGetEl("selUpscaleEngine")?.value || "ffmpeg",
+        upscale_target: vmGetEl("selUpscaleTarget")?.value || "1080p",
+        upscale_target: vmGetEl("selUpscaleTarget")?.value || "1080p",
         ...getH3MemPatchFlags(),
       }),
     });

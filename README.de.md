@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v3.19 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.21 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -185,6 +185,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v3.21:**
+  * **VideoMaker — SeedVR2 KI 2K/4K Video-Upscaler (`modules/video_comfy.py`, `modules/video_stitcher.py`, `modules/video_maker.py`, `web/index.html`, `web/video_module.js`):** `SeedVR2VideoUpscaler`-Unterstützung (`resolve_seedvr2_models()`, `upscale_video_seedvr2()`) sowie Zielauflösungen `1080p` / `2K (1440p QHD)` / `4K (2160p UHD)` für Auto-Upscale (Storyboard, Quick Clip, Morph, Stitch) und FFmpeg Lanczos (`upscale_video_ffmpeg()`, inkl. Fix für fehlendes `upscale_video_1080p()`) integriert; `POST /api/video/upscale` sowie eine eigene **💎 KI Video-Upscaler (YouTube 2K / 4K)**-Karte im Studio-Player-Tab ergänzt, um fertige Videos ohne Neurendering auf 2K/4K hochzuskalieren.
+
 * **v3.19:**
   * **VideoMaker — Aufgeräumter Mode-Switcher, gemerkte Seitenleiste & RelayVSR-Fix (`web/style.css`, `modules/video_maker.py`, `web/video_module.js`, `modules/video_comfy.py`):** Mode-Switcher auf ein ruhiges, einzeiliges 2-Spalten-Raster umgestellt; `"ui_state"` in `DEFAULT_VIDEO_CONFIG` und `load_config()` in `modules/video_maker.py` ergänzt (zuvor verwarf `save_config()` den gespeicherten UI-Status stillschweigend) sowie `#vm_selUpscaleEngine` und `#vm_selProfile`-Wechsel persistiert, damit alle Seitenleisten-Einstellungen nach einem Neustart erhalten bleiben; und die fehlerhaften Ausgangsindizes in `upscale_video_relayvsr()` auf `RelayVSRConditioning` (`[positive (0), latent (1)]` statt `["4", 2]`) behoben.
 
@@ -197,11 +200,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v3.05:**
   * **Gallery — Einheitliches Cockpit-Styling für `.btn-primary` (`web/style.css`):** `.btn-primary` (genutzt von `#btnGalLbApply` *Parameter ins Images-Modul laden* und `#btnGalWmApply` *Anwenden (Kopie)*) im einheitlichen Akzent-Gradient-Design analog zu `.btn-generate` gestaltet statt des ungestylten Browser-Standardbuttons.
 
+<details>
+<summary>Ältere Releases (v1.21 – v3.04)</summary>
+
 * **v3.04:**
   * **Gallery → Images — Vorschau-Fix & Button-Umbenennung (`web/app.js`, `web/index.html`, `web/gallery_module.js`):** `extractAndApplyImageMetadata()` lädt `mainPreview.src` beim Übernehmen von Bildern aus sekundären Gallery-Roots oder Unterordnern nun über `/api/gallery/media?root=...&path=...` (behebt das defekte Vorschau-Icon) und benennt `Parameter ins Cockpit laden` in **Parameter ins Images-Modul laden** um.
-
-<details>
-<summary>Ältere Releases (v1.21 – v3.03)</summary>
 
 * **v3.03:**
   * **Gallery — Lightbox Audio-Stage Sichtbarkeits-Fix (`web/style.css`):** `.gal-lb-audio-stage[hidden] { display: none !important; }` ergänzt, damit `display: flex` das `hidden`-Attribut nicht mehr überschreibt und der Audio-Player bei Bildern oder Videos in der Lightbox ausgeblendet bleibt.

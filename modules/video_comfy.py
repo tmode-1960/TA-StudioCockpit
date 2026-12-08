@@ -5228,5 +5228,221 @@ class ComfyClient:
         except Exception as ex:
             return False, f"Download des RelayVSR Videos fehlgeschlagen: {ex}"
 
+    @staticmethod
+    def _extract_combo_choices(node_info: dict, input_name: str) -> List[str]:
+        """Extracts COMBO choices from ComfyUI object_info (V1 list or V3 dict schema)."""
+        req = node_info.get("input", {}).get("required", {})
+        opt = node_info.get("input", {}).get("optional", {})
+        spec = req.get(input_name) or opt.get(input_name)
+        if not isinstance(spec, list) or not spec:
+            return []
+        first = spec[0]
+        if isinstance(first, list):
+            return [str(x) for x in first]
+        if first == "COMBO" and len(spec) > 1 and isinstance(spec[1], dict):
+            return [str(x) for x in spec[1].get("options", [])]
+        return []
+
+    def resolve_seedvr2_models(self) -> dict:
+        """Resolves installed SeedVR2 DiT, VAE, and attention_mode options from ComfyUI."""
+        dit_models: List[str] = []
+        vae_models: List[str] = []
+        attn_modes: List[str] = []
+        try:
+            dit_info = self._request("/object_info/SeedVR2LoadDiTModel", timeout=5)
+            node_dit = dit_info.get("SeedVR2LoadDiTModel", {})
+            dit_models = self._extract_combo_choices(node_dit, "model")
+            attn_modes = self._extract_combo_choices(node_dit, "attention_mode")
+        except Exception:
+            pass
+        try:
+            vae_info = self._request("/object_info/SeedVR2LoadVAEModel", timeout=5)
+            node_vae = vae_info.get("SeedVR2LoadVAEModel", {})
+            vae_models = self._extract_combo_choices(node_vae, "model")
+        except Exception:
+            pass
+
+        dit = None
+        for pref in ("7b", "3b", "seedvr2"):
+            for m in dit_models:
+                if pref in m.lower():
+                    dit = m
+                    break
+            if dit:
+                break
+        if not dit and dit_models:
+            dit = dit_models[0]
+
+        vae = None
+        for m in vae_models:
+            if "ema_vae" in m.lower():
+                vae = m
+                break
+        if not vae and vae_models:
+            vae = vae_models[0]
+
+        attn = "sdpa"
+        for pref_attn in ("sageattn_2", "sdpa", "flash_attn_2"):
+            if pref_attn in attn_modes:
+                attn = pref_attn
+                break
+        if attn_modes and attn not in attn_modes:
+            attn = attn_modes[0]
+
+        return {
+            "dit": dit,
+            "vae": vae,
+            "attention_mode": attn,
+            "dit_models": dit_models,
+            "vae_models": vae_models,
+        }
+
+    def upscale_video_seedvr2(
+        self,
+        video_path: str,
+        dest_path: str,
+        target_res: str = "2k",
+        fps: float = 24.0,
+        dit_model: Optional[str] = None,
+        blocks_to_swap: int = 15,
+        batch_size: int = 5,
+        progress_callback: Optional[Callable[[int, str], None]] = None,
+        cancel_check: Optional[Callable[[], bool]] = None,
+    ) -> Tuple[bool, str]:
+        """Upscales an existing MP4 video to 1080p, 2K (1440p), or 4K (2160p) using ComfyUI SeedVR2."""
+        if not self.is_alive():
+            return False, "ComfyUI ist nicht erreichbar."
+        for req_node in ("SeedVR2LoadDiTModel", "SeedVR2LoadVAEModel", "SeedVR2VideoUpscaler"):
+            if not self.check_node_exists(req_node):
+                return False, f"SeedVR2 Node '{req_node}' fehlt in ComfyUI (ComfyUI-SeedVR2_VideoUpscaler)."
+        if not self.check_node_exists("VHS_LoadVideo") or not self.check_node_exists("VHS_VideoCombine"):
+            return False, "VideoHelperSuite (VHS_LoadVideo / VHS_VideoCombine) fehlt in ComfyUI."
+
+        resolved = self.resolve_seedvr2_models()
+        chosen_dit = dit_model if (dit_model and dit_model in resolved.get("dit_models", [])) else resolved.get("dit")
+        chosen_vae = resolved.get("vae")
+        if not chosen_dit or not chosen_vae:
+            return False, "SeedVR2 DiT- oder VAE-Modell fehlt in ComfyUI (models/SEEDVR2)."
+
+        from modules.video_stitcher import get_upscale_dimensions
+        short_edge, long_edge = get_upscale_dimensions(target_res)
+        safe_batch = max(1, int(batch_size))
+        temporal_overlap = 2 if safe_batch <= 5 else 4
+
+        if progress_callback:
+            progress_callback(10, f"SeedVR2 KI-Upscaling ({target_res.upper()}) wird vorbereitet...")
+
+        try:
+            uploaded_vid = self.upload_image(video_path)
+        except Exception as ex:
+            return False, f"Video-Upload für SeedVR2 fehlgeschlagen: {ex}"
+
+        wf = {
+            "1": {
+                "class_type": "SeedVR2LoadDiTModel",
+                "inputs": {
+                    "model": chosen_dit,
+                    "device": "cuda:0",
+                    "blocks_to_swap": int(blocks_to_swap),
+                    "swap_io_components": False,
+                    "offload_device": "cpu",
+                    "cache_model": False,
+                    "attention_mode": resolved.get("attention_mode", "sdpa"),
+                },
+            },
+            "2": {
+                "class_type": "SeedVR2LoadVAEModel",
+                "inputs": {
+                    "model": chosen_vae,
+                    "device": "cuda:0",
+                    "encode_tiled": True,
+                    "encode_tile_size": 1024,
+                    "encode_tile_overlap": 128,
+                    "decode_tiled": True,
+                    "decode_tile_size": 1024,
+                    "decode_tile_overlap": 128,
+                    "tile_debug": "false",
+                    "offload_device": "cpu",
+                    "cache_model": False,
+                },
+            },
+            "3": {
+                "class_type": "VHS_LoadVideo",
+                "inputs": {
+                    "video": uploaded_vid,
+                    "force_rate": 0,
+                    "force_size": "Disabled",
+                    "custom_width": 0,
+                    "custom_height": 0,
+                    "frame_load_cap": 0,
+                    "skip_first_frames": 0,
+                    "select_every_nth": 1,
+                },
+            },
+            "4": {
+                "class_type": "SeedVR2VideoUpscaler",
+                "inputs": {
+                    "image": ["3", 0],
+                    "dit": ["1", 0],
+                    "vae": ["2", 0],
+                    "seed": 42,
+                    "resolution": int(short_edge),
+                    "max_resolution": int(long_edge),
+                    "batch_size": safe_batch,
+                    "uniform_batch_size": False,
+                    "color_correction": "lab",
+                    "temporal_overlap": temporal_overlap,
+                    "prepend_frames": 0,
+                    "input_noise_scale": 0.0,
+                    "latent_noise_scale": 0.0,
+                    "offload_device": "cpu",
+                    "enable_debug": False,
+                },
+            },
+            "5": {
+                "class_type": "VHS_VideoCombine",
+                "inputs": {
+                    "images": ["4", 0],
+                    "audio": ["3", 2],
+                    "frame_rate": float(fps),
+                    "loop_count": 0,
+                    "filename_prefix": "tA_VideoMaker/SeedVR2",
+                    "format": "video/h264-mp4",
+                    "pingpong": False,
+                    "save_output": True,
+                },
+            },
+        }
+
+        try:
+            prompt_id = self.queue_prompt(wf)
+            outputs = self.wait_for_completion(
+                prompt_id=prompt_id,
+                timeout=3600,
+                progress_callback=progress_callback,
+                cancel_check=cancel_check,
+            )
+        except Exception as ex:
+            return False, f"SeedVR2 Upscaling fehlgeschlagen: {ex}"
+
+        vid_outputs = [
+            o for o in outputs
+            if str(o.get("filename", "")).lower().endswith((".mp4", ".webm", ".mov", ".mkv"))
+        ]
+        if not vid_outputs:
+            return False, "SeedVR2 hat keine Ausgabedatei erzeugt."
+
+        target = vid_outputs[0]
+        try:
+            self.download_file(
+                filename=target.get("filename"),
+                subfolder=target.get("subfolder", ""),
+                folder_type=target.get("type", "output"),
+                dest_path=dest_path,
+            )
+            return True, dest_path
+        except Exception as ex:
+            return False, f"Download des SeedVR2 Videos fehlgeschlagen: {ex}"
+
 
 

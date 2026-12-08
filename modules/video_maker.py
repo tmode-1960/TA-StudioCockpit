@@ -31,7 +31,16 @@ from modules.video_models import (
     check_models_status,
     get_disk_free_gb,
 )
-from modules.video_stitcher import concat_segments, is_ffmpeg_available, extract_last_frame
+from modules.video_stitcher import (
+    concat_segments,
+    extract_last_frame,
+    get_upscale_dimensions,
+    is_ffmpeg_available,
+    normalize_upscale_target,
+    probe_video_info,
+    upscale_video_1080p,
+    upscale_video_ffmpeg,
+)
 
 # ---------------------------------------------------------------------------
 # Module Paths & Shared Studio Hooks (initialized via init_module)
@@ -1183,6 +1192,7 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
             raw_out = f"film_{int(time.time())}.mp4"
         output_name = raw_out
         upscale = body.get("upscale_1080p", False)
+        upscale_target = normalize_upscale_target(body.get("upscale_target", "1080p"))
         bgm = body.get("bgm_path", None)
         lut_path = resolve_lut_file(body.get("lut", ""))
 
@@ -1241,6 +1251,7 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
             upscale_1080p=upscale,
             bgm_path=bgm,
             lut_path=lut_path,
+            upscale_target=upscale_target,
         )
         if ok:
             _send_json(handler, {"ok": True, "output_file": f"/api/video/output/{output_name}", "path": target})
@@ -1436,7 +1447,8 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
         lora_strength = float(body.get("lora_strength", 0.85))
         end_hold = max(0.0, min(5.0, float(body.get("end_hold", 0.0) or 0.0)))
         auto_upscale = bool(body.get("auto_upscale", False))
-        upscale_engine = body.get("upscale_engine", "ffmpeg")
+        upscale_engine = str(body.get("upscale_engine", "ffmpeg") or "ffmpeg").strip().lower()
+        upscale_target = normalize_upscale_target(body.get("upscale_target", "1080p"))
 
         extra_lora = None
         if morph_mode and engine == "comfyui":
@@ -1562,10 +1574,11 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
                             print(f"[QuickClip] Audio-Mix Warnung: {mix_msg}")
 
                 if auto_upscale and os.path.isfile(out_path):
-                    _quick_progress(92, f"Upscaling ({upscale_engine.upper()}) auf 1080p+...")
+                    _quick_progress(92, f"Upscaling ({upscale_engine.upper()}) auf {upscale_target.upper()}...")
                     apply_upscale_if_requested(
                         video_path=out_path,
                         upscale_engine=upscale_engine,
+                        upscale_target=upscale_target,
                         fps=fps,
                         progress_cb=_quick_progress,
                         cancel_cb=_quick_cancel,
@@ -1777,6 +1790,8 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
         fps = int(body.get("fps", 24))
         seed = int(body.get("seed", 424242))
         auto_upscale = bool(body.get("auto_upscale", False))
+        upscale_engine = str(body.get("upscale_engine", "ffmpeg") or "ffmpeg").strip().lower()
+        upscale_target = normalize_upscale_target(body.get("upscale_target", "1080p"))
         bgm_path = body.get("bgm_path", "")
         music_style = body.get("music_style", "")
         engine = body.get("engine", "comfyui" if _get_comfy().is_alive() else "animatic")
@@ -1802,11 +1817,71 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
 
         t = threading.Thread(
             target=_render_storyboard_worker,
-            args=(scenes, resolution, fps, seed, auto_upscale, bgm_path, engine, title, music_style, turbo, lut),
+            args=(scenes, resolution, fps, seed, auto_upscale, bgm_path, engine, title, music_style, turbo, lut, upscale_engine, upscale_target),
             daemon=True,
         )
         t.start()
         _send_json(handler, {"ok": True, "message": "Storyboard-Rendering gestartet.", "engine": engine})
+        return
+
+    elif path == "/api/video/upscale":
+        if active_job["is_running"]:
+            _send_json(handler, {"ok": False, "error": msg_job_running()}, status=400)
+            return
+
+        video_url = str(body.get("video_url") or "").strip()
+        upscale_engine = str(body.get("upscale_engine") or "seedvr2").strip().lower()
+        upscale_target = normalize_upscale_target(body.get("upscale_target", "2k"))
+        dit_model = str(body.get("dit_model") or "").strip() or None
+        blocks_to_swap = int(body.get("blocks_to_swap", 15))
+        batch_size = int(body.get("batch_size", 5))
+
+        # Resolve source video path
+        src_path = None
+        if video_url.startswith("/api/video/output/"):
+            rel = urllib.parse.unquote(video_url[len("/api/video/output/"):].lstrip("/\\"))
+            for d in [get_output_dir(), DEFAULT_OUTPUT_DIR]:
+                cand = os.path.abspath(os.path.join(d, os.path.basename(rel)))
+                if os.path.isfile(cand):
+                    src_path = cand
+                    break
+        elif video_url and os.path.isfile(video_url):
+            src_path = os.path.abspath(video_url)
+        elif video_url:
+            cand = os.path.abspath(os.path.join(get_output_dir(), os.path.basename(video_url)))
+            if os.path.isfile(cand):
+                src_path = cand
+
+        if not src_path or not os.path.isfile(src_path):
+            _send_json(handler, {"ok": False, "error": "Quellvideo wurde nicht gefunden."}, status=404)
+            return
+
+        if upscale_engine in ("seedvr2", "relayvsr") and not _get_comfy().is_alive():
+            _send_json(handler, {"ok": False, "error": msg_comfy_offline()}, status=400)
+            return
+
+        active_job["is_running"] = True
+        active_job["type"] = "upscale"
+        active_job["stage"] = f"Initialisiere {upscale_engine.upper()} Upscaling ({upscale_target.upper()})..."
+        active_job["error"] = None
+        active_job["cancel_requested"] = False
+        active_job["total_segments"] = 1
+        active_job["current_segment"] = 1
+        active_job["progress_pct"] = 2
+        active_job["start_time"] = time.time()
+        active_job["elapsed_sec"] = 0
+        active_job["duration_formatted"] = ""
+
+        t = threading.Thread(
+            target=_upscale_video_worker,
+            args=(src_path, upscale_engine, upscale_target, dit_model, blocks_to_swap, batch_size),
+            daemon=True,
+        )
+        t.start()
+        _send_json(handler, {
+            "ok": True,
+            "message": f"Video-Upscaling ({upscale_engine.upper()} -> {upscale_target.upper()}) gestartet.",
+        })
         return
 
     elif path == "/api/video/render_lipsync":
@@ -2298,32 +2373,78 @@ def apply_end_frame_hold(video_path: str, hold_seconds: float) -> None:
 def apply_upscale_if_requested(
     video_path: str,
     upscale_engine: str = "ffmpeg",
-    fps: int = 24,
+    upscale_target: str = "1080p",
+    fps: float = 24.0,
+    dit_model: Optional[str] = None,
+    blocks_to_swap: int = 15,
+    batch_size: int = 5,
     progress_cb=None,
     cancel_cb=None,
-) -> None:
-    """Upscales video_path in-place via RelayVSR (AI 2x) with FFmpeg Lanczos 1080p fallback."""
+) -> Tuple[bool, str]:
+    """Upscales video_path in-place via SeedVR2 (AI 2K/4K), RelayVSR (AI 2x), or FFmpeg Lanczos."""
     if not video_path or not os.path.isfile(video_path):
-        return
-    if upscale_engine == "relayvsr" and _get_comfy().is_alive():
+        return False, "Videodatei nicht gefunden."
+
+    target_norm = normalize_upscale_target(upscale_target)
+    engine_norm = str(upscale_engine or "ffmpeg").strip().lower()
+
+    if engine_norm == "seedvr2" and _get_comfy().is_alive():
+        tmp_svr = video_path + ".seedvr2.mp4"
+        ok_svr, res_svr = _get_comfy().upscale_video_seedvr2(
+            video_path=video_path,
+            dest_path=tmp_svr,
+            target_res=target_norm,
+            fps=fps,
+            dit_model=dit_model,
+            blocks_to_swap=blocks_to_swap,
+            batch_size=batch_size,
+            progress_callback=progress_cb,
+            cancel_check=cancel_cb,
+        )
+        if ok_svr and os.path.isfile(tmp_svr) and os.path.getsize(tmp_svr) > 0:
+            os.replace(tmp_svr, video_path)
+            return True, f"SeedVR2 ({target_norm.upper()})"
+        if cancel_cb and cancel_cb():
+            return False, "Abgebrochen"
+        print(f"[Upscale] SeedVR2 Fallback auf FFmpeg Lanczos: {res_svr}")
+
+    if engine_norm == "relayvsr" and _get_comfy().is_alive():
         tmp_vsr = video_path + ".relayvsr.mp4"
         ok_vsr, res_vsr = _get_comfy().upscale_video_relayvsr(
             video_path=video_path,
             dest_path=tmp_vsr,
-            fps=fps,
+            fps=int(round(fps)),
             progress_callback=progress_cb,
             cancel_check=cancel_cb,
         )
         if ok_vsr and os.path.isfile(tmp_vsr) and os.path.getsize(tmp_vsr) > 0:
+            # If user requested 2K or 4K and 2x RelayVSR output is smaller (e.g. 480p -> 960p), scale to target
+            short_target, _ = get_upscale_dimensions(target_norm)
+            vinfo = probe_video_info(tmp_vsr)
+            cur_short = min(vinfo.get("width", 0), vinfo.get("height", 0))
+            if cur_short > 0 and cur_short < short_target - 16:
+                tmp_vsr_scaled = video_path + ".relayvsr_scaled.mp4"
+                ok_sc, _ = upscale_video_ffmpeg(tmp_vsr, tmp_vsr_scaled, target_res=target_norm)
+                if ok_sc and os.path.isfile(tmp_vsr_scaled) and os.path.getsize(tmp_vsr_scaled) > 0:
+                    try:
+                        os.remove(tmp_vsr)
+                    except Exception:
+                        pass
+                    os.replace(tmp_vsr_scaled, video_path)
+                    return True, f"RelayVSR + Lanczos ({target_norm.upper()})"
             os.replace(tmp_vsr, video_path)
-            return
+            return True, f"RelayVSR ({target_norm.upper()})"
+        if cancel_cb and cancel_cb():
+            return False, "Abgebrochen"
         print(f"[Upscale] RelayVSR Fallback auf FFmpeg Lanczos: {res_vsr}")
 
     tmp_up = video_path + ".upscale.mp4"
     try:
-        upscale_video_1080p(video_path, tmp_up)
-        if os.path.isfile(tmp_up) and os.path.getsize(tmp_up) > 0:
+        ok_ff, err_ff = upscale_video_ffmpeg(video_path, tmp_up, target_res=target_norm)
+        if ok_ff and os.path.isfile(tmp_up) and os.path.getsize(tmp_up) > 0:
             os.replace(tmp_up, video_path)
+            return True, f"FFmpeg Lanczos ({target_norm.upper()})"
+        return False, err_ff
     except Exception as ex:
         print(f"[Upscale] FFmpeg Lanczos Warnung: {ex}")
         if os.path.isfile(tmp_up):
@@ -2331,6 +2452,77 @@ def apply_upscale_if_requested(
                 os.remove(tmp_up)
             except Exception:
                 pass
+        return False, str(ex)
+
+
+def _upscale_video_worker(
+    src_path: str,
+    upscale_engine: str,
+    upscale_target: str,
+    dit_model: Optional[str] = None,
+    blocks_to_swap: int = 15,
+    batch_size: int = 5,
+):
+    """Background worker for standalone /api/video/upscale jobs."""
+    global active_job
+    t_start = time.time()
+    try:
+        vinfo = probe_video_info(src_path)
+        fps = float(vinfo.get("fps") or 24.0)
+        target_norm = normalize_upscale_target(upscale_target)
+        tag = target_norm.upper()
+        base_stem, ext = os.path.splitext(os.path.basename(src_path))
+        # Strip any previous _1080P/_2K/_4K suffix to keep names clean
+        base_stem = re.sub(r"_(1080P|2K|4K)$", "", base_stem, flags=re.IGNORECASE)
+        out_name = f"{base_stem}_{tag}{ext or '.mp4'}"
+        out_path = os.path.join(get_output_dir(), out_name)
+        if os.path.abspath(out_path) == os.path.abspath(src_path):
+            out_name = f"{base_stem}_{tag}_{int(time.time())}{ext or '.mp4'}"
+            out_path = os.path.join(get_output_dir(), out_name)
+
+        shutil.copy2(src_path, out_path)
+
+        def _prog(pct: int, msg: str):
+            active_job["progress_pct"] = max(2, min(99, int(pct)))
+            active_job["stage"] = msg
+            active_job["elapsed_sec"] = round(time.time() - t_start, 1)
+
+        ok, detail = apply_upscale_if_requested(
+            video_path=out_path,
+            upscale_engine=upscale_engine,
+            upscale_target=target_norm,
+            fps=fps,
+            dit_model=dit_model,
+            blocks_to_swap=blocks_to_swap,
+            batch_size=batch_size,
+            progress_cb=_prog,
+            cancel_cb=lambda: bool(active_job.get("cancel_requested")),
+        )
+        if not ok:
+            if os.path.isfile(out_path):
+                try:
+                    os.remove(out_path)
+                except Exception:
+                    pass
+            raise Exception(detail)
+
+        elapsed_sec = round(time.time() - t_start, 1)
+        mins = int(elapsed_sec // 60)
+        secs = int(elapsed_sec % 60)
+        active_job["elapsed_sec"] = elapsed_sec
+        active_job["duration_formatted"] = f"{mins} Min. {secs} Sek." if mins > 0 else f"{secs} Sekunden"
+        active_job["progress_pct"] = 100
+        active_job["stage"] = "done"
+        active_job["output_file"] = f"/api/video/output/{out_name}"
+    except Exception as ex:
+        if active_job.get("cancel_requested") or "abgebrochen" in str(ex).lower():
+            active_job["stage"] = "cancelled"
+            active_job["error"] = "Upscaling durch Benutzer abgebrochen."
+        else:
+            active_job["stage"] = "error"
+            active_job["error"] = str(ex)
+    finally:
+        active_job["is_running"] = False
 
 
 def mix_audio_to_quick_clip(
@@ -2938,6 +3130,8 @@ def _render_storyboard_worker(
     music_style: str = "",
     turbo: bool = True,
     lut: str = "",
+    upscale_engine: str = "ffmpeg",
+    upscale_target: str = "1080p",
 ):
     global active_job
     lut_path = resolve_lut_file(lut)
@@ -2999,18 +3193,32 @@ def _render_storyboard_worker(
             if not ok:
                 raise Exception(out_path)
 
-            if auto_upscale or (bgm_path and os.path.isfile(bgm_path)) or lut_path:
+            use_ai_upscale = auto_upscale and upscale_engine in ("seedvr2", "relayvsr")
+            if (auto_upscale and not use_ai_upscale) or (bgm_path and os.path.isfile(bgm_path)) or lut_path:
                 active_job["stage"] = "Post-Processing Film..."
                 final_film = os.path.join(get_output_dir(), f"final_{film_name}")
                 ok_s, msg = concat_segments(
                     [film_path],
                     final_film,
-                    upscale_1080p=auto_upscale,
+                    upscale_1080p=(auto_upscale and not use_ai_upscale),
                     bgm_path=bgm_path,
                     lut_path=lut_path,
+                    upscale_target=upscale_target,
                 )
                 if ok_s:
+                    film_path = final_film
                     film_name = os.path.basename(final_film)
+
+            if use_ai_upscale and os.path.isfile(film_path):
+                active_job["stage"] = f"AI-Upscaling ({upscale_engine.upper()}) auf {upscale_target.upper()}..."
+                apply_upscale_if_requested(
+                    video_path=film_path,
+                    upscale_engine=upscale_engine,
+                    upscale_target=upscale_target,
+                    fps=fps,
+                    progress_cb=lambda pct, msg: active_job.update({"progress_pct": max(85, min(99, int(pct))), "stage": msg}),
+                    cancel_cb=lambda: bool(active_job.get("cancel_requested")),
+                )
 
             elapsed_sec = round(time.time() - t_start, 1)
             mins = int(elapsed_sec // 60)
@@ -3074,16 +3282,29 @@ def _render_storyboard_worker(
             film_name = sanitize_video_title(title, default_prefix="film_animatic")
             film_path = os.path.join(get_output_dir(), film_name)
 
+            use_ai_upscale = auto_upscale and upscale_engine in ("seedvr2", "relayvsr")
             ok_stitch, msg = concat_segments(
                 segment_paths=rendered_clips,
                 output_path=film_path,
-                upscale_1080p=auto_upscale,
+                upscale_1080p=(auto_upscale and not use_ai_upscale),
                 bgm_path=bgm_path if bgm_path and os.path.isfile(bgm_path) else None,
                 lut_path=lut_path,
+                upscale_target=upscale_target,
             )
 
             if not ok_stitch:
                 raise Exception(f"Fehler beim Zusammenfügen: {msg}")
+
+            if use_ai_upscale and os.path.isfile(film_path):
+                active_job["stage"] = f"AI-Upscaling ({upscale_engine.upper()}) auf {upscale_target.upper()}..."
+                apply_upscale_if_requested(
+                    video_path=film_path,
+                    upscale_engine=upscale_engine,
+                    upscale_target=upscale_target,
+                    fps=fps,
+                    progress_cb=lambda pct, msg: active_job.update({"progress_pct": max(90, min(99, int(pct))), "stage": msg}),
+                    cancel_cb=lambda: bool(active_job.get("cancel_requested")),
+                )
 
             elapsed_sec = round(time.time() - t_start, 1)
             mins = int(elapsed_sec // 60)
