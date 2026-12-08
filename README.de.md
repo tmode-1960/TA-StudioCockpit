@@ -185,29 +185,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
-* **v3.31:**
-  * **VideoMaker — `custom_nodes`-Laufwerkserkennung & Feedback im Download-Dialog (`modules/video_comfy.py`, `web/video_module.js`):** `get_custom_nodes_path()` zerlegt Prozess-Kommandozeilen nun sauber per `shlex.split` und durchsucht alle vorhandenen Windows-Laufwerke (`C:`–`Z:` statt nur `C:`–`G:`), sodass ComfyUI-Installationen auf weiteren Laufwerken (z. B. `Q:`) automatisch gefunden werden; zudem zeigen `checkModels()` / `openDownloadModal()` beim Klick auf den Download-Dialog nun einen klaren Toast-Hinweis, wenn bereits alle Pflichtmodelle vorhanden sind oder die Prüfung fehlschlägt, statt stumm nichts zu tun.
-
-* **v3.30:**
-  * **MusicMaker — Live-Fortschritt & Phasen-Anzeige für MiniMax Music 3 / Plenio v2 (`modules/music_maker/music_service.py`, `web/music/app.js`, `web/music/style.css`):** `_poll_plenio_v2_job()` wertet nun `progress` (`fraction`, `percent`, `value`/`max`, `step`/`total`) sowie `stage`-Labels (`phase.queued` / `phase.render`) aus, statt bei `0 %` (`Vorbereitung`) stehen zu bleiben, und ergänzt bei fehlenden Zwischenschritten eine laufende `~XX %`-Schätzung samt animiertem `#pBar.is-indeterminate`-Balken.
-
-* **v3.29 (umfasst v3.27 – v3.29):**
-  * **MusicMaker — Wiederherstellung von Engine/Lyrics im Editor & „Cinematic Viking / Dark Nordic“-Template (`web/music/app.js`, `modules/music_maker/music_service.py`, `data/plenio_templates.json`):** `loadSongIntoEditor()` stellt nun die verwendete Song-Engine (`YuE2` vs. `MiniMax Music 3`) aus `options.engine` wieder her und nutzt `record` sowie `brief["vocals.lyrics"]` als Fallback für Songtext, Titel und Stil; `_postprocess_song_results()` befüllt `sheet` und `title` nun auch bei `auto`- bzw. MiniMax-Rendern; und die neue Vorlage `folk/viking-dark-nordic-vocal` (*Cinematic Viking / Dark Nordic*) wurde ergänzt (auch bei aktivem ComfyUI in `options["template"]` / `/api/music/templates` zusammengeführt und in `_coerce_brief()` sicher auf `"none"` gemappt).
-
-* **v3.26 (umfasst v3.23 – v3.26):**
-  * **VideoMaker — Dauerhafte Speicherung des GPU-Profils über Neustarts hinweg (`web/video_module.js`, `modules/video_maker.py`):** `saveUiState()` ist über `_vmReadyForPersist` gesperrt, bis `loadServerConfig()` + `restoreUiState()` abgeschlossen sind, und `renderScenes()` überspringt das Speichern beim Start-/Sprachwechsel-Rendering, sodass Standardwerte (`eco` / `480p`) gespeicherte Profile nicht mehr überschreiben; `pollStatus()` wendet den Offline-Fallback (`8.0 GB / eco`) nicht mehr vor dem Verbindungsaufbau zu ComfyUI an; und `handle_get()` / `handle_post()` geben nun `True` statt `None` zurück (verhindert nachlaufende `404`-Antworten nach `200 OK`-JSON).
-
-* **v3.22:**
-  * **VideoMaker — Vereinheitlichte Auto-Upscale- & Zielauflösungs-Steuerung (`web/index.html`, `web/video_module.js`):** Die redundante Checkbox `Fertigen Film automatisch auf 1080p+ upscalen` (`#vm_chkAutoUpscale`) entfernt und mit `#vm_selUpscaleTarget` (`Aus (Render-Auflösung beibehalten)` / `1080p` / `2K` / `4K`) direkt über `#vm_upscaleEngineField` zusammengeführt (Engine wird bei `Aus` automatisch ausgeblendet), inkl. Migration älterer `ui_state`-Einträge in `restoreUiState()`.
-
-<details>
-<summary>Ältere Releases (v1.21 – v3.21)</summary>
-
-* **v3.21:**
-  * **VideoMaker — SeedVR2 KI 2K/4K Video-Upscaler & vereinfachtes Auto-Upscale-UI (`modules/video_comfy.py`, `modules/video_stitcher.py`, `modules/video_maker.py`, `web/index.html`, `web/video_module.js`):** `SeedVR2VideoUpscaler`-Unterstützung (`resolve_seedvr2_models()`, `upscale_video_seedvr2()`) sowie Zielauflösungen `1080p` / `2K (1440p QHD)` / `4K (2160p UHD)` für Auto-Upscale (Storyboard, Quick Clip, Morph, Stitch) und FFmpeg Lanczos (`upscale_video_ffmpeg()`, inkl. Fix für fehlendes `upscale_video_1080p()`) integriert; die redundante Auto-Upscale-Checkbox und Zielauflösung in `#vm_selUpscaleTarget` (`Aus` / `1080p` / `2K` / `4K`) direkt über `#vm_upscaleEngineField` zusammengefasst (Engine wird bei `Aus` automatisch ausgeblendet); sowie `POST /api/video/upscale` und eine eigene **💎 KI Video-Upscaler (YouTube 2K / 4K)**-Karte im Studio-Player-Tab ergänzt, um fertige Videos ohne Neurendering auf 2K/4K hochzuskalieren.
-
-* **v3.19:**
-  * **VideoMaker — Aufgeräumter Mode-Switcher, gemerkte Seitenleiste & RelayVSR-Fix (`web/style.css`, `modules/video_maker.py`, `web/video_module.js`, `modules/video_comfy.py`):** Mode-Switcher auf ein ruhiges, einzeiliges 2-Spalten-Raster umgestellt; `"ui_state"` in `DEFAULT_VIDEO_CONFIG` und `load_config()` in `modules/video_maker.py` ergänzt (zuvor verwarf `save_config()` den gespeicherten UI-Status stillschweigend) sowie `#vm_selUpscaleEngine` und `#vm_selProfile`-Wechsel persistiert, damit alle Seitenleisten-Einstellungen nach einem Neustart erhalten bleiben; und die fehlerhaften Ausgangsindizes in `upscale_video_relayvsr()` auf `RelayVSRConditioning` (`[positive (0), latent (1)]` statt `["4", 2]`) behoben.
+* **v3.31 (umfasst v3.09 – v3.31):**
+  * **VideoMaker — SeedVR2 2K/4K-Upscaler, vereinheitlichtes UI, Persistenz & Pfad-/Dialog-Fixes (`modules/video_comfy.py`, `modules/video_stitcher.py`, `modules/video_maker.py`, `web/index.html`, `web/video_module.js`, `web/style.css`):** `SeedVR2VideoUpscaler` (`1080p` / `2K` / `4K`) und FFmpeg-Lanczos-Upscaling inkl. `POST /api/video/upscale` und **💎 KI Video-Upscaler (YouTube 2K / 4K)**-Karte im Studio-Player ergänzt; Ausgangsindex `["4", 2]` bei `RelayVSRConditioning` korrigiert; `#vm_modeSeg` als ruhiges 2-Spalten-Raster umgebaut und Auto-Upscale + Zielauflösung in `#vm_selUpscaleTarget` zusammengeführt; `ui_state` / GPU-Profil dauerhaft über Neustarts persistiert und `None`-Rückgaben in `handle_get()` / `handle_post()` behoben; `get_custom_nodes_path()` auf `shlex.split` sowie alle Windows-Laufwerke `C:`–`Z:` erweitert; und klares Toast-Feedback in `checkModels()` / `openDownloadModal()` ergänzt, wenn bereits alle Modelle vorliegen oder die Prüfung fehlschlägt.
+  * **MusicMaker — Live-Fortschritt für MiniMax Music 3 / Plenio v2, Editor-Wiederherstellung & Viking-Template (`modules/music_maker/music_service.py`, `web/music/app.js`, `web/music/style.css`, `data/plenio_templates.json`):** `_poll_plenio_v2_job()` wertet numerischen Fortschritt sowie `stage`-Labels mit laufender `~XX %`-Schätzung und `#pBar.is-indeterminate`-Animation aus; `loadSongIntoEditor()` und `_postprocess_song_results()` stellen Song-Engine (`YuE2` vs. `MiniMax Music 3`) sowie `record`-/Lyrics-Metadaten wieder her; und die neue Vorlage `folk/viking-dark-nordic-vocal` (*Cinematic Viking / Dark Nordic*) wurde ergänzt.
 
 * **v3.08:**
   * **Gallery — Ungenutzte Inline-`<lora:...>`-Prompt-Tags in ComfyUI-Workflows ignorieren (`server.py`, `modules/gallery_indexer.py`):** `extract_image_metadata()` übernimmt Inline-`<lora:...>`-Tags aus `positive_prompt` (z. B. `TAPromptHub`) nicht mehr, wenn `has_comfy_prompt` wahr ist (ComfyUI lädt LoRAs nur über dedizierte Loader-Nodes, nicht aus dem Prompt-Text), und erhöht `meta_v` (`4` → `5`), sodass gecachte Einträge automatisch aktualisiert werden.
@@ -220,6 +200,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 * **v3.04:**
   * **Gallery → Images — Vorschau-Fix & Button-Umbenennung (`web/app.js`, `web/index.html`, `web/gallery_module.js`):** `extractAndApplyImageMetadata()` lädt `mainPreview.src` beim Übernehmen von Bildern aus sekundären Gallery-Roots oder Unterordnern nun über `/api/gallery/media?root=...&path=...` (behebt das defekte Vorschau-Icon) und benennt `Parameter ins Cockpit laden` in **Parameter ins Images-Modul laden** um.
+
+<details>
+<summary>Ältere Releases (v1.21 – v3.03)</summary>
 
 * **v3.03:**
   * **Gallery — Lightbox Audio-Stage Sichtbarkeits-Fix (`web/style.css`):** `.gal-lb-audio-stage[hidden] { display: none !important; }` ergänzt, damit `display: flex` das `hidden`-Attribut nicht mehr überschreibt und der Audio-Player bei Bildern oder Videos in der Lightbox ausgeblendet bleibt.
