@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v3.10 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.11 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -185,6 +185,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v3.11:**
+  * **VideoMaker — Aufgeräumter Mode-Switcher (`web/style.css`):** Die gedrängte, mehrzeilig umbrechende 5er-Flex-Leiste in `.studio-layout-video .seg` (`#vm_modeSeg`) auf ein ruhiges 2-Spalten-Raster umgestellt (`Storyboard Director` volle Breite oben, symmetrisches 2×2-Raster für die übrigen 4 Modi darunter) mit einzeiligen Labels, einheitlicher Button-Höhe und dezentem Hover-Feedback.
+
 * **v3.10:**
   * **VideoMaker — Two-Pass Draft → Finalize & FFmpeg Re-Export (`modules/video_comfy.py`, `modules/video_maker.py`, `web/index.html`, `web/video_module.js`):** Abwärtskompatibles `render_phase` (`full`, `draft`, `finalize`, `redecode`) für Quick Clip und Einzel-Szenen ergänzt: `draft` rendert eine schnelle 480p-Turbo-Vorschau und speichert eine `.draft.json`-Sidecar-Datei mit fixiertem Seed, `finalize` rendert mit diesem Seed in voller Zielauflösung, und `redecode` re-exportiert/veredelt bestehende Clips per FFmpeg (LUT, End-Hold, Audio-Mix, Upscale) ohne erneutes Diffusion-Sampling.
 
@@ -197,11 +200,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v3.05:**
   * **Gallery — Einheitliches Cockpit-Styling für `.btn-primary` (`web/style.css`):** `.btn-primary` (genutzt von `#btnGalLbApply` *Parameter ins Images-Modul laden* und `#btnGalWmApply` *Anwenden (Kopie)*) im einheitlichen Akzent-Gradient-Design analog zu `.btn-generate` gestaltet statt des ungestylten Browser-Standardbuttons.
 
+<details>
+<summary>Ältere Releases (v1.21 – v3.04)</summary>
+
 * **v3.04:**
   * **Gallery → Images — Vorschau-Fix & Button-Umbenennung (`web/app.js`, `web/index.html`, `web/gallery_module.js`):** `extractAndApplyImageMetadata()` lädt `mainPreview.src` beim Übernehmen von Bildern aus sekundären Gallery-Roots oder Unterordnern nun über `/api/gallery/media?root=...&path=...` (behebt das defekte Vorschau-Icon) und benennt `Parameter ins Cockpit laden` in **Parameter ins Images-Modul laden** um.
-
-<details>
-<summary>Ältere Releases (v1.21 – v3.03)</summary>
 
 * **v3.03:**
   * **Gallery — Lightbox Audio-Stage Sichtbarkeits-Fix (`web/style.css`):** `.gal-lb-audio-stage[hidden] { display: none !important; }` ergänzt, damit `display: flex` das `hidden`-Attribut nicht mehr überschreibt und der Audio-Player bei Bildern oder Videos in der Lightbox ausgeblendet bleibt.

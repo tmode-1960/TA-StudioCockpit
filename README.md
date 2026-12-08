@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v3.10 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.11 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -185,6 +185,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v3.11:**
+  * **VideoMaker — Clean Mode Switcher Layout (`web/style.css`):** Replaced the cramped multi-line 5-button flex row in `.studio-layout-video .seg` (`#vm_modeSeg`) with a clean 2-column grid (full-width `Storyboard Director` on top, symmetrical 2×2 grid for the remaining 4 modes below), single-line labels, uniform button heights, and subtle hover feedback.
+
 * **v3.10:**
   * **VideoMaker — Two-Pass Draft → Finalize & FFmpeg Re-Export (`modules/video_comfy.py`, `modules/video_maker.py`, `web/index.html`, `web/video_module.js`):** Added non-breaking `render_phase` (`full`, `draft`, `finalize`, `redecode`) support to Quick Clip and single-scene rendering: `draft` renders a fast 480p Turbo preview and saves a `.draft.json` sidecar with the locked seed, `finalize` renders at full target resolution with that locked seed, and `redecode` re-exports/post-processes via FFmpeg (LUT, end-hold, audio mix, upscale) without re-running diffusion sampling.
 
@@ -197,11 +200,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v3.05:**
   * **Gallery — Unified Cockpit Styling for `.btn-primary` (`web/style.css`):** Styled `.btn-primary` (used by `#btnGalLbApply` *Load parameters into Images* and `#btnGalWmApply` *Apply (Copy)*) with the signature Cockpit accent gradient matching `.btn-generate`, replacing the unstyled browser default button.
 
+<details>
+<summary>Older releases (v1.21 – v3.04)</summary>
+
 * **v3.04:**
   * **Gallery → Images Preview Fix & Button Rename (`web/app.js`, `web/index.html`, `web/gallery_module.js`):** Fixed `extractAndApplyImageMetadata()` to load `mainPreview.src` via `/api/gallery/media?root=...&path=...` when adopting images from secondary Gallery roots or subfolders (fixing the broken preview icon), and renamed `Load parameters into Cockpit` to **Load parameters into Images**.
-
-<details>
-<summary>Older releases (v1.21 – v3.03)</summary>
 
 * **v3.03:**
   * **Gallery — Lightbox Audio-Stage Visibility Fix (`web/style.css`):** Added `.gal-lb-audio-stage[hidden] { display: none !important; }` so `display: flex` no longer overrides the `hidden` attribute and hides the audio player properly when viewing images or videos in the Lightbox.

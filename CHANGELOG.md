@@ -2,6 +2,11 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.11] – 2026-12-08
+### VideoMaker — Clean Mode Switcher Layout
+- **Mode Switcher (`web/style.css`):**
+  - Converted `.studio-layout-video .seg` (`#vm_modeSeg`) from a cramped 5-column flex row with multi-line text wrapping into a balanced 2-column grid (full-width top button for `Storyboard Director` + symmetrical 2×2 grid below for `Quick Clip`, `Long Clip`, `Lipsync & Avatar`, and `Morph & Transform`), with single-line `white-space: nowrap`, uniform `34px` height, and subtle hover states.
+
 ## [v3.10] – 2026-12-08
 ### VideoMaker — Two-Pass Draft → Finalize & FFmpeg Re-Export (`render_phase`)
 - **Two-Pass Render Pipeline (`modules/video_comfy.py`, `modules/video_maker.py`):**
