@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v3.08 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.10 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -185,6 +185,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v3.10:**
+  * **VideoMaker — Two-Pass Draft → Finalize & FFmpeg Re-Export (`modules/video_comfy.py`, `modules/video_maker.py`, `web/index.html`, `web/video_module.js`):** Abwärtskompatibles `render_phase` (`full`, `draft`, `finalize`, `redecode`) für Quick Clip und Einzel-Szenen ergänzt: `draft` rendert eine schnelle 480p-Turbo-Vorschau und speichert eine `.draft.json`-Sidecar-Datei mit fixiertem Seed, `finalize` rendert mit diesem Seed in voller Zielauflösung, und `redecode` re-exportiert/veredelt bestehende Clips per FFmpeg (LUT, End-Hold, Audio-Mix, Upscale) ohne erneutes Diffusion-Sampling.
+
 * **v3.08:**
   * **Gallery — Ungenutzte Inline-`<lora:...>`-Prompt-Tags in ComfyUI-Workflows ignorieren (`server.py`, `modules/gallery_indexer.py`):** `extract_image_metadata()` übernimmt Inline-`<lora:...>`-Tags aus `positive_prompt` (z. B. `TAPromptHub`) nicht mehr, wenn `has_comfy_prompt` wahr ist (ComfyUI lädt LoRAs nur über dedizierte Loader-Nodes, nicht aus dem Prompt-Text), und erhöht `meta_v` (`4` → `5`), sodass gecachte Einträge automatisch aktualisiert werden.
 
@@ -197,11 +200,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v3.04:**
   * **Gallery → Images — Vorschau-Fix & Button-Umbenennung (`web/app.js`, `web/index.html`, `web/gallery_module.js`):** `extractAndApplyImageMetadata()` lädt `mainPreview.src` beim Übernehmen von Bildern aus sekundären Gallery-Roots oder Unterordnern nun über `/api/gallery/media?root=...&path=...` (behebt das defekte Vorschau-Icon) und benennt `Parameter ins Cockpit laden` in **Parameter ins Images-Modul laden** um.
 
+<details>
+<summary>Ältere Releases (v1.21 – v3.03)</summary>
+
 * **v3.03:**
   * **Gallery — Lightbox Audio-Stage Sichtbarkeits-Fix (`web/style.css`):** `.gal-lb-audio-stage[hidden] { display: none !important; }` ergänzt, damit `display: flex` das `hidden`-Attribut nicht mehr überschreibt und der Audio-Player bei Bildern oder Videos in der Lightbox ausgeblendet bleibt.
-
-<details>
-<summary>Ältere Releases (v1.21 – v3.02)</summary>
 
 * **v3.02:**
   * **Gallery — Audio-Lyrics-Viewer, lokales Whisper (GPU) & Headless-Ordner-Fallback (`modules/gallery_indexer.py`, `modules/music_maker/srt_translate.py`, `web/index.html`, `web/gallery_module.js`, `web/style.css`):** Audio-Lyrics-Bereich im Gallery Lightbox-Inspektor zum Auslesen eingebetteter `Plenio FLAC`-Metadaten, Audio-Tags und `.srt`/`.lrc`/`.txt`-Sidecars mit klickbaren Cues; lokale `faster-whisper`-Transkription (`/api/gallery/audio_lyrics/detect`) mit Sprachauswahl (`Auto / EN / DE / FR / ES`) und Sidecar-Speicherung (`/api/gallery/audio_lyrics/save`); automatische CUDA-GPU-Erkennung (`small` → `base` auf `float16` mit CPU-Fallback), Modell-Caching und Halluzinationsfilter in `srt_translate.py`; sowie `window.prompt`-Ordnerpfad-Fallback für `+ Ordner` im Browser-/Headless-Modus.

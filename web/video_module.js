@@ -144,6 +144,14 @@ const I18N = {
     btnSyncAudioPos: "⏱️ From Player Position",
     quickAudioVolumePrefix: "🔊 Volume: {vol}%",
     btnRenderQuick: "🚀 Render Quick Clip",
+    btnDraftQuick: "⚡ Draft (480p)",
+    btnDraftQuickTip: "Render a fast 480p Turbo draft first to verify motion and composition before full-res rendering",
+    btnFinalizeQuick: "✨ Finalize (Full Res)",
+    btnRedecodeQuick: "🎞️ Re-Export / Post",
+    btnDraftScene: "⚡ Draft",
+    btnFinalizeScene: "✨ Finalize",
+    btnRedecodeScene: "🎞️ Re-Export",
+    quickDraftBadge: "⚡ Draft ready (Seed #{seed}) — Review & Finalize at full resolution or Re-Export:",
 
     // Long Clip
     longClipTitle: "🎵 Long Clip (Continuous MiniMax H3 Take)",
@@ -523,6 +531,14 @@ const I18N = {
     btnSyncAudioPos: "⏱️ Aus Player übernehmen",
     quickAudioVolumePrefix: "🔊 Lautstärke: {vol}%",
     btnRenderQuick: "🚀 Quick Clip Rendern",
+    btnDraftQuick: "⚡ Draft (480p)",
+    btnDraftQuickTip: "Rendert zuerst einen schnellen 480p-Turbo-Draft zur Prüfung von Bewegung & Komposition",
+    btnFinalizeQuick: "✨ Finalize (Full Res)",
+    btnRedecodeQuick: "🎞️ Re-Export / Post",
+    btnDraftScene: "⚡ Draft",
+    btnFinalizeScene: "✨ Finalize",
+    btnRedecodeScene: "🎞️ Re-Export",
+    quickDraftBadge: "⚡ Draft bereit (Seed #{seed}) — Jetzt in voller Auflösung finalisieren oder Re-Export:",
 
     // Long Clip
     longClipTitle: "🎵 Long Clip (MiniMax H3 Continuous Take)",
@@ -2606,7 +2622,10 @@ function renderScenes() {
           <span style="font-size:12px; color:var(--mute);">${t("sceneDuration")}:</span>
           <input type="number" min="2" max="60" step="0.5" value="${sc.duration}" style="width:65px; padding:3px 6px;" onchange="updateSceneDuration(${idx}, this.value)">
           ${sc.video_url ? `<button class="secondary" id="btnRetakeScene_${idx}" style="padding:4px 8px; font-size:11px;" onclick="retakeSingleScene(${idx})" title="Segment mit neuem Seed neu rendern">🔄 Retake</button>` : ""}
-          <button class="primary" id="btnRenderScene_${idx}" style="padding:4px 10px; font-size:11px;" onclick="renderSingleScene(${idx})">${sc.status === 'rendering' ? '⏳ Rendering...' : t("renderScene")}</button>
+          ${sc.has_draft && sc.video_url ? `<button class="primary" id="btnFinalizeScene_${idx}" style="padding:4px 8px; font-size:11px;" onclick="renderSingleScene(${idx}, 'finalize')">${t("btnFinalizeScene")}</button>` : ""}
+          ${sc.video_url ? `<button class="secondary" id="btnRedecodeScene_${idx}" style="padding:4px 8px; font-size:11px;" onclick="renderSingleScene(${idx}, 'redecode')">${t("btnRedecodeScene")}</button>` : ""}
+          <button class="secondary" id="btnDraftScene_${idx}" style="padding:4px 8px; font-size:11px;" onclick="renderSingleScene(${idx}, 'draft')">${t("btnDraftScene")}</button>
+          <button class="primary" id="btnRenderScene_${idx}" style="padding:4px 10px; font-size:11px;" onclick="renderSingleScene(${idx}, 'full')">${sc.status === 'rendering' ? '⏳ Rendering...' : t("renderScene")}</button>
         </div>
       </div>
     `;
@@ -2861,17 +2880,18 @@ function retakeSingleScene(idx) {
 }
 
 // --- Single Scene Render ---
-async function renderSingleScene(idx) {
+async function renderSingleScene(idx, renderPhase = "full") {
+  const phase = typeof renderPhase === "string" ? renderPhase : "full";
   const sc = state.scenes[idx];
   const btn = vmGetEl(`btnRenderScene_${idx}`);
   if (btn) {
     btn.disabled = true;
-    btn.textContent = "⏳ Rendering...";
+    btn.textContent = phase === "draft" ? "⏳ Draft..." : (phase === "redecode" ? "⏳ Re-Export..." : "⏳ Rendering...");
   }
   sc.status = "rendering";
 
   const engine = state.comfyConnected ? "comfyui" : "animatic";
-  if (engine === "comfyui") {
+  if (engine === "comfyui" && phase !== "redecode") {
     const isReady = await ensureDirectorReady();
     if (!isReady) {
       sc.status = "ready";
@@ -2884,13 +2904,15 @@ async function renderSingleScene(idx) {
     }
   }
 
-  if (!state.comfyConnected) {
+  if (!state.comfyConnected && phase !== "redecode") {
     showToast(t("animaticOfflineNotice") || (currentLang === "de" ? "ComfyUI offline — erstelle Storyboard Animatic..." : "ComfyUI offline — generating Animatic Preview..."), "info", 4000);
   }
 
   const resVal = vmGetEl("selResolution")?.value || "720p";
   const fpsVal = parseInt(vmGetEl("selFps")?.value || "24", 10);
-  const seedVal = sc._retakeSeed ? sc._retakeSeed : getEffectiveVideoSeed();
+  const seedVal = sc._retakeSeed
+    ? sc._retakeSeed
+    : ((phase === "finalize" && sc.draft_seed) ? sc.draft_seed : getEffectiveVideoSeed());
   delete sc._retakeSeed;
 
   try {
@@ -2900,6 +2922,8 @@ async function renderSingleScene(idx) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         scene_id: sc.id || (idx + 1),
+        render_phase: phase,
+        draft_video_url: sc.draft_video_url || sc.video_url || "",
         prompt: sc.prompt,
         duration: sc.duration,
         resolution: resVal,
@@ -2914,12 +2938,22 @@ async function renderSingleScene(idx) {
         camera_preset: sc.camera_preset || "",
         music_style: musicStyle,
         turbo: isTurboMode(),
+        lut: vmGetEl("selFilmLut")?.value || "",
+        auto_upscale: !!vmGetEl("chkAutoUpscale")?.checked,
+        upscale_engine: vmGetEl("selUpscaleEngine")?.value || "ffmpeg",
       })
     });
     const data = await res.json();
     if (data.ok && data.video_url) {
       sc.video_url = data.video_url;
       sc.status = "done";
+      if (phase === "draft") {
+        sc.has_draft = true;
+        sc.draft_video_url = data.video_url;
+        sc.draft_seed = data.seed || seedVal;
+      } else if (phase === "finalize") {
+        sc.has_draft = false;
+      }
       renderScenes();
       showToast(t("sceneRendered"), "success");
       playClip(data.video_url, false);
@@ -3145,9 +3179,10 @@ function getEffectiveVideoSeed() {
 }
 
 // --- Quick Clip Render ---
-async function renderQuickClip() {
+async function renderQuickClip(renderPhase = "full") {
+  const phase = typeof renderPhase === "string" ? renderPhase : "full";
   const prompt = vmGetEl("quickPrompt").value.trim();
-  if (!prompt) {
+  if (!prompt && phase !== "redecode") {
     showToast(t("quickPromptRequired"), "warn");
     return;
   }
@@ -3176,12 +3211,13 @@ async function renderQuickClip() {
   const resVal = vmGetEl("selResolution").value;
   const fpsVal = parseInt(vmGetEl("selFps").value) || 24;
 
-  if (state.comfyConnected) {
+  if (state.comfyConnected && phase !== "redecode") {
     const isReady = await ensureDirectorReady();
     if (!isReady) return;
   }
 
   const btn = vmGetEl("btnRenderQuick");
+  const btnDraft = vmGetEl("btnDraftQuick");
   const pBox = vmGetEl("quickProgressBox");
   const pBar = vmGetEl("quickProgressBar");
   const pStats = vmGetEl("quickProgressStats");
@@ -3189,6 +3225,7 @@ async function renderQuickClip() {
   const pDoneBadge = vmGetEl("quickDoneBadge");
 
   btn.disabled = true;
+  if (btnDraft) btnDraft.disabled = true;
   resetCancelButtons();
   pBox.style.display = "block";
   pBar.style.width = "10%";
@@ -3206,16 +3243,21 @@ async function renderQuickClip() {
   const pollInterval = startJobProgressPoller(pBar, pStats, pTitle);
 
   try {
+    const reqSeed = (phase === "finalize" && state.quickClip.draft_seed)
+      ? state.quickClip.draft_seed
+      : getEffectiveVideoSeed();
     const res = await fetch("/api/video/render_quick", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
+        render_phase: phase,
+        draft_video_url: state.quickClip.draft_video_url || state.quickClip.video_url || "",
         title: clipTitle,
         prompt,
         duration,
         resolution: resVal,
         fps: fpsVal,
-        seed: getEffectiveVideoSeed(),
+        seed: reqSeed,
         first_frame: state.quickClip.first_frame,
         last_frame: state.quickClip.last_frame,
         auto_sound: !!vmGetEl("chkQuickAudio")?.checked,
@@ -3226,6 +3268,7 @@ async function renderQuickClip() {
         turbo_mode: getTurboMode(),
         auto_upscale: !!vmGetEl("chkAutoUpscale")?.checked,
         upscale_engine: vmGetEl("selUpscaleEngine")?.value || "ffmpeg",
+        lut: vmGetEl("selFilmLut")?.value || "",
         refpacks: Array.isArray(state.quickClip.refpacks) ? state.quickClip.refpacks : [],
         ...getH3MemPatchFlags(),
       })
@@ -3239,6 +3282,24 @@ async function renderQuickClip() {
       pBar.style.width = "100%";
       pStats.textContent = "100%";
       state.quickClip.video_url = data.video_url;
+      if (phase === "draft") {
+        state.quickClip.draft_video_url = data.video_url;
+        state.quickClip.draft_seed = data.seed || reqSeed;
+        state.quickClip.has_draft = true;
+      } else if (phase === "finalize") {
+        state.quickClip.has_draft = false;
+      }
+
+      const draftActionsEl = vmGetEl("quickDraftActions");
+      const draftInfoEl = vmGetEl("quickDraftInfo");
+      if (draftActionsEl && draftInfoEl) {
+        if (state.quickClip.has_draft) {
+          draftInfoEl.textContent = t("quickDraftBadge", { seed: state.quickClip.draft_seed || reqSeed });
+          draftActionsEl.style.display = "flex";
+        } else {
+          draftActionsEl.style.display = "none";
+        }
+      }
 
       const durationFormatted = data.duration_formatted || formatDurationReadable(elapsedSeconds);
       const soundInfo = data.sound_track ? ` • 🎵 ${data.sound_track}` : "";
@@ -3256,12 +3317,14 @@ async function renderQuickClip() {
       setTimeout(() => {
         pBox.style.display = "none";
         btn.disabled = false;
+        if (btnDraft) btnDraft.disabled = false;
         playClip(data.video_url, false);
       }, 1500);
     } else {
       showToast(t("quickRenderFailed") + (data.error || ""), "error");
       pBox.style.display = "none";
       btn.disabled = false;
+      if (btnDraft) btnDraft.disabled = false;
     }
   } catch (err) {
     clearInterval(timerInterval);
@@ -3269,6 +3332,7 @@ async function renderQuickClip() {
     showToast(t("quickRenderError") + err, "error");
     pBox.style.display = "none";
     btn.disabled = false;
+    if (btnDraft) btnDraft.disabled = false;
   }
 }
 
@@ -4740,7 +4804,13 @@ function initEventListeners() {
       }
     });
   }
-  vmGetEl("btnRenderQuick").addEventListener("click", renderQuickClip);
+  vmGetEl("btnRenderQuick").addEventListener("click", () => renderQuickClip("full"));
+  const btnDraftQuick = vmGetEl("btnDraftQuick");
+  if (btnDraftQuick) btnDraftQuick.addEventListener("click", () => renderQuickClip("draft"));
+  const btnFinalizeQuick = vmGetEl("btnFinalizeQuick");
+  if (btnFinalizeQuick) btnFinalizeQuick.addEventListener("click", () => renderQuickClip("finalize"));
+  const btnRedecodeQuick = vmGetEl("btnRedecodeQuick");
+  if (btnRedecodeQuick) btnRedecodeQuick.addEventListener("click", () => renderQuickClip("redecode"));
   vmGetEl("btnAiDraft").addEventListener("click", generateAiStoryboard);
   vmGetEl("btnCancelModal").addEventListener("click", async () => {
     try {

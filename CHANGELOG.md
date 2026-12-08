@@ -2,6 +2,17 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.10] – 2026-12-08
+### VideoMaker — Two-Pass Draft → Finalize & FFmpeg Re-Export (`render_phase`)
+- **Two-Pass Render Pipeline (`modules/video_comfy.py`, `modules/video_maker.py`):**
+  - Added `render_phase` (`"full"` default, `"draft"`, `"finalize"`, `"redecode"`) to `render_quick_clip_native()`, `render_scene()`, `/api/video/render_quick`, and `/api/video/render_scene` with zero breaking changes to existing callers.
+  - **`draft`:** Automatically downshifts to `480p` (or `480p_portrait` / `512x512` preserving aspect ratio) with Turbo enabled and writes a `.draft.json` sidecar file storing the locked `seed` and render parameters.
+  - **`finalize`:** Re-renders at full target resolution using the locked draft `seed` so approved motion and composition are preserved.
+  - **`redecode`:** Re-encodes and post-processes an existing clip via FFmpeg (`_redecode_video_postprocess()`, supporting LUTs, end-frame hold, audio mix, and upscaling) without re-running diffusion sampling.
+- **Quick Clip & Storyboard Scene UI (`web/index.html`, `web/video_module.js`):**
+  - Added **⚡ Draft (480p)** alongside **🚀 Render Quick Clip**, plus a contextual **Draft Ready** bar with **✨ Finalize (Full Res)** and **🎞️ Re-Export / Post** actions.
+  - Added **⚡ Draft**, **✨ Finalize**, and **🎞️ Re-Export** controls to individual Storyboard scene cards.
+
 ## [v3.08] – 2026-12-07
 ### Gallery — Skip Unused Inline `<lora:...>` Tags in ComfyUI Prompts
 - **ComfyUI Prompt Filter (`server.py`, `modules/gallery_indexer.py`):**

@@ -670,6 +670,133 @@ def _download_worker(missing_models: List[dict], target_dir: str):
 
 
 
+def resolve_output_video_file(video_ref: Optional[str]) -> Optional[str]:
+    """Resolves a /api/video/output/... URL or local path within allowed media/output dirs."""
+    ref = str(video_ref or "").strip()
+    if not ref:
+        return None
+    out_dir = os.path.abspath(get_output_dir())
+    if ref.startswith("/api/video/output/"):
+        rel = urllib.parse.unquote(ref[len("/api/video/output/"):].lstrip("/\\"))
+        cand = os.path.abspath(os.path.join(out_dir, os.path.basename(rel)))
+        if os.path.isfile(cand):
+            return cand
+    if os.path.isfile(ref):
+        abs_ref = os.path.abspath(ref)
+        if _is_path_within(out_dir, abs_ref) or _is_path_within(DEFAULT_OUTPUT_DIR, abs_ref):
+            return abs_ref
+    return None
+
+
+def _save_draft_metadata(video_path: str, meta: dict) -> None:
+    """Stores sidecar draft metadata JSON next to a rendered draft video."""
+    if not video_path:
+        return
+    try:
+        with open(f"{video_path}.draft.json", "w", encoding="utf-8") as f:
+            json.dump(meta, f, indent=2, ensure_ascii=False)
+    except Exception as ex:
+        print(f"[VideoMaker] Draft metadata save warning: {ex}")
+
+
+def _load_draft_metadata(video_ref: Optional[str]) -> Optional[dict]:
+    """Loads sidecar draft metadata JSON for a given draft video URL or path."""
+    resolved = resolve_output_video_file(video_ref)
+    if not resolved:
+        return None
+    meta_path = f"{resolved}.draft.json"
+    if not os.path.isfile(meta_path):
+        return None
+    try:
+        with open(meta_path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        return data if isinstance(data, dict) else None
+    except Exception:
+        return None
+
+
+def _redecode_video_postprocess(
+    source_video_path: str,
+    dest_path: str,
+    fps: int = 24,
+    end_hold: float = 0.0,
+    auto_sound: bool = False,
+    audio_file: str = "",
+    audio_start: float = 0.0,
+    audio_volume: float = 1.0,
+    prompt: str = "",
+    auto_upscale: bool = False,
+    upscale_engine: str = "ffmpeg",
+    lut_path: Optional[str] = None,
+    progress_cb: Optional[Callable[[int, str], None]] = None,
+    cancel_cb: Optional[Callable[[], bool]] = None,
+) -> Tuple[bool, str]:
+    """Re-encodes/post-processes an existing clip via FFmpeg without re-running diffusion sampling."""
+    if not is_ffmpeg_available():
+        return False, "FFmpeg ist für Re-Export / Redecode nicht verfügbar."
+    if not source_video_path or not os.path.isfile(source_video_path):
+        return False, "Quell-Video für Re-Export nicht gefunden."
+
+    os.makedirs(os.path.dirname(os.path.abspath(dest_path)), exist_ok=True)
+    if progress_cb:
+        progress_cb(35, "Re-Exportiere Video ohne neues Sampling (FFmpeg)...")
+
+    if lut_path and os.path.isfile(lut_path):
+        ok_s, msg_s = concat_segments(
+            [source_video_path],
+            dest_path,
+            upscale_1080p=False,
+            lut_path=lut_path,
+        )
+        if not ok_s:
+            return False, msg_s
+    else:
+        cmd = [
+            "ffmpeg", "-y",
+            "-i", os.path.abspath(source_video_path),
+            "-c:v", "libx264",
+            "-preset", "medium",
+            "-crf", "17",
+            "-pix_fmt", "yuv420p",
+            "-c:a", "copy",
+            os.path.abspath(dest_path),
+        ]
+        res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=300, creationflags=NO_WINDOW_FLAG)
+        if res.returncode != 0 or not os.path.isfile(dest_path):
+            return False, f"FFmpeg Re-Export Fehler: {res.stderr[-300:] if res.stderr else 'Unbekannt'}"
+
+    if end_hold > 0 and os.path.isfile(dest_path):
+        if progress_cb:
+            progress_cb(60, f"Halte Endframe ({end_hold:.1f}s)...")
+        apply_end_frame_hold(dest_path, end_hold)
+
+    if auto_sound and os.path.isfile(dest_path):
+        resolved_audio = resolve_audio_file(audio_file) if audio_file else match_auto_soundscape(prompt)[0]
+        if resolved_audio and os.path.isfile(resolved_audio):
+            if progress_cb:
+                progress_cb(75, "Mische Audio-Track ein...")
+            mix_audio_to_quick_clip(
+                video_path=dest_path,
+                audio_path=resolved_audio,
+                output_path=dest_path,
+                start_time=audio_start if audio_file else 0.0,
+                volume=audio_volume,
+            )
+
+    if auto_upscale and os.path.isfile(dest_path):
+        if progress_cb:
+            progress_cb(85, f"Upscaling ({upscale_engine.upper()})...")
+        apply_upscale_if_requested(
+            video_path=dest_path,
+            upscale_engine=upscale_engine,
+            fps=fps,
+            progress_cb=progress_cb,
+            cancel_cb=cancel_cb,
+        )
+
+    return True, dest_path
+
+
 def handle_get(handler, path: str, parsed) -> bool:
     if not path.startswith("/api/video/"):
         return False
@@ -1335,11 +1462,20 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
 
     elif path == "/api/video/render_scene":
         scene_id = body.get("scene_id", 1)
+        render_phase = str(body.get("render_phase") or "full").strip().lower()
+        if render_phase not in ("full", "draft", "finalize", "redecode"):
+            render_phase = "full"
+        draft_video_url = (body.get("draft_video_url") or body.get("video_url") or "").strip()
+        draft_meta = _load_draft_metadata(draft_video_url) if draft_video_url else None
+
         prompt = body.get("prompt", "")
         duration = float(body.get("duration", 4.0))
         resolution = body.get("resolution", "720p")
         fps = int(body.get("fps", 24))
-        seed = int(body.get("seed", 424242))
+        seed = int(body.get("seed", (draft_meta or {}).get("seed", 424242)))
+        if render_phase == "finalize" and draft_meta and body.get("lock_draft_seed", True):
+            seed = int(draft_meta.get("seed", seed))
+
         engine = body.get("engine", "comfyui" if _get_comfy().is_alive() else "animatic")
         first_frame = resolve_image_file(body.get("first_frame"))
         last_frame = resolve_image_file(body.get("last_frame"))
@@ -1350,10 +1486,38 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
         music_style = body.get("music_style", "")
         turbo = bool(body.get("turbo", True))
         refpacks = body.get("refpacks") or []
+        lut_path = resolve_lut_file(body.get("lut", ""))
 
         safe_scene_id = re.sub(r"[^A-Za-z0-9_-]", "_", str(scene_id or "1")).strip("_") or "1"
-        clip_name = f"scene_{safe_scene_id}_{int(time.time())}.mp4"
+        phase_tag = f"_{render_phase}" if render_phase in ("draft", "redecode") else ""
+        clip_name = f"scene_{safe_scene_id}{phase_tag}_{int(time.time())}.mp4"
         clip_path = os.path.join(get_output_dir(), clip_name)
+
+        if render_phase == "redecode":
+            src_video = resolve_output_video_file(draft_video_url)
+            if not src_video:
+                _send_json(handler, {"ok": False, "error": "Kein Draft-/Basis-Video für Re-Export gefunden."}, status=400)
+                return
+            ok, out_path = _redecode_video_postprocess(
+                source_video_path=src_video,
+                dest_path=clip_path,
+                fps=fps,
+                prompt=prompt,
+                auto_upscale=bool(body.get("auto_upscale", False)),
+                upscale_engine=body.get("upscale_engine", "ffmpeg"),
+                lut_path=lut_path,
+            )
+            if ok:
+                _send_json(handler, {
+                    "ok": True,
+                    "video_url": f"/api/video/output/{clip_name}",
+                    "path": out_path,
+                    "render_phase": "redecode",
+                    "seed": seed,
+                })
+            else:
+                _send_json(handler, {"ok": False, "error": out_path}, status=500)
+            return
 
         if engine == "comfyui":
             if not _get_comfy().is_alive():
@@ -1365,11 +1529,12 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
             cfg_now = load_config()
             v_engine = body.get("video_engine") or cfg_now.get("video_engine", "minimax_h3")
             if v_engine == "wan_2.2":
+                wan_res = _get_comfy().resolve_draft_resolution(resolution) if render_phase == "draft" else resolution
                 ok, out_path = _get_comfy().render_wan22_video(
                     prompt=prompt,
                     duration=duration,
                     fps=fps,
-                    resolution=resolution,
+                    resolution=wan_res,
                     seed=seed,
                     dest_path=clip_path,
                     first_frame_path=first_frame,
@@ -1392,8 +1557,10 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
                     music_style=music_style,
                     turbo=turbo,
                     refpacks=refpacks,
+                    render_phase=render_phase,
                 )
         else:
+            prev_res = _get_comfy().resolve_draft_resolution(resolution) if render_phase == "draft" else resolution
             ok, out_path = generate_preview_clip(
                 image_path=first_frame,
                 last_image_path=last_frame,
@@ -1401,12 +1568,41 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
                 duration=duration,
                 output_path=clip_path,
                 fps=fps,
-                resolution=resolution,
+                resolution=prev_res,
                 title=f"Scene {scene_id}",
             )
 
         if ok:
-            _send_json(handler, {"ok": True, "video_url": f"/api/video/output/{clip_name}", "path": out_path})
+            video_url = f"/api/video/output/{clip_name}"
+            if render_phase == "draft":
+                _save_draft_metadata(out_path, {
+                    "scene_id": scene_id,
+                    "prompt": prompt,
+                    "seed": seed,
+                    "duration": duration,
+                    "fps": fps,
+                    "target_resolution": resolution,
+                    "draft_resolution": _get_comfy().resolve_draft_resolution(resolution),
+                    "first_frame": body.get("first_frame"),
+                    "last_frame": body.get("last_frame"),
+                    "dialogue": dialogue,
+                    "dialogue_lang": dialogue_lang,
+                    "camera_preset": camera_preset,
+                    "subject_name": subject_name,
+                    "music_style": music_style,
+                    "turbo": turbo,
+                    "refpacks": refpacks,
+                    "draft_video_url": video_url,
+                    "created_at": time.time(),
+                })
+            _send_json(handler, {
+                "ok": True,
+                "video_url": video_url,
+                "path": out_path,
+                "render_phase": render_phase,
+                "has_draft": render_phase == "draft",
+                "seed": seed,
+            })
         else:
             _send_json(handler, {"ok": False, "error": out_path}, status=500)
         return
@@ -1416,12 +1612,21 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
             _send_json(handler, {"ok": False, "error": msg_job_running()}, status=400)
             return
 
+        render_phase = str(body.get("render_phase") or "full").strip().lower()
+        if render_phase not in ("full", "draft", "finalize", "redecode"):
+            render_phase = "full"
+        draft_video_url = (body.get("draft_video_url") or body.get("video_url") or "").strip()
+        draft_meta = _load_draft_metadata(draft_video_url) if draft_video_url else None
+
         title = body.get("title", "")
         prompt = body.get("prompt", "")
         duration = float(body.get("duration", 5.0))
         resolution = body.get("resolution", "720p")
         fps = int(body.get("fps", 24))
-        seed = int(body.get("seed", 424242))
+        seed = int(body.get("seed", (draft_meta or {}).get("seed", 424242)))
+        if render_phase == "finalize" and draft_meta and body.get("lock_draft_seed", True):
+            seed = int(draft_meta.get("seed", seed))
+
         engine = body.get("engine", "comfyui" if _get_comfy().is_alive() else "animatic")
         first_frame = resolve_image_file(body.get("first_frame"))
         last_frame = resolve_image_file(body.get("last_frame"))
@@ -1435,10 +1640,10 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
         end_hold = max(0.0, min(5.0, float(body.get("end_hold", 0.0) or 0.0)))
         auto_upscale = bool(body.get("auto_upscale", False))
         upscale_engine = body.get("upscale_engine", "ffmpeg")
-        refpacks = body.get("refpacks") or []
+        lut_path = resolve_lut_file(body.get("lut", ""))
 
         extra_lora = None
-        if morph_mode and engine == "comfyui":
+        if morph_mode and engine == "comfyui" and render_phase != "redecode":
             if not _get_comfy().is_alive():
                 _send_json(handler, {"ok": False, "error": msg_comfy_offline()}, status=400)
                 return
@@ -1451,13 +1656,27 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
                 }, status=400)
                 return
 
-        clip_name = sanitize_video_title(title, default_prefix="morph_clip" if morph_mode else "quick_clip")
+        default_pref = "morph_clip" if morph_mode else "quick_clip"
+        if render_phase == "draft":
+            default_pref += "_draft"
+        elif render_phase == "redecode":
+            default_pref += "_redecode"
+        clip_name = sanitize_video_title(title, default_prefix=default_pref)
+        if render_phase == "draft" and not clip_name.lower().endswith("_draft.mp4"):
+            clip_name = clip_name[:-4] + f"_draft_{int(time.time())}.mp4"
+        elif render_phase == "redecode" and not clip_name.lower().endswith("_redecode.mp4"):
+            clip_name = clip_name[:-4] + f"_redecode_{int(time.time())}.mp4"
         clip_path = os.path.join(get_output_dir(), clip_name)
         t_start = time.time()
 
         active_job["is_running"] = True
         active_job["type"] = "quick_clip"
-        active_job["stage"] = "Quick Clip Generierung..."
+        active_job["stage"] = (
+            "Draft (480p) Generierung..." if render_phase == "draft"
+            else ("Finalize (Full Res)..." if render_phase == "finalize"
+                  else ("Re-Export / Post-Processing..." if render_phase == "redecode"
+                        else "Quick Clip Generierung..."))
+        )
         active_job["progress"] = 0
         active_job["progress_pct"] = 0
         active_job["error"] = None
@@ -1465,6 +1684,53 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
         active_job["start_time"] = t_start
 
         try:
+            def _quick_progress(pct, msg):
+                active_job["progress"] = pct
+                active_job["progress_pct"] = pct
+                active_job["stage"] = msg
+
+            def _quick_cancel():
+                return active_job.get("cancel_requested", False)
+
+            if render_phase == "redecode":
+                src_video = resolve_output_video_file(draft_video_url)
+                if not src_video:
+                    _send_json(handler, {"ok": False, "error": "Kein Basis-/Draft-Video für Re-Export gefunden."}, status=400)
+                    return
+                ok, out_path = _redecode_video_postprocess(
+                    source_video_path=src_video,
+                    dest_path=clip_path,
+                    fps=fps,
+                    end_hold=end_hold,
+                    auto_sound=auto_sound,
+                    audio_file=audio_file,
+                    audio_start=audio_start,
+                    audio_volume=audio_volume,
+                    prompt=prompt,
+                    auto_upscale=auto_upscale,
+                    upscale_engine=upscale_engine,
+                    lut_path=lut_path,
+                    progress_cb=_quick_progress,
+                    cancel_cb=_quick_cancel,
+                )
+                elapsed_sec = round(time.time() - t_start, 1)
+                mins = int(elapsed_sec // 60)
+                secs = int(elapsed_sec % 60)
+                formatted_time = f"{mins} Min. {secs} Sek." if mins > 0 else f"{secs} Sekunden"
+                if ok:
+                    _send_json(handler, {
+                        "ok": True,
+                        "video_url": f"/api/video/output/{clip_name}",
+                        "path": out_path,
+                        "elapsed_sec": elapsed_sec,
+                        "duration_formatted": formatted_time,
+                        "render_phase": "redecode",
+                        "seed": seed,
+                    })
+                else:
+                    _send_json(handler, {"ok": False, "error": out_path, "elapsed_sec": elapsed_sec}, status=500)
+                return
+
             if engine == "comfyui":
                 if not _get_comfy().is_alive():
                     _send_json(handler, {
@@ -1472,22 +1738,16 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
                         "error": msg_comfy_offline()
                     }, status=400)
                     return
-                def _quick_progress(pct, msg):
-                    active_job["progress"] = pct
-                    active_job["progress_pct"] = pct
-                    active_job["stage"] = msg
-
-                def _quick_cancel():
-                    return active_job.get("cancel_requested", False)
 
                 cfg_now = load_config()
                 v_engine = body.get("video_engine") or cfg_now.get("video_engine", "minimax_h3")
                 if v_engine == "wan_2.2":
+                    wan_res = _get_comfy().resolve_draft_resolution(resolution) if render_phase == "draft" else resolution
                     ok, out_path = _get_comfy().render_wan22_video(
                         prompt=prompt,
                         duration=duration,
                         fps=fps,
-                        resolution=resolution,
+                        resolution=wan_res,
                         seed=seed,
                         dest_path=clip_path,
                         first_frame_path=first_frame,
@@ -1511,10 +1771,12 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
                         refpacks=refpacks,
                         h3_chunk_ffn=bool(body.get("h3_chunk_ffn", False)),
                         h3_fused_mod=bool(body.get("h3_fused_mod", False)),
+                        render_phase=render_phase,
                         progress_callback=_quick_progress,
                         cancel_check=_quick_cancel,
                     )
             else:
+                prev_res = _get_comfy().resolve_draft_resolution(resolution) if render_phase == "draft" else resolution
                 ok, out_path = generate_preview_clip(
                     image_path=first_frame,
                     last_image_path=last_frame,
@@ -1522,7 +1784,7 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
                     duration=duration,
                     output_path=clip_path,
                     fps=fps,
-                    resolution=resolution,
+                    resolution=prev_res,
                     title=title or "Quick Clip",
                 )
 
@@ -1559,7 +1821,7 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
                         if not ok_mix:
                             print(f"[QuickClip] Audio-Mix Warnung: {mix_msg}")
 
-                if auto_upscale and os.path.isfile(out_path):
+                if auto_upscale and render_phase != "draft" and os.path.isfile(out_path):
                     _quick_progress(92, f"Upscaling ({upscale_engine.upper()}) auf 1080p+...")
                     apply_upscale_if_requested(
                         video_path=out_path,
@@ -1569,13 +1831,37 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
                         cancel_cb=_quick_cancel,
                     )
 
+                video_url = f"/api/video/output/{clip_name}"
+                if render_phase == "draft":
+                    _save_draft_metadata(out_path, {
+                        "title": title,
+                        "prompt": prompt,
+                        "seed": seed,
+                        "duration": duration,
+                        "fps": fps,
+                        "target_resolution": resolution,
+                        "draft_resolution": _get_comfy().resolve_draft_resolution(resolution),
+                        "first_frame": body.get("first_frame"),
+                        "last_frame": body.get("last_frame"),
+                        "turbo": bool(body.get("turbo", True)),
+                        "turbo_mode": body.get("turbo_mode", ""),
+                        "morph_mode": morph_mode,
+                        "lora_strength": lora_strength,
+                        "refpacks": refpacks,
+                        "draft_video_url": video_url,
+                        "created_at": time.time(),
+                    })
+
                 _send_json(handler, {
                     "ok": True,
-                    "video_url": f"/api/video/output/{clip_name}",
+                    "video_url": video_url,
                     "path": out_path,
                     "elapsed_sec": elapsed_sec,
                     "duration_formatted": formatted_time,
                     "sound_track": used_sound_name,
+                    "render_phase": render_phase,
+                    "has_draft": render_phase == "draft",
+                    "seed": seed,
                 })
             else:
                 _send_json(handler, {
