@@ -1870,14 +1870,22 @@ function initTabs() {
       if (tab === "player") {
         const player = vmGetEl("studioVideoPlayer");
         if (player && (!player.src || player.src.endsWith("/") || player.src === window.location.href)) {
-          fetch("/api/video/media").then(r => r.json()).then(data => {
-            if (data && data.items && data.items.length > 0) {
-              const latest = data.items.find(x => x.name.endsWith(".mp4") || x.name.endsWith(".webm"));
-              if (latest) {
-                player.src = latest.url;
+          if (state.quickClip?.has_draft && state.quickClip.draft_video_url) {
+            player.src = state.quickClip.draft_video_url;
+            syncDraftActionBars(state.quickClip.draft_video_url);
+          } else {
+            fetch("/api/video/media").then(r => r.json()).then(data => {
+              if (data && data.items && data.items.length > 0) {
+                const latest = data.items.find(x => x.name.endsWith(".mp4") || x.name.endsWith(".webm"));
+                if (latest) {
+                  player.src = latest.url;
+                  syncDraftActionBars(latest.url);
+                }
               }
-            }
-          }).catch(() => {});
+            }).catch(() => {});
+          }
+        } else {
+          syncDraftActionBars();
         }
       }
 
@@ -2698,8 +2706,12 @@ function clearAllScenes() {
 }
 
 function getActivePlayerDraftContext(videoUrl = "") {
-  const targetUrl = videoUrl || vmGetEl("studioVideoPlayer")?.getAttribute("src") || "";
-  if (!targetUrl) return null;
+  const rawUrl = videoUrl || vmGetEl("studioVideoPlayer")?.getAttribute("src") || vmGetEl("studioVideoPlayer")?.currentSrc || "";
+  if (!rawUrl) return null;
+  let targetUrl = rawUrl;
+  try {
+    targetUrl = new URL(rawUrl, window.location.origin).pathname;
+  } catch (e) {}
   if (state.quickClip?.has_draft && state.quickClip.draft_video_url === targetUrl) {
     return { type: "quick", seed: state.quickClip.draft_seed };
   }
@@ -2728,7 +2740,7 @@ function syncDraftActionBars(videoUrl = "") {
   }
 
   const playerBar = vmGetEl("playerDraftActions");
-  const playerInfo = vmGetEl("vm_playerDraftInfo") || vmGetEl("playerDraftInfo");
+  const playerInfo = vmGetEl("playerDraftInfo");
   if (playerBar && playerInfo) {
     const ctx = getActivePlayerDraftContext(videoUrl);
     if (ctx) {

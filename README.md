@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v3.15 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.16 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -185,6 +185,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v3.16:**
+  * **VideoMaker — Sync Draft Bar on Player Tab Open (`web/video_module.js`):** Fixed `tab === "player"` in `initTabs()` not calling `syncDraftActionBars()` when auto-loading the latest clip from `/api/video/media` (or `state.quickClip.draft_video_url`), and normalized URL matching in `getActivePlayerDraftContext()` so the **✨ Finalize** / **🎞️ Re-Export** bar always appears when opening the Player tab on a draft.
+
 * **v3.15:**
   * **VideoMaker — Persist & Auto-Detect Draft State (`web/video_module.js`):** Persisted `has_draft`, `draft_video_url`, and `draft_seed` across UI reloads and added `_draft_*.mp4` auto-detection in `getActivePlayerDraftContext()` so existing draft clips keep showing **✨ Finalize** / **🎞️ Re-Export** in **Studio Player & Edit** after an app restart.
 
@@ -197,11 +200,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v3.12:**
   * **VideoMaker — Draft Finalize Bar in Studio Player (`web/index.html`, `web/video_module.js`):** Added a contextual Draft Ready bar (`#vm_playerDraftActions`) directly below the video player in **Studio Player & Edit** so **✨ Finalize (Full Res)** and **🎞️ Re-Export / Post** are available right after reviewing a Quick Clip or scene draft without switching tabs.
 
+<details>
+<summary>Older releases (v1.21 – v3.11)</summary>
+
 * **v3.11:**
   * **VideoMaker — Clean Mode Switcher Layout (`web/style.css`):** Replaced the cramped multi-line 5-button flex row in `.studio-layout-video .seg` (`#vm_modeSeg`) with a clean 2-column grid (full-width `Storyboard Director` on top, symmetrical 2×2 grid for the remaining 4 modes below), single-line labels, uniform button heights, and subtle hover feedback.
-
-<details>
-<summary>Older releases (v1.21 – v3.10)</summary>
 
 * **v3.10:**
   * **VideoMaker — Two-Pass Draft → Finalize & FFmpeg Re-Export (`modules/video_comfy.py`, `modules/video_maker.py`, `web/index.html`, `web/video_module.js`):** Added non-breaking `render_phase` (`full`, `draft`, `finalize`, `redecode`) support to Quick Clip and single-scene rendering: `draft` renders a fast 480p Turbo preview and saves a `.draft.json` sidecar with the locked seed, `finalize` renders at full target resolution with that locked seed, and `redecode` re-exports/post-processes via FFmpeg (LUT, end-hold, audio mix, upscale) without re-running diffusion sampling.

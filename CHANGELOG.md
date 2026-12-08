@@ -2,6 +2,11 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.16] – 2026-12-08
+### VideoMaker — Sync Draft Bar When Opening Studio Player Tab
+- **Studio Player Tab Auto-Load (`web/video_module.js`):**
+  - Fixed `initTabs()` (`tab === "player"`) not calling `syncDraftActionBars()` after auto-loading the latest clip from `/api/video/media` (or restoring `state.quickClip.draft_video_url`), and normalized `getActivePlayerDraftContext()` URL matching via `URL(...).pathname`.
+
 ## [v3.15] – 2026-12-08
 ### VideoMaker — Persist & Auto-Detect Draft State Across Reloads
 - **Draft State Persistence (`web/video_module.js`):**
