@@ -1677,6 +1677,9 @@ def fetch_audio_to_file(url: str, dest_path: str):
         os.path.join(DATA_DIR, base_name),
         os.path.join(APP_DIR, "data", "renders", base_name),
     ]
+    custom_dir = _get_custom_music_output_dir()
+    if custom_dir:
+        candidates.append(os.path.join(custom_dir, base_name))
     sub = qs.get("subfolder", [""])[0]
     comfy_out = _resolve_comfy_output_dir(sub)
     if comfy_out:
@@ -2215,6 +2218,9 @@ def start_plenio_v2_job(req: dict) -> dict:
             media = _download_plenio_v2_media(v2_id, files)
             if not any(m["kind"] == "audio" for m in media):
                 raise ComfyError(_tr("No audio returned by Plenio v2.", "Plenio v2 hat keine Audiodatei geliefert."))
+            custom_music_dir = _get_custom_music_output_dir()
+            if custom_music_dir:
+                _move_media_to_custom_dir(media, custom_music_dir)
 
             job["results"] = [{"media": media, "texts": [], "record": None}]
             job["progress"] = 1.0
@@ -2243,6 +2249,91 @@ def start_plenio_v2_job(req: dict) -> dict:
 
     threading.Thread(target=worker, daemon=True).start()
     return job
+
+
+def _move_file_clean(src: str, dst: str) -> bool:
+    """Move src to dst, falling back to copy+remove if cross-device move fails."""
+    if not src or not os.path.isfile(src):
+        return False
+    if os.path.normcase(os.path.abspath(src)) == os.path.normcase(os.path.abspath(dst)):
+        return True
+    try:
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        shutil.move(src, dst)
+        return True
+    except Exception:
+        try:
+            shutil.copy2(src, dst)
+            os.remove(src)
+            return True
+        except Exception:
+            return False
+
+
+def _move_media_to_custom_dir(media_items: list[dict], custom_music_dir: str, tmp_song: str | None = None) -> None:
+    """Move generated audio/subtitle/image files from ComfyUI output or RENDERS_DIR into custom_music_dir."""
+    if not custom_music_dir:
+        return
+    for m_item in media_items:
+        m_url = m_item.get("url") or ""
+        m_qs = urllib.parse.parse_qs(urllib.parse.urlparse(m_url).query)
+        m_fn = os.path.basename((m_qs.get("filename") or [""])[0] or m_item.get("name") or "")
+        if not m_fn:
+            continue
+        is_local = m_qs.get("source") == ["local"]
+        is_sub = m_item.get("kind") == "subtitle"
+
+        if is_sub:
+            clean_fn = re.sub(r"^render_[a-f0-9]+_", "", m_fn)
+            src_local = os.path.join(RENDERS_DIR, m_fn)
+            dst_clean = os.path.join(custom_music_dir, clean_fn)
+            if os.path.isfile(dst_clean):
+                if os.path.isfile(src_local) and os.path.normcase(os.path.abspath(src_local)) != os.path.normcase(os.path.abspath(dst_clean)):
+                    try:
+                        os.remove(src_local)
+                    except OSError:
+                        pass
+                m_item["name"] = clean_fn
+                m_item["url"] = f"/api/music/view?filename={urllib.parse.quote(clean_fn)}&source=local&download=1"
+            elif os.path.isfile(src_local):
+                if _move_file_clean(src_local, dst_clean):
+                    m_item["name"] = clean_fn
+                    m_item["url"] = f"/api/music/view?filename={urllib.parse.quote(clean_fn)}&source=local&download=1"
+            continue
+
+        if is_local:
+            src_local = os.path.join(RENDERS_DIR, m_fn)
+            dst_file = os.path.join(custom_music_dir, m_fn)
+            _move_file_clean(src_local, dst_file)
+            continue
+
+        # ComfyUI output item: move directly from ComfyUI's output subfolder to custom_music_dir
+        sub = (m_qs.get("subfolder") or [""])[0]
+        comfy_out = _resolve_comfy_output_dir(sub)
+        comfy_src = os.path.join(comfy_out, m_fn) if comfy_out else ""
+        dst_file = os.path.join(custom_music_dir, m_fn)
+        moved = False
+        if comfy_src and os.path.isfile(comfy_src):
+            moved = _move_file_clean(comfy_src, dst_file)
+            if moved and comfy_out:
+                # Clean up any sidecar SRTs ComfyUI wrote alongside the audio
+                stem = os.path.splitext(m_fn)[0]
+                for suffix in (" (lines).srt", " (sung).srt"):
+                    sc_src = os.path.join(comfy_out, f"{stem}{suffix}")
+                    if os.path.isfile(sc_src):
+                        sc_dst = os.path.join(custom_music_dir, f"{stem}{suffix}")
+                        if os.path.isfile(sc_dst):
+                            try:
+                                os.remove(sc_src)
+                            except OSError:
+                                pass
+                        else:
+                            _move_file_clean(sc_src, sc_dst)
+        elif tmp_song and os.path.isfile(tmp_song) and m_item.get("kind") == "audio":
+            moved = _move_file_clean(tmp_song, dst_file)
+
+        if moved:
+            m_item["url"] = f"/api/music/view?filename={urllib.parse.quote(m_fn)}&source=local"
 
 
 def _postprocess_song_results(j: dict, req: dict, auto: bool) -> None:
@@ -2313,36 +2404,22 @@ def _postprocess_song_results(j: dict, req: dict, auto: bool) -> None:
                 print("Auto SRT generation/translation failed:", ex)
                 traceback.print_exc()
 
-        kept_media = (audio[:2] if vswap else audio[:1]) + sub_items
-        custom_music_dir = _get_custom_music_output_dir()
-        if custom_music_dir:
-            for m_item in kept_media:
-                m_url = m_item.get("url") or ""
-                m_qs = urllib.parse.parse_qs(urllib.parse.urlparse(m_url).query)
-                m_fn = os.path.basename((m_qs.get("filename") or [""])[0] or m_item.get("name") or "")
-                if not m_fn:
-                    continue
-                src_file = os.path.join(RENDERS_DIR, m_fn)
-                if os.path.isfile(src_file):
-                    dst_file = os.path.join(custom_music_dir, m_fn)
-                    if os.path.abspath(src_file) != os.path.abspath(dst_file):
-                        try:
-                            shutil.copy2(src_file, dst_file)
-                        except Exception:
-                            pass
-            if tmp_song and os.path.isfile(tmp_song):
-                dst_song = os.path.join(custom_music_dir, os.path.basename(tmp_song))
-                if os.path.abspath(tmp_song) != os.path.abspath(dst_song):
-                    try:
-                        shutil.copy2(tmp_song, dst_song)
-                    except Exception:
-                        pass
         rec = None
         if tmp_song and os.path.isfile(tmp_song):
             try:
                 rec = srt_translate.extract_plenio_record_from_flac(tmp_song)
             except Exception:
                 pass
+
+        kept_media = (audio[:2] if vswap else audio[:1]) + sub_items
+        custom_music_dir = _get_custom_music_output_dir()
+        if custom_music_dir:
+            _move_media_to_custom_dir(kept_media, custom_music_dir, tmp_song=tmp_song)
+            if tmp_song and os.path.isfile(tmp_song):
+                try:
+                    os.remove(tmp_song)
+                except OSError:
+                    pass
         req_sheet = dict(req.get("sheet") or {})
         req_brief = req.get("brief") or {}
         if isinstance(rec, dict):
@@ -2866,6 +2943,9 @@ def delete_history_item(del_id: str) -> dict:
         os.path.join(APP_DIR, "dist", "data", "renders"),
         os.path.expandvars(r"%LOCALAPPDATA%\Programs\tA-MusicMaker\data\renders"),
     ]
+    custom_music_dir = _get_custom_music_output_dir()
+    if custom_music_dir:
+        candidate_renders_dirs.insert(0, custom_music_dir)
 
     files_to_delete = set()
     job_prefixes = set()
@@ -4122,12 +4202,16 @@ class _MusicHandlerProxy:
         self.wfile.write(data)
 
     def _view(self, query):
+        custom_music_dir = _get_custom_music_output_dir()
         if query.get("source") == ["local"]:
             fname = os.path.basename(query.get("filename", [""])[0])
             full = os.path.join(RENDERS_DIR, fname)
             if not os.path.isfile(full):
                 # Search candidate fallback paths
-                for cand in (
+                cands = []
+                if custom_music_dir:
+                    cands.append(os.path.join(custom_music_dir, fname))
+                cands.extend([
                     os.path.join(DATA_DIR, fname),
                     os.path.join(APP_DIR, "data", "renders", fname),
                     os.path.join(APP_DIR, "media", fname),
@@ -4136,7 +4220,8 @@ class _MusicHandlerProxy:
                     os.path.join(os.path.dirname(APP_DIR), "media", fname),
                     os.path.join(os.path.dirname(APP_DIR), "dist", "data", "renders", fname),
                     os.path.expandvars(rf"%LOCALAPPDATA%\Programs\tA-MusicMaker\data\renders\{fname}"),
-                ):
+                ])
+                for cand in cands:
                     if os.path.isfile(cand):
                         full = cand
                         break
@@ -4170,15 +4255,18 @@ class _MusicHandlerProxy:
             # Fallback to local renders if ComfyUI is offline or file is local
             target_fn = os.path.basename(query.get("filename", [""])[0])
             if target_fn:
-                for cand_dir in (
-                    RENDERS_DIR,
+                fallback_dirs = [RENDERS_DIR]
+                if custom_music_dir:
+                    fallback_dirs.insert(0, custom_music_dir)
+                fallback_dirs.extend([
                     DATA_DIR,
                     os.path.join(APP_DIR, "data", "renders"),
                     os.path.join(APP_DIR, "dist", "data", "renders"),
                     os.path.join(os.path.dirname(APP_DIR), "data", "renders"),
                     os.path.join(os.path.dirname(APP_DIR), "dist", "data", "renders"),
                     os.path.expandvars(r"%LOCALAPPDATA%\Programs\tA-MusicMaker\data\renders"),
-                ):
+                ])
+                for cand_dir in fallback_dirs:
                     if os.path.isdir(cand_dir):
                         cand_path = os.path.join(cand_dir, target_fn)
                         if os.path.isfile(cand_path):

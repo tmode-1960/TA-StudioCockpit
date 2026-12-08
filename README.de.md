@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v3.31 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.33 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -185,6 +185,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v3.33:**
+  * **MusicMaker — Musik-Ausgaben ohne Duplikate verschieben (`modules/music_maker/music_service.py`):** `_move_file_clean()` und `_move_media_to_custom_dir()` ergänzt, sodass bei gesetztem **Musik-Ausgabeordner** (`music_output_dir`) in den Einstellungen erzeugte Audiodateien, Sidecar-`.srt`-Untertitel sowie Plenio-v2-/Voice-Swap-Ausgaben direkt aus `ComfyUI/output/<Unterordner>` und `data/music/renders` in den `music_output_dir` **verschoben** werden, statt doppelte Kopien zu hinterlassen; `_view()`, `fetch_audio_to_file()` und `delete_history_item()` auf direktes Auflösen und Löschen im `music_output_dir` erweitert.
+
 * **v3.31 (umfasst v3.09 – v3.31):**
   * **VideoMaker — SeedVR2 2K/4K-Upscaler, vereinheitlichtes UI, Persistenz & Pfad-/Dialog-Fixes (`modules/video_comfy.py`, `modules/video_stitcher.py`, `modules/video_maker.py`, `web/index.html`, `web/video_module.js`, `web/style.css`):** `SeedVR2VideoUpscaler` (`1080p` / `2K` / `4K`) und FFmpeg-Lanczos-Upscaling inkl. `POST /api/video/upscale` und **💎 KI Video-Upscaler (YouTube 2K / 4K)**-Karte im Studio-Player ergänzt; Ausgangsindex `["4", 2]` bei `RelayVSRConditioning` korrigiert; `#vm_modeSeg` als ruhiges 2-Spalten-Raster umgebaut und Auto-Upscale + Zielauflösung in `#vm_selUpscaleTarget` zusammengeführt; `ui_state` / GPU-Profil dauerhaft über Neustarts persistiert und `None`-Rückgaben in `handle_get()` / `handle_post()` behoben; `get_custom_nodes_path()` auf `shlex.split` sowie alle Windows-Laufwerke `C:`–`Z:` erweitert; und klares Toast-Feedback in `checkModels()` / `openDownloadModal()` ergänzt, wenn bereits alle Modelle vorliegen oder die Prüfung fehlschlägt.
   * **MusicMaker — Live-Fortschritt für MiniMax Music 3 / Plenio v2, Editor-Wiederherstellung & Viking-Template (`modules/music_maker/music_service.py`, `web/music/app.js`, `web/music/style.css`, `data/plenio_templates.json`):** `_poll_plenio_v2_job()` wertet numerischen Fortschritt sowie `stage`-Labels mit laufender `~XX %`-Schätzung und `#pBar.is-indeterminate`-Animation aus; `loadSongIntoEditor()` und `_postprocess_song_results()` stellen Song-Engine (`YuE2` vs. `MiniMax Music 3`) sowie `record`-/Lyrics-Metadaten wieder her; und die neue Vorlage `folk/viking-dark-nordic-vocal` (*Cinematic Viking / Dark Nordic*) wurde ergänzt.
@@ -198,11 +201,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v3.05:**
   * **Gallery — Einheitliches Cockpit-Styling für `.btn-primary` (`web/style.css`):** `.btn-primary` (genutzt von `#btnGalLbApply` *Parameter ins Images-Modul laden* und `#btnGalWmApply` *Anwenden (Kopie)*) im einheitlichen Akzent-Gradient-Design analog zu `.btn-generate` gestaltet statt des ungestylten Browser-Standardbuttons.
 
+<details>
+<summary>Ältere Releases (v1.21 – v3.04)</summary>
+
 * **v3.04:**
   * **Gallery → Images — Vorschau-Fix & Button-Umbenennung (`web/app.js`, `web/index.html`, `web/gallery_module.js`):** `extractAndApplyImageMetadata()` lädt `mainPreview.src` beim Übernehmen von Bildern aus sekundären Gallery-Roots oder Unterordnern nun über `/api/gallery/media?root=...&path=...` (behebt das defekte Vorschau-Icon) und benennt `Parameter ins Cockpit laden` in **Parameter ins Images-Modul laden** um.
-
-<details>
-<summary>Ältere Releases (v1.21 – v3.03)</summary>
 
 * **v3.03:**
   * **Gallery — Lightbox Audio-Stage Sichtbarkeits-Fix (`web/style.css`):** `.gal-lb-audio-stage[hidden] { display: none !important; }` ergänzt, damit `display: flex` das `hidden`-Attribut nicht mehr überschreibt und der Audio-Player bei Bildern oder Videos in der Lightbox ausgeblendet bleibt.

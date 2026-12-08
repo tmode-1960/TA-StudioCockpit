@@ -2,6 +2,12 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.33] – 2026-12-08
+### MusicMaker — Move Music Outputs Without Duplicates
+- **Custom Music Output Folder (`modules/music_maker/music_service.py`):**
+  - Added `_move_file_clean()` and `_move_media_to_custom_dir()` so that when **Music Output Folder** (`music_output_dir`) is configured in Settings, generated audio files, sidecar `.srt` subtitles, and Plenio v2 / Voice Swap outputs are **moved** out of `ComfyUI/output/<subfolder>` and `data/music/renders` into `music_output_dir` instead of leaving duplicate copies behind (cleaning up temporary `render_<id>_*` files after metadata extraction).
+  - Updated `_view()`, `fetch_audio_to_file()`, and `delete_history_item()` to resolve and delete files directly in `music_output_dir`.
+
 ## [v3.31] – 2026-12-08 *(includes v3.09 – v3.31)*
 ### VideoMaker — SeedVR2 2K/4K Upscaler, Unified UI, Persistence & Path/Dialog Fixes
 - **SeedVR2 AI 2K/4K Video Upscaler (`modules/video_comfy.py`, `modules/video_stitcher.py`, `modules/video_maker.py`, `web/index.html`, `web/video_module.js`):**

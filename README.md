@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v3.31 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.33 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -185,6 +185,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v3.33:**
+  * **MusicMaker — Move Music Outputs Without Duplicates (`modules/music_maker/music_service.py`):** Added `_move_file_clean()` and `_move_media_to_custom_dir()` so that when a **Music Output Folder** (`music_output_dir`) is configured in Settings, generated audio files, sidecar `.srt` subtitles, and Plenio v2 / Voice Swap outputs are **moved** from `ComfyUI/output/<subfolder>` and `data/music/renders` into `music_output_dir` instead of leaving duplicate copies behind; updated `_view()`, `fetch_audio_to_file()`, and `delete_history_item()` to resolve and delete files directly in `music_output_dir`.
+
 * **v3.31 (includes v3.09 – v3.31):**
   * **VideoMaker — SeedVR2 2K/4K Upscaler, Unified UI, Persistence & Path/Dialog Fixes (`modules/video_comfy.py`, `modules/video_stitcher.py`, `modules/video_maker.py`, `web/index.html`, `web/video_module.js`, `web/style.css`):** Added `SeedVR2VideoUpscaler` (`1080p` / `2K` / `4K`) and FFmpeg Lanczos upscaling plus `POST /api/video/upscale` and the **💎 AI Video Upscaler (YouTube 2K / 4K)** Studio Player card; fixed `RelayVSRConditioning` output index `["4", 2]`; converted `#vm_modeSeg` into a balanced 2-column grid and merged Auto-Upscale + target resolution into `#vm_selUpscaleTarget`; persisted `ui_state` / GPU profile across restarts and fixed `handle_get()` / `handle_post()` returning `None`; updated `get_custom_nodes_path()` to tokenize process command lines via `shlex.split` and scan all Windows drives `C:`–`Z:`; and added clear toast feedback in `checkModels()` / `openDownloadModal()` when all models are already ready or a check fails.
   * **MusicMaker — Live MiniMax Music 3 / Plenio v2 Progress, Editor Restoration & Viking Template (`modules/music_maker/music_service.py`, `web/music/app.js`, `web/music/style.css`, `data/plenio_templates.json`):** Updated `_poll_plenio_v2_job()` to parse numeric progress and `stage` labels with a smooth `~XX%` fallback + `#pBar.is-indeterminate` shimmer; restored Song Engine (`YuE2` vs. `MiniMax Music 3`) and `record` / `brief["vocals.lyrics"]` metadata in `loadSongIntoEditor()` and `_postprocess_song_results()`; and added the `folk/viking-dark-nordic-vocal` (*Cinematic Viking / Dark Nordic*) template.
@@ -198,11 +201,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v3.05:**
   * **Gallery — Unified Cockpit Styling for `.btn-primary` (`web/style.css`):** Styled `.btn-primary` (used by `#btnGalLbApply` *Load parameters into Images* and `#btnGalWmApply` *Apply (Copy)*) with the signature Cockpit accent gradient matching `.btn-generate`, replacing the unstyled browser default button.
 
+<details>
+<summary>Older releases (v1.21 – v3.04)</summary>
+
 * **v3.04:**
   * **Gallery → Images Preview Fix & Button Rename (`web/app.js`, `web/index.html`, `web/gallery_module.js`):** Fixed `extractAndApplyImageMetadata()` to load `mainPreview.src` via `/api/gallery/media?root=...&path=...` when adopting images from secondary Gallery roots or subfolders (fixing the broken preview icon), and renamed `Load parameters into Cockpit` to **Load parameters into Images**.
-
-<details>
-<summary>Older releases (v1.21 – v3.03)</summary>
 
 * **v3.03:**
   * **Gallery — Lightbox Audio-Stage Visibility Fix (`web/style.css`):** Added `.gal-lb-audio-stage[hidden] { display: none !important; }` so `display: flex` no longer overrides the `hidden` attribute and hides the audio player properly when viewing images or videos in the Lightbox.
