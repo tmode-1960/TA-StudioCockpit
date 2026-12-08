@@ -731,9 +731,9 @@ def handle_get(handler, path: str, parsed) -> bool:
             handler.end_headers()
             with open(full_path, "rb") as f:
                 shutil.copyfileobj(f, handler.wfile)
-            return
+            return True
         handler.send_error(404, "File not found")
-        return
+        return True
 
     if path.startswith("/api/video/uploads/"):
         rel = urllib.parse.unquote(path[len("/api/video/uploads/"):])
@@ -773,9 +773,9 @@ def handle_get(handler, path: str, parsed) -> bool:
             handler.end_headers()
             with open(full_path, "rb") as f:
                 shutil.copyfileobj(f, handler.wfile)
-            return
+            return True
         handler.send_error(404, "File not found")
-        return
+        return True
 
     if path == "/api/video/status":
         alive = _get_comfy().is_alive()
@@ -810,11 +810,11 @@ def handle_get(handler, path: str, parsed) -> bool:
             "has_h3_fused_mod": has_h3_fused_mod,
             "ffmpeg_available": ffmpeg_ok,
         })
-        return
+        return True
 
     elif path == "/api/video/config":
         _send_json(handler, load_config())
-        return
+        return True
 
     elif path == "/api/video/models/check":
         query = urllib.parse.parse_qs(parsed.query)
@@ -830,21 +830,21 @@ def handle_get(handler, path: str, parsed) -> bool:
             include_optional=include_opt,
         )
         _send_json(handler, status)
-        return
+        return True
 
     elif path == "/api/video/models/download_progress":
         _send_json(handler, download_state)
-        return
+        return True
 
     elif path == "/api/video/jobs/active":
         _send_json(handler, dict(active_job))
-        return
+        return True
 
     elif path == "/api/video/comfy/extensions":
         comfy_cfg_dir = load_config().get("comfy_dir", "")
         exts = _get_comfy().list_essential_extensions(comfy_cfg_dir, lang=get_server_lang())
         _send_json(handler, {"extensions": exts, "comfy_connected": _get_comfy().is_alive()})
-        return
+        return True
 
     elif path == "/api/video/media":
         files = []
@@ -875,11 +875,11 @@ def handle_get(handler, path: str, parsed) -> bool:
                     pass
         files.sort(key=lambda x: x["modified"], reverse=True)
         _send_json(handler, {"items": files})
-        return
+        return True
 
     elif path == "/api/video/luts":
         _send_json(handler, {"ok": True, "luts": list_available_luts()})
-        return
+        return True
 
     elif path == "/api/video/refpacks/list":
         comfy_cfg_dir = load_config().get("comfy_dir", "")
@@ -987,7 +987,7 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
             _send_json(handler, {"ok": True, "url": f"/api/video/uploads/{fname}", "path": target_path})
         except Exception as ex:
             _send_json(handler, {"ok": False, "error": str(ex)}, status=500)
-        return
+        return True
 
     elif path == "/api/video/upload_audio":
         # Saves base64 encoded audio file (.mp3, .wav, .flac, .ogg, .m4a) to data/uploads
@@ -1007,7 +1007,7 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
             _send_json(handler, {"ok": True, "url": f"/api/video/uploads/{fname}", "path": target_path, "filename": fname})
         except Exception as ex:
             _send_json(handler, {"ok": False, "error": str(ex)}, status=500)
-        return
+        return True
 
     elif path == "/api/video/config":
         if "comfy_url" in body:
@@ -1033,7 +1033,7 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
         else:
             _get_comfy().lang = updated.get("language", "de")
         _send_json(handler, {"ok": True, "config": updated, "effective_output_dir": get_output_dir()})
-        return
+        return True
 
     elif path == "/api/video/open_output_folder":
         custom_dir = str(body.get("dir", "") or "").strip()
@@ -1063,7 +1063,7 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
     elif path == "/api/video/models/download":
         if download_state["is_downloading"]:
             _send_json(handler, {"ok": False, "error": "Ein Download läuft bereits."}, status=400)
-            return
+            return True
 
         tier = body.get("tier", "minimax_h3")
         model_name = (body.get("model_name") or "").strip()
@@ -1079,14 +1079,14 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
             target_model = KNOWN_VIDEO_MODELS.get(model_name)
             if not target_model:
                 _send_json(handler, {"ok": False, "error": f"Unbekanntes Modell: {model_name}"}, status=404)
-                return
+                return True
             req_gb = float(target_model.get("size_gb", 0.0)) + 0.5
             if status["free_space_gb"] < req_gb:
                 _send_json(handler, {
                     "ok": False,
                     "error": f"Nicht genügend Speicherplatz auf {status['target_dir']}! Benötigt: {req_gb:.2f} GB, Frei: {status['free_space_gb']} GB",
                 }, status=400)
-                return
+                return True
             models_to_dl = [dict(target_model)]
         else:
             if not status["has_sufficient_space"]:
@@ -1094,7 +1094,7 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
                     "ok": False,
                     "error": f"Nicht genügend Speicherplatz auf {status['target_dir']}! Benötigt: {status['total_download_size_gb']} GB, Frei: {status['free_space_gb']} GB"
                 }, status=400)
-                return
+                return True
             models_to_dl = status["missing_models"]
 
         download_state["is_downloading"] = True
@@ -1107,14 +1107,14 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
         )
         t.start()
         _send_json(handler, {"ok": True, "message": "Download gestartet.", "target_dir": status["target_dir"]})
-        return
+        return True
 
     elif path == "/api/video/models/download_cancel":
         download_state["cancel_requested"] = True
         download_state["is_downloading"] = False
         download_state["error"] = "Download vom Benutzer abgebrochen."
         _send_json(handler, {"ok": True, "message": "Download abgebrochen."})
-        return
+        return True
 
     elif path == "/api/video/cancel_render":
         active_job["cancel_requested"] = True
@@ -1124,14 +1124,14 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
         except Exception:
             pass
         _send_json(handler, {"ok": True, "message": "Render-Abbruch angefordert."})
-        return
+        return True
 
     elif path == "/api/video/comfy/install_extension":
         repo_url = body.get("repo_url", "")
         folder_name = body.get("folder", "")
         if not repo_url or not folder_name:
             _send_json(handler, {"ok": False, "error": "Fehlende Parameter: repo_url und folder erforderlich."}, status=400)
-            return
+            return True
 
         comfy_cfg_dir = load_config().get("comfy_dir", "")
         ok, msg = _get_comfy().install_extension(repo_url, folder_name, comfy_cfg_dir)
@@ -1139,7 +1139,7 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
             _send_json(handler, {"ok": True, "message": msg})
         else:
             _send_json(handler, {"ok": False, "error": msg}, status=500)
-        return
+        return True
 
     elif path == "/api/video/comfy/auto_fix_director":
         comfy_cfg_dir = load_config().get("comfy_dir", "")
@@ -1150,7 +1150,7 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
             "needs_restart": needs_restart,
             "node_ready": _get_comfy().check_minimax_director_node(),
         })
-        return
+        return True
 
     elif path == "/api/video/comfy/restart":
         ok_reboot, msg = _get_comfy().restart_comfyui()
@@ -1160,18 +1160,18 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
             "comfy_alive": _get_comfy().is_alive(),
             "node_ready": _get_comfy().check_minimax_director_node(),
         })
-        return
+        return True
 
     elif path == "/api/video/refpacks/create":
         if not _get_comfy().is_alive():
             _send_json(handler, {"ok": False, "error": msg_comfy_offline()}, status=400)
-            return
+            return True
         pack_name = str(body.get("name") or "").strip()
         raw_imgs = body.get("images") or ([body.get("image")] if body.get("image") else [])
         img_paths = [p for p in (resolve_image_file(x) for x in raw_imgs) if p]
         if not img_paths:
             _send_json(handler, {"ok": False, "error": "Bitte zuerst ein gültiges Bild auswählen oder hochladen."}, status=400)
-            return
+            return True
         mp = float(body.get("reference_megapixels", 0.3) or 0.3)
         overwrite = bool(body.get("overwrite", False))
         use_image_vae = bool(body.get("use_image_vae", False))
@@ -1183,7 +1183,7 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
             use_image_vae=use_image_vae,
         )
         _send_json(handler, {"ok": ok, "filename": res if ok else None, "error": None if ok else res}, status=200 if ok else 400)
-        return
+        return True
 
     elif path == "/api/video/stitch":
         clips = body.get("clips", [])
@@ -1244,7 +1244,7 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
         target = os.path.abspath(os.path.join(out_dir_abs, output_name))
         if os.path.commonpath([out_dir_abs, target]) != out_dir_abs:
             _send_json(handler, {"ok": False, "error": "Ungültiger Ausgabepfad."}, status=400)
-            return
+            return True
         ok, msg = concat_segments(
             resolved_clips,
             target,
@@ -1257,12 +1257,12 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
             _send_json(handler, {"ok": True, "output_file": f"/api/video/output/{output_name}", "path": target})
         else:
             _send_json(handler, {"ok": False, "error": msg}, status=500)
-        return
+        return True
 
     elif path == "/api/video/retake":
         if active_job["is_running"]:
             _send_json(handler, {"ok": False, "error": msg_job_running()}, status=400)
-            return
+            return True
 
         video_url = (body.get("video_url") or "").strip()
         base_video_path = None
@@ -1276,11 +1276,11 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
 
         if not base_video_path:
             _send_json(handler, {"ok": False, "error": "Basis-Video nicht gefunden."}, status=400)
-            return
+            return True
 
         if not _get_comfy().is_alive():
             _send_json(handler, {"ok": False, "error": msg_comfy_offline()}, status=400)
-            return
+            return True
 
         start_sec = float(body.get("start_sec", 0.0))
         end_sec = float(body.get("end_sec", 3.0))
@@ -1344,7 +1344,7 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
                 _send_json(handler, {"ok": False, "error": out_path or "Retake Stitch fehlgeschlagen."}, status=500)
         finally:
             active_job["is_running"] = False
-        return
+        return True
 
     elif path == "/api/video/render_scene":
         scene_id = body.get("scene_id", 1)
@@ -1374,7 +1374,7 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
                     "ok": False,
                     "error": msg_comfy_offline()
                 }, status=400)
-                return
+                return True
             cfg_now = load_config()
             v_engine = body.get("video_engine") or cfg_now.get("video_engine", "minimax_h3")
             if v_engine == "wan_2.2":
@@ -1422,12 +1422,12 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
             _send_json(handler, {"ok": True, "video_url": f"/api/video/output/{clip_name}", "path": out_path})
         else:
             _send_json(handler, {"ok": False, "error": out_path}, status=500)
-        return
+        return True
 
     elif path == "/api/video/render_quick":
         if active_job["is_running"]:
             _send_json(handler, {"ok": False, "error": msg_job_running()}, status=400)
-            return
+            return True
 
         title = body.get("title", "")
         prompt = body.get("prompt", "")
@@ -1454,7 +1454,7 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
         if morph_mode and engine == "comfyui":
             if not _get_comfy().is_alive():
                 _send_json(handler, {"ok": False, "error": msg_comfy_offline()}, status=400)
-                return
+                return True
             extra_lora = _get_comfy().resolve_morph_lora()
             if not extra_lora:
                 _send_json(handler, {
@@ -1462,7 +1462,7 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
                     "missing_tier": "morph_lora",
                     "error": "Die Morph-LoRA (animatediff_style_h3.safetensors, 0.16 GB) fehlt in ComfyUI.",
                 }, status=400)
-                return
+                return True
 
         clip_name = sanitize_video_title(title, default_prefix="morph_clip" if morph_mode else "quick_clip")
         clip_path = os.path.join(get_output_dir(), clip_name)
@@ -1492,7 +1492,7 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
                         "ok": False,
                         "error": msg_comfy_offline()
                     }, status=400)
-                    return
+                    return True
 
                 cfg_now = load_config()
                 v_engine = body.get("video_engine") or cfg_now.get("video_engine", "minimax_h3")
@@ -1599,21 +1599,21 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
                     "elapsed_sec": elapsed_sec,
                     "duration_formatted": formatted_time
                 }, status=500)
-            return
+            return True
         except Exception as ex:
             print(f"[LongClip] Unerwarteter Ausnahmefehler: {ex}")
             _send_json(handler, {
                 "ok": False,
                 "error": f"Unerwarteter Fehler bei Long-Clip-Verarbeitung: {ex}",
             }, status=500)
-            return
+            return True
         finally:
             active_job["is_running"] = False
 
     elif path == "/api/video/render_long_clip":
         if active_job["is_running"]:
             _send_json(handler, {"ok": False, "error": msg_job_running()}, status=400)
-            return
+            return True
 
         title = body.get("title", "")
         prompt = body.get("prompt", "")
@@ -1670,7 +1670,7 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
                         "ok": False,
                         "error": msg_comfy_offline()
                     }, status=400)
-                    return
+                    return True
 
                 def _long_progress(pct, msg):
                     active_job["progress"] = pct
@@ -1771,19 +1771,19 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
                     "elapsed_sec": elapsed_sec,
                     "duration_formatted": formatted_time
                 }, status=500)
-            return
+            return True
         finally:
             active_job["is_running"] = False
 
     elif path == "/api/video/render_storyboard":
         if active_job["is_running"]:
             _send_json(handler, {"ok": False, "error": msg_job_running()}, status=400)
-            return
+            return True
 
         scenes = body.get("scenes", [])
         if not scenes:
             _send_json(handler, {"ok": False, "error": msg_no_scenes()}, status=400)
-            return
+            return True
 
         title = body.get("title", "")
         resolution = body.get("resolution", "720p")
@@ -1803,7 +1803,7 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
                 "ok": False,
                 "error": msg_comfy_offline()
             }, status=400)
-            return
+            return True
 
         active_job["is_running"] = True
         active_job["type"] = "storyboard"
@@ -1822,12 +1822,12 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
         )
         t.start()
         _send_json(handler, {"ok": True, "message": "Storyboard-Rendering gestartet.", "engine": engine})
-        return
+        return True
 
     elif path == "/api/video/upscale":
         if active_job["is_running"]:
             _send_json(handler, {"ok": False, "error": msg_job_running()}, status=400)
-            return
+            return True
 
         video_url = str(body.get("video_url") or "").strip()
         upscale_engine = str(body.get("upscale_engine") or "seedvr2").strip().lower()
@@ -1854,11 +1854,11 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
 
         if not src_path or not os.path.isfile(src_path):
             _send_json(handler, {"ok": False, "error": "Quellvideo wurde nicht gefunden."}, status=404)
-            return
+            return True
 
         if upscale_engine in ("seedvr2", "relayvsr") and not _get_comfy().is_alive():
             _send_json(handler, {"ok": False, "error": msg_comfy_offline()}, status=400)
-            return
+            return True
 
         active_job["is_running"] = True
         active_job["type"] = "upscale"
@@ -1882,12 +1882,12 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
             "ok": True,
             "message": f"Video-Upscaling ({upscale_engine.upper()} -> {upscale_target.upper()}) gestartet.",
         })
-        return
+        return True
 
     elif path == "/api/video/render_lipsync":
         if active_job["is_running"]:
             _send_json(handler, {"ok": False, "error": msg_job_running()}, status=400)
-            return
+            return True
 
         portrait_ref = body.get("portrait_image", "")
         second_ref = body.get("second_image", "")
@@ -1899,10 +1899,10 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
 
         if not portrait_path or not os.path.isfile(portrait_path):
             _send_json(handler, {"ok": False, "error": msg_portrait_required()}, status=400)
-            return
+            return True
         if not audio_path or not os.path.isfile(audio_path):
             _send_json(handler, {"ok": False, "error": msg_audio_required()}, status=400)
-            return
+            return True
 
         title = body.get("title", "")
         prompt = body.get("prompt", "")
@@ -1934,7 +1934,7 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
                 "ok": False,
                 "error": msg_comfy_offline()
             }, status=400)
-            return
+            return True
 
         active_job["is_running"] = True
         active_job["type"] = "lipsync"
@@ -1979,14 +1979,14 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
         )
         t.start()
         _send_json(handler, {"ok": True, "message": "Lipsync-Rendering gestartet.", "engine": engine})
-        return
+        return True
 
     elif path == "/api/video/transcribe_audio":
         audio_ref = body.get("audio_file", "")
         audio_path = resolve_audio_file(audio_ref)
         if not audio_path or not os.path.isfile(audio_path):
             _send_json(handler, {"ok": False, "error": "Bitte zuerst eine Audiodatei hochladen."}, status=400)
-            return
+            return True
         start_time = float(body.get("start_time", 0.0))
         duration = float(body.get("duration", 15.0))
         language = body.get("language", "German")
@@ -1999,7 +1999,7 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
                 _send_json(handler, {"ok": True, "text": res_tr, "srt": "", "segments": []})
         else:
             _send_json(handler, {"ok": False, "error": res_tr}, status=400)
-        return
+        return True
 
     elif path == "/api/video/ai/storyboard_assistant":
         idea = body.get("idea", "")
@@ -2008,23 +2008,23 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
 
         storyboard, provider = generate_ai_storyboard_director(idea, shot_count, vibe, load_config())
         _send_json(handler, {"ok": True, "storyboard": storyboard, "provider": provider})
-        return
+        return True
 
     elif path == "/api/video/ai/analyze_image":
         img_ref = str(body.get("image_url", "")).strip()
         img_path = resolve_image_file(img_ref)
         if not img_path or not os.path.isfile(img_path):
             _send_json(handler, {"ok": False, "error": "Bilddatei nicht gefunden."}, status=400)
-            return
+            return True
         prompt_res, prov_used = analyze_image_prompt(img_path, load_config())
         if not prompt_res:
             _send_json(handler, {
                 "ok": False,
                 "error": "Kein VLM-Modell (Ollama Vision oder Gemini API Key) verfügbar.",
             }, status=400)
-            return
+            return True
         _send_json(handler, {"ok": True, "prompt": prompt_res, "provider": prov_used})
-        return
+        return True
 
     return False
 

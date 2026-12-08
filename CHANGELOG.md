@@ -2,6 +2,11 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.25] – 2026-12-08
+### VideoMaker — Fix Trailing 404 on HTTP API Handlers
+- **VideoMaker HTTP Routing (`modules/video_maker.py`):**
+  - Updated all handled branches in `handle_get()` and `handle_post()` (including `GET/POST /api/video/config` and `/api/video/status`) to `return True` instead of bare `return` (`None`), preventing `server.py` from falling through and appending a spurious `404` response after `200 OK` JSON responses.
+
 ## [v3.23] – 2026-12-08
 ### VideoMaker — Fix Offline 8 GB Eco Profile Overwrite on Startup
 - **Hardware Profile Auto-Detection (`web/video_module.js`):**
