@@ -830,7 +830,18 @@ class ComfyClient:
                     cmd_line = ps_proc.stdout.strip()
                     if cmd_line:
                         import re
-                        paths_found = re.findall(r'[A-Za-z]:\\[^"\'\r\n\t]+', cmd_line)
+                        import shlex
+                        try:
+                            tokens = shlex.split(cmd_line, posix=False)
+                        except Exception:
+                            tokens = cmd_line.split()
+                        paths_found = []
+                        for tok in tokens:
+                            clean_tok = tok.strip().strip('"').strip("'")
+                            if len(clean_tok) >= 3 and clean_tok[1:3] == ":\\":
+                                paths_found.append(clean_tok)
+                        if not paths_found:
+                            paths_found = re.findall(r'[A-Za-z]:\\[^"\'\r\n\t]+', cmd_line)
                         for pf in paths_found:
                             curr = pf.strip()
                             while curr and len(curr) > 3:
@@ -896,7 +907,9 @@ class ComfyClient:
             os.path.expanduser("~/Documents/ComfyUI"),
             os.path.expanduser("~/Documents/ComfyUI-Easy-Install"),
         ]
-        for drive in ["C", "D", "E", "F", "G"]:
+        # Scan all existing Windows drive letters (C: through Z:) instead of only C:-G:
+        drive_letters = [chr(c) for c in range(ord("C"), ord("Z") + 1) if os.path.isdir(f"{chr(c)}:\\")]
+        for drive in drive_letters:
             common_candidates.extend([
                 f"{drive}:\\ComfyUI_windows_portable",
                 f"{drive}:\\ComfyUI",

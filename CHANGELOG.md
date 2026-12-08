@@ -2,6 +2,14 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.31] – 2026-12-08
+### VideoMaker — `custom_nodes` Drive Detection & Download Dialog Feedback
+- **`custom_nodes` Path Resolution (`modules/video_comfy.py`):**
+  - Updated `get_custom_nodes_path()` to tokenize the running ComfyUI process command line via `shlex.split(..., posix=False)` instead of matching the whole command line as a single unquoted path string.
+  - Expanded the fallback drive scan from `C:`–`G:` to all existing Windows drive letters `C:`–`Z:` so ComfyUI installations on secondary drives (e.g., `Q:`) are detected automatically.
+- **Model Download Dialog Feedback (`web/video_module.js`):**
+  - Updated `checkModels(showModalIfMissing)` so clicking **Open Download Dialog** (`openDownloadModal()`) shows a clear status toast when `data.is_ready` is already `true` or when the model check request fails, instead of silently doing nothing.
+
 ## [v3.30] – 2026-12-08
 ### MusicMaker — Live MiniMax Music 3 / Plenio v2 Progress & Phase Feedback
 - **Progress Polling & Indeterminate Bar (`modules/music_maker/music_service.py`, `web/music/app.js`, `web/music/style.css`):**

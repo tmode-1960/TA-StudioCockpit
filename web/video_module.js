@@ -2156,6 +2156,9 @@ async function checkModels(showModalIfMissing = true, tierOverride = null) {
         </p>
         ${optionalHtml}
       `;
+      if (showModalIfMissing) {
+        showToast(`${t("allModelsReady")}${data.target_dir ? ` (${data.target_dir})` : ""}`, "success", 5000);
+      }
     } else {
       let missingHtml = data.missing_models.map(m => `
         <div class="model-item">
@@ -2182,10 +2185,15 @@ async function checkModels(showModalIfMissing = true, tierOverride = null) {
 
       if (showModalIfMissing && data.missing_models.length > 0) {
         showModelModal(data);
+      } else if (showModalIfMissing) {
+        showToast(t("allModelsReady"), "info", 4000);
       }
     }
   } catch (err) {
     console.error("Model check failed:", err);
+    if (showModalIfMissing) {
+      showToast((currentLang === "de" ? "Modellprüfung fehlgeschlagen: " : "Model check failed: ") + err, "error", 6000);
+    }
   }
 }
 

@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v3.30 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.31 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -185,6 +185,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v3.31:**
+  * **VideoMaker — `custom_nodes`-Laufwerkserkennung & Feedback im Download-Dialog (`modules/video_comfy.py`, `web/video_module.js`):** `get_custom_nodes_path()` zerlegt Prozess-Kommandozeilen nun sauber per `shlex.split` und durchsucht alle vorhandenen Windows-Laufwerke (`C:`–`Z:` statt nur `C:`–`G:`), sodass ComfyUI-Installationen auf weiteren Laufwerken (z. B. `Q:`) automatisch gefunden werden; zudem zeigen `checkModels()` / `openDownloadModal()` beim Klick auf den Download-Dialog nun einen klaren Toast-Hinweis, wenn bereits alle Pflichtmodelle vorhanden sind oder die Prüfung fehlschlägt, statt stumm nichts zu tun.
+
 * **v3.30:**
   * **MusicMaker — Live-Fortschritt & Phasen-Anzeige für MiniMax Music 3 / Plenio v2 (`modules/music_maker/music_service.py`, `web/music/app.js`, `web/music/style.css`):** `_poll_plenio_v2_job()` wertet nun `progress` (`fraction`, `percent`, `value`/`max`, `step`/`total`) sowie `stage`-Labels (`phase.queued` / `phase.render`) aus, statt bei `0 %` (`Vorbereitung`) stehen zu bleiben, und ergänzt bei fehlenden Zwischenschritten eine laufende `~XX %`-Schätzung samt animiertem `#pBar.is-indeterminate`-Balken.
 
@@ -197,11 +200,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v3.22:**
   * **VideoMaker — Vereinheitlichte Auto-Upscale- & Zielauflösungs-Steuerung (`web/index.html`, `web/video_module.js`):** Die redundante Checkbox `Fertigen Film automatisch auf 1080p+ upscalen` (`#vm_chkAutoUpscale`) entfernt und mit `#vm_selUpscaleTarget` (`Aus (Render-Auflösung beibehalten)` / `1080p` / `2K` / `4K`) direkt über `#vm_upscaleEngineField` zusammengeführt (Engine wird bei `Aus` automatisch ausgeblendet), inkl. Migration älterer `ui_state`-Einträge in `restoreUiState()`.
 
+<details>
+<summary>Ältere Releases (v1.21 – v3.21)</summary>
+
 * **v3.21:**
   * **VideoMaker — SeedVR2 KI 2K/4K Video-Upscaler & vereinfachtes Auto-Upscale-UI (`modules/video_comfy.py`, `modules/video_stitcher.py`, `modules/video_maker.py`, `web/index.html`, `web/video_module.js`):** `SeedVR2VideoUpscaler`-Unterstützung (`resolve_seedvr2_models()`, `upscale_video_seedvr2()`) sowie Zielauflösungen `1080p` / `2K (1440p QHD)` / `4K (2160p UHD)` für Auto-Upscale (Storyboard, Quick Clip, Morph, Stitch) und FFmpeg Lanczos (`upscale_video_ffmpeg()`, inkl. Fix für fehlendes `upscale_video_1080p()`) integriert; die redundante Auto-Upscale-Checkbox und Zielauflösung in `#vm_selUpscaleTarget` (`Aus` / `1080p` / `2K` / `4K`) direkt über `#vm_upscaleEngineField` zusammengefasst (Engine wird bei `Aus` automatisch ausgeblendet); sowie `POST /api/video/upscale` und eine eigene **💎 KI Video-Upscaler (YouTube 2K / 4K)**-Karte im Studio-Player-Tab ergänzt, um fertige Videos ohne Neurendering auf 2K/4K hochzuskalieren.
-
-<details>
-<summary>Ältere Releases (v1.21 – v3.19)</summary>
 
 * **v3.19:**
   * **VideoMaker — Aufgeräumter Mode-Switcher, gemerkte Seitenleiste & RelayVSR-Fix (`web/style.css`, `modules/video_maker.py`, `web/video_module.js`, `modules/video_comfy.py`):** Mode-Switcher auf ein ruhiges, einzeiliges 2-Spalten-Raster umgestellt; `"ui_state"` in `DEFAULT_VIDEO_CONFIG` und `load_config()` in `modules/video_maker.py` ergänzt (zuvor verwarf `save_config()` den gespeicherten UI-Status stillschweigend) sowie `#vm_selUpscaleEngine` und `#vm_selProfile`-Wechsel persistiert, damit alle Seitenleisten-Einstellungen nach einem Neustart erhalten bleiben; und die fehlerhaften Ausgangsindizes in `upscale_video_relayvsr()` auf `RelayVSRConditioning` (`[positive (0), latent (1)]` statt `["4", 2]`) behoben.
