@@ -2,65 +2,32 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
-## [v3.31] – 2026-12-08
-### VideoMaker — `custom_nodes` Drive Detection & Download Dialog Feedback
-- **`custom_nodes` Path Resolution (`modules/video_comfy.py`):**
-  - Updated `get_custom_nodes_path()` to tokenize the running ComfyUI process command line via `shlex.split(..., posix=False)` instead of matching the whole command line as a single unquoted path string.
-  - Expanded the fallback drive scan from `C:`–`G:` to all existing Windows drive letters `C:`–`Z:` so ComfyUI installations on secondary drives (e.g., `Q:`) are detected automatically.
-- **Model Download Dialog Feedback (`web/video_module.js`):**
-  - Updated `checkModels(showModalIfMissing)` so clicking **Open Download Dialog** (`openDownloadModal()`) shows a clear status toast when `data.is_ready` is already `true` or when the model check request fails, instead of silently doing nothing.
+## [v3.31] – 2026-12-08 *(includes v3.09 – v3.31)*
+### VideoMaker — SeedVR2 2K/4K Upscaler, Unified UI, Persistence & Path/Dialog Fixes
+- **SeedVR2 AI 2K/4K Video Upscaler (`modules/video_comfy.py`, `modules/video_stitcher.py`, `modules/video_maker.py`, `web/index.html`, `web/video_module.js`):**
+  - Added `SeedVR2VideoUpscaler` support (`resolve_seedvr2_models()`, `upscale_video_seedvr2()`) and `1080p` / `2K (1440p QHD)` / `4K (2160p UHD)` target resolution support across Auto-Upscale (Storyboard, Quick Clip, Morph, Stitch) and FFmpeg Lanczos (`upscale_video_ffmpeg()`, fixing missing `upscale_video_1080p()`).
+  - Added `POST /api/video/upscale` and `_upscale_video_worker()` plus a dedicated **💎 AI Video Upscaler (YouTube 2K / 4K)** card (`#vm_postUpscaleCard`) in the Studio Player & Edit tab to upscale existing videos without re-rendering.
+  - Fixed `upscale_video_relayvsr()` referencing non-existent output index `["4", 2]` on `RelayVSRConditioning` (`[positive (0), latent (1)]`).
+- **Clean Mode Switcher & Unified Auto-Upscale Controls (`web/style.css`, `web/index.html`, `web/video_module.js`):**
+  - Converted `#vm_modeSeg` into a balanced 2-column grid with single-line labels.
+  - Merged the redundant `Auto-upscale final video to 1080p+` checkbox into `#vm_selUpscaleTarget` (`Off (Keep Render Resolution)` / `1080p` / `2K` / `4K`) stacked directly above `#vm_upscaleEngineField` (auto-hidden when `Off` is selected), with legacy `ui_state` migration in `restoreUiState()`.
+- **Sidebar & GPU Profile Persistence (`modules/video_maker.py`, `web/video_module.js`):**
+  - Added `"ui_state"` to `DEFAULT_VIDEO_CONFIG` and `load_config()` so sidebar settings (`#vm_selProfile`, `#vm_selUpscaleEngine`, `#vm_selUpscaleTarget`) survive restarts.
+  - Guarded `saveUiState()` with `_vmReadyForPersist` until `loadServerConfig()` + `restoreUiState()` finish, skipped saving during startup/language `renderScenes()` calls, and prevented `pollStatus()` from applying the offline `8.0 GB / eco` fallback before ComfyUI connects.
+  - Fixed `handle_get()` / `handle_post()` returning `None` instead of `True` (eliminating trailing `404` responses after `200 OK` JSON replies).
+- **`custom_nodes` Drive Detection & Download Dialog Feedback (`modules/video_comfy.py`, `web/video_module.js`):**
+  - Updated `get_custom_nodes_path()` to tokenize process command lines via `shlex.split(..., posix=False)` and scan all existing Windows drive letters `C:`–`Z:` (instead of only `C:`–`G:`) so ComfyUI installations on secondary drives (e.g., `Q:`) are detected automatically.
+  - Updated `checkModels(showModalIfMissing)` / `openDownloadModal()` to show a clear status toast when `data.is_ready` is already `true` or when the model check fails instead of silently doing nothing.
 
-## [v3.30] – 2026-12-08
-### MusicMaker — Live MiniMax Music 3 / Plenio v2 Progress & Phase Feedback
-- **Progress Polling & Indeterminate Bar (`modules/music_maker/music_service.py`, `web/music/app.js`, `web/music/style.css`):**
+### MusicMaker — Live MiniMax Music 3 / Plenio v2 Progress, Editor Restoration & Viking Template
+- **Live Progress Polling & Indeterminate Bar (`modules/music_maker/music_service.py`, `web/music/app.js`, `web/music/style.css`):**
   - Updated `_poll_plenio_v2_job()` to parse numeric `progress`, `percent`, `value`/`max`, and `step`/`total` fields as well as `stage` labels (`phase.queued` / `phase.render`) instead of stalling on `phase.preparing` at `0%`.
-  - Added a smooth time-based asymptotic progress estimate (`~XX%`) with `indeterminate: true` whenever Plenio v2 runs without intermediate step counts, paired with an animated `#pBar.is-indeterminate` gradient sweep in `web/music/style.css` and `pollJob()` in `web/music/app.js`.
-
-## [v3.29] – 2026-12-08 (includes v3.27 – v3.29)
-### MusicMaker — Editor Engine/Lyrics Restoration & Viking Dark Nordic Template
+  - Added a smooth asymptotic `~XX%` progress fallback with `indeterminate: true` and an animated `#pBar.is-indeterminate` shimmer when Plenio v2 runs without intermediate step counts.
 - **Editor State & Lyrics Restoration (`web/music/app.js`, `modules/music_maker/music_service.py`):**
-  - Updated `loadSongIntoEditor()` to restore the active Song Engine (`YuE2` vs. `MiniMax Music 3`) from `songData.options.engine` (when MiniMax is available) and persist the restored editor state.
-  - Added fallback resolution for `title`, `style`, `lyrics`, and `artwork_prompt` from `songData.record` and `songData.brief["vocals.lyrics"]` in `loadSongIntoEditor()`, and populated `sheet` / `title` in `_postprocess_song_results()` from embedded FLAC `record` metadata, `brief["vocals.lyrics"]`, or the output filename when rendering in `auto` or `minimax` mode without an explicit `sheet`.
+  - Updated `loadSongIntoEditor()` to restore the active Song Engine (`YuE2` vs. `MiniMax Music 3`) from `songData.options.engine` and fall back to `songData.record` / `songData.brief["vocals.lyrics"]` for lyrics, title, style, and artwork prompt.
+  - Populated `sheet` and `title` in `_postprocess_song_results()` from embedded FLAC `record` metadata, `brief["vocals.lyrics"]`, or output filenames for `auto` / `minimax` renders.
 - **Cinematic Viking / Dark Nordic Template (`data/plenio_templates.json`, `web/music/app.js`, `modules/music_maker/music_service.py`):**
-  - Added the `folk/viking-dark-nordic-vocal` (*Cinematic Viking / Dark Nordic*) template with focused Nordic dark folk, war drum, tagelharpa, and resonant female vocal defaults, and mapped `_LOCAL_ONLY_TEMPLATES` to `"none"` inside `_coerce_brief()` so ComfyUI/Plenio never rejects local-only UI templates.
-  - Merged `plenio_templates.json` (both bundled and `DATA_DIR`) into `options["template"]` and `/api/music/templates` even when ComfyUI is live, ensuring local templates always appear in the Template dropdown.
-
-## [v3.26] – 2026-12-08 (includes v3.23 – v3.26)
-### VideoMaker — Fix GPU Profile Persistence Across Restarts
-- **Startup & Auto-Detection Guards (`web/video_module.js`):**
-  - Guarded `saveUiState()` with `_vmReadyForPersist` until `initVideoModuleOnce()` finishes `loadServerConfig()` and `restoreUiState()`, and added `skipSave` to `renderScenes(skipSave = false)` for startup/language re-renders (`initVideoModuleOnce()`, `syncStudioLang()`, `studio-language-changed`) so uninitialized default DOM values (`eco` / `480p`) no longer overwrite saved GPU profiles.
-  - Prevented `pollStatus()` from applying and persisting the offline `8.0 GB VRAM / eco` fallback (`data.hardware.connected === false`) before ComfyUI connects, and added `state.hardwareProfileAutoApplied` so auto-detection only runs once when ComfyUI is connected and no saved `ui_state` exists.
-- **HTTP API Routing (`modules/video_maker.py`):**
-  - Updated all handled branches in `handle_get()` and `handle_post()` (including `/api/video/config` and `/api/video/status`) to `return True` instead of `None`, preventing `server.py` from appending a trailing `404` after `200 OK` JSON responses.
-
-## [v3.22] – 2026-12-08
-### VideoMaker — Unified Auto-Upscale & Target Resolution Controls
-- **Sidebar Upscale UI (`web/index.html`, `web/video_module.js`):**
-  - Removed the redundant `Auto-upscale final video to 1080p+` checkbox (`#vm_chkAutoUpscale`) and merged it into `#vm_selUpscaleTarget` with `Off (Keep Render Resolution)` as the default first option alongside `1080p`, `2K / 1440p`, and `4K / 2160p`.
-  - Grouped `#vm_selUpscaleTarget` and `#vm_upscaleEngineField` directly below **Resolution & Format** and automatically hide `#vm_upscaleEngineField` when `Off` is selected.
-  - Added `getAutoUpscaleConfig()`, `updateUpscaleEngineVisibility()`, and legacy `ui_state.autoUpscale === false` migration in `restoreUiState()`, and removed duplicate `upscale_target` keys in Quick Clip and Morph Clip payloads.
-
-## [v3.21] – 2026-12-08
-### VideoMaker — SeedVR2 AI 2K/4K Video Upscaler (YouTube-Ready)
-- **SeedVR2 Video Upscaling (`modules/video_comfy.py`):**
-  - Added `resolve_seedvr2_models()` and `upscale_video_seedvr2()` using ComfyUI's `ComfyUI-SeedVR2_VideoUpscaler` (`SeedVR2LoadDiTModel`, `SeedVR2LoadVAEModel`, `SeedVR2VideoUpscaler`) + `VHS_LoadVideo` / `VHS_VideoCombine` with tiled VAE encoding/decoding, `blocks_to_swap=15`, `color_correction="lab"`, and temporal batching.
-- **2K (1440p) & 4K (2160p) Target Support (`modules/video_stitcher.py`, `modules/video_maker.py`):**
-  - Added `UPSCALE_TARGETS` (`1080p` / `2k` [1440p QHD] / `4k` [2160p UHD]), `probe_video_info()`, and `upscale_video_ffmpeg()` (Lanczos + subtle `unsharp` + H.264 `crf 17` `yuv420p` `+faststart`), plus backward-compatible `upscale_video_1080p()` wrapper.
-  - Updated `apply_upscale_if_requested()`, `concat_segments()`, Storyboard, Quick Clip, Morph, and Stitch to support `upscale_engine` (`seedvr2`, `relayvsr`, `ffmpeg`) and `upscale_target` (`1080p`, `2k`, `4k`).
-  - Added `POST /api/video/upscale` endpoint and `_upscale_video_worker()` for standalone post-render upscaling of any loaded video without re-generating.
-- **UI & Persistence (`web/index.html`, `web/video_module.js`):**
-  - Added `SeedVR2 AI` option to `#vm_selUpscaleEngine` and unified Auto-Upscale + Target Resolution into a single `#vm_selUpscaleTarget` dropdown (`Off (Keep Render Resolution)`, `1080p`, `2K / 1440p`, `4K / 2160p`) placed directly above `#vm_upscaleEngineField` (automatically shown only when upscaling is enabled, with `ui_state` persistence and legacy `autoUpscale` migration).
-  - Added a dedicated **💎 AI Video Upscaler (YouTube 2K / 4K)** card (`#vm_postUpscaleCard`) in the Studio Player & Edit tab with target resolution, engine selector, live progress bar, cancel support, and automatic playback of the upscaled `_2K.mp4` / `_4K.mp4` output.
-
-## [v3.19] – 2026-12-08
-### VideoMaker — Clean Mode Switcher, Sidebar Persistence & RelayVSR Fix
-- **Clean Mode Switcher Layout (`web/style.css`):**
-  - Converted `.studio-layout-video .seg` (`#vm_modeSeg`) from a cramped 5-column flex row into a balanced 2-column grid (full-width `Storyboard Director` on top + symmetrical 2×2 grid below for `Quick Clip`, `Long Clip`, `Lipsync & Avatar`, and `Morph & Transform`), with single-line `white-space: nowrap`, uniform `34px` height, and subtle hover states.
-- **Persist Sidebar Settings Across Restarts (`modules/video_maker.py`, `web/video_module.js`):**
-  - Added `"ui_state"` to `DEFAULT_VIDEO_CONFIG` and `load_config()` in `modules/video_maker.py` so `save_config()` and `GET /api/video/config` actually persist and return the saved UI state (previously `ui_state` was silently dropped on save).
-  - Added `upscaleEngine` (`#vm_selUpscaleEngine`) to `collectUiState()` and `restoreUiState()`, and triggered immediate `saveUiState(true)` when changing `#vm_selProfile` so programmatic updates from `applyHardwareProfile()` (resolution, auto-upscale) persist across restarts.
-- **RelayVSR Upscaler Node Wiring Fix (`modules/video_comfy.py`):**
-  - Fixed `upscale_video_relayvsr()` referencing non-existent output index `["4", 2]` on `RelayVSRConditioning` (which outputs `[positive (0), latent (1)]`), resolving the ComfyUI `KSampler` `list index out of range` validation error.
+  - Added the `folk/viking-dark-nordic-vocal` (*Cinematic Viking / Dark Nordic*) template, merged local `plenio_templates.json` entries into live `options["template"]` / `/api/music/templates`, and mapped `_LOCAL_ONLY_TEMPLATES` to `"none"` in `_coerce_brief()`.
 
 ## [v3.08] – 2026-12-07
 ### Gallery — Skip Unused Inline `<lora:...>` Tags in ComfyUI Prompts
