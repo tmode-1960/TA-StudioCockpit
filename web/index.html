@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>thomo.ART StudioCockpit v3.45 (FLEXMOD Edition)</title>
+  <title>thomo.ART StudioCockpit v3.46 (FLEXMOD Edition)</title>
   <link rel="icon" type="image/png" href="/logo.png?v=1.45">
   <link rel="icon" href="/favicon.ico?v=1.45">
   <script>
@@ -967,6 +967,11 @@
               <span>Resolution Pixaroma 📌</span>
             </div>
             <div class="pixaroma-header-right">
+              <!-- Normal / Big Scale Switch -->
+              <div class="pix-scale-switch" id="pixScaleSwitch" role="group" aria-label="Resolution Scale">
+                <button type="button" class="pix-scale-btn active" data-scale="normal" title="Normale Auflösungen (bis ~4 MP)">Normal</button>
+                <button type="button" class="pix-scale-btn" data-scale="big" title="Große Auflösungen (4–17 MP: 2K, 4K, 16 MP)">Big</button>
+              </div>
               <!-- Batch Stepper (1 to 64) -->
               <div class="pix-batch-control" title="Batch-Größe: Wie viele Bilder pro Durchlauf generiert werden (1 bis 64)" data-i18n-title="pix_batch_title">
                 <span class="pix-batch-lbl">batch</span>
@@ -3952,7 +3957,7 @@
   <!-- Toast Notification Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="/app.js?v=3.45"></script>
+  <script src="/app.js?v=3.46"></script>
   <script src="/gif_module.js?v=0.79"></script>
   <script src="/gallery_module.js?v=6"></script>
   <script src="/video_module.js?v=1.00"></script>

@@ -2276,18 +2276,51 @@
     "4:5":  [[512,640],[640,800],[768,960],[832,1040],[1024,1280],[1152,1440],[1280,1600],[1536,1920]],
   };
 
+  const PIXAROMA_BIG_SIZES = {
+    "1:1":  [[2304,2304],[2560,2560],[2816,2816],[3072,3072],[3328,3328],[3584,3584],[3840,3840],[4096,4096]],
+    "16:9": [[2560,1440],[3072,1728],[3584,2016],[3840,2176],[4096,2304],[4608,2592],[5120,2880],[5472,3072]],
+    "9:16": [[1440,2560],[1728,3072],[2016,3584],[2176,3840],[2304,4096],[2592,4608],[2880,5120],[3072,5472]],
+    "2:1":  [[2816,1408],[3072,1536],[3584,1792],[4096,2048],[4608,2304],[5120,2560],[5376,2688],[5760,2880]],
+    "3:2":  [[2496,1664],[2880,1920],[3072,2048],[3456,2304],[3840,2560],[4224,2816],[4608,3072],[4992,3328]],
+    "2:3":  [[1664,2496],[1920,2880],[2048,3072],[2304,3456],[2560,3840],[2816,4224],[3072,4608],[3328,4992]],
+    "4:3":  [[2304,1728],[2560,1920],[2816,2112],[3328,2496],[3584,2688],[4096,3072],[4352,3264],[4736,3552]],
+    "3:4":  [[1728,2304],[1920,2560],[2112,2816],[2496,3328],[2688,3584],[3072,4096],[3264,4352],[3552,4736]],
+    "4:5":  [[1792,2240],[2048,2560],[2304,2880],[2560,3200],[2816,3520],[3072,3840],[3328,4160],[3584,4480]],
+  };
+
+  const PIXAROMA_BIG_DEFAULTS = {
+    "1:1":  [2816, 2816],
+    "16:9": [3840, 2176],
+    "9:16": [2176, 3840],
+    "2:1":  [4096, 2048],
+    "3:2":  [3456, 2304],
+    "2:3":  [2304, 3456],
+    "4:3":  [3328, 2496],
+    "3:4":  [2496, 3328],
+    "4:5":  [2560, 3200],
+  };
+
+  function getPixSizesMap() {
+    return currentPixScale === "big" ? PIXAROMA_BIG_SIZES : PIXAROMA_SIZES;
+  }
+
+  function getPixDefaultsMap() {
+    return currentPixScale === "big" ? PIXAROMA_BIG_DEFAULTS : PIXAROMA_DEFAULTS;
+  }
+
   function getHighestPixaromaSize(ratio) {
-    const sizes = PIXAROMA_SIZES[ratio] || [];
+    const sizes = getPixSizesMap()[ratio] || [];
     if (!sizes.length) return [1024, 1024];
     return sizes.reduce((best, cur) => ((cur[0] * cur[1]) > (best[0] * best[1]) ? cur : best), sizes[0]);
   }
 
   const PIXAROMA_DEFAULTS = Object.fromEntries(
-    Object.keys(PIXAROMA_SIZES).map((ratio) => [ratio, getHighestPixaromaSize(ratio)])
+    Object.keys(PIXAROMA_SIZES).map((ratio) => [ratio, PIXAROMA_SIZES[ratio][PIXAROMA_SIZES[ratio].length - 1]])
   );
 
   // Pixaroma State
   let currentPixMode = "preset"; // "preset", "custom_ratio", "custom_res"
+  let currentPixScale = "normal"; // "normal" | "big"
   let currentPixRatio = "16:9";
   let currentPixW = 1920;
   let currentPixH = 1088;
@@ -4259,7 +4292,7 @@
 
   function renderPresetDropdown(ratio, selectedW, selectedH) {
     if (!selPixResolution) return;
-    const sizes = PIXAROMA_SIZES[ratio] || [];
+    const sizes = getPixSizesMap()[ratio] || [];
     selPixResolution.innerHTML = "";
     sizes.forEach(([w, h]) => {
       const opt = document.createElement("option");
@@ -4276,6 +4309,37 @@
       const highest = getHighestPixaromaSize(ratio);
       selPixResolution.value = `${highest[0]}x${highest[1]}`;
     }
+  }
+
+  const pixScaleSwitch = document.getElementById("pixScaleSwitch");
+  function setPixScale(scale, skipSave = false) {
+    currentPixScale = (scale === "big") ? "big" : "normal";
+    if (pixScaleSwitch) {
+      pixScaleSwitch.querySelectorAll(".pix-scale-btn").forEach(btn => {
+        const active = btn.getAttribute("data-scale") === currentPixScale;
+        btn.classList.toggle("active", active);
+        btn.setAttribute("aria-pressed", String(active));
+      });
+    }
+    if (currentPixMode === "preset") {
+      const sizes = getPixSizesMap()[currentPixRatio] || [];
+      const match = sizes.find(([w, h]) => w === currentPixW && h === currentPixH);
+      if (!match) {
+        const def = getPixDefaultsMap()[currentPixRatio] || getHighestPixaromaSize(currentPixRatio);
+        currentPixW = def[0];
+        currentPixH = def[1];
+      }
+      renderPresetDropdown(currentPixRatio, currentPixW, currentPixH);
+      updateAspectBadge();
+    }
+    if (!skipSave) saveState();
+  }
+  if (pixScaleSwitch) {
+    pixScaleSwitch.querySelectorAll(".pix-scale-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        setPixScale(btn.getAttribute("data-scale") || "normal");
+      });
+    });
   }
 
   if (selPixResolution) {
@@ -4309,10 +4373,10 @@
       if (pixCustomRatioPanel) pixCustomRatioPanel.style.display = "none";
       if (pixCustomResPanel) pixCustomResPanel.style.display = "none";
       currentPixRatio = ratio || currentPixRatio;
-      const sizes = PIXAROMA_SIZES[currentPixRatio] || [];
+      const sizes = getPixSizesMap()[currentPixRatio] || [];
       const match = sizes.find(([w, h]) => w === currentPixW && h === currentPixH);
       if (!match) {
-        const def = PIXAROMA_DEFAULTS[currentPixRatio] || getHighestPixaromaSize(currentPixRatio);
+        const def = getPixDefaultsMap()[currentPixRatio] || getHighestPixaromaSize(currentPixRatio);
         currentPixW = def[0];
         currentPixH = def[1];
       }
@@ -5360,6 +5424,7 @@
       width: currentPixW,
       height: currentPixH,
       pix_mode: currentPixMode,
+      pix_scale: currentPixScale,
       custom_ratio_w: currentCustomRatioW,
       custom_ratio_h: currentCustomRatioH,
       snap: currentSnap,
@@ -5613,6 +5678,14 @@
     const restoredRatio = s.aspect_ratio || "16:9";
     if (s.width) currentPixW = parseInt(s.width, 10);
     if (s.height) currentPixH = parseInt(s.height, 10);
+    let restoredScale = s.pix_scale;
+    if (!restoredScale && s.width && s.height) {
+      const bigList = PIXAROMA_BIG_SIZES[restoredRatio] || [];
+      if (bigList.some(([bw, bh]) => bw === currentPixW && bh === currentPixH)) {
+        restoredScale = "big";
+      }
+    }
+    setPixScale(restoredScale || "normal", true);
 
     setPixMode(restoredMode, restoredRatio);
     if (savedCustomResolutions.length === 0 && Array.isArray(s.custom_res_presets) && s.custom_res_presets.length > 0) {

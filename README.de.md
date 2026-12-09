@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v3.45 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.46 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -185,6 +185,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v3.46:**
+  * **Image Studio — Pixaroma Resolution `Normal | Big`-Schalter (`web/index.html`, `web/style.css`, `web/app.js`):** Umschalter `Normal | Big` (`#pixScaleSwitch`) sowie `PIXAROMA_BIG_SIZES` / `PIXAROMA_BIG_DEFAULTS` (4–17-MP-Presets für alle 9 Seitenverhältnisse, z. B. `2560 × 1440` bis `5472 × 3072` bei `16:9`) in der **Resolution Pixaroma**-Karte inkl. `pix_scale`-Persistenz ergänzt.
+
 * **v3.45:**
   * **Bereinigung — Alte Workflows entfernt (`workflows/`):** Veraltete Dateien `TA-FLEXMOD-LLM_v2.90.json` bis `v2.92.json` entfernt; `TA-FLEXMOD-LLM_v2.93.json` und `TA-FLEXMOD-LLM_v2.94.json` bleiben erhalten.
 
@@ -197,11 +200,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v3.42:**
   * **Image Studio — MOSS / KROMOSS SkipLayerGuidanceDiTSimple (`workflows/TA-FLEXMOD-LLM_v2.94.json`, `comfy_client.py`, `server.py`):** `TA-FLEXMOD-LLM_v2.94.json` neu angelegt (`v2.93` bleibt unverändert) mit `SkipLayerGuidanceDiTSimple` (`single_layers="22"`, `0.0–0.5`) hinter `LazySwitchKJ` (`2143`) vor `TAKSampler`; `build_flexmod_api_prompt()` aktiviert den Switch automatisch nur für MOSS- / KROMOSS-Modelle bei `CFG > 1.0`.
 
+<details>
+<summary>Ältere Releases (v1.21 – v3.40)</summary>
+
 * **v3.40:**
   * **Auto-Updater — Periodische Hintergrundprüfung & blinkendes Versions-Badge (`web/app.js`, `web/style.css`):** 30-Minuten-Hintergrund-Polling (`checkUpdates(false, true)`) in `initUpdateChecker()` ergänzt, damit laufende Instanzen neue GitHub-Releases erkennen, ohne die Arbeit durch ein Popup zu unterbrechen; zudem blinkt `#brandVersion` per `.brand-badge.is-update-blink` gelb inkl. Update-Tooltip, sobald ein Update verfügbar ist.
-
-<details>
-<summary>Ältere Releases (v1.21 – v3.39)</summary>
 
 * **v3.39:**
   * **VideoMaker — Feedback & Cache-Busting beim Extension-Status-Check (`web/index.html`, `web/video_module.js`):** Ladezustand (`Prüfe...` / `Checking...`), Toast-Bestätigung, `no-store` Cache-Busting und automatisches `refreshRefPacksCatalog()` beim Klick auf `#vm_btnCheckExtensions` in `loadExtensions(manual)` ergänzt.

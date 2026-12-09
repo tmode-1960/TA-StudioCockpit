@@ -2,6 +2,12 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.46] – 2026-12-09
+### Image Studio — Pixaroma Resolution `Normal | Big` Toggle
+- **High-Megapixel Preset Switch (`web/index.html`, `web/style.css`, `web/app.js`):**
+  - Added the `Normal | Big` toggle (`#pixScaleSwitch`) to the **Resolution Pixaroma** header, matching the updated `ComfyUI-Pixaroma` node.
+  - Added `PIXAROMA_BIG_SIZES` and `PIXAROMA_BIG_DEFAULTS` (4–17 MP presets across all 9 aspect ratios on the 32 px grid, e.g. `2560 × 1440` up to `5472 × 3072` for `16:9`), with full `pix_scale` persistence in `saveState()` / `restoreState()`.
+
 ## [v3.45] – 2026-12-09
 ### Cleanup — Remove Legacy `TA-FLEXMOD-LLM` Workflows (`v2.90`–`v2.92`)
 - **Workflow Folder Cleanup (`workflows/`):**

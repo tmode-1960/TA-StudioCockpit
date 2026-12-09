@@ -1224,6 +1224,41 @@ textarea {
 }
 
 /* Batch Stepper (1 to 64) */
+.pix-scale-switch {
+  display: inline-flex;
+  align-items: center;
+  background: var(--panel2);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.pix-scale-btn {
+  border: 0;
+  background: transparent;
+  color: var(--mute);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 8px;
+  cursor: pointer;
+  line-height: 1.2;
+  transition: background 0.12s, color 0.12s;
+}
+
+.pix-scale-btn + .pix-scale-btn {
+  border-left: 1px solid var(--line);
+}
+
+.pix-scale-btn:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
+}
+
+.pix-scale-btn.active {
+  background: var(--accent);
+  color: #fff;
+}
+
 .pix-batch-control {
   display: inline-flex;
   align-items: center;
