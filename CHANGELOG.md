@@ -2,6 +2,11 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.47] – 2026-12-09
+### Workflows — Clean Grouped Layout (`TA-FLEXMOD-LLM_v2.95.json`)
+- **Overlap-Free Grouped Workflow (`workflows/TA-FLEXMOD-LLM_v2.95.json`):**
+  - Created `TA-FLEXMOD-LLM_v2.95.json` with all 127 nodes organized into 8 color-coded ComfyUI groups (*Info, Notes & Timers*, *Model, LoRAs & PlatoKeys*, *Resolution, Seed & Latent*, *Prompt, Smart LLM & Conditioning*, *Sampling, SLG & VAE Decode*, *Post-FX, Sharpen, Grain & Watermark*, *SeedVR2 4K Upscale*, *Save & Image Compare*) and 0 overlapping nodes, while keeping `v2.94` active in `server.py` / `StudioCockpit.spec` and preserving 100% identical links, node settings, and generated API prompts.
+
 ## [v3.46] – 2026-12-09
 ### Image Studio — Pixaroma Resolution `Normal | Big` Toggle
 - **High-Megapixel Preset Switch (`web/index.html`, `web/style.css`, `web/app.js`):**
