@@ -2,6 +2,13 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.50] – 2026-12-09
+### VideoMaker — Fix `custom_nodes` Path Resolution & `comfy_dir` Config Shadowing
+- **Global `comfy_dir` Precedence & Sync (`modules/video_maker.py`, `server.py`):**
+  - Fixed `video_maker.load_config()` prioritizing stale `comfy_dir` values stored in `data/video_maker/config.json` over the global `comfy_dir` configured in **Settings & Connections** (`data/config.json`); `studio.get("comfy_dir")` now takes precedence, `POST /api/video/config` no longer copies `studio["comfy_dir"]` into `data/video_maker/config.json` when `comfy_dir` is not part of the request body, and `POST /api/config` syncs `comfy_dir` updates/clears to `data/video_maker/config.json`.
+- **Launch Script & Output Directory Fallbacks (`modules/video_comfy.py`, `modules/video_maker.py`):**
+  - Extended `ComfyClient` (`launch_cmd`, `output_dir`) and `ComfyClient.get_custom_nodes_path()` with `_check_dir_for_custom_nodes()` to sanitize quoted/file `configured_comfy_dir` inputs and fall back to the configured ComfyUI launch script directory and `output_dir` parent directories (resolving custom Easy-Install roots such as `C:\comfyui-easy-4000\...`).
+
 ## [v3.49] – 2026-12-09 (includes v3.42 – v3.49)
 ### Image Studio — MOSS / KROMOSS Support, `TA-FLEXMOD-LLM v2.94`, Pixaroma `Normal | Big` & Live `Model Shift`
 - **MOSS / KROMOSS Workflow & Presets (`workflows/TA-FLEXMOD-LLM_v2.94.json`, `comfy_client.py`, `server.py`, `web/app.js`, `StudioCockpit.spec`):**

@@ -41,7 +41,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "3.49"
+APP_VERSION = "3.50"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -2052,6 +2052,8 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
             try:
                 data = json.loads(post_body.decode("utf-8"))
                 save_config(data)
+                if "comfy_dir" in data and video_maker.CONFIG_FILE:
+                    video_maker.save_config({"comfy_dir": str(load_config().get("comfy_dir") or "").strip()})
                 self.send_json({"status": "saved", "config": sanitize_config_for_client(load_config())})
             except Exception as e:
                 self.send_response(400)

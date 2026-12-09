@@ -151,9 +151,12 @@ def load_config() -> dict:
     studio = _GET_STUDIO_CONFIG() if _GET_STUDIO_CONFIG else {}
     with _CONFIG_LOCK:
         local = _read_config_json(CONFIG_FILE) or _read_config_json(CONFIG_BACKUP_FILE) or {}
+    studio_comfy_dir = str(studio.get("comfy_dir", "") or "").strip()
+    local_comfy_dir = str(local.get("comfy_dir", "") or "").strip()
     merged = {
         "comfy_url": studio.get("comfy_url", "http://127.0.0.1:8188"),
-        "comfy_dir": local.get("comfy_dir") or studio.get("comfy_dir", ""),
+        "comfy_dir": studio_comfy_dir or local_comfy_dir,
+        "comfy_launch_cmd": studio.get("comfy_launch_cmd", ""),
         "models_dir": local.get("models_dir", ""),
         "output_dir": get_output_dir(),
         "language": studio.get("language", "de"),
@@ -202,7 +205,12 @@ def get_output_dir() -> str:
 
 def _get_comfy() -> ComfyClient:
     cfg = load_config()
-    return ComfyClient(cfg.get("comfy_url", "http://127.0.0.1:8188"), lang=cfg.get("language", "de"))
+    return ComfyClient(
+        cfg.get("comfy_url", "http://127.0.0.1:8188"),
+        lang=cfg.get("language", "de"),
+        launch_cmd=cfg.get("comfy_launch_cmd", ""),
+        output_dir=cfg.get("output_dir", ""),
+    )
 
 
 def _resolve_gemini_key(config: dict) -> str:
@@ -1024,9 +1032,8 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
                     return True
                 body["comfy_url"] = raw_c_url
         with _CONFIG_LOCK:
-            current = load_config()
-            updated = {**current, **body}
-            save_config(updated)
+            save_config(body)
+            updated = load_config()
         global comfy
         if "comfy_url" in body:
             comfy = ComfyClient(updated["comfy_url"], lang=updated.get("language", "de"))

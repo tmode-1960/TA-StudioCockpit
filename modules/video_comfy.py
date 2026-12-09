@@ -640,10 +640,18 @@ def format_comfy_execution_error(msgs: Any) -> str:
 
 
 class ComfyClient:
-    def __init__(self, base_url: str = "http://127.0.0.1:8188", lang: str = "de"):
+    def __init__(
+        self,
+        base_url: str = "http://127.0.0.1:8188",
+        lang: str = "de",
+        launch_cmd: str = "",
+        output_dir: str = "",
+    ):
         self.base_url = base_url.rstrip("/")
         self.client_id = uuid.uuid4().hex
         self.lang = lang
+        self.launch_cmd = str(launch_cmd or "").strip()
+        self.output_dir = str(output_dir or "").strip()
 
     def _request(self, path: str, data: dict | None = None, timeout: float = 30,
                  headers: dict | None = None, method: str | None = None):
@@ -735,22 +743,44 @@ class ComfyClient:
             "auto_upscale": auto_upscale,
         }
 
+    @staticmethod
+    def _check_dir_for_custom_nodes(cand: str, max_depth: int = 4) -> Optional[str]:
+        """Checks a candidate directory for custom_nodes directly, under ComfyUI/, or recursively."""
+        clean = str(cand or "").strip().strip('"').strip("'")
+        if not clean:
+            return None
+        if os.path.isfile(clean):
+            clean = os.path.dirname(clean)
+        if not os.path.isdir(clean):
+            return None
+        if os.path.basename(clean.rstrip("/\\")).lower() == "custom_nodes":
+            return clean
+        p1 = os.path.join(clean, "custom_nodes")
+        if os.path.isdir(p1):
+            return p1
+        p2 = os.path.join(clean, "ComfyUI", "custom_nodes")
+        if os.path.isdir(p2):
+            return p2
+        return _find_subfolder_recursive(clean, "custom_nodes", max_depth=max_depth)
+
     def get_custom_nodes_path(self, configured_comfy_dir: str = "") -> Optional[str]:
         """Resolves the physical directory of ComfyUI custom_nodes (local Windows, WSL, Portable, or Desktop App)."""
         # 1. Configured directory from Settings (direct + deep recursive search up to 4 levels)
-        if configured_comfy_dir and os.path.isdir(configured_comfy_dir):
-            if os.path.basename(configured_comfy_dir.rstrip("/\\")).lower() == "custom_nodes":
-                return configured_comfy_dir
-            p1 = os.path.join(configured_comfy_dir, "custom_nodes")
-            if os.path.isdir(p1):
-                return p1
-            p2 = os.path.join(configured_comfy_dir, "ComfyUI", "custom_nodes")
-            if os.path.isdir(p2):
-                return p2
-            # Deep search handles nested folders like ...\Easy-Install\Easy-Install\ComfyUI\custom_nodes
-            rec = _find_subfolder_recursive(configured_comfy_dir, "custom_nodes", max_depth=4)
-            if rec:
-                return rec
+        found = self._check_dir_for_custom_nodes(configured_comfy_dir, max_depth=4)
+        if found:
+            return found
+
+        # 1b. Derive from configured launch script or output directory (handles custom install roots like C:\comfyui-easy-4000\...)
+        if self.launch_cmd and not (self.launch_cmd.startswith("wsl") or "~/" in self.launch_cmd or ".sh" in self.launch_cmd):
+            found = self._check_dir_for_custom_nodes(self.launch_cmd, max_depth=4)
+            if found:
+                return found
+        if self.output_dir and os.path.isdir(self.output_dir):
+            out_parent = os.path.dirname(os.path.normpath(self.output_dir))
+            for cand in (out_parent, os.path.dirname(out_parent)):
+                found = self._check_dir_for_custom_nodes(cand, max_depth=2)
+                if found:
+                    return found
 
         # 2. Derive from ComfyUI /system_stats argv
         try:
