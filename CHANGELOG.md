@@ -2,6 +2,11 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.48] – 2026-12-09
+### Cleanup — Remove Auto-Layout Draft `TA-FLEXMOD-LLM_v2.95.json`
+- **Workflow Cleanup (`workflows/`):**
+  - Removed the experimental auto-grouped `TA-FLEXMOD-LLM_v2.95.json` draft, keeping `TA-FLEXMOD-LLM_v2.93.json` and `TA-FLEXMOD-LLM_v2.94.json`.
+
 ## [v3.47] – 2026-12-09
 ### Workflows — Clean Grouped Layout (`TA-FLEXMOD-LLM_v2.95.json`)
 - **Overlap-Free Grouped Workflow (`workflows/TA-FLEXMOD-LLM_v2.95.json`):**

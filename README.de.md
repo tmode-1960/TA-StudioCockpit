@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v3.47 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.48 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -185,6 +185,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v3.48:**
+  * **Bereinigung — Auto-Layout-Entwurf entfernt (`workflows/`):** Experimentellen Layout-Entwurf `TA-FLEXMOD-LLM_v2.95.json` entfernt; `TA-FLEXMOD-LLM_v2.93.json` und `TA-FLEXMOD-LLM_v2.94.json` bleiben erhalten.
+
 * **v3.47:**
   * **Workflows — Aufgeräumtes Gruppen-Layout (`workflows/TA-FLEXMOD-LLM_v2.95.json`):** `TA-FLEXMOD-LLM_v2.95.json` angelegt, das alle 127 Nodes ohne Überlappungen in 8 farbcodierte ComfyUI-Gruppen ordnet, während `v2.94` in `server.py` / `StudioCockpit.spec` unverändert aktiv bleibt (100 % identische Funktion & Links).
 
@@ -197,11 +200,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v3.44:**
   * **Build-Fix — `TA-FLEXMOD-LLM_v2.94.json` in EXE einbinden (`StudioCockpit.spec`):** PyInstaller-`datas`-Eintrag von `workflows/TA-FLEXMOD-LLM_v2.93.json` auf `workflows/TA-FLEXMOD-LLM_v2.94.json` aktualisiert, damit die kompilierte `StudioCockpit.exe` den `v2.94`-Workflow enthält.
 
+<details>
+<summary>Ältere Releases (v1.21 – v3.43)</summary>
+
 * **v3.43:**
   * **Image Studio — KROMOSS Standard-Sampler & Shift-Anpassung (`web/app.js`, `server.py`):** `SAMPLER_SUGGESTIONS["KROMOSS"]` von `"MOSS-Image 8 Step"` auf `"MOSS-Image SFT"` (`50 Steps · euler/sgm_uniform · CFG 3.0`) für das volle KROMOSS-Modell ohne 8-Step-DMD2-LoRA umgestellt und Standard-`shift` in `DEFAULT_MODEL_PRESETS` auf `5` gesetzt.
-
-<details>
-<summary>Ältere Releases (v1.21 – v3.42)</summary>
 
 * **v3.42:**
   * **Image Studio — MOSS / KROMOSS SkipLayerGuidanceDiTSimple (`workflows/TA-FLEXMOD-LLM_v2.94.json`, `comfy_client.py`, `server.py`):** `TA-FLEXMOD-LLM_v2.94.json` neu angelegt (`v2.93` bleibt unverändert) mit `SkipLayerGuidanceDiTSimple` (`single_layers="22"`, `0.0–0.5`) hinter `LazySwitchKJ` (`2143`) vor `TAKSampler`; `build_flexmod_api_prompt()` aktiviert den Switch automatisch nur für MOSS- / KROMOSS-Modelle bei `CFG > 1.0`.
