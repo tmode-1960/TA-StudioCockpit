@@ -2,6 +2,13 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.42] – 2026-12-09
+### Image Studio — MOSS / KROMOSS SkipLayerGuidanceDiTSimple (`TA-FLEXMOD-LLM v2.94`)
+- **Conditional DiT Layer Guidance (`workflows/TA-FLEXMOD-LLM_v2.94.json`, `comfy_client.py`, `server.py`):**
+  - Created `workflows/TA-FLEXMOD-LLM_v2.94.json` (preserving `v2.93`) with a `SkipLayerGuidanceDiTSimple` node (`single_layers="22"`, `start_percent=0.0`, `end_percent=0.5`) gated behind a `LazySwitchKJ` (`2143`) before `TAKSampler` (`2107`).
+  - Updated `build_flexmod_api_prompt()` in `comfy_client.py` to automatically enable node `2143` only when `model_preset` is a MOSS / KROMOSS model and `CFG > 1.0`, bypassing it with zero overhead for all other models.
+  - Updated `WORKFLOW_PATH` / `WORKFLOW_VERSION` / `WORKFLOW_NAME` in `server.py` to `v2.94`.
+
 ## [v3.40] – 2026-12-09
 ### Auto-Updater — Periodic Background Check & Blinking Version Badge
 - **Background Update Polling & Version Badge (`web/app.js`, `web/style.css`):**

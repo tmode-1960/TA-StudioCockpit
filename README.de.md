@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v3.40 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.42 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -185,6 +185,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v3.42:**
+  * **Image Studio — MOSS / KROMOSS SkipLayerGuidanceDiTSimple (`workflows/TA-FLEXMOD-LLM_v2.94.json`, `comfy_client.py`, `server.py`):** `TA-FLEXMOD-LLM_v2.94.json` neu angelegt (`v2.93` bleibt unverändert) mit `SkipLayerGuidanceDiTSimple` (`single_layers="22"`, `0.0–0.5`) hinter `LazySwitchKJ` (`2143`) vor `TAKSampler`; `build_flexmod_api_prompt()` aktiviert den Switch automatisch nur für MOSS- / KROMOSS-Modelle bei `CFG > 1.0`.
+
 * **v3.40:**
   * **Auto-Updater — Periodische Hintergrundprüfung & blinkendes Versions-Badge (`web/app.js`, `web/style.css`):** 30-Minuten-Hintergrund-Polling (`checkUpdates(false, true)`) in `initUpdateChecker()` ergänzt, damit laufende Instanzen neue GitHub-Releases erkennen, ohne die Arbeit durch ein Popup zu unterbrechen; zudem blinkt `#brandVersion` per `.brand-badge.is-update-blink` gelb inkl. Update-Tooltip, sobald ein Update verfügbar ist.
 
@@ -197,11 +200,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v3.37:**
   * **VideoMaker — Inkompatibles ComfyUI-TeaCache entfernt (`modules/video_comfy.py`):** `ComfyUI-TeaCache` (`welltop-cn/ComfyUI-TeaCache`) aus der Liste der optionalen Extensions in `list_essential_extensions()` entfernt, da es mit aktuellen ComfyUI-Versionen einen Import-Fehler auslöst (`precompute_freqs_cis` in `comfy.ldm.lightricks.model` entfernt) und `_attach_cache_node()` ohnehin natives `EasyCache` sowie `ComfyUI-MagCache` bevorzugt.
 
+<details>
+<summary>Ältere Releases (v1.21 – v3.36)</summary>
+
 * **v3.36:**
   * **Einstellungen — Explizite ComfyUI-Ordner-Auswahl (`web/index.html`, `web/app.js`, `server.py`):** Neues Feld **ComfyUI-Ordner (optional)** (`#inpComfyDir` + `#btnBrowseComfyDir`) mit Ordnerauswahl direkt unter **Settings & Connections → ComfyUI** ergänzt, dauerhaft in `data/config.json` (`comfy_dir`) gespeichert, mit dem Missing-Nodes-Dialog synchronisiert und in `_resolve_comfy_paths()` auch für den WSL-Modus berücksichtigt.
-
-<details>
-<summary>Ältere Releases (v1.21 – v3.34)</summary>
 
 * **v3.34:**
   * **Auto-Updater — Parallele Multi-Stream-Range-Downloads (`modules/updater.py`):** `_download_update_archive()` und `_download_single_stream()` mit bis zu 6 parallelen HTTP-`Range`-Streams (`256 KB`-Puffer, vorallokierte Zieldatei, Retries pro Range und automatischem Single-Stream-Fallback) ergänzt, um langsame Single-Stream-Drosselungen am GitHub-Asset-CDN zu umgehen.

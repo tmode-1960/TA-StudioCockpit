@@ -497,6 +497,10 @@ def build_flexmod_api_prompt(
     # Skip CLIPTextEncode negative (node 1869) automatically when CFG <= 1.0
     use_negative_conditioning = (float(sampler_cfg) > 1.0) if (sampler_cfg is not None) else True
 
+    # SkipLayerGuidanceDiTSimple switch (node 2143 LazySwitchKJ in v2.94+):
+    # Enable SLG (layer 22, 0.0-0.5) only for MOSS / KROMOSS models when CFG > 1.0
+    use_moss_slg = bool(("moss" in mp_low or "kromoss" in mp_low) and use_negative_conditioning)
+
     # Build node overrides
     overrides: dict[str, dict] = {
         # Model Preset (node 2079)
@@ -505,6 +509,8 @@ def build_flexmod_api_prompt(
         "2108": {"preset": sampler_preset},
         # Negative Conditioning? (node 2130 LazySwitchKJ)
         "2130": {"switch": bool(use_negative_conditioning)},
+        # SkipLayerGuidanceDiTSimple? (node 2143 LazySwitchKJ)
+        "2143": {"switch": use_moss_slg},
         # Smart LLM (node 1878: Text2Prompt)
         "1878": {
             "llm_enable": is_t2i,

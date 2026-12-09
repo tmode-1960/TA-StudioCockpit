@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v3.40 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.42 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -185,6 +185,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v3.42:**
+  * **Image Studio — MOSS / KROMOSS SkipLayerGuidanceDiTSimple (`workflows/TA-FLEXMOD-LLM_v2.94.json`, `comfy_client.py`, `server.py`):** Created `TA-FLEXMOD-LLM_v2.94.json` (keeping `v2.93` intact) with `SkipLayerGuidanceDiTSimple` (`single_layers="22"`, `0.0–0.5`) gated behind `LazySwitchKJ` (`2143`) before `TAKSampler`, and updated `build_flexmod_api_prompt()` to enable it automatically only for MOSS / KROMOSS models when `CFG > 1.0`.
+
 * **v3.40:**
   * **Auto-Updater — Periodic Background Check & Blinking Version Badge (`web/app.js`, `web/style.css`):** Added a 30-minute background `setInterval` check (`checkUpdates(false, true)`) in `initUpdateChecker()` so running instances detect new GitHub releases without popping up the modal mid-work, and added `.brand-badge.is-update-blink` (yellow blink + update tooltip) on `#brandVersion` when an update is available.
 
@@ -197,11 +200,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v3.37:**
   * **VideoMaker — Remove Incompatible ComfyUI-TeaCache (`modules/video_comfy.py`):** Removed `ComfyUI-TeaCache` (`welltop-cn/ComfyUI-TeaCache`) from the optional extensions list in `list_essential_extensions()`, as it fails to import on current ComfyUI versions (`precompute_freqs_cis` removed from `comfy.ldm.lightricks.model`) and `_attach_cache_node()` already prefers native `EasyCache` and `ComfyUI-MagCache`.
 
+<details>
+<summary>Older releases (v1.21 – v3.36)</summary>
+
 * **v3.36:**
   * **Settings — Explicit ComfyUI Folder Configuration (`web/index.html`, `web/app.js`, `server.py`):** Added an explicit **ComfyUI Folder (optional)** (`#inpComfyDir` + `#btnBrowseComfyDir`) input with folder browser in **Settings & Connections**, persisted to `comfy_dir` in `data/config.json`, synced with the Missing Nodes dialog, and honored by `_resolve_comfy_paths()` in WSL mode as well.
-
-<details>
-<summary>Older releases (v1.21 – v3.34)</summary>
 
 * **v3.34:**
   * **Auto-Updater — Parallel Multi-Stream Range Downloads (`modules/updater.py`):** Added `_download_update_archive()` and `_download_single_stream()` using up to 6 concurrent HTTP `Range` streams (`256 KB` buffer, pre-allocated target file, per-range retries, and automatic single-stream fallback) to avoid slow single-stream throttling on GitHub's asset CDN.
