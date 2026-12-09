@@ -2,6 +2,12 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.43] – 2026-12-09
+### Image Studio — KROMOSS Default Sampler & Shift Tuning
+- **KROMOSS Preset Defaults (`web/app.js`, `server.py`):**
+  - Updated `SAMPLER_SUGGESTIONS["KROMOSS"]` in `web/app.js` from `"MOSS-Image 8 Step"` to `"MOSS-Image SFT"` (`50 Steps · euler/sgm_uniform · CFG 3.0`) to match the un-distilled full KROMOSS model without the 8-step DMD2 LoRA.
+  - Set default `shift` to `5` for the `KROMOSS` entry in `DEFAULT_MODEL_PRESETS` (`server.py`).
+
 ## [v3.42] – 2026-12-09
 ### Image Studio — MOSS / KROMOSS SkipLayerGuidanceDiTSimple (`TA-FLEXMOD-LLM v2.94`)
 - **Conditional DiT Layer Guidance (`workflows/TA-FLEXMOD-LLM_v2.94.json`, `comfy_client.py`, `server.py`):**

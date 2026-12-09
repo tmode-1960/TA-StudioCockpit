@@ -41,7 +41,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "3.42"
+APP_VERSION = "3.43"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -172,7 +172,7 @@ DEFAULT_MODEL_PRESETS = [
     {"name": "MOSS-Image JIB", "model_file": "[D] moss/Jib_Mix_Moss_V2_H_int8_00001_.safetensors", "clip_name_1": "moss/qwen3.5_9b_moss_image_sft_w4a8_gptq.safetensors", "clip_name_2": "", "clip_type": "moss_image", "clip_device": "default", "vae_name": "moss/moss_image_vae_bf16.safetensors", "weight_dtype": "auto", "shift": ""},
     {"name": "MOSS-Image 8 Step", "model_file": "[D] moss/moss_image_sft_turbo_int8_convrot.safetensors", "clip_name_1": "moss/qwen3.5_9b_moss_image_sft_w4a8_gptq.safetensors", "clip_name_2": "", "clip_type": "moss_image", "clip_device": "default", "vae_name": "moss/moss_image_vae_bf16.safetensors", "weight_dtype": "auto", "shift": ""},
     {"name": "FLUX1-DEV-FP8", "model_file": "[D] flux/flux1-dev-fp8.safetensors", "clip_name_1": "FLUX/clip_l.safetensors", "clip_name_2": "flux/t5xxl_fp16.safetensors", "clip_type": "flux", "clip_device": "default", "vae_name": "flux/FLUX_VAE.safetensors", "weight_dtype": "auto", "shift": ""},
-    {"name": "KROMOSS", "model_file": "[D] moss/kromoss_int8_convrot.safetensors", "clip_name_1": "moss/qwen3.5_9b_moss_image_sft_w4a8_gptq.safetensors", "clip_name_2": "", "clip_type": "moss_image", "clip_device": "default", "vae_name": "moss/moss_image_vae_bf16.safetensors", "weight_dtype": "auto", "shift": ""},
+    {"name": "KROMOSS", "model_file": "[D] moss/kromoss_int8_convrot.safetensors", "clip_name_1": "moss/qwen3.5_9b_moss_image_sft_w4a8_gptq.safetensors", "clip_name_2": "", "clip_type": "moss_image", "clip_device": "default", "vae_name": "moss/moss_image_vae_bf16.safetensors", "weight_dtype": "auto", "shift": 5},
     {"name": "Minimax H3 Image", "model_file": "[D] minimax_h3_image/minimax_h3_image_pruned_int8_convrot.safetensors", "clip_name_1": "minimax_h3/qwen3vl_32b_minimax_h3_int8_convrot.safetensors", "clip_name_2": "", "clip_type": "auto", "clip_device": "default", "vae_name": "minimax_h3_image/minimax_h3_image_vae_fp16.safetensors", "weight_dtype": "auto", "shift": ""},
 ]
 

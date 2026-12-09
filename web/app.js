@@ -3585,7 +3585,7 @@
     "MOSS-Image 8 Step": "MOSS-Image 8 Step",
     "MOSS-Image JIB": "MOSS-Image 8 Step",
     "MOSS-Image SFT": "MOSS-Image SFT",
-    "KROMOSS": "MOSS-Image 8 Step"
+    "KROMOSS": "MOSS-Image SFT"
   };
 
   // 1. Model Selection Sync

@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v3.42 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.43 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -185,6 +185,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v3.43:**
+  * **Image Studio — KROMOSS Standard-Sampler & Shift-Anpassung (`web/app.js`, `server.py`):** `SAMPLER_SUGGESTIONS["KROMOSS"]` von `"MOSS-Image 8 Step"` auf `"MOSS-Image SFT"` (`50 Steps · euler/sgm_uniform · CFG 3.0`) für das volle KROMOSS-Modell ohne 8-Step-DMD2-LoRA umgestellt und Standard-`shift` in `DEFAULT_MODEL_PRESETS` auf `5` gesetzt.
+
 * **v3.42:**
   * **Image Studio — MOSS / KROMOSS SkipLayerGuidanceDiTSimple (`workflows/TA-FLEXMOD-LLM_v2.94.json`, `comfy_client.py`, `server.py`):** `TA-FLEXMOD-LLM_v2.94.json` neu angelegt (`v2.93` bleibt unverändert) mit `SkipLayerGuidanceDiTSimple` (`single_layers="22"`, `0.0–0.5`) hinter `LazySwitchKJ` (`2143`) vor `TAKSampler`; `build_flexmod_api_prompt()` aktiviert den Switch automatisch nur für MOSS- / KROMOSS-Modelle bei `CFG > 1.0`.
 
@@ -197,11 +200,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v3.38:**
   * **VideoMaker — Überflüssiges ComfyUI-MagCache entfernt (`modules/video_comfy.py`):** `ComfyUI-MagCache` (`Zehong-Ma/ComfyUI-MagCache`) aus der Liste der optionalen Extensions in `list_essential_extensions()` entfernt, da MiniMax H3 `_apply_video_cache_node()` nicht nutzt und aktuelle ComfyUI-Versionen bereits natives `EasyCache` mitbringen (das im `auto`-Modus bevorzugt wird).
 
+<details>
+<summary>Ältere Releases (v1.21 – v3.37)</summary>
+
 * **v3.37:**
   * **VideoMaker — Inkompatibles ComfyUI-TeaCache entfernt (`modules/video_comfy.py`):** `ComfyUI-TeaCache` (`welltop-cn/ComfyUI-TeaCache`) aus der Liste der optionalen Extensions in `list_essential_extensions()` entfernt, da es mit aktuellen ComfyUI-Versionen einen Import-Fehler auslöst (`precompute_freqs_cis` in `comfy.ldm.lightricks.model` entfernt) und `_attach_cache_node()` ohnehin natives `EasyCache` sowie `ComfyUI-MagCache` bevorzugt.
-
-<details>
-<summary>Ältere Releases (v1.21 – v3.36)</summary>
 
 * **v3.36:**
   * **Einstellungen — Explizite ComfyUI-Ordner-Auswahl (`web/index.html`, `web/app.js`, `server.py`):** Neues Feld **ComfyUI-Ordner (optional)** (`#inpComfyDir` + `#btnBrowseComfyDir`) mit Ordnerauswahl direkt unter **Settings & Connections → ComfyUI** ergänzt, dauerhaft in `data/config.json` (`comfy_dir`) gespeichert, mit dem Missing-Nodes-Dialog synchronisiert und in `_resolve_comfy_paths()` auch für den WSL-Modus berücksichtigt.
