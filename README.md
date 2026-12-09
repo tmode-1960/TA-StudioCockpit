@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v3.48 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.49 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -185,6 +185,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v3.49:**
+  * **Image Studio — Live `Model Shift (AuraFlow)` Indicator (`web/index.html`, `web/app.js`):** Added a live **Model Shift (AuraFlow)** indicator (`#modelShiftGroup`) directly below **Flux Guidance Gate** showing the active `shift` value from `TAModelPreset` for the selected model, with click-to-open access to the Model Preset Editor.
+
 * **v3.48 (includes v3.42 – v3.48):**
   * **Image Studio — MOSS / KROMOSS Support & `TA-FLEXMOD-LLM v2.94` (`workflows/TA-FLEXMOD-LLM_v2.94.json`, `comfy_client.py`, `server.py`, `web/app.js`, `StudioCockpit.spec`):** Added `TA-FLEXMOD-LLM_v2.94.json` (keeping `v2.93` intact) with `SkipLayerGuidanceDiTSimple` (`single_layers="22"`, `0.0–0.5`) gated behind `LazySwitchKJ` (`2143`) and enabled automatically for MOSS / KROMOSS models at `CFG > 1.0`; updated `KROMOSS` defaults (`MOSS-Image SFT` sampler preset, default `shift: 5`); and removed obsolete `v2.90`–`v2.92` workflow files.
   * **Image Studio — Pixaroma Resolution `Normal | Big` Toggle (`web/index.html`, `web/style.css`, `web/app.js`):** Added the `Normal | Big` toggle (`#pixScaleSwitch`) and `PIXAROMA_BIG_SIZES` / `PIXAROMA_BIG_DEFAULTS` (4–17 MP presets across all 9 aspect ratios, e.g. `2560 × 1440` up to `5472 × 3072` for `16:9`) to the **Resolution Pixaroma** card with `pix_scale` state persistence.
@@ -198,11 +201,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v3.38:**
   * **VideoMaker — Remove Redundant ComfyUI-MagCache (`modules/video_comfy.py`):** Removed `ComfyUI-MagCache` (`Zehong-Ma/ComfyUI-MagCache`) from the optional extensions list in `list_essential_extensions()`, as MiniMax H3 does not use `_apply_video_cache_node()` and current ComfyUI versions already include native `EasyCache` (preferred by `auto` mode).
 
+<details>
+<summary>Older releases (v1.21 – v3.37)</summary>
+
 * **v3.37:**
   * **VideoMaker — Remove Incompatible ComfyUI-TeaCache (`modules/video_comfy.py`):** Removed `ComfyUI-TeaCache` (`welltop-cn/ComfyUI-TeaCache`) from the optional extensions list in `list_essential_extensions()`, as it fails to import on current ComfyUI versions (`precompute_freqs_cis` removed from `comfy.ldm.lightricks.model`) and `_attach_cache_node()` already prefers native `EasyCache` and `ComfyUI-MagCache`.
-
-<details>
-<summary>Older releases (v1.21 – v3.36)</summary>
 
 * **v3.36:**
   * **Settings — Explicit ComfyUI Folder Configuration (`web/index.html`, `web/app.js`, `server.py`):** Added an explicit **ComfyUI Folder (optional)** (`#inpComfyDir` + `#btnBrowseComfyDir`) input with folder browser in **Settings & Connections**, persisted to `comfy_dir` in `data/config.json`, synced with the Missing Nodes dialog, and honored by `_resolve_comfy_paths()` in WSL mode as well.

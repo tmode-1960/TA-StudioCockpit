@@ -174,6 +174,11 @@
       flux_guidance_bypassed: "Inaktiv (Bypassed)",
       flux_guidance_hint_inactive: "Im Workflow automatisch inaktiv (nur bei FLUX-Modellen aktiv)",
       flux_guidance_hint_active: "Aktiv für das gewählte FLUX-Modell",
+      model_shift_label: "Model Shift (AuraFlow)",
+      model_shift_off: "Aus (Standard)",
+      model_shift_hint_active: "Aktiv im TAModelPreset für dieses Modell",
+      model_shift_hint_inactive: "Im Model-Preset leer (= aus)",
+      model_shift_hint_wait: "Wird beim Laden der Model-Presets aktualisiert",
       lbl_attention_toggler: "⚡ Attention Engine",
       attn_none: "Standard",
       attn_sage: "SageAttention",
@@ -857,6 +862,11 @@
       flux_guidance_bypassed: "Inactive (Bypassed)",
       flux_guidance_hint_inactive: "Automatically inactive in workflow (only active for FLUX models)",
       flux_guidance_hint_active: "Active for selected FLUX model",
+      model_shift_label: "Model Shift (AuraFlow)",
+      model_shift_off: "Off (Default)",
+      model_shift_hint_active: "Active in TAModelPreset for this model",
+      model_shift_hint_inactive: "Empty in model preset (= off)",
+      model_shift_hint_wait: "Updates when model presets are loaded",
       lbl_attention_toggler: "⚡ Attention Engine",
       attn_none: "Standard",
       attn_sage: "SageAttention",
@@ -2408,6 +2418,10 @@
   const valFilmGrainSharpen = document.getElementById("valFilmGrainSharpen");
   const rngFlux = document.getElementById("rngFluxGuidance");
   const fluxVal = document.getElementById("fluxGuidanceVal");
+  const modelShiftGroup = document.getElementById("modelShiftGroup");
+  const modelShiftVal = document.getElementById("modelShiftVal");
+  const modelShiftHint = document.getElementById("modelShiftHint");
+  let modelShiftMap = {};
 
   // Attention Engine Elements (Node 1912: TASageAttentionToggler)
   const attnEnginePills = document.getElementById("attnEnginePills");
@@ -3815,6 +3829,40 @@
       }
       if (hint) hint.textContent = t("flux_guidance_hint_inactive", "Im Workflow automatisch inaktiv (nur bei FLUX-Modellen aktiv)");
     }
+    updateModelShiftDisplay();
+  }
+
+  function updateModelShiftDisplay() {
+    if (!modelShiftVal || !modelShiftGroup) return;
+    const curModel = selModelPreset ? selModelPreset.value : "";
+    const hasEntry = Object.prototype.hasOwnProperty.call(modelShiftMap, curModel);
+    const rawShift = hasEntry ? modelShiftMap[curModel] : undefined;
+    const numShift = (rawShift !== undefined && rawShift !== null && String(rawShift).trim() !== "") ? Number(rawShift) : NaN;
+
+    if (!Number.isNaN(numShift) && numShift > 0) {
+      modelShiftGroup.classList.remove("disabled-gate");
+      const formatted = Number.isInteger(numShift) ? String(numShift) : numShift.toFixed(1).replace(/\.0$/, "");
+      modelShiftVal.textContent = `Shift ${formatted}`;
+      modelShiftVal.style.color = "var(--accent2)";
+      if (modelShiftHint) modelShiftHint.textContent = t("model_shift_hint_active", "Aktiv im TAModelPreset für dieses Modell");
+    } else if (hasEntry) {
+      modelShiftGroup.classList.add("disabled-gate");
+      modelShiftVal.textContent = t("model_shift_off", "Aus (Standard)");
+      modelShiftVal.style.color = "var(--mute)";
+      if (modelShiftHint) modelShiftHint.textContent = t("model_shift_hint_inactive", "Im Model-Preset leer (= aus)");
+    } else {
+      modelShiftGroup.classList.add("disabled-gate");
+      modelShiftVal.textContent = "—";
+      modelShiftVal.style.color = "var(--mute)";
+      if (modelShiftHint) modelShiftHint.textContent = t("model_shift_hint_wait", "Wird beim Laden der Model-Presets aktualisiert");
+    }
+  }
+
+  if (modelShiftVal) {
+    modelShiftVal.addEventListener("click", () => {
+      const btnEditModel = document.getElementById("btnEditModelPresets");
+      if (btnEditModel) btnEditModel.click();
+    });
   }
 
   selSamplerPreset.addEventListener("change", (e) => {
@@ -9664,6 +9712,10 @@
 
       const models = Array.isArray(data.models) ? data.models : [];
       const installedModels = models.filter(m => m.installed !== false);
+      modelShiftMap = {};
+      installedModels.forEach(m => {
+        if (m && m.name) modelShiftMap[m.name] = m.shift;
+      });
 
       selModelPreset.innerHTML = "";
       if (installedModels.length > 0) {

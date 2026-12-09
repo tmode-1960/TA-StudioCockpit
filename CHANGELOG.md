@@ -2,6 +2,11 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.49] – 2026-12-09
+### Image Studio — Live `Model Shift (AuraFlow)` Indicator
+- **Sampling Tab Status Badge (`web/index.html`, `web/app.js`):**
+  - Added a live **Model Shift (AuraFlow)** indicator (`#modelShiftGroup`, `#modelShiftVal`, `#modelShiftHint`) directly below **Flux Guidance Gate** that displays the active `shift` value from `TAModelPreset` (`/api/presets`) for the currently selected model (e.g. `Shift 6` or `Off (Default)`), with a click shortcut to open the Model Preset Editor.
+
 ## [v3.48] – 2026-12-09 (includes v3.42 – v3.48)
 ### Image Studio — MOSS / KROMOSS Support, `TA-FLEXMOD-LLM v2.94` & Pixaroma `Normal | Big`
 - **MOSS / KROMOSS Workflow & Presets (`workflows/TA-FLEXMOD-LLM_v2.94.json`, `comfy_client.py`, `server.py`, `web/app.js`, `StudioCockpit.spec`):**
