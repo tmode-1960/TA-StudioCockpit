@@ -10002,7 +10002,7 @@
       if (modal) modal.style.display = "none";
     }
 
-    async function checkUpdates(manual = false) {
+    async function checkUpdates(manual = false, silentBg = false) {
       try {
         const res = await fetch(manual ? "/api/update/check?force=1" : "/api/update/check");
         if (!res.ok) return;
@@ -10013,21 +10013,34 @@
             btnBadge.textContent = `⬆️ v${info.latest_version}`;
             btnBadge.style.display = "inline-flex";
           }
+          if (brandVersion) {
+            brandVersion.classList.add("is-update-blink");
+            brandVersion.title = t("brand_version_update_title", "Update auf v{ver} verfügbar – klicken zum Installieren")
+              .replace("{ver}", info.latest_version || "?");
+          }
           let dismissed = "";
           try { dismissed = sessionStorage.getItem("tAStudio.dismissedUpdate") || ""; } catch (e) {}
-          if (manual || dismissed !== info.latest_version) {
+          if (manual || (!silentBg && dismissed !== info.latest_version)) {
             openUpdateModal(info);
           }
-        } else if (manual) {
-          if (info.ok) {
-            showToast(
-              t("toast_update_uptodate", "StudioCockpit ist auf dem neuesten Stand (v{ver}).")
-                .replace("{ver}", info.current_version || "?"),
-              "success",
-              3500
-            );
-          } else {
-            showToast(info.error || t("toast_update_check_failed", "Update-Prüfung fehlgeschlagen."), "info", 4000);
+        } else {
+          latestUpdateInfo = null;
+          if (btnBadge) btnBadge.style.display = "none";
+          if (brandVersion) {
+            brandVersion.classList.remove("is-update-blink");
+            brandVersion.title = t("brand_version_title", "Klicken, um auf GitHub nach Updates zu suchen");
+          }
+          if (manual) {
+            if (info.ok) {
+              showToast(
+                t("toast_update_uptodate", "StudioCockpit ist auf dem neuesten Stand (v{ver}).")
+                  .replace("{ver}", info.current_version || "?"),
+                "success",
+                3500
+              );
+            } else {
+              showToast(info.error || t("toast_update_check_failed", "Update-Prüfung fehlgeschlagen."), "info", 4000);
+            }
           }
         }
       } catch (e) {
@@ -10095,7 +10108,10 @@
       });
     }
     if (brandVersion) {
-      brandVersion.addEventListener("click", () => checkUpdates(true));
+      brandVersion.addEventListener("click", () => {
+        if (latestUpdateInfo && latestUpdateInfo.update_available) openUpdateModal(latestUpdateInfo);
+        else checkUpdates(true);
+      });
     }
     if (btnClose) btnClose.addEventListener("click", () => closeUpdateModal(true));
     if (btnDismiss) btnDismiss.addEventListener("click", () => closeUpdateModal(true));
@@ -10147,7 +10163,8 @@
       });
     }
 
-    setTimeout(() => checkUpdates(false), 1500);
+    setTimeout(() => checkUpdates(false, false), 1500);
+    setInterval(() => checkUpdates(false, true), 30 * 60 * 1000);
   }
 
   // Start application lifecycle

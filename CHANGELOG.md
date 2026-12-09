@@ -2,6 +2,12 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.40] – 2026-12-09
+### Auto-Updater — Periodic Background Check & Blinking Version Badge
+- **Background Update Polling & Version Badge (`web/app.js`, `web/style.css`):**
+  - Added a 30-minute background `setInterval` check (`checkUpdates(false, true)`) in `initUpdateChecker()` so running instances detect new GitHub releases without interrupting active work with a popup modal.
+  - Added `.brand-badge.is-update-blink` (yellow `pulseRestartBtn` blink + update tooltip) on `#brandVersion` whenever `update_available` is true; clicking `#brandVersion` opens the update modal directly.
+
 ## [v3.39] – 2026-12-09
 ### VideoMaker — Extension Status Check Feedback & Cache-Busting
 - **Check Status Again Button (`web/index.html`, `web/video_module.js`):**
