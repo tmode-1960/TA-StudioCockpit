@@ -2,6 +2,12 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.36] – 2026-12-09
+### Settings — Explicit ComfyUI Folder Configuration
+- **ComfyUI Folder Field (`web/index.html`, `web/app.js`, `server.py`):**
+  - Added an explicit **ComfyUI Folder (optional)** (`#inpComfyDir` + `#btnBrowseComfyDir`) input with folder picker in **Settings & Connections** under **ComfyUI**, persisted to `data/config.json` (`comfy_dir`) and synced with the Missing Nodes dialog.
+  - Updated `load_config()` to include `"comfy_dir": ""` by default and `_resolve_comfy_paths()` to honor `cfg["comfy_dir"]` in the WSL path resolution branch as well.
+
 ## [v3.34] – 2026-12-08
 ### Auto-Updater — Parallel Multi-Stream Range Downloads
 - **Faster GitHub Release Downloads (`modules/updater.py`):**

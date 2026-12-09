@@ -548,6 +548,9 @@
       settings_extra_models_dir: "Zusätzlicher Modelle- & LoRA-Ordner (optional)",
       settings_extra_models_ph: "z. B. D:\\AI\\Models",
       settings_extra_models_hint: "Optional: Ordner auf einer anderen Festplatte (mit Unterordnern wie checkpoints, loras, unet, vae). Wird beim Start über '⚡ ComfyUI starten' separat per --extra-model-paths-config übergeben, ohne deine bestehende extra_model_paths.yaml zu überschreiben.",
+      settings_comfy_dir: "ComfyUI-Ordner (optional)",
+      settings_comfy_dir_ph: "z. B. C:\\ComfyUI_windows_portable\\ComfyUI",
+      settings_comfy_dir_hint: "Optional: Hauptordner deiner ComfyUI-Installation (enthält main.py & custom_nodes). Wird für die automatische Node-Installation und Modellerkennung verwendet, falls ComfyUI nicht automatisch gefunden wird.",
       settings_confirm_close: "Sicherheitsabfrage beim Schließen des Cockpits anzeigen",
       app_close_modal_title: "Cockpit schließen?",
       app_close_modal_desc: "Möchtest du thomo.ART StudioCockpit wirklich schließen?",
@@ -1228,6 +1231,9 @@
       settings_extra_models_dir: "Extra Models & LoRAs Folder (optional)",
       settings_extra_models_ph: "e.g. D:\\AI\\Models",
       settings_extra_models_hint: "Optional: Folder on another drive (with subfolders like checkpoints, loras, unet, vae). Passed separately via --extra-model-paths-config when clicking '⚡ Launch ComfyUI' without overwriting any existing extra_model_paths.yaml.",
+      settings_comfy_dir: "ComfyUI Folder (optional)",
+      settings_comfy_dir_ph: "e.g. C:\\ComfyUI_windows_portable\\ComfyUI",
+      settings_comfy_dir_hint: "Optional: Root folder of your ComfyUI installation (containing main.py & custom_nodes). Used for automatic node installation and model detection if ComfyUI is not found automatically.",
       settings_confirm_close: "Show confirmation dialog when closing Cockpit",
       app_close_modal_title: "Close Cockpit?",
       app_close_modal_desc: "Do you really want to close thomo.ART StudioCockpit?",
@@ -3469,6 +3475,8 @@
 
   const inpOutputDir = document.getElementById("inpOutputDir");
   const btnBrowseOutputDir = document.getElementById("btnBrowseOutputDir");
+  const inpComfyDir = document.getElementById("inpComfyDir");
+  const btnBrowseComfyDir = document.getElementById("btnBrowseComfyDir");
   const inpVideoOutputDir = document.getElementById("inpVideoOutputDir");
   const btnBrowseVideoOutputDir = document.getElementById("btnBrowseVideoOutputDir");
   const inpMusicOutputDir = document.getElementById("inpMusicOutputDir");
@@ -7799,6 +7807,7 @@
     }
 
     attachBrowseButton(btnBrowseOutputDir, inpOutputDir, "/api/browse_folder");
+    attachBrowseButton(btnBrowseComfyDir, inpComfyDir, "/api/browse_folder");
     attachBrowseButton(btnBrowseVideoOutputDir, inpVideoOutputDir, "/api/browse_folder");
     attachBrowseButton(btnBrowseMusicOutputDir, inpMusicOutputDir, "/api/browse_folder");
     attachBrowseButton(btnBrowseLaunchCmd, inpComfyLaunchCmd, "/api/browse_file");
@@ -8315,6 +8324,7 @@
       });
       const cfg = {
         comfy_url: inpComfyUrl.value.trim().replace(/\/+$/, ""),
+        comfy_dir: inpComfyDir ? inpComfyDir.value.trim() : "",
         output_dir: inpOutputDir ? inpOutputDir.value.trim() : "",
         video_output_dir: inpVideoOutputDir ? inpVideoOutputDir.value.trim() : "",
         music_output_dir: inpMusicOutputDir ? inpMusicOutputDir.value.trim() : "",
@@ -9663,6 +9673,10 @@
       if (res.ok) {
         const cfg = await res.json();
         if (inpComfyUrl) inpComfyUrl.value = cfg.comfy_url || "http://127.0.0.1:8188";
+        if (inpComfyDir) inpComfyDir.value = cfg.comfy_dir || "";
+        if (inpMissingNodesComfyDir && cfg.comfy_dir && !inpMissingNodesComfyDir.value) {
+          inpMissingNodesComfyDir.value = cfg.comfy_dir;
+        }
         if (inpOutputDir) inpOutputDir.value = cfg.output_dir || "";
         if (inpVideoOutputDir) inpVideoOutputDir.value = cfg.video_output_dir || "";
         if (inpMusicOutputDir) inpMusicOutputDir.value = cfg.music_output_dir || "";

@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v3.34 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.36 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -185,6 +185,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v3.36:**
+  * **Einstellungen — Explizite ComfyUI-Ordner-Auswahl (`web/index.html`, `web/app.js`, `server.py`):** Neues Feld **ComfyUI-Ordner (optional)** (`#inpComfyDir` + `#btnBrowseComfyDir`) mit Ordnerauswahl direkt unter **Settings & Connections → ComfyUI** ergänzt, dauerhaft in `data/config.json` (`comfy_dir`) gespeichert, mit dem Missing-Nodes-Dialog synchronisiert und in `_resolve_comfy_paths()` auch für den WSL-Modus berücksichtigt.
+
 * **v3.34:**
   * **Auto-Updater — Parallele Multi-Stream-Range-Downloads (`modules/updater.py`):** `_download_update_archive()` und `_download_single_stream()` mit bis zu 6 parallelen HTTP-`Range`-Streams (`256 KB`-Puffer, vorallokierte Zieldatei, Retries pro Range und automatischem Single-Stream-Fallback) ergänzt, um langsame Single-Stream-Drosselungen am GitHub-Asset-CDN zu umgehen.
 
@@ -198,11 +201,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v3.08:**
   * **Gallery — Ungenutzte Inline-`<lora:...>`-Prompt-Tags in ComfyUI-Workflows ignorieren (`server.py`, `modules/gallery_indexer.py`):** `extract_image_metadata()` übernimmt Inline-`<lora:...>`-Tags aus `positive_prompt` (z. B. `TAPromptHub`) nicht mehr, wenn `has_comfy_prompt` wahr ist (ComfyUI lädt LoRAs nur über dedizierte Loader-Nodes, nicht aus dem Prompt-Text), und erhöht `meta_v` (`4` → `5`), sodass gecachte Einträge automatisch aktualisiert werden.
 
+<details>
+<summary>Ältere Releases (v1.21 – v3.07)</summary>
+
 * **v3.07:**
   * **Gallery — Lesbare LoRA-Chips & Filterung aktiver LoRAs (`web/style.css`, `server.py`, `modules/gallery_indexer.py`):** `.gal-lb-tech-chip.is-lora` nutzt nun `--accent-bright` (`#c4b5fd`) statt `--accent-soft` (14 % Deckkraft) als Textfarbe, wodurch LoRA-Chips im Lightbox-Inspektor klar lesbar sind; `extract_image_metadata()` entpackt nun `{"__value__": [...]}` in `Lora Loader (LoraManager)`, schließt `active: false` sowie LoRAs mit Stärke `0` über alle Loader-Nodes hinweg aus (ohne sie nachträglich aus `text` zu importieren) und erhöht `meta_v` (`3` → `4`), damit gecachte Galerie-Einträge automatisch bereinigt werden.
-
-<details>
-<summary>Ältere Releases (v1.21 – v3.05)</summary>
 
 * **v3.05:**
   * **Gallery — Einheitliches Cockpit-Styling für `.btn-primary` (`web/style.css`):** `.btn-primary` (genutzt von `#btnGalLbApply` *Parameter ins Images-Modul laden* und `#btnGalWmApply` *Anwenden (Kopie)*) im einheitlichen Akzent-Gradient-Design analog zu `.btn-generate` gestaltet statt des ungestylten Browser-Standardbuttons.

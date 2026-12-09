@@ -41,7 +41,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "3.34"
+APP_VERSION = "3.36"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -193,6 +193,7 @@ def load_config() -> dict:
     global COMFY_URL, OUTPUT_DIR, LMS_URL, OLLAMA_URL
     cfg = {
         "comfy_url": COMFY_URL,
+        "comfy_dir": "",
         "comfy_launch_cmd": DEFAULT_LAUNCH_CMD,
         "extra_models_dir": "",
         "output_dir": OUTPUT_DIR,
@@ -4990,7 +4991,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
 
         launch_cmd = str(cfg.get("comfy_launch_cmd", DEFAULT_LAUNCH_CMD)).strip()
         is_wsl = launch_cmd.startswith("wsl") or "~/" in launch_cmd or ".sh" in launch_cmd
-        norm_override = override_dir.strip().strip('"').strip("'")
+        norm_override = (override_dir or str(cfg.get("comfy_dir") or "")).strip().strip('"').strip("'")
         if norm_override.startswith("\\\\wsl.localhost\\") or norm_override.startswith("\\\\wsl$\\"):
             parts = norm_override.split("\\")
             if len(parts) > 4:
