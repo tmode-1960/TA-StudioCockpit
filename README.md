@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v3.43 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.44 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -185,6 +185,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v3.44:**
+  * **Build Fix — Bundle `TA-FLEXMOD-LLM_v2.94.json` (`StudioCockpit.spec`):** Updated the PyInstaller `datas` entry from `workflows/TA-FLEXMOD-LLM_v2.93.json` to `workflows/TA-FLEXMOD-LLM_v2.94.json` so the frozen `StudioCockpit.exe` includes the `v2.94` workflow.
+
 * **v3.43:**
   * **Image Studio — KROMOSS Default Sampler & Shift Tuning (`web/app.js`, `server.py`):** Updated `SAMPLER_SUGGESTIONS["KROMOSS"]` from `"MOSS-Image 8 Step"` to `"MOSS-Image SFT"` (`50 Steps · euler/sgm_uniform · CFG 3.0`) for the full KROMOSS model without 8-step DMD2 LoRA, and set default `shift` to `5` in `DEFAULT_MODEL_PRESETS`.
 
@@ -197,11 +200,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v3.39:**
   * **VideoMaker — Extension Status Check Feedback & Cache-Busting (`web/index.html`, `web/video_module.js`):** Added loading state (`Checking...` / `Prüfe...`), toast confirmation, `no-store` cache-busting, and automatic `refreshRefPacksCatalog()` refresh to `loadExtensions(manual)` on `#vm_btnCheckExtensions`.
 
+<details>
+<summary>Older releases (v1.21 – v3.38)</summary>
+
 * **v3.38:**
   * **VideoMaker — Remove Redundant ComfyUI-MagCache (`modules/video_comfy.py`):** Removed `ComfyUI-MagCache` (`Zehong-Ma/ComfyUI-MagCache`) from the optional extensions list in `list_essential_extensions()`, as MiniMax H3 does not use `_apply_video_cache_node()` and current ComfyUI versions already include native `EasyCache` (preferred by `auto` mode).
-
-<details>
-<summary>Older releases (v1.21 – v3.37)</summary>
 
 * **v3.37:**
   * **VideoMaker — Remove Incompatible ComfyUI-TeaCache (`modules/video_comfy.py`):** Removed `ComfyUI-TeaCache` (`welltop-cn/ComfyUI-TeaCache`) from the optional extensions list in `list_essential_extensions()`, as it fails to import on current ComfyUI versions (`precompute_freqs_cis` removed from `comfy.ldm.lightricks.model`) and `_attach_cache_node()` already prefers native `EasyCache` and `ComfyUI-MagCache`.

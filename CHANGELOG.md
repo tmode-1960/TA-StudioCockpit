@@ -2,6 +2,11 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.44] – 2026-12-09
+### Build Fix — Bundle `TA-FLEXMOD-LLM_v2.94.json` in PyInstaller EXE
+- **PyInstaller Spec Fix (`StudioCockpit.spec`):**
+  - Updated `datas` entry from `workflows/TA-FLEXMOD-LLM_v2.93.json` to `workflows/TA-FLEXMOD-LLM_v2.94.json` so the frozen `StudioCockpit.exe` includes the `v2.94` workflow at runtime.
+
 ## [v3.43] – 2026-12-09
 ### Image Studio — KROMOSS Default Sampler & Shift Tuning
 - **KROMOSS Preset Defaults (`web/app.js`, `server.py`):**
