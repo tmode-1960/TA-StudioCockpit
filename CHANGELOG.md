@@ -2,6 +2,11 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.38] – 2026-12-09
+### VideoMaker — Remove Redundant ComfyUI-MagCache from Optional Extensions
+- **Optional Extensions Cleanup (`modules/video_comfy.py`):**
+  - Removed `ComfyUI-MagCache` (`Zehong-Ma/ComfyUI-MagCache`) from `list_essential_extensions()`, as MiniMax H3 does not use `_apply_video_cache_node()` and current ComfyUI versions already include native `EasyCache` (which `auto` mode prefers first).
+
 ## [v3.37] – 2026-12-09
 ### VideoMaker — Remove Incompatible ComfyUI-TeaCache from Optional Extensions
 - **Optional Extensions Cleanup (`modules/video_comfy.py`):**

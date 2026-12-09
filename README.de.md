@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v3.37 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.38 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -185,6 +185,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v3.38:**
+  * **VideoMaker — Überflüssiges ComfyUI-MagCache entfernt (`modules/video_comfy.py`):** `ComfyUI-MagCache` (`Zehong-Ma/ComfyUI-MagCache`) aus der Liste der optionalen Extensions in `list_essential_extensions()` entfernt, da MiniMax H3 `_apply_video_cache_node()` nicht nutzt und aktuelle ComfyUI-Versionen bereits natives `EasyCache` mitbringen (das im `auto`-Modus bevorzugt wird).
+
 * **v3.37:**
   * **VideoMaker — Inkompatibles ComfyUI-TeaCache entfernt (`modules/video_comfy.py`):** `ComfyUI-TeaCache` (`welltop-cn/ComfyUI-TeaCache`) aus der Liste der optionalen Extensions in `list_essential_extensions()` entfernt, da es mit aktuellen ComfyUI-Versionen einen Import-Fehler auslöst (`precompute_freqs_cis` in `comfy.ldm.lightricks.model` entfernt) und `_attach_cache_node()` ohnehin natives `EasyCache` sowie `ComfyUI-MagCache` bevorzugt.
 
@@ -197,12 +200,12 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v3.33:**
   * **MusicMaker — Musik-Ausgaben ohne Duplikate verschieben (`modules/music_maker/music_service.py`):** `_move_file_clean()` und `_move_media_to_custom_dir()` ergänzt, sodass bei gesetztem **Musik-Ausgabeordner** (`music_output_dir`) in den Einstellungen erzeugte Audiodateien, Sidecar-`.srt`-Untertitel sowie Plenio-v2-/Voice-Swap-Ausgaben direkt aus `ComfyUI/output/<Unterordner>` und `data/music/renders` in den `music_output_dir` **verschoben** werden, statt doppelte Kopien zu hinterlassen; `_view()`, `fetch_audio_to_file()` und `delete_history_item()` auf direktes Auflösen und Löschen im `music_output_dir` erweitert.
 
+<details>
+<summary>Ältere Releases (v1.21 – v3.31)</summary>
+
 * **v3.31 (umfasst v3.09 – v3.31):**
   * **VideoMaker — SeedVR2 2K/4K-Upscaler, vereinheitlichtes UI, Persistenz & Pfad-/Dialog-Fixes (`modules/video_comfy.py`, `modules/video_stitcher.py`, `modules/video_maker.py`, `web/index.html`, `web/video_module.js`, `web/style.css`):** `SeedVR2VideoUpscaler` (`1080p` / `2K` / `4K`) und FFmpeg-Lanczos-Upscaling inkl. `POST /api/video/upscale` und **💎 KI Video-Upscaler (YouTube 2K / 4K)**-Karte im Studio-Player ergänzt; Ausgangsindex `["4", 2]` bei `RelayVSRConditioning` korrigiert; `#vm_modeSeg` als ruhiges 2-Spalten-Raster umgebaut und Auto-Upscale + Zielauflösung in `#vm_selUpscaleTarget` zusammengeführt; `ui_state` / GPU-Profil dauerhaft über Neustarts persistiert und `None`-Rückgaben in `handle_get()` / `handle_post()` behoben; `get_custom_nodes_path()` auf `shlex.split` sowie alle Windows-Laufwerke `C:`–`Z:` erweitert; und klares Toast-Feedback in `checkModels()` / `openDownloadModal()` ergänzt, wenn bereits alle Modelle vorliegen oder die Prüfung fehlschlägt.
   * **MusicMaker — Live-Fortschritt für MiniMax Music 3 / Plenio v2, Editor-Wiederherstellung & Viking-Template (`modules/music_maker/music_service.py`, `web/music/app.js`, `web/music/style.css`, `data/plenio_templates.json`):** `_poll_plenio_v2_job()` wertet numerischen Fortschritt sowie `stage`-Labels mit laufender `~XX %`-Schätzung und `#pBar.is-indeterminate`-Animation aus; `loadSongIntoEditor()` und `_postprocess_song_results()` stellen Song-Engine (`YuE2` vs. `MiniMax Music 3`) sowie `record`-/Lyrics-Metadaten wieder her; und die neue Vorlage `folk/viking-dark-nordic-vocal` (*Cinematic Viking / Dark Nordic*) wurde ergänzt.
-
-<details>
-<summary>Ältere Releases (v1.21 – v3.08)</summary>
 
 * **v3.08:**
   * **Gallery — Ungenutzte Inline-`<lora:...>`-Prompt-Tags in ComfyUI-Workflows ignorieren (`server.py`, `modules/gallery_indexer.py`):** `extract_image_metadata()` übernimmt Inline-`<lora:...>`-Tags aus `positive_prompt` (z. B. `TAPromptHub`) nicht mehr, wenn `has_comfy_prompt` wahr ist (ComfyUI lädt LoRAs nur über dedizierte Loader-Nodes, nicht aus dem Prompt-Text), und erhöht `meta_v` (`4` → `5`), sodass gecachte Einträge automatisch aktualisiert werden.

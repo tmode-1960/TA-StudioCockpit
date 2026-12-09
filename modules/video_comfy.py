@@ -1076,15 +1076,6 @@ class ComfyClient:
                 "required": False,
             },
             {
-                "id": "magcache",
-                "folder": "ComfyUI-MagCache",
-                "title": "ComfyUI MagCache (Magnitude-Aware Speedup)",
-                "repo_url": "https://github.com/Zehong-Ma/ComfyUI-MagCache.git",
-                "description": "Magnitude-aware timestep caching for 1.5x-2x faster video diffusion with minimal detail loss" if is_en else "Magnitude-Aware Caching für 1,5x-2x schnelleres Rendering mit geringem Detailverlust",
-                "check_node": "MagCache",
-                "required": False,
-            },
-            {
                 "id": "sol_attn",
                 "folder": "ComfyUI-sol-attn",
                 "title": "ComfyUI Sol-Attn (Sparse Attention for H3)",
