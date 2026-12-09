@@ -1076,15 +1076,6 @@ class ComfyClient:
                 "required": False,
             },
             {
-                "id": "teacache",
-                "folder": "ComfyUI-TeaCache",
-                "title": "ComfyUI TeaCache (1.5x-2x Speedup)",
-                "repo_url": "https://github.com/welltop-cn/ComfyUI-TeaCache.git",
-                "description": "Timestep Embedding Aware Cache for 1.5x-2x faster video diffusion" if is_en else "Timestep Embedding Aware Cache für 1.5x-2x schnellere Video-Generierung",
-                "check_node": "TeaCache",
-                "required": False,
-            },
-            {
                 "id": "magcache",
                 "folder": "ComfyUI-MagCache",
                 "title": "ComfyUI MagCache (Magnitude-Aware Speedup)",

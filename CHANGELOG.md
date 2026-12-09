@@ -2,6 +2,11 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.37] – 2026-12-09
+### VideoMaker — Remove Incompatible ComfyUI-TeaCache from Optional Extensions
+- **Optional Extensions Cleanup (`modules/video_comfy.py`):**
+  - Removed `ComfyUI-TeaCache` (`welltop-cn/ComfyUI-TeaCache`) from `list_essential_extensions()`, as it fails to import on current ComfyUI versions (`ImportError: cannot import name 'precompute_freqs_cis' from 'comfy.ldm.lightricks.model'`) and `_attach_cache_node()` already prefers native `EasyCache` and `ComfyUI-MagCache`.
+
 ## [v3.36] – 2026-12-09
 ### Settings — Explicit ComfyUI Folder Configuration
 - **ComfyUI Folder Field (`web/index.html`, `web/app.js`, `server.py`):**

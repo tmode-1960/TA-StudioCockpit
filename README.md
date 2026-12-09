@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v3.36 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.37 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -185,6 +185,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v3.37:**
+  * **VideoMaker — Remove Incompatible ComfyUI-TeaCache (`modules/video_comfy.py`):** Removed `ComfyUI-TeaCache` (`welltop-cn/ComfyUI-TeaCache`) from the optional extensions list in `list_essential_extensions()`, as it fails to import on current ComfyUI versions (`precompute_freqs_cis` removed from `comfy.ldm.lightricks.model`) and `_attach_cache_node()` already prefers native `EasyCache` and `ComfyUI-MagCache`.
+
 * **v3.36:**
   * **Settings — Explicit ComfyUI Folder Configuration (`web/index.html`, `web/app.js`, `server.py`):** Added an explicit **ComfyUI Folder (optional)** (`#inpComfyDir` + `#btnBrowseComfyDir`) input with folder browser in **Settings & Connections**, persisted to `comfy_dir` in `data/config.json`, synced with the Missing Nodes dialog, and honored by `_resolve_comfy_paths()` in WSL mode as well.
 
@@ -198,11 +201,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
   * **VideoMaker — SeedVR2 2K/4K Upscaler, Unified UI, Persistence & Path/Dialog Fixes (`modules/video_comfy.py`, `modules/video_stitcher.py`, `modules/video_maker.py`, `web/index.html`, `web/video_module.js`, `web/style.css`):** Added `SeedVR2VideoUpscaler` (`1080p` / `2K` / `4K`) and FFmpeg Lanczos upscaling plus `POST /api/video/upscale` and the **💎 AI Video Upscaler (YouTube 2K / 4K)** Studio Player card; fixed `RelayVSRConditioning` output index `["4", 2]`; converted `#vm_modeSeg` into a balanced 2-column grid and merged Auto-Upscale + target resolution into `#vm_selUpscaleTarget`; persisted `ui_state` / GPU profile across restarts and fixed `handle_get()` / `handle_post()` returning `None`; updated `get_custom_nodes_path()` to tokenize process command lines via `shlex.split` and scan all Windows drives `C:`–`Z:`; and added clear toast feedback in `checkModels()` / `openDownloadModal()` when all models are already ready or a check fails.
   * **MusicMaker — Live MiniMax Music 3 / Plenio v2 Progress, Editor Restoration & Viking Template (`modules/music_maker/music_service.py`, `web/music/app.js`, `web/music/style.css`, `data/plenio_templates.json`):** Updated `_poll_plenio_v2_job()` to parse numeric progress and `stage` labels with a smooth `~XX%` fallback + `#pBar.is-indeterminate` shimmer; restored Song Engine (`YuE2` vs. `MiniMax Music 3`) and `record` / `brief["vocals.lyrics"]` metadata in `loadSongIntoEditor()` and `_postprocess_song_results()`; and added the `folk/viking-dark-nordic-vocal` (*Cinematic Viking / Dark Nordic*) template.
 
+<details>
+<summary>Older releases (v1.21 – v3.08)</summary>
+
 * **v3.08:**
   * **Gallery — Skip Unused Inline `<lora:...>` Prompt Tags in ComfyUI Workflows (`server.py`, `modules/gallery_indexer.py`):** Stopped `extract_image_metadata()` from merging inline `<lora:...>` tags found in `positive_prompt` (e.g. `TAPromptHub`) when `has_comfy_prompt` is true (ComfyUI only loads LoRAs via dedicated loader nodes, not from prompt text), and bumped `meta_v` (`4` → `5`) so cached entries refresh automatically.
-
-<details>
-<summary>Older releases (v1.21 – v3.07)</summary>
 
 * **v3.07:**
   * **Gallery — Readable LoRA Chips & Active-Only Filtering (`web/style.css`, `server.py`, `modules/gallery_indexer.py`):** Fixed `.gal-lb-tech-chip.is-lora` using `--accent-soft` (14% opacity) as text color instead of `--accent-bright` (`#c4b5fd`), making LoRA chips in the Lightbox Inspector crisp and readable; fixed `extract_image_metadata()` to unwrap `Lora Loader (LoraManager)`'s `{"__value__": [...]}` payload, exclude `active: false` and zero-strength LoRAs across all loader nodes instead of re-importing them from the raw `text` field, and bumped `meta_v` (`3` → `4`) so cached gallery items refresh automatically.
