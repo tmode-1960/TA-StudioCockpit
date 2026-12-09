@@ -2,44 +2,13 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
-## [v3.48] – 2026-12-09
-### Cleanup — Remove Auto-Layout Draft `TA-FLEXMOD-LLM_v2.95.json`
-- **Workflow Cleanup (`workflows/`):**
-  - Removed the experimental auto-grouped `TA-FLEXMOD-LLM_v2.95.json` draft, keeping `TA-FLEXMOD-LLM_v2.93.json` and `TA-FLEXMOD-LLM_v2.94.json`.
-
-## [v3.47] – 2026-12-09
-### Workflows — Clean Grouped Layout (`TA-FLEXMOD-LLM_v2.95.json`)
-- **Overlap-Free Grouped Workflow (`workflows/TA-FLEXMOD-LLM_v2.95.json`):**
-  - Created `TA-FLEXMOD-LLM_v2.95.json` with all 127 nodes organized into 8 color-coded ComfyUI groups (*Info, Notes & Timers*, *Model, LoRAs & PlatoKeys*, *Resolution, Seed & Latent*, *Prompt, Smart LLM & Conditioning*, *Sampling, SLG & VAE Decode*, *Post-FX, Sharpen, Grain & Watermark*, *SeedVR2 4K Upscale*, *Save & Image Compare*) and 0 overlapping nodes, while keeping `v2.94` active in `server.py` / `StudioCockpit.spec` and preserving 100% identical links, node settings, and generated API prompts.
-
-## [v3.46] – 2026-12-09
-### Image Studio — Pixaroma Resolution `Normal | Big` Toggle
-- **High-Megapixel Preset Switch (`web/index.html`, `web/style.css`, `web/app.js`):**
-  - Added the `Normal | Big` toggle (`#pixScaleSwitch`) to the **Resolution Pixaroma** header, matching the updated `ComfyUI-Pixaroma` node.
-  - Added `PIXAROMA_BIG_SIZES` and `PIXAROMA_BIG_DEFAULTS` (4–17 MP presets across all 9 aspect ratios on the 32 px grid, e.g. `2560 × 1440` up to `5472 × 3072` for `16:9`), with full `pix_scale` persistence in `saveState()` / `restoreState()`.
-
-## [v3.45] – 2026-12-09
-### Cleanup — Remove Legacy `TA-FLEXMOD-LLM` Workflows (`v2.90`–`v2.92`)
-- **Workflow Folder Cleanup (`workflows/`):**
-  - Removed obsolete `TA-FLEXMOD-LLM_v2.90.json`, `TA-FLEXMOD-LLM_v2.91.json`, and `TA-FLEXMOD-LLM_v2.92.json`, keeping `TA-FLEXMOD-LLM_v2.93.json` and `TA-FLEXMOD-LLM_v2.94.json`.
-
-## [v3.44] – 2026-12-09
-### Build Fix — Bundle `TA-FLEXMOD-LLM_v2.94.json` in PyInstaller EXE
-- **PyInstaller Spec Fix (`StudioCockpit.spec`):**
-  - Updated `datas` entry from `workflows/TA-FLEXMOD-LLM_v2.93.json` to `workflows/TA-FLEXMOD-LLM_v2.94.json` so the frozen `StudioCockpit.exe` includes the `v2.94` workflow at runtime.
-
-## [v3.43] – 2026-12-09
-### Image Studio — KROMOSS Default Sampler & Shift Tuning
-- **KROMOSS Preset Defaults (`web/app.js`, `server.py`):**
-  - Updated `SAMPLER_SUGGESTIONS["KROMOSS"]` in `web/app.js` from `"MOSS-Image 8 Step"` to `"MOSS-Image SFT"` (`50 Steps · euler/sgm_uniform · CFG 3.0`) to match the un-distilled full KROMOSS model without the 8-step DMD2 LoRA.
-  - Set default `shift` to `5` for the `KROMOSS` entry in `DEFAULT_MODEL_PRESETS` (`server.py`).
-
-## [v3.42] – 2026-12-09
-### Image Studio — MOSS / KROMOSS SkipLayerGuidanceDiTSimple (`TA-FLEXMOD-LLM v2.94`)
-- **Conditional DiT Layer Guidance (`workflows/TA-FLEXMOD-LLM_v2.94.json`, `comfy_client.py`, `server.py`):**
-  - Created `workflows/TA-FLEXMOD-LLM_v2.94.json` (preserving `v2.93`) with a `SkipLayerGuidanceDiTSimple` node (`single_layers="22"`, `start_percent=0.0`, `end_percent=0.5`) gated behind a `LazySwitchKJ` (`2143`) before `TAKSampler` (`2107`).
-  - Updated `build_flexmod_api_prompt()` in `comfy_client.py` to automatically enable node `2143` only when `model_preset` is a MOSS / KROMOSS model and `CFG > 1.0`, bypassing it with zero overhead for all other models.
-  - Updated `WORKFLOW_PATH` / `WORKFLOW_VERSION` / `WORKFLOW_NAME` in `server.py` to `v2.94`.
+## [v3.48] – 2026-12-09 (includes v3.42 – v3.48)
+### Image Studio — MOSS / KROMOSS Support, `TA-FLEXMOD-LLM v2.94` & Pixaroma `Normal | Big`
+- **MOSS / KROMOSS Workflow & Presets (`workflows/TA-FLEXMOD-LLM_v2.94.json`, `comfy_client.py`, `server.py`, `web/app.js`, `StudioCockpit.spec`):**
+  - Added `TA-FLEXMOD-LLM_v2.94.json` (preserving `v2.93`) with a conditional `SkipLayerGuidanceDiTSimple` node (`single_layers="22"`, `0.0–0.5`) gated behind `LazySwitchKJ` (`2143`) before `TAKSampler`; `build_flexmod_api_prompt()` enables it automatically only for MOSS / KROMOSS models when `CFG > 1.0`.
+  - Updated `KROMOSS` defaults (`SAMPLER_SUGGESTIONS["KROMOSS"]` → `"MOSS-Image SFT"` with `50 Steps · euler/sgm_uniform · CFG 3.0`, default `shift: 5` in `DEFAULT_MODEL_PRESETS`) and removed obsolete legacy `TA-FLEXMOD-LLM_v2.90.json`–`v2.92.json` workflows.
+- **Pixaroma Resolution `Normal | Big` Toggle (`web/index.html`, `web/style.css`, `web/app.js`):**
+  - Added the `Normal | Big` scale toggle (`#pixScaleSwitch`) and `PIXAROMA_BIG_SIZES` / `PIXAROMA_BIG_DEFAULTS` (4–17 MP presets across all 9 aspect ratios on the 32 px grid, e.g. `2560 × 1440` up to `5472 × 3072` for `16:9`) to the **Resolution Pixaroma** card with `pix_scale` persistence.
 
 ## [v3.40] – 2026-12-09
 ### Auto-Updater — Periodic Background Check & Blinking Version Badge

@@ -185,29 +185,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
-* **v3.48:**
-  * **Cleanup — Remove Auto-Layout Draft (`workflows/`):** Removed the experimental `TA-FLEXMOD-LLM_v2.95.json` layout draft, keeping `TA-FLEXMOD-LLM_v2.93.json` and `TA-FLEXMOD-LLM_v2.94.json`.
-
-* **v3.47:**
-  * **Workflows — Clean Grouped Layout (`workflows/TA-FLEXMOD-LLM_v2.95.json`):** Created `TA-FLEXMOD-LLM_v2.95.json` organizing all 127 nodes into 8 color-coded ComfyUI groups with zero overlapping nodes while keeping `v2.94` active in `server.py` / `StudioCockpit.spec` and preserving 100% functional parity.
-
-* **v3.46:**
+* **v3.48 (includes v3.42 – v3.48):**
+  * **Image Studio — MOSS / KROMOSS Support & `TA-FLEXMOD-LLM v2.94` (`workflows/TA-FLEXMOD-LLM_v2.94.json`, `comfy_client.py`, `server.py`, `web/app.js`, `StudioCockpit.spec`):** Added `TA-FLEXMOD-LLM_v2.94.json` (keeping `v2.93` intact) with `SkipLayerGuidanceDiTSimple` (`single_layers="22"`, `0.0–0.5`) gated behind `LazySwitchKJ` (`2143`) and enabled automatically for MOSS / KROMOSS models at `CFG > 1.0`; updated `KROMOSS` defaults (`MOSS-Image SFT` sampler preset, default `shift: 5`); and removed obsolete `v2.90`–`v2.92` workflow files.
   * **Image Studio — Pixaroma Resolution `Normal | Big` Toggle (`web/index.html`, `web/style.css`, `web/app.js`):** Added the `Normal | Big` toggle (`#pixScaleSwitch`) and `PIXAROMA_BIG_SIZES` / `PIXAROMA_BIG_DEFAULTS` (4–17 MP presets across all 9 aspect ratios, e.g. `2560 × 1440` up to `5472 × 3072` for `16:9`) to the **Resolution Pixaroma** card with `pix_scale` state persistence.
-
-* **v3.45:**
-  * **Cleanup — Remove Legacy Workflows (`workflows/`):** Removed obsolete `TA-FLEXMOD-LLM_v2.90.json` through `v2.92.json`, keeping `TA-FLEXMOD-LLM_v2.93.json` and `TA-FLEXMOD-LLM_v2.94.json`.
-
-* **v3.44:**
-  * **Build Fix — Bundle `TA-FLEXMOD-LLM_v2.94.json` (`StudioCockpit.spec`):** Updated the PyInstaller `datas` entry from `workflows/TA-FLEXMOD-LLM_v2.93.json` to `workflows/TA-FLEXMOD-LLM_v2.94.json` so the frozen `StudioCockpit.exe` includes the `v2.94` workflow.
-
-<details>
-<summary>Older releases (v1.21 – v3.43)</summary>
-
-* **v3.43:**
-  * **Image Studio — KROMOSS Default Sampler & Shift Tuning (`web/app.js`, `server.py`):** Updated `SAMPLER_SUGGESTIONS["KROMOSS"]` from `"MOSS-Image 8 Step"` to `"MOSS-Image SFT"` (`50 Steps · euler/sgm_uniform · CFG 3.0`) for the full KROMOSS model without 8-step DMD2 LoRA, and set default `shift` to `5` in `DEFAULT_MODEL_PRESETS`.
-
-* **v3.42:**
-  * **Image Studio — MOSS / KROMOSS SkipLayerGuidanceDiTSimple (`workflows/TA-FLEXMOD-LLM_v2.94.json`, `comfy_client.py`, `server.py`):** Created `TA-FLEXMOD-LLM_v2.94.json` (keeping `v2.93` intact) with `SkipLayerGuidanceDiTSimple` (`single_layers="22"`, `0.0–0.5`) gated behind `LazySwitchKJ` (`2143`) before `TAKSampler`, and updated `build_flexmod_api_prompt()` to enable it automatically only for MOSS / KROMOSS models when `CFG > 1.0`.
 
 * **v3.40:**
   * **Auto-Updater — Periodic Background Check & Blinking Version Badge (`web/app.js`, `web/style.css`):** Added a 30-minute background `setInterval` check (`checkUpdates(false, true)`) in `initUpdateChecker()` so running instances detect new GitHub releases without popping up the modal mid-work, and added `.brand-badge.is-update-blink` (yellow blink + update tooltip) on `#brandVersion` when an update is available.
@@ -220,6 +200,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 * **v3.37:**
   * **VideoMaker — Remove Incompatible ComfyUI-TeaCache (`modules/video_comfy.py`):** Removed `ComfyUI-TeaCache` (`welltop-cn/ComfyUI-TeaCache`) from the optional extensions list in `list_essential_extensions()`, as it fails to import on current ComfyUI versions (`precompute_freqs_cis` removed from `comfy.ldm.lightricks.model`) and `_attach_cache_node()` already prefers native `EasyCache` and `ComfyUI-MagCache`.
+
+<details>
+<summary>Older releases (v1.21 – v3.36)</summary>
 
 * **v3.36:**
   * **Settings — Explicit ComfyUI Folder Configuration (`web/index.html`, `web/app.js`, `server.py`):** Added an explicit **ComfyUI Folder (optional)** (`#inpComfyDir` + `#btnBrowseComfyDir`) input with folder browser in **Settings & Connections**, persisted to `comfy_dir` in `data/config.json`, synced with the Missing Nodes dialog, and honored by `_resolve_comfy_paths()` in WSL mode as well.
