@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v3.44 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.45 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -185,6 +185,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v3.45:**
+  * **Bereinigung — Alte Workflows entfernt (`workflows/`):** Veraltete Dateien `TA-FLEXMOD-LLM_v2.90.json` bis `v2.92.json` entfernt; `TA-FLEXMOD-LLM_v2.93.json` und `TA-FLEXMOD-LLM_v2.94.json` bleiben erhalten.
+
 * **v3.44:**
   * **Build-Fix — `TA-FLEXMOD-LLM_v2.94.json` in EXE einbinden (`StudioCockpit.spec`):** PyInstaller-`datas`-Eintrag von `workflows/TA-FLEXMOD-LLM_v2.93.json` auf `workflows/TA-FLEXMOD-LLM_v2.94.json` aktualisiert, damit die kompilierte `StudioCockpit.exe` den `v2.94`-Workflow enthält.
 
@@ -197,11 +200,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v3.40:**
   * **Auto-Updater — Periodische Hintergrundprüfung & blinkendes Versions-Badge (`web/app.js`, `web/style.css`):** 30-Minuten-Hintergrund-Polling (`checkUpdates(false, true)`) in `initUpdateChecker()` ergänzt, damit laufende Instanzen neue GitHub-Releases erkennen, ohne die Arbeit durch ein Popup zu unterbrechen; zudem blinkt `#brandVersion` per `.brand-badge.is-update-blink` gelb inkl. Update-Tooltip, sobald ein Update verfügbar ist.
 
+<details>
+<summary>Ältere Releases (v1.21 – v3.39)</summary>
+
 * **v3.39:**
   * **VideoMaker — Feedback & Cache-Busting beim Extension-Status-Check (`web/index.html`, `web/video_module.js`):** Ladezustand (`Prüfe...` / `Checking...`), Toast-Bestätigung, `no-store` Cache-Busting und automatisches `refreshRefPacksCatalog()` beim Klick auf `#vm_btnCheckExtensions` in `loadExtensions(manual)` ergänzt.
-
-<details>
-<summary>Ältere Releases (v1.21 – v3.38)</summary>
 
 * **v3.38:**
   * **VideoMaker — Überflüssiges ComfyUI-MagCache entfernt (`modules/video_comfy.py`):** `ComfyUI-MagCache` (`Zehong-Ma/ComfyUI-MagCache`) aus der Liste der optionalen Extensions in `list_essential_extensions()` entfernt, da MiniMax H3 `_apply_video_cache_node()` nicht nutzt und aktuelle ComfyUI-Versionen bereits natives `EasyCache` mitbringen (das im `auto`-Modus bevorzugt wird).

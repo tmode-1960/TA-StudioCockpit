@@ -2,6 +2,11 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.45] – 2026-12-09
+### Cleanup — Remove Legacy `TA-FLEXMOD-LLM` Workflows (`v2.90`–`v2.92`)
+- **Workflow Folder Cleanup (`workflows/`):**
+  - Removed obsolete `TA-FLEXMOD-LLM_v2.90.json`, `TA-FLEXMOD-LLM_v2.91.json`, and `TA-FLEXMOD-LLM_v2.92.json`, keeping `TA-FLEXMOD-LLM_v2.93.json` and `TA-FLEXMOD-LLM_v2.94.json`.
+
 ## [v3.44] – 2026-12-09
 ### Build Fix — Bundle `TA-FLEXMOD-LLM_v2.94.json` in PyInstaller EXE
 - **PyInstaller Spec Fix (`StudioCockpit.spec`):**
