@@ -2295,15 +2295,25 @@ async function downloadOptionalModel(modelName, btnEl) {
 }
 
 // --- ComfyUI Extensions & Nodes Management ---
-async function loadExtensions() {
+async function loadExtensions(manual = false) {
   const container = vmGetEl("extensionListContainer");
   if (!container) return;
 
+  const checkBtn = vmGetEl("btnCheckExtensions");
+  const origBtnText = checkBtn ? checkBtn.textContent : "";
+  if (checkBtn) {
+    checkBtn.disabled = true;
+    checkBtn.textContent = currentLang === "de" ? "Prüfe..." : "Checking...";
+  }
+
   try {
-    const res = await fetch("/api/video/comfy/extensions");
+    const res = await fetch(`/api/video/comfy/extensions?_=${Date.now()}`, { cache: "no-store" });
     if (!res.ok) throw new Error("Status failed");
     const data = await res.json();
     const exts = data.extensions || [];
+    if (typeof refreshRefPacksCatalog === "function") {
+      refreshRefPacksCatalog();
+    }
 
     if (exts.length === 0) {
       container.innerHTML = `<span style="font-size:12px; color:var(--mute);">No extensions detected.</span>`;
@@ -2349,12 +2359,26 @@ async function loadExtensions() {
         installExtension(btn.dataset.repo || "", btn.dataset.folder || "", btn.id);
       });
     });
+    if (manual) {
+      showToast(
+        anyNeedsRestart
+          ? (currentLang === "de" ? "Status aktualisiert — ComfyUI-Neustart noch ausstehend." : "Status updated — ComfyUI restart still needed.")
+          : (currentLang === "de" ? "Extension-Status aktualisiert ✅" : "Extension status updated ✅"),
+        anyNeedsRestart ? "warn" : "success",
+        3000
+      );
+    }
   } catch (err) {
     container.innerHTML = "";
     const errEl = document.createElement("span");
     errEl.style.cssText = "font-size:12px; color:var(--danger);";
     errEl.textContent = `Error loading extensions: ${err}`;
     container.appendChild(errEl);
+  } finally {
+    if (checkBtn) {
+      checkBtn.disabled = false;
+      checkBtn.textContent = origBtnText || t("btnCheckNow");
+    }
   }
 }
 

@@ -2,6 +2,11 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.39] – 2026-12-09
+### VideoMaker — Extension Status Check Feedback & Cache-Busting
+- **Check Status Again Button (`web/index.html`, `web/video_module.js`):**
+  - Added loading state (`Checking...` / `Prüfe...`), toast confirmation, cache-busting (`?_=<timestamp>`, `cache: "no-store"`), and automatic `refreshRefPacksCatalog()` refresh to `loadExtensions(manual)` when clicking `#vm_btnCheckExtensions`.
+
 ## [v3.38] – 2026-12-09
 ### VideoMaker — Remove Redundant ComfyUI-MagCache from Optional Extensions
 - **Optional Extensions Cleanup (`modules/video_comfy.py`):**

@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v3.38 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.39 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -185,6 +185,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v3.39:**
+  * **VideoMaker — Extension Status Check Feedback & Cache-Busting (`web/index.html`, `web/video_module.js`):** Added loading state (`Checking...` / `Prüfe...`), toast confirmation, `no-store` cache-busting, and automatic `refreshRefPacksCatalog()` refresh to `loadExtensions(manual)` on `#vm_btnCheckExtensions`.
+
 * **v3.38:**
   * **VideoMaker — Remove Redundant ComfyUI-MagCache (`modules/video_comfy.py`):** Removed `ComfyUI-MagCache` (`Zehong-Ma/ComfyUI-MagCache`) from the optional extensions list in `list_essential_extensions()`, as MiniMax H3 does not use `_apply_video_cache_node()` and current ComfyUI versions already include native `EasyCache` (preferred by `auto` mode).
 
@@ -197,11 +200,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v3.34:**
   * **Auto-Updater — Parallel Multi-Stream Range Downloads (`modules/updater.py`):** Added `_download_update_archive()` and `_download_single_stream()` using up to 6 concurrent HTTP `Range` streams (`256 KB` buffer, pre-allocated target file, per-range retries, and automatic single-stream fallback) to avoid slow single-stream throttling on GitHub's asset CDN.
 
+<details>
+<summary>Older releases (v1.21 – v3.33)</summary>
+
 * **v3.33:**
   * **MusicMaker — Move Music Outputs Without Duplicates (`modules/music_maker/music_service.py`):** Added `_move_file_clean()` and `_move_media_to_custom_dir()` so that when a **Music Output Folder** (`music_output_dir`) is configured in Settings, generated audio files, sidecar `.srt` subtitles, and Plenio v2 / Voice Swap outputs are **moved** from `ComfyUI/output/<subfolder>` and `data/music/renders` into `music_output_dir` instead of leaving duplicate copies behind; updated `_view()`, `fetch_audio_to_file()`, and `delete_history_item()` to resolve and delete files directly in `music_output_dir`.
-
-<details>
-<summary>Older releases (v1.21 – v3.31)</summary>
 
 * **v3.31 (includes v3.09 – v3.31):**
   * **VideoMaker — SeedVR2 2K/4K Upscaler, Unified UI, Persistence & Path/Dialog Fixes (`modules/video_comfy.py`, `modules/video_stitcher.py`, `modules/video_maker.py`, `web/index.html`, `web/video_module.js`, `web/style.css`):** Added `SeedVR2VideoUpscaler` (`1080p` / `2K` / `4K`) and FFmpeg Lanczos upscaling plus `POST /api/video/upscale` and the **💎 AI Video Upscaler (YouTube 2K / 4K)** Studio Player card; fixed `RelayVSRConditioning` output index `["4", 2]`; converted `#vm_modeSeg` into a balanced 2-column grid and merged Auto-Upscale + target resolution into `#vm_selUpscaleTarget`; persisted `ui_state` / GPU profile across restarts and fixed `handle_get()` / `handle_post()` returning `None`; updated `get_custom_nodes_path()` to tokenize process command lines via `shlex.split` and scan all Windows drives `C:`–`Z:`; and added clear toast feedback in `checkModels()` / `openDownloadModal()` when all models are already ready or a check fails.
