@@ -2,18 +2,15 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
-## [v3.49] – 2026-12-09
-### Image Studio — Live `Model Shift (AuraFlow)` Indicator
-- **Sampling Tab Status Badge (`web/index.html`, `web/app.js`):**
-  - Added a live **Model Shift (AuraFlow)** indicator (`#modelShiftGroup`, `#modelShiftVal`, `#modelShiftHint`) directly below **Flux Guidance Gate** that displays the active `shift` value from `TAModelPreset` (`/api/presets`) for the currently selected model (e.g. `Shift 6` or `Off (Default)`), with a click shortcut to open the Model Preset Editor.
-
-## [v3.48] – 2026-12-09 (includes v3.42 – v3.48)
-### Image Studio — MOSS / KROMOSS Support, `TA-FLEXMOD-LLM v2.94` & Pixaroma `Normal | Big`
+## [v3.49] – 2026-12-09 (includes v3.42 – v3.49)
+### Image Studio — MOSS / KROMOSS Support, `TA-FLEXMOD-LLM v2.94`, Pixaroma `Normal | Big` & Live `Model Shift`
 - **MOSS / KROMOSS Workflow & Presets (`workflows/TA-FLEXMOD-LLM_v2.94.json`, `comfy_client.py`, `server.py`, `web/app.js`, `StudioCockpit.spec`):**
   - Added `TA-FLEXMOD-LLM_v2.94.json` (preserving `v2.93`) with a conditional `SkipLayerGuidanceDiTSimple` node (`single_layers="22"`, `0.0–0.5`) gated behind `LazySwitchKJ` (`2143`) before `TAKSampler`; `build_flexmod_api_prompt()` enables it automatically only for MOSS / KROMOSS models when `CFG > 1.0`.
   - Updated `KROMOSS` defaults (`SAMPLER_SUGGESTIONS["KROMOSS"]` → `"MOSS-Image SFT"` with `50 Steps · euler/sgm_uniform · CFG 3.0`, default `shift: 5` in `DEFAULT_MODEL_PRESETS`) and removed obsolete legacy `TA-FLEXMOD-LLM_v2.90.json`–`v2.92.json` workflows.
 - **Pixaroma Resolution `Normal | Big` Toggle (`web/index.html`, `web/style.css`, `web/app.js`):**
   - Added the `Normal | Big` scale toggle (`#pixScaleSwitch`) and `PIXAROMA_BIG_SIZES` / `PIXAROMA_BIG_DEFAULTS` (4–17 MP presets across all 9 aspect ratios on the 32 px grid, e.g. `2560 × 1440` up to `5472 × 3072` for `16:9`) to the **Resolution Pixaroma** card with `pix_scale` persistence.
+- **Live `Model Shift (AuraFlow)` Indicator (`web/index.html`, `web/app.js`):**
+  - Added a live **Model Shift (AuraFlow)** indicator (`#modelShiftGroup`, `#modelShiftVal`, `#modelShiftHint`) directly below **Flux Guidance Gate** displaying the active `shift` value from `TAModelPreset` (`/api/presets`) for the selected model, with a click shortcut to open the Model Preset Editor.
 
 ## [v3.40] – 2026-12-09
 ### Auto-Updater — Periodic Background Check & Blinking Version Badge
