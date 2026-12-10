@@ -2,6 +2,11 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.52] – 2026-12-10
+### Image Studio — Optional `Unconditional Model` Field in Model Preset Editor
+- **Model Preset Editor (`web/app.js`):**
+  - Added the optional **Unconditional Model (optional)** (`unconditional_model`) dropdown to `renderNativeModelPresets()` (populated from `peModelOptions.models` with an empty `—` option, placed next to **Shift (ModelSamplingAuraFlow)**) and initialized `unconditional_model: ""` for new presets in `btnAddModelPreset`, matching `TA-ComfyUI-Nodes-Pack` v2.2.8 (`TAModelPreset`).
+
 ## [v3.50] – 2026-12-09
 ### VideoMaker — Fix `custom_nodes` Path Resolution & `comfy_dir` Config Shadowing
 - **Global `comfy_dir` Precedence & Sync (`modules/video_maker.py`, `server.py`):**

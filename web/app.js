@@ -72,6 +72,7 @@
       pe_delete_sampler_q: "Sampler-Preset \"{name}\" wirklich entfernen?",
       pe_new_model_name: "Neues Model Preset",
       pe_new_sampler_name: "Neues Sampler Preset",
+      pe_unconditional_model: "Unconditional Model (optional)",
       btn_launch_comfy_opening: "⏳ Öffne Terminal…",
       btn_launch_comfy_tab: "⏳ Neuer Tab geöffnet…",
       btn_launch_comfy_started: "⏳ Terminal gestartet…",
@@ -760,6 +761,7 @@
       pe_delete_sampler_q: "Really remove sampler preset \"{name}\"?",
       pe_new_model_name: "New Model Preset",
       pe_new_sampler_name: "New Sampler Preset",
+      pe_unconditional_model: "Unconditional Model (optional)",
       btn_launch_comfy_opening: "⏳ Opening terminal…",
       btn_launch_comfy_tab: "⏳ New tab opened…",
       btn_launch_comfy_started: "⏳ Terminal started…",
@@ -8759,6 +8761,10 @@
       inpShift.value = p.shift !== undefined && p.shift !== null ? String(p.shift) : "";
       inpShift.addEventListener("input", () => { p.shift = inpShift.value; });
 
+      const selUncondModel = document.createElement("select");
+      selUncondModel.appendChild(makeSelectOptions(peModelOptions.models, p.unconditional_model || "", true));
+      selUncondModel.addEventListener("change", () => { p.unconditional_model = selUncondModel.value; });
+
       const row1 = document.createElement("div");
       row1.className = "pe-grid-2";
       row1.append(mkField("Preset Name", inpName), mkField("Model File", selModel));
@@ -8777,7 +8783,10 @@
 
       const row5 = document.createElement("div");
       row5.className = "pe-grid-2";
-      row5.append(mkField("Shift (ModelSamplingAuraFlow)", inpShift));
+      row5.append(
+        mkField("Shift (ModelSamplingAuraFlow)", inpShift),
+        mkField(t("pe_unconditional_model", "Unconditional Model (optional)"), selUncondModel)
+      );
 
       const actions = document.createElement("div");
       actions.className = "pe-card-actions";
@@ -9043,6 +9052,7 @@
       vae_name: peModelOptions.vaes[0] || "",
       weight_dtype: "auto",
       shift: "",
+      unconditional_model: "",
       _expanded: true,
     });
     renderNativeModelPresets();

@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v3.50 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.52 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -185,6 +185,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v3.52:**
+  * **Image Studio — Optional `Unconditional Model` Field in Model Preset Editor (`web/app.js`):** Added the optional **Unconditional Model (optional)** (`unconditional_model`) selector to the Model Preset Editor (`renderNativeModelPresets()` and `btnAddModelPreset`), matching `TA-ComfyUI-Nodes-Pack` v2.2.8 (`TAModelPreset`) for dual-model workflows such as Ideogram 4.
+
 * **v3.50:**
   * **VideoMaker — Fix `custom_nodes` Path Resolution & `comfy_dir` Config Shadowing (`modules/video_maker.py`, `modules/video_comfy.py`, `server.py`):** Fixed `video_maker.load_config()` letting stale `comfy_dir` entries in `data/video_maker/config.json` shadow **Settings & Connections** (`data/config.json`), stopped `POST /api/video/config` from freezing global `comfy_dir` into the module config, synced `POST /api/config` `comfy_dir` updates, and added `comfy_launch_cmd` and `output_dir` fallbacks to `ComfyClient.get_custom_nodes_path()` for custom install locations.
 
@@ -199,11 +202,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v3.39:**
   * **VideoMaker — Extension Status Check Feedback & Cache-Busting (`web/index.html`, `web/video_module.js`):** Added loading state (`Checking...` / `Prüfe...`), toast confirmation, `no-store` cache-busting, and automatic `refreshRefPacksCatalog()` refresh to `loadExtensions(manual)` on `#vm_btnCheckExtensions`.
 
+<details>
+<summary>Older releases (v1.21 – v3.38)</summary>
+
 * **v3.38:**
   * **VideoMaker — Remove Redundant ComfyUI-MagCache (`modules/video_comfy.py`):** Removed `ComfyUI-MagCache` (`Zehong-Ma/ComfyUI-MagCache`) from the optional extensions list in `list_essential_extensions()`, as MiniMax H3 does not use `_apply_video_cache_node()` and current ComfyUI versions already include native `EasyCache` (preferred by `auto` mode).
-
-<details>
-<summary>Older releases (v1.21 – v3.37)</summary>
 
 * **v3.37:**
   * **VideoMaker — Remove Incompatible ComfyUI-TeaCache (`modules/video_comfy.py`):** Removed `ComfyUI-TeaCache` (`welltop-cn/ComfyUI-TeaCache`) from the optional extensions list in `list_essential_extensions()`, as it fails to import on current ComfyUI versions (`precompute_freqs_cis` removed from `comfy.ldm.lightricks.model`) and `_attach_cache_node()` already prefers native `EasyCache` and `ComfyUI-MagCache`.
