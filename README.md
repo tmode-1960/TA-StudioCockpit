@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v3.67 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.68 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -185,6 +185,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v3.68:**
+  * **Single-Instance Lock (`server.py`):** Added `_acquire_single_instance_lock()` using a Windows named mutex (`Local\tA-Studio-Cockpit-SingleInstance`, with an `fcntl.flock` fallback on non-Windows platforms) at the start of `main()` so only one StudioCockpit instance can run at a time; a second launch immediately exits with a clear warning message.
+
 * **v3.67:**
   * **Fast Startup, ComfyUI Status & `Image2Prompt` Upload Stability (`server.py`, `web/app.js`):** Updated `_collect_installed_comfy_models()` and `handle_generate()` VAE validation to query fast `/object_info/{loader_node}` endpoints first (falling back to `/models/*` only when needed), switched `handle_check_nodes()` to bounded per-node `/object_info/{node}` checks with retry/indeterminate tracking instead of the slow bulk `/object_info` dump (preventing >10s ComfyUI event-loop stalls on ComfyUI v0.19+ that broke `/upload/image` for `Image2Prompt`), and parallelized `checkComfyStatus()`, `checkLLMStatus()`, `refreshPresetsFromComfy()`, `loadLLMModelsFromComfy()`, and `syncWorkflowLoras()` in `initApp()`.
 
@@ -197,11 +200,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v3.62:**
   * **MusicMaker — Mastered 48 kHz FLAC Input for `Enhance & Master` Stems (`modules/music_maker/music_service.py`):** Updated `start_plenio_v2_job()` so `_run_plenio_comfy_stems_fallback()` separates the mastered 48 kHz `.flac` output instead of the raw uploaded `.mp3`, reducing compression artifacts in the resulting stems.
 
+<details>
+<summary>Older releases (v1.21 – v3.61)</summary>
+
 * **v3.61:**
   * **MusicMaker — BS-RoFormer Stem Fallback for `Enhance & Master` (`modules/music_maker/music_service.py`):** Added `_run_plenio_comfy_stems_fallback()` to `start_plenio_v2_job()` so checking **Export Stems** in **Enhance & Master (Plenio 2.0)** runs Plenio's `PlenioSeparateStems` + `PlenioStemMixer` (BS-RoFormer) nodes via ComfyUI `/prompt` whenever Plenio v2 omits stems, saving `vocals`, `drums`, `bass`, `other`, and `rest` `.flac` files into the song's output folder.
-
-<details>
-<summary>Older releases (v1.21 – v3.60)</summary>
 
 * **v3.60:**
   * **MusicMaker — Optional Per-Song Subfolders (`modules/music_maker/music_service.py`, `web/music/index.html`, `web/music/app.js`, `web/music/i18n.js`):** Added the `song_subfolders` setting (**Create a subfolder per song**) so generated songs (audio, stems, cover art, subtitles, Voice Swap, and Plenio 2.0 outputs) can optionally be stored in their own `<song_title>/` subfolder, with full support in `/api/music/view`, history indexing, and deletion.

@@ -2,6 +2,12 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.68] – 2026-12-10
+### Single-Instance Lock
+- **Prevent Multiple Running Instances (`server.py`):**
+  - Added `_acquire_single_instance_lock()` using a Windows named mutex (`Local\tA-Studio-Cockpit-SingleInstance` via `CreateMutexW`, with an `fcntl.flock` fallback on non-Windows platforms) right at the start of `main()`.
+  - If an instance is already running, a second launch immediately exits with a clear message (and a Windows warning dialog in the compiled `.exe`) instead of starting a duplicate process.
+
 ## [v3.67] – 2026-12-10
 ### Fast Startup, ComfyUI Status & `Image2Prompt` Upload Stability
 - **Avoid Slow `/models/*` & Bulk `/object_info` Scans (`server.py`):**

@@ -41,7 +41,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "3.67"
+APP_VERSION = "3.68"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -6876,6 +6876,42 @@ def run_native_window(url: str, server: socketserver.TCPServer) -> bool:
         return False
 
 
+_SINGLE_INSTANCE_MUTEX = None
+_SINGLE_INSTANCE_LOCK_FILE = None
+
+
+def _acquire_single_instance_lock() -> bool:
+    """Acquire an OS-level single-instance lock so only one StudioCockpit process can run."""
+    global _SINGLE_INSTANCE_MUTEX, _SINGLE_INSTANCE_LOCK_FILE
+    if sys.platform == "win32":
+        try:
+            kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+            handle = kernel32.CreateMutexW(None, False, "Local\\tA-Studio-Cockpit-SingleInstance")
+            err = ctypes.get_last_error()
+            if not handle:
+                return True
+            if err == 183:  # ERROR_ALREADY_EXISTS
+                kernel32.CloseHandle(handle)
+                return False
+            _SINGLE_INSTANCE_MUTEX = handle
+            return True
+        except Exception:
+            return True
+    try:
+        import fcntl
+        import tempfile
+
+        lock_path = os.path.join(tempfile.gettempdir(), "tA-Studio-Cockpit.lock")
+        fp = open(lock_path, "a+")
+        fcntl.flock(fp.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        _SINGLE_INSTANCE_LOCK_FILE = fp
+        return True
+    except (BlockingIOError, OSError):
+        return False
+    except Exception:
+        return True
+
+
 def main():
     global PORT, BIND_HOST
     parser = argparse.ArgumentParser(description="thomo.ART StudioCockpit")
@@ -6883,6 +6919,22 @@ def main():
     parser.add_argument("--port", type=int, default=PORT, help=f"HTTP-Port (Standard: {PORT})")
     parser.add_argument("--host", default=BIND_HOST, help=f"Bind-Adresse (Standard: {BIND_HOST})")
     args = parser.parse_args()
+
+    if not _acquire_single_instance_lock():
+        msg = (
+            "thomo.ART StudioCockpit läuft bereits.\n"
+            "Es kann nur eine Instanz gleichzeitig gestartet werden."
+        )
+        print(f"[FEHLER] {msg}")
+        if sys.platform == "win32" and getattr(sys, "frozen", False):
+            try:
+                ctypes.windll.user32.MessageBoxW(
+                    0, msg, "thomo.ART StudioCockpit", 0x30
+                )
+            except Exception:
+                pass
+        sys.exit(1)
+
     PORT = args.port
     BIND_HOST = args.host
 

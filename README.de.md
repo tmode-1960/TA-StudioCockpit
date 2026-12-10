@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v3.67 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.68 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -185,6 +185,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v3.68:**
+  * **Single-Instance-Prüfung (`server.py`):** `_acquire_single_instance_lock()` mit einem Windows Named Mutex (`Local\tA-Studio-Cockpit-SingleInstance`, sowie `fcntl.flock`-Fallback auf Nicht-Windows-Systemen) direkt am Anfang von `main()` ergänzt, sodass nur noch eine StudioCockpit-Instanz gleichzeitig laufen kann; ein zweiter Start beendet sich sofort mit einer klaren Hinweismeldung.
+
 * **v3.67:**
   * **Schneller Start, ComfyUI-Status & stabile `Image2Prompt`-Uploads (`server.py`, `web/app.js`):** `_collect_installed_comfy_models()` sowie die VAE-Prüfung in `handle_generate()` fragen nun zuerst die schnellen `/object_info/{loader_node}`-Endpunkte ab (und nutzen `/models/*` nur noch als Fallback); `handle_check_nodes()` verwendet wieder begrenzte Einzelabfragen `/object_info/{node}` mit Retry/Indeterminate-Tracking statt des langsamen Gesamt-`/object_info`-Dumps (verhindert >10s-Blockaden des ComfyUI-Event-Loops unter ComfyUI v0.19+, die `/upload/image` für `Image2Prompt` abbrechen ließen), und `initApp()` führt `checkComfyStatus()`, `checkLLMStatus()`, `refreshPresetsFromComfy()`, `loadLLMModelsFromComfy()` sowie `syncWorkflowLoras()` nun parallel aus.
 
@@ -197,11 +200,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v3.62:**
   * **MusicMaker — Gemasterte 48-kHz-FLAC als Quelle für `Enhance & Master`-Stems (`modules/music_maker/music_service.py`):** `start_plenio_v2_job()` so angepasst, dass `_run_plenio_comfy_stems_fallback()` die gemasterte 48-kHz-`.flac` statt der ursprünglichen `.mp3`-Quelldatei trennt – das reduziert Kompressionsartefakte in den erzeugten Stems (insbesondere bei `(vocals)`).
 
+<details>
+<summary>Ältere Releases (v1.21 – v3.61)</summary>
+
 * **v3.61:**
   * **MusicMaker — BS-RoFormer-Stem-Fallback für `Enhance & Master` (`modules/music_maker/music_service.py`):** `_run_plenio_comfy_stems_fallback()` in `start_plenio_v2_job()` ergänzt, sodass bei gesetztem **Stems exportieren**-Haken unter **Enhance & Master (Plenio 2.0)** automatisch Plenios eigene Nodes `PlenioSeparateStems` + `PlenioStemMixer` (BS-RoFormer) über ComfyUI `/prompt` ausgeführt werden, solange Plenio v2 keine Stems liefert; speichert `vocals`, `drums`, `bass`, `other` und `rest` als `.flac` direkt im Ausgabe- bzw. Song-Unterordner.
-
-<details>
-<summary>Ältere Releases (v1.21 – v3.60)</summary>
 
 * **v3.60:**
   * **MusicMaker — Optionales Unterverzeichnis pro Song (`modules/music_maker/music_service.py`, `web/music/index.html`, `web/music/app.js`, `web/music/i18n.js`):** Neue Einstellung `song_subfolders` (**Unterverzeichnis pro Song erstellen**), mit der generierte Songs (Audio, Stems, Cover, Untertitel, Voice Swap und Plenio-2.0-Ausgaben) optional in einem eigenen `<Songname>/`-Unterordner abgelegt werden – inkl. Unterstützung in `/api/music/view`, History-Scan und Löschung.
