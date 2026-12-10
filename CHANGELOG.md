@@ -2,6 +2,11 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.62] – 2026-12-10
+### MusicMaker — Mastered 48 kHz FLAC Input for `Enhance & Master` Stem Separation
+- **Cleaner Stem Source (`modules/music_maker/music_service.py`):**
+  - Updated `start_plenio_v2_job()` so the BS-RoFormer stem-separation fallback (`_run_plenio_comfy_stems_fallback()`) now uploads and separates the mastered 48 kHz `.flac` output from `enhance-master` (when available) instead of the original uploaded `.mp3`/source file, reducing compression artifacts and improving vocal/stem clarity.
+
 ## [v3.61] – 2026-12-10
 ### MusicMaker — BS-RoFormer Stem Fallback for Plenio 2.0 `Enhance & Master`
 - **Automatic ComfyUI Stem Separation Fallback (`modules/music_maker/music_service.py`):**

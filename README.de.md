@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v3.61 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.62 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -185,6 +185,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v3.62:**
+  * **MusicMaker — Gemasterte 48-kHz-FLAC als Quelle für `Enhance & Master`-Stems (`modules/music_maker/music_service.py`):** `start_plenio_v2_job()` so angepasst, dass `_run_plenio_comfy_stems_fallback()` die gemasterte 48-kHz-`.flac` statt der ursprünglichen `.mp3`-Quelldatei trennt – das reduziert Kompressionsartefakte in den erzeugten Stems (insbesondere bei `(vocals)`).
+
 * **v3.61:**
   * **MusicMaker — BS-RoFormer-Stem-Fallback für `Enhance & Master` (`modules/music_maker/music_service.py`):** `_run_plenio_comfy_stems_fallback()` in `start_plenio_v2_job()` ergänzt, sodass bei gesetztem **Stems exportieren**-Haken unter **Enhance & Master (Plenio 2.0)** automatisch Plenios eigene Nodes `PlenioSeparateStems` + `PlenioStemMixer` (BS-RoFormer) über ComfyUI `/prompt` ausgeführt werden, solange Plenio v2 keine Stems liefert; speichert `vocals`, `drums`, `bass`, `other` und `rest` als `.flac` direkt im Ausgabe- bzw. Song-Unterordner.
 
@@ -197,11 +200,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v3.57:**
   * **Image Studio — Multi-Prompt-Buttons rechtsbündig in einer Zeile (`web/index.html`, `web/style.css`):** Trennmodus-Auswahl, **`Multi · N`**-Schalter und **`✕ Clear`**-Button im **Prompt-Hub** kompakt rechtsbündig in einer Zeile angeordnet, mit **`✕ Clear`** direkt hinter **`Multi`**.
 
+<details>
+<summary>Ältere Releases (v1.21 – v3.56)</summary>
+
 * **v3.56:**
   * **Image Studio — Multi-Prompt-Modus (`Multi · N`), Trennmodi & Clear-Button (`web/index.html`, `web/style.css`, `web/app.js`):** Neuer **Multi**-Schalter (`#btnMultiPromptToggle` mit Live-Zähler `✓ Multi · N`), Trennmodus-Auswahl (**Zeile** oder **`---` / Block**) und **✕ Clear**-Button direkt im **Prompt-Hub** (`TAPromptHub`); beim Generieren werden alle erkannten Prompts automatisch nacheinander mit `[i/N]`-Fortschritt und Abbruch-Unterstützung abgearbeitet – inklusive Zusatz-/Negativ-Prompt, Batch und LLM `Text2Prompt` / `Image2Prompt`-Workflows.
-
-<details>
-<summary>Ältere Releases (v1.21 – v3.55)</summary>
 
 * **v3.55 (umfasst v3.52 – v3.55):**
   * **Image Studio — Ideogram 4.6 Dev Unterstützung & `TA-FLEXMOD-LLM v2.95` (`workflows/TA-FLEXMOD-LLM_v2.95.json`, `comfy_client.py`, `server.py`, `StudioCockpit.spec`):** `TA-FLEXMOD-LLM_v2.95.json` neu angelegt (`v2.94` bleibt erhalten) mit parallelem `LazySwitchKJ`-Zweig (`2149`) für `Ideogram4Scheduler` (`mu=1.25`, `std=2.25`, `alpha=0.25`, `width`/`height` aus `PixaromaResolution`), `BasicGuider` und `SamplerCustomAdvanced`; `build_flexmod_api_prompt()` aktiviert diesen Zweig automatisch bei Ideogram-Presets (`clip_type == "ideogram4"` oder `"ideogram"` im Namen), übernimmt Live-Keys aus `/ta_sampler_presets/list` per `valid_sampler_presets` (vermeidet `Value not in list`-Fehler bei individueller Groß-/Kleinschreibung) und ergänzt passende `Ideogram 4.6 Dev` Default-Presets (`12` Steps, `euler`, `CFG 1.0`).

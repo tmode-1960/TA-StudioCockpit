@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v3.61 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.62 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -185,6 +185,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v3.62:**
+  * **MusicMaker — Mastered 48 kHz FLAC Input for `Enhance & Master` Stems (`modules/music_maker/music_service.py`):** Updated `start_plenio_v2_job()` so `_run_plenio_comfy_stems_fallback()` separates the mastered 48 kHz `.flac` output instead of the raw uploaded `.mp3`, reducing compression artifacts in the resulting stems.
+
 * **v3.61:**
   * **MusicMaker — BS-RoFormer Stem Fallback for `Enhance & Master` (`modules/music_maker/music_service.py`):** Added `_run_plenio_comfy_stems_fallback()` to `start_plenio_v2_job()` so checking **Export Stems** in **Enhance & Master (Plenio 2.0)** runs Plenio's `PlenioSeparateStems` + `PlenioStemMixer` (BS-RoFormer) nodes via ComfyUI `/prompt` whenever Plenio v2 omits stems, saving `vocals`, `drums`, `bass`, `other`, and `rest` `.flac` files into the song's output folder.
 
@@ -197,11 +200,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v3.57:**
   * **Image Studio — Inline Right-Aligned Multi-Prompt Controls (`web/index.html`, `web/style.css`):** Kept the split-mode selector, **`Multi · N`** toggle, and **`✕ Clear`** button on a single compact right-aligned row in **Prompt-Hub** with **`✕ Clear`** positioned directly after **`Multi`**.
 
+<details>
+<summary>Older releases (v1.21 – v3.56)</summary>
+
 * **v3.56:**
   * **Image Studio — Multi-Prompt Mode (`Multi · N`), Split Modes & Clear Button (`web/index.html`, `web/style.css`, `web/app.js`):** Added a **Multi** toggle (`#btnMultiPromptToggle` showing live count `✓ Multi · N`), split-mode selector (**Line** or **`---` / Block**), and **✕ Clear** button in **Prompt-Hub** (`TAPromptHub`); clicking Generate runs all entered prompts sequentially with `[i/N]` progress and Cancel support while preserving Additional/Negative prompts, Batch, and LLM `Text2Prompt` / `Image2Prompt` workflows.
-
-<details>
-<summary>Older releases (v1.21 – v3.55)</summary>
 
 * **v3.55 (includes v3.52 – v3.55):**
   * **Image Studio — Ideogram 4.6 Dev Support & `TA-FLEXMOD-LLM v2.95` (`workflows/TA-FLEXMOD-LLM_v2.95.json`, `comfy_client.py`, `server.py`, `StudioCockpit.spec`):** Added `TA-FLEXMOD-LLM_v2.95.json` (keeping `v2.94` intact) with a parallel `LazySwitchKJ` (`2149`) sampling branch using `Ideogram4Scheduler` (`mu=1.25`, `std=2.25`, `alpha=0.25`, `width`/`height` from `PixaromaResolution`), `BasicGuider`, and `SamplerCustomAdvanced`; `build_flexmod_api_prompt()` enables it automatically for Ideogram presets (`clip_type == "ideogram4"` or `"ideogram"` in name), preserves live `/ta_sampler_presets/list` casing via `valid_sampler_presets` (avoiding `Value not in list` errors), and adds default `Ideogram 4.6 Dev` model & sampler presets (`12` steps, `euler`, `CFG 1.0`).

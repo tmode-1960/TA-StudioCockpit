@@ -2446,6 +2446,28 @@ def start_plenio_v2_job(req: dict) -> dict:
                 dest_dir = os.path.join(target_base, *song_sub.split("/")) if song_sub else target_base
                 try:
                     uploaded_name = up.get("name") or audio_name
+                    mastered_item = next(
+                        (
+                            m for m in media
+                            if m.get("kind") == "audio"
+                            and m.get("role") != "stem_raw"
+                            and str(m.get("name") or "").lower().endswith(".flac")
+                        ),
+                        None,
+                    ) or next(
+                        (
+                            m for m in media
+                            if m.get("kind") == "audio" and m.get("role") != "stem_raw"
+                        ),
+                        None,
+                    )
+                    if mastered_item:
+                        mastered_path = os.path.join(dest_dir, os.path.basename(mastered_item.get("name") or ""))
+                        if os.path.isfile(mastered_path):
+                            with open(mastered_path, "rb") as m_fh:
+                                m_up = client().plenio_v2_upload(os.path.basename(mastered_path), m_fh.read())
+                            if m_up.get("name"):
+                                uploaded_name = m_up["name"]
                     extra_stems = _run_plenio_comfy_stems_fallback(
                         job, uploaded_name, title_hint, dest_dir, song_sub=song_sub
                     )
