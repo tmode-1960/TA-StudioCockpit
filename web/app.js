@@ -8,6 +8,7 @@
   const TRANSLATIONS = {
     de: {
       brand_wf_title: "Verwendeter ComfyUI Workflow",
+      brand_comfy_title: "Aktuelle ComfyUI-Version",
       gpu_checking: "GPU…",
       gpu_connected: "GPU",
       gpu_offline: "GPU: —",
@@ -706,6 +707,7 @@
     },
     en: {
       brand_wf_title: "Active ComfyUI Workflow",
+      brand_comfy_title: "Current ComfyUI Version",
       gpu_checking: "GPU…",
       gpu_connected: "GPU",
       gpu_offline: "GPU: —",
@@ -2258,6 +2260,7 @@
   })();
   const brandVersion = document.getElementById("brandVersion");
   const brandWf = document.getElementById("brandWf");
+  const brandComfy = document.getElementById("brandComfy");
 
   const selModelPreset = document.getElementById("selModelPreset");
   const modelQuickPills = document.getElementById("modelQuickPills");
@@ -8214,6 +8217,15 @@
           const justCameOnline = lastComfyOnlineState === false;
           lastComfyOnlineState = true;
           updateLaunchButtonState(true);
+          if (brandComfy) {
+            const comfyVer = String(data.comfyui_version || "").trim();
+            if (comfyVer) {
+              brandComfy.textContent = comfyVer.startsWith("v") ? `ComfyUI ${comfyVer}` : `ComfyUI v${comfyVer}`;
+              brandComfy.style.display = "";
+            } else {
+              brandComfy.style.display = "none";
+            }
+          }
           updateGpuDisplay({
             online: true,
             gpu: data.gpu,
@@ -8244,6 +8256,7 @@
     }
     lastComfyOnlineState = false;
     updateLaunchButtonState(false);
+    if (brandComfy) brandComfy.style.display = "none";
     updateGpuDisplay({ online: false });
     if (bgRemoveState.available || bgRemoveState.reason !== "comfy_offline") {
       bgRemoveState.available = false;

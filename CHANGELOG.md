@@ -2,6 +2,12 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.58] – 2026-12-10
+### Header — Live ComfyUI Version Badge
+- **ComfyUI Version Display (`server.py`, `web/index.html`, `web/style.css`, `web/app.js`):**
+  - Extended `GET /api/status` (`handle_status()`) to read `system.comfyui_version` from ComfyUI `/system_stats` and return `comfyui_version`.
+  - Added the `#brandComfy` (`.brand-badge-comfy`) badge directly after `#brandWf` (`WF vX.XX`) in the top header bar with bilingual `brand_comfy_title` tooltip (`Aktuelle ComfyUI-Version` / `Current ComfyUI Version`), automatically showing `ComfyUI vX.Y.Z` while connected and hiding when ComfyUI is offline.
+
 ## [v3.57] – 2026-12-10
 ### Image Studio — Inline Right-Aligned Multi-Prompt Controls
 - **Prompt-Hub Header Layout (`web/index.html`, `web/style.css`):**

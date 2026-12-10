@@ -41,7 +41,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "3.57"
+APP_VERSION = "3.58"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -6448,6 +6448,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
         online = False
         gpu_info = "RTX 3090"
         vram_free = "21.4"
+        comfyui_version = ""
 
         try:
             req = urllib.request.Request(
@@ -6463,6 +6464,9 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                         gpu = devices[0]
                         gpu_info = gpu.get("name", "NVIDIA GPU")
                         vram_free = f"{gpu.get('vram_free', 0) / (1024**3):.1f}"
+                    sys_info = data.get("system", {})
+                    if isinstance(sys_info, dict):
+                        comfyui_version = str(sys_info.get("comfyui_version") or "").strip()
         except Exception:
             online = False
 
@@ -6472,6 +6476,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
             "output_dir": OUTPUT_DIR,
             "gpu": gpu_info,
             "vram_free": vram_free,
+            "comfyui_version": comfyui_version,
         }
         self.send_json(resp_data)
 

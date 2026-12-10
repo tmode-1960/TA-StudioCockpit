@@ -441,6 +441,13 @@ header {
   margin-left: 2px;
   letter-spacing: 0.3px;
 }
+.brand-badge-comfy {
+  background: rgba(56, 189, 248, 0.14);
+  color: #38bdf8;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  margin-left: 2px;
+  letter-spacing: 0.3px;
+}
 .brand-badge-clickable {
   cursor: pointer;
   transition: filter 0.15s ease, border-color 0.15s ease;
