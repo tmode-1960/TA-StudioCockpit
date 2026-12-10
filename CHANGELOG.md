@@ -2,6 +2,12 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.65] – 2026-12-10
+### ComfyUI Custom Node Check — Fix False-Positive Missing-Nodes Modal
+- **Reliable `/api/check_nodes` Detection (`server.py`):**
+  - Updated `handle_check_nodes()` to query `GET /object_info` in a single request (`timeout=8.0`) instead of firing 30+ concurrent `/object_info/{node}` requests with a 3-second timeout, preventing transient timeouts from falsely reporting installed nodes (such as `TAFastLaplacianSharpen` or `PixaromaResolution`) as missing.
+  - Added a resilient per-node fallback (`max_workers=4`, `timeout=6.0`, 1 retry) that tracks indeterminate/timed-out checks separately so transient HTTP errors no longer trigger the **Missing ComfyUI Custom Nodes** modal.
+
 ## [v3.63] – 2026-12-10
 ### MusicMaker — `MelBandRoFormer` Download & Export Format Fix for `Enhance & Master`
 - **`MelBandRoFormer_fp16.safetensors` in Models & Status (`modules/music_maker/music_service.py`, `web/music/i18n.js`):**

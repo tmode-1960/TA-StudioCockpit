@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v3.63 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.65 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -185,6 +185,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v3.65:**
+  * **ComfyUI Custom Node Check — Fix False-Positive Missing-Nodes Modal (`server.py`):** Updated `handle_check_nodes()` to query `GET /object_info` in a single request (`timeout=8.0`) instead of 30+ concurrent `/object_info/{node}` requests with 3s timeouts, and added a retrying fallback that ignores transient HTTP timeouts so already-installed nodes (e.g., `TAFastLaplacianSharpen`, `PixaromaResolution`) are no longer falsely reported as missing.
+
 * **v3.63:**
   * **MusicMaker — `MelBandRoFormer` Download & Export Format Fix (`modules/music_maker/music_service.py`, `web/music/app.js`, `web/music/i18n.js`):** Added `MelBandRoformer_fp16.safetensors` (`melband-roformer-vocals`) to **Models & Status** and automatically use `MelBandRoFormerSampler` for cleaner `(vocals).flac` stems in `Enhance & Master` when installed; also forwarded `release` (`flac`, `mp3`, `wav`) in `runPlenioV2Enhance()` / `runPlenioV2Cover()` and `start_plenio_v2_job()` so `.mp3` is no longer exported when only **FLAC** is checked.
 
@@ -197,11 +200,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v3.60:**
   * **MusicMaker — Optional Per-Song Subfolders (`modules/music_maker/music_service.py`, `web/music/index.html`, `web/music/app.js`, `web/music/i18n.js`):** Added the `song_subfolders` setting (**Create a subfolder per song**) so generated songs (audio, stems, cover art, subtitles, Voice Swap, and Plenio 2.0 outputs) can optionally be stored in their own `<song_title>/` subfolder, with full support in `/api/music/view`, history indexing, and deletion.
 
+<details>
+<summary>Older releases (v1.21 – v3.58)</summary>
+
 * **v3.58:**
   * **Header — Live ComfyUI Version Badge (`server.py`, `web/index.html`, `web/style.css`, `web/app.js`):** Extended `GET /api/status` (`handle_status()`) to include `system.comfyui_version` from ComfyUI `/system_stats` and added the `#brandComfy` (`.brand-badge-comfy`) badge directly after the workflow badge (`WF vX.XX`) in the header bar, displaying `ComfyUI vX.Y.Z` while connected and hiding automatically when offline.
-
-<details>
-<summary>Older releases (v1.21 – v3.57)</summary>
 
 * **v3.57:**
   * **Image Studio — Inline Right-Aligned Multi-Prompt Controls (`web/index.html`, `web/style.css`):** Kept the split-mode selector, **`Multi · N`** toggle, and **`✕ Clear`** button on a single compact right-aligned row in **Prompt-Hub** with **`✕ Clear`** positioned directly after **`Multi`**.

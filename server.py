@@ -41,7 +41,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "3.63"
+APP_VERSION = "3.65"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -5182,22 +5182,41 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
 
         all_nodes = [n for pack in REQUIRED_NODE_PACKS for n in pack["nodes"]]
         installed_nodes = set()
+        indeterminate_nodes = set()
 
-        def _check_one(node_name: str):
-            try:
+        # Prefer a single /object_info request to avoid a 30+ concurrent-request
+        # storm against ComfyUI where individual 3s timeouts cause false positives.
+        bulk_ok = False
+        try:
+            all_info = self._fetch_comfy_json(f"{comfy_url}/object_info", timeout=8.0)
+            if isinstance(all_info, dict) and len(all_info) > 0:
+                installed_nodes.update(all_info.keys())
+                bulk_ok = True
+        except Exception:
+            bulk_ok = False
+
+        if not bulk_ok:
+            def _check_one(node_name: str):
                 encoded = urllib.parse.quote(node_name, safe="")
-                data = self._fetch_comfy_json(f"{comfy_url}/object_info/{encoded}", timeout=3.0)
-                if isinstance(data, dict) and node_name in data:
-                    return node_name
-            except Exception:
-                pass
-            return None
+                for attempt in range(2):
+                    try:
+                        data = self._fetch_comfy_json(
+                            f"{comfy_url}/object_info/{encoded}", timeout=6.0
+                        )
+                        if isinstance(data, dict):
+                            return (node_name, node_name in data, True)
+                    except Exception:
+                        if attempt == 0:
+                            time.sleep(0.2)
+                return (node_name, False, False)
 
-        from concurrent.futures import ThreadPoolExecutor
-        with ThreadPoolExecutor(max_workers=6) as pool:
-            for res_name in pool.map(_check_one, all_nodes):
-                if res_name:
-                    installed_nodes.add(res_name)
+            from concurrent.futures import ThreadPoolExecutor
+            with ThreadPoolExecutor(max_workers=4) as pool:
+                for res_name, is_present, check_ok in pool.map(_check_one, all_nodes):
+                    if is_present:
+                        installed_nodes.add(res_name)
+                    elif not check_ok:
+                        indeterminate_nodes.add(res_name)
 
         custom_nodes_dir = paths.get("custom_nodes_dir", "")
         is_wsl = bool(paths.get("is_wsl"))
@@ -5205,7 +5224,10 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
         total_missing_nodes = 0
 
         for pack in REQUIRED_NODE_PACKS:
-            missing = [n for n in pack["nodes"] if n not in installed_nodes]
+            missing = [
+                n for n in pack["nodes"]
+                if n not in installed_nodes and n not in indeterminate_nodes
+            ]
             if missing:
                 total_missing_nodes += len(missing)
                 folder_exists = False

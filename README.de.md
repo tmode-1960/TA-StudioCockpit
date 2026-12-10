@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v3.63 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.65 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -185,6 +185,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v3.65:**
+  * **ComfyUI Custom-Node-Check — Fehlalarm „Missing ComfyUI Custom Nodes“ behoben (`server.py`):** `handle_check_nodes()` fragt nun zuerst `GET /object_info` als einzelne Anfrage (`timeout=8.0`) statt über 30 paralleler `/object_info/{node}`-Requests mit 3s-Timeout ab; zudem unterscheidet der Fallback (mit Retry) nun echte fehlende Nodes von kurzzeitigen Timeouts, sodass bereits installierte Nodes (z. B. `TAFastLaplacianSharpen`, `PixaromaResolution`) nicht mehr fälschlich als fehlend gemeldet werden.
+
 * **v3.63:**
   * **MusicMaker — `MelBandRoFormer`-Download & Export-Format-Fix (`modules/music_maker/music_service.py`, `web/music/app.js`, `web/music/i18n.js`):** `MelBandRoformer_fp16.safetensors` (`melband-roformer-vocals`) unter **Models & Status** zum Download ergänzt und bei Vorhandensein automatisch für sauberere `(vocals).flac`-Stems in `Enhance & Master` genutzt; zudem wird `release` (`flac`, `mp3`, `wav`) in `runPlenioV2Enhance()` / `runPlenioV2Cover()` und `start_plenio_v2_job()` übergeben, sodass keine `.mp3` mehr erzeugt wird, wenn nur **FLAC** angehakt ist.
 
@@ -197,11 +200,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v3.60:**
   * **MusicMaker — Optionales Unterverzeichnis pro Song (`modules/music_maker/music_service.py`, `web/music/index.html`, `web/music/app.js`, `web/music/i18n.js`):** Neue Einstellung `song_subfolders` (**Unterverzeichnis pro Song erstellen**), mit der generierte Songs (Audio, Stems, Cover, Untertitel, Voice Swap und Plenio-2.0-Ausgaben) optional in einem eigenen `<Songname>/`-Unterordner abgelegt werden – inkl. Unterstützung in `/api/music/view`, History-Scan und Löschung.
 
+<details>
+<summary>Ältere Releases (v1.21 – v3.58)</summary>
+
 * **v3.58:**
   * **Header — Live-Anzeige der ComfyUI-Version (`server.py`, `web/index.html`, `web/style.css`, `web/app.js`):** `GET /api/status` (`handle_status()`) um `comfyui_version` aus ComfyUI `/system_stats` erweitert und das Badge `#brandComfy` (`.brand-badge-comfy`) direkt hinter der Workflow-Version (`WF vX.XX`) im Header ergänzt; zeigt bei verbundenem ComfyUI `ComfyUI vX.Y.Z` an und blendet sich im Offline-Zustand automatisch aus.
-
-<details>
-<summary>Ältere Releases (v1.21 – v3.57)</summary>
 
 * **v3.57:**
   * **Image Studio — Multi-Prompt-Buttons rechtsbündig in einer Zeile (`web/index.html`, `web/style.css`):** Trennmodus-Auswahl, **`Multi · N`**-Schalter und **`✕ Clear`**-Button im **Prompt-Hub** kompakt rechtsbündig in einer Zeile angeordnet, mit **`✕ Clear`** direkt hinter **`Multi`**.
