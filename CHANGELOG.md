@@ -2,6 +2,12 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.61] – 2026-12-10
+### MusicMaker — BS-RoFormer Stem Fallback for Plenio 2.0 `Enhance & Master`
+- **Automatic ComfyUI Stem Separation Fallback (`modules/music_maker/music_service.py`):**
+  - Added `_run_plenio_comfy_stems_fallback()` to `start_plenio_v2_job()` when `template == "enhance-master"` and `stems == True`, because Plenio 2.0's `4 · Enhance & Master` workflow currently skips the top-level `PlenioStemMixer` when triggered via Song API v2.
+  - When Plenio v2 returns no stem files, MusicMaker now runs Plenio's own `LoadAudio` → `PlenioAudioModelLoader` (separation / BS-RoFormer) → `PlenioSeparateStems` → `PlenioStemMixer` (`save_all: true`) → `PlenioExportRelease` pipeline via ComfyUI `/prompt`, saves the resulting stems (`vocals`, `drums`, `bass`, `other`, `rest` as `.flac`) into the active output folder (or song subfolder), and attaches them to the job result and history.
+
 ## [v3.60] – 2026-12-10
 ### MusicMaker — Optional Per-Song Subfolders
 - **Per-Song Subfolder Option (`modules/music_maker/music_service.py`, `web/music/index.html`, `web/music/app.js`, `web/music/i18n.js`):**

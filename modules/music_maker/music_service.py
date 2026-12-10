@@ -2275,6 +2275,123 @@ def _download_plenio_v2_media(v2_id: str, files: list, title_hint: str = "", sub
     return media
 
 
+def _run_plenio_comfy_stems_fallback(
+    job: dict,
+    uploaded_audio_name: str,
+    title_hint: str,
+    dest_dir: str,
+    song_sub: str = "",
+) -> list[dict]:
+    """Run Plenio's BS-RoFormer stem separation via ComfyUI /prompt when enhance-master v2 omits stems."""
+    job["phase"] = "phase.stems"
+    job["progress"] = max(float(job.get("progress") or 0.5), 0.72)
+
+    sep_model = "model_bs_roformer_ep_17_sdr_9.6568.ckpt"
+    try:
+        oi = client().object_info("PlenioAudioModelLoader").get("PlenioAudioModelLoader", {})
+        kind_spec = (oi.get("input", {}).get("required", {}).get("kind") or [])
+        if len(kind_spec) > 1 and isinstance(kind_spec[1], dict):
+            for opt in kind_spec[1].get("options") or []:
+                if isinstance(opt, dict) and opt.get("key") == "separation":
+                    m_spec = opt.get("inputs", {}).get("required", {}).get("model") or []
+                    if len(m_spec) > 1 and isinstance(m_spec[1], dict):
+                        opts = m_spec[1].get("options") or []
+                        if opts:
+                            sep_model = opts[0]
+                    break
+    except Exception:
+        pass
+
+    clean_naming = _sanitize_song_folder_name(title_hint, fallback="Song")
+    tmp_rel_folder = f"plenio/stems_{job['id']}"
+    stem_mix = json.dumps({"schema": "plenio.stem_mix/1", "save_all": True, "strips": {}}, sort_keys=True)
+    stem_prompt = {
+        "1": {
+            "class_type": "LoadAudio",
+            "inputs": {"audio": uploaded_audio_name},
+        },
+        "2": {
+            "class_type": "PlenioAudioModelLoader",
+            "inputs": {"kind": "separation", "kind.model": sep_model},
+        },
+        "3": {
+            "class_type": "PlenioSeparateStems",
+            "inputs": {"audio": ["1", 0], "model": ["2", 0]},
+        },
+        "4": {
+            "class_type": "PlenioStemMixer",
+            "inputs": {"stems": ["3", 0], "mix": stem_mix},
+        },
+        "5": {
+            "class_type": "PlenioExportRelease",
+            "inputs": {
+                "audio": ["4", 0],
+                "folder": tmp_rel_folder,
+                "naming": clean_naming,
+                "collision": "overwrite",
+                "flac": True,
+                "mp3": False,
+                "wav": False,
+                "sheet_music": "off",
+                "project_in_flac": False,
+                "lyrics_srt": False,
+                "song_page": False,
+                "reports.report_0": ["4", 1],
+            },
+        },
+    }
+
+    def _on_ev(ev: dict) -> None:
+        if ev.get("type") == "progress":
+            val = ev.get("data", {}).get("value") or 0
+            mx = ev.get("data", {}).get("max") or 1
+            if mx:
+                job["progress"] = min(0.96, 0.72 + 0.22 * (float(val) / float(mx)))
+
+    client().run_prompt(stem_prompt, _on_ev, lambda: bool(job.get("cancel")))
+    if job.get("cancel"):
+        return []
+
+    os.makedirs(dest_dir, exist_ok=True)
+    stem_media: list[dict] = []
+    tmp_out_dir = _resolve_comfy_output_dir(tmp_rel_folder)
+    if not tmp_out_dir or not os.path.isdir(tmp_out_dir):
+        return []
+
+    try:
+        stems_subdir = os.path.join(tmp_out_dir, f"{clean_naming}-stems")
+        if os.path.isdir(stems_subdir):
+            for fname in sorted(os.listdir(stems_subdir)):
+                src_p = os.path.join(stems_subdir, fname)
+                if not os.path.isfile(src_p):
+                    continue
+                stem_base, ext = os.path.splitext(fname)
+                if ext.lower() not in AUDIO_EXT:
+                    continue
+                out_name = f"{clean_naming} ({stem_base}){ext.lower()}"
+                dst_p = os.path.join(dest_dir, out_name)
+                if _move_file_clean(src_p, dst_p):
+                    item: dict[str, Any] = {
+                        "node": "plenio_stems",
+                        "kind": "audio",
+                        "name": out_name,
+                        "url": _build_local_view_url(out_name, subfolder=song_sub),
+                        "temp": False,
+                    }
+                    if song_sub:
+                        item["subfolder"] = song_sub
+                    stem_info = _detect_stem_role_label(out_name)
+                    if stem_info:
+                        item["role"], item["label"] = stem_info
+                    stem_media.append(item)
+    finally:
+        try:
+            shutil.rmtree(tmp_out_dir, ignore_errors=True)
+        except OSError:
+            pass
+    return stem_media
+
+
 def start_plenio_v2_job(req: dict) -> dict:
     """Runs an Enhance & Master or YuE2 Cover job via Plenio 2.0 Song API v2."""
     template = (req.get("template") or "").strip()
@@ -2319,6 +2436,23 @@ def start_plenio_v2_job(req: dict) -> dict:
             custom_music_dir = _get_custom_music_output_dir()
             if custom_music_dir:
                 _move_media_to_custom_dir(media, custom_music_dir, song_subfolder=song_sub)
+
+            has_sep_stems = any(
+                m.get("role") in ("stem_vocals", "stem_drums", "stem_bass", "stem_other")
+                for m in media
+            )
+            if template == "enhance-master" and stems and not has_sep_stems and not job.get("cancel"):
+                target_base = custom_music_dir or RENDERS_DIR
+                dest_dir = os.path.join(target_base, *song_sub.split("/")) if song_sub else target_base
+                try:
+                    uploaded_name = up.get("name") or audio_name
+                    extra_stems = _run_plenio_comfy_stems_fallback(
+                        job, uploaded_name, title_hint, dest_dir, song_sub=song_sub
+                    )
+                    media.extend(extra_stems)
+                except Exception as stem_err:
+                    print("Plenio BS-RoFormer stems fallback failed:", stem_err)
+                    traceback.print_exc()
 
             job["results"] = [{"media": media, "texts": [], "record": None}]
             job["progress"] = 1.0

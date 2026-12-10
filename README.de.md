@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v3.60 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.61 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -185,6 +185,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v3.61:**
+  * **MusicMaker — BS-RoFormer-Stem-Fallback für `Enhance & Master` (`modules/music_maker/music_service.py`):** `_run_plenio_comfy_stems_fallback()` in `start_plenio_v2_job()` ergänzt, sodass bei gesetztem **Stems exportieren**-Haken unter **Enhance & Master (Plenio 2.0)** automatisch Plenios eigene Nodes `PlenioSeparateStems` + `PlenioStemMixer` (BS-RoFormer) über ComfyUI `/prompt` ausgeführt werden, solange Plenio v2 keine Stems liefert; speichert `vocals`, `drums`, `bass`, `other` und `rest` als `.flac` direkt im Ausgabe- bzw. Song-Unterordner.
+
 * **v3.60:**
   * **MusicMaker — Optionales Unterverzeichnis pro Song (`modules/music_maker/music_service.py`, `web/music/index.html`, `web/music/app.js`, `web/music/i18n.js`):** Neue Einstellung `song_subfolders` (**Unterverzeichnis pro Song erstellen**), mit der generierte Songs (Audio, Stems, Cover, Untertitel, Voice Swap und Plenio-2.0-Ausgaben) optional in einem eigenen `<Songname>/`-Unterordner abgelegt werden – inkl. Unterstützung in `/api/music/view`, History-Scan und Löschung.
 
@@ -197,13 +200,13 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v3.56:**
   * **Image Studio — Multi-Prompt-Modus (`Multi · N`), Trennmodi & Clear-Button (`web/index.html`, `web/style.css`, `web/app.js`):** Neuer **Multi**-Schalter (`#btnMultiPromptToggle` mit Live-Zähler `✓ Multi · N`), Trennmodus-Auswahl (**Zeile** oder **`---` / Block**) und **✕ Clear**-Button direkt im **Prompt-Hub** (`TAPromptHub`); beim Generieren werden alle erkannten Prompts automatisch nacheinander mit `[i/N]`-Fortschritt und Abbruch-Unterstützung abgearbeitet – inklusive Zusatz-/Negativ-Prompt, Batch und LLM `Text2Prompt` / `Image2Prompt`-Workflows.
 
+<details>
+<summary>Ältere Releases (v1.21 – v3.55)</summary>
+
 * **v3.55 (umfasst v3.52 – v3.55):**
   * **Image Studio — Ideogram 4.6 Dev Unterstützung & `TA-FLEXMOD-LLM v2.95` (`workflows/TA-FLEXMOD-LLM_v2.95.json`, `comfy_client.py`, `server.py`, `StudioCockpit.spec`):** `TA-FLEXMOD-LLM_v2.95.json` neu angelegt (`v2.94` bleibt erhalten) mit parallelem `LazySwitchKJ`-Zweig (`2149`) für `Ideogram4Scheduler` (`mu=1.25`, `std=2.25`, `alpha=0.25`, `width`/`height` aus `PixaromaResolution`), `BasicGuider` und `SamplerCustomAdvanced`; `build_flexmod_api_prompt()` aktiviert diesen Zweig automatisch bei Ideogram-Presets (`clip_type == "ideogram4"` oder `"ideogram"` im Namen), übernimmt Live-Keys aus `/ta_sampler_presets/list` per `valid_sampler_presets` (vermeidet `Value not in list`-Fehler bei individueller Groß-/Kleinschreibung) und ergänzt passende `Ideogram 4.6 Dev` Default-Presets (`12` Steps, `euler`, `CFG 1.0`).
   * **Image Studio — `ideogram`-LoRA-Kategorie & `Match Model`-Filter (`server.py`, `web/app.js`, `web/index.html`):** `ideogram`-Erkennung in `detect_lora_category()` und `getModelCategoryMatch()` sowie Option `Ideogram` in `#loraCategorySelect` ergänzt, damit bei aktivem Ideogram-Preset unter **Passend zum Modell** keine fremden LoRAs (z. B. Z-Image) mehr angezeigt werden.
   * **Image Studio — Optionales Feld `Unconditional Model` im Model-Preset-Editor (`web/app.js`):** Optionales Auswahlfeld **Unconditional Model (optional)** (`unconditional_model`) im Model-Preset-Editor (`renderNativeModelPresets()` und `btnAddModelPreset`) passend zu `TA-ComfyUI-Nodes-Pack` v2.2.8 (`TAModelPreset`) ergänzt.
-
-<details>
-<summary>Ältere Releases (v1.21 – v3.50)</summary>
 
 * **v3.50:**
   * **VideoMaker — Fix für `custom_nodes`-Pfaderkennung & `comfy_dir`-Überschattung (`modules/video_maker.py`, `modules/video_comfy.py`, `server.py`):** Behoben, dass ein veralteter `comfy_dir`-Eintrag in `data/video_maker/config.json` den globalen Pfad aus **Einstellungen & Verbindungen** (`data/config.json`) in `video_maker.load_config()` überschattet hat; `POST /api/video/config` friert `comfy_dir` nicht mehr ungewollt in der Modul-Config ein, `POST /api/config` synchronisiert `comfy_dir`-Änderungen, und `ComfyClient.get_custom_nodes_path()` nutzt nun auch `comfy_launch_cmd` sowie `output_dir` als Fallback für individuelle Installationspfade.

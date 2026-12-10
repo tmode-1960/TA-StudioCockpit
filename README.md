@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v3.60 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.61 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -185,6 +185,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v3.61:**
+  * **MusicMaker — BS-RoFormer Stem Fallback for `Enhance & Master` (`modules/music_maker/music_service.py`):** Added `_run_plenio_comfy_stems_fallback()` to `start_plenio_v2_job()` so checking **Export Stems** in **Enhance & Master (Plenio 2.0)** runs Plenio's `PlenioSeparateStems` + `PlenioStemMixer` (BS-RoFormer) nodes via ComfyUI `/prompt` whenever Plenio v2 omits stems, saving `vocals`, `drums`, `bass`, `other`, and `rest` `.flac` files into the song's output folder.
+
 * **v3.60:**
   * **MusicMaker — Optional Per-Song Subfolders (`modules/music_maker/music_service.py`, `web/music/index.html`, `web/music/app.js`, `web/music/i18n.js`):** Added the `song_subfolders` setting (**Create a subfolder per song**) so generated songs (audio, stems, cover art, subtitles, Voice Swap, and Plenio 2.0 outputs) can optionally be stored in their own `<song_title>/` subfolder, with full support in `/api/music/view`, history indexing, and deletion.
 
@@ -197,13 +200,13 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v3.56:**
   * **Image Studio — Multi-Prompt Mode (`Multi · N`), Split Modes & Clear Button (`web/index.html`, `web/style.css`, `web/app.js`):** Added a **Multi** toggle (`#btnMultiPromptToggle` showing live count `✓ Multi · N`), split-mode selector (**Line** or **`---` / Block**), and **✕ Clear** button in **Prompt-Hub** (`TAPromptHub`); clicking Generate runs all entered prompts sequentially with `[i/N]` progress and Cancel support while preserving Additional/Negative prompts, Batch, and LLM `Text2Prompt` / `Image2Prompt` workflows.
 
+<details>
+<summary>Older releases (v1.21 – v3.55)</summary>
+
 * **v3.55 (includes v3.52 – v3.55):**
   * **Image Studio — Ideogram 4.6 Dev Support & `TA-FLEXMOD-LLM v2.95` (`workflows/TA-FLEXMOD-LLM_v2.95.json`, `comfy_client.py`, `server.py`, `StudioCockpit.spec`):** Added `TA-FLEXMOD-LLM_v2.95.json` (keeping `v2.94` intact) with a parallel `LazySwitchKJ` (`2149`) sampling branch using `Ideogram4Scheduler` (`mu=1.25`, `std=2.25`, `alpha=0.25`, `width`/`height` from `PixaromaResolution`), `BasicGuider`, and `SamplerCustomAdvanced`; `build_flexmod_api_prompt()` enables it automatically for Ideogram presets (`clip_type == "ideogram4"` or `"ideogram"` in name), preserves live `/ta_sampler_presets/list` casing via `valid_sampler_presets` (avoiding `Value not in list` errors), and adds default `Ideogram 4.6 Dev` model & sampler presets (`12` steps, `euler`, `CFG 1.0`).
   * **Image Studio — `ideogram` LoRA Category & `Match Model` Filtering (`server.py`, `web/app.js`, `web/index.html`):** Added `ideogram` category detection in `detect_lora_category()` and `getModelCategoryMatch()` plus the `Ideogram` option in `#loraCategorySelect`, preventing unrelated LoRAs (e.g., Z-Image) from appearing under **Match Model** when an Ideogram preset is active.
   * **Image Studio — Optional `Unconditional Model` Field in Model Preset Editor (`web/app.js`):** Added the optional **Unconditional Model (optional)** (`unconditional_model`) selector to the Model Preset Editor (`renderNativeModelPresets()` and `btnAddModelPreset`), matching `TA-ComfyUI-Nodes-Pack` v2.2.8 (`TAModelPreset`).
-
-<details>
-<summary>Older releases (v1.21 – v3.50)</summary>
 
 * **v3.50:**
   * **VideoMaker — Fix `custom_nodes` Path Resolution & `comfy_dir` Config Shadowing (`modules/video_maker.py`, `modules/video_comfy.py`, `server.py`):** Fixed `video_maker.load_config()` letting stale `comfy_dir` entries in `data/video_maker/config.json` shadow **Settings & Connections** (`data/config.json`), stopped `POST /api/video/config` from freezing global `comfy_dir` into the module config, synced `POST /api/config` `comfy_dir` updates, and added `comfy_launch_cmd` and `output_dir` fallbacks to `ComfyClient.get_custom_nodes_path()` for custom install locations.
