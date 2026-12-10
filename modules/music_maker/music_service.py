@@ -168,6 +168,7 @@ DEFAULT_CONFIG = {
     "voice_models_dir": "",
     "theme": "dark",
     "language": "en",
+    "song_subfolders": False,
 }
 
 # Node ids in YuE2-Song.json (top level defaults, updated dynamically if v1.3+ detected)
@@ -1670,17 +1671,16 @@ def fetch_audio_to_file(url: str, dest_path: str):
     qs = urllib.parse.parse_qs(parsed.query)
     filename = qs.get("filename", [""])[0]
     base_name = os.path.basename(filename)
-
-    # Search candidates across all local directories first
-    candidates = [
-        os.path.join(RENDERS_DIR, base_name),
-        os.path.join(DATA_DIR, base_name),
-        os.path.join(APP_DIR, "data", "renders", base_name),
-    ]
-    custom_dir = _get_custom_music_output_dir()
-    if custom_dir:
-        candidates.append(os.path.join(custom_dir, base_name))
     sub = qs.get("subfolder", [""])[0]
+
+    # Search candidates across all local directories first (including song subfolder if any)
+    resolved_local = _resolve_local_file(base_name, sub)
+    if resolved_local and os.path.isfile(resolved_local):
+        if os.path.abspath(resolved_local) != os.path.abspath(dest_path):
+            shutil.copy2(resolved_local, dest_path)
+        return
+
+    candidates = []
     comfy_out = _resolve_comfy_output_dir(sub)
     if comfy_out:
         candidates.append(os.path.join(comfy_out, base_name))
@@ -1727,6 +1727,93 @@ def _get_custom_music_output_dir() -> str | None:
             return custom
     except Exception:
         pass
+    return None
+
+
+_WIN_RESERVED_NAMES = {
+    "CON", "PRN", "AUX", "NUL",
+    *(f"COM{i}" for i in range(1, 10)),
+    *(f"LPT{i}" for i in range(1, 10)),
+}
+
+
+def _song_subfolders_enabled() -> bool:
+    """Return True when each generated song should be stored in its own subfolder."""
+    return bool(config().get("song_subfolders", False))
+
+
+def _sanitize_song_folder_name(title: str, fallback: str = "Song") -> str:
+    """Create a filesystem-safe folder name from a song title."""
+    cleaned = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "", str(title or ""))
+    cleaned = re.sub(r"\s+", " ", cleaned).strip(" .")
+    if not cleaned or cleaned in (".", ".."):
+        cleaned = fallback
+    if cleaned.upper() in _WIN_RESERVED_NAMES:
+        cleaned = f"{cleaned}_song"
+    if len(cleaned) > 80:
+        cleaned = cleaned[:80].rstrip(" .")
+    return cleaned or fallback
+
+
+def _safe_rel_subpath(sub: str) -> str:
+    """Sanitize a relative subfolder path for local media lookup, rejecting traversal."""
+    raw = str(sub or "").replace("\\", "/").strip().strip("/")
+    if not raw or "\x00" in raw or ":" in raw:
+        return ""
+    parts = [p.strip() for p in raw.split("/") if p.strip() and p.strip() != "."]
+    if not parts or any(p == ".." for p in parts):
+        return ""
+    return "/".join(parts)
+
+
+def _build_local_view_url(filename: str, subfolder: str = "", download: bool = False) -> str:
+    """Build a /api/music/view URL for a local file, optionally inside a song subfolder."""
+    base_fn = os.path.basename(filename)
+    url = f"/api/music/view?filename={urllib.parse.quote(base_fn)}&source=local"
+    safe_sub = _safe_rel_subpath(subfolder)
+    if safe_sub:
+        url += f"&subfolder={urllib.parse.quote(safe_sub)}"
+    if download:
+        url += "&download=1"
+    return url
+
+
+def _candidate_music_base_dirs() -> list[str]:
+    """Return ordered list of local base directories where rendered music files may reside."""
+    custom_music_dir = _get_custom_music_output_dir()
+    dirs = [RENDERS_DIR]
+    if custom_music_dir:
+        dirs.append(custom_music_dir)
+    dirs.extend([
+        DATA_DIR,
+        os.path.join(APP_DIR, "data", "renders"),
+        os.path.join(APP_DIR, "media"),
+        os.path.join(APP_DIR, "dist", "data", "renders"),
+        os.path.join(os.path.dirname(APP_DIR), "data", "renders"),
+        os.path.join(os.path.dirname(APP_DIR), "media"),
+        os.path.join(os.path.dirname(APP_DIR), "dist", "data", "renders"),
+        os.path.expandvars(r"%LOCALAPPDATA%\Programs\tA-MusicMaker\data\renders"),
+    ])
+    return dirs
+
+
+def _resolve_local_file(filename: str, subfolder: str = "") -> str | None:
+    """Resolve a local music/subtitle/image file across candidate directories (including subfolder)."""
+    fname = os.path.basename(str(filename or ""))
+    if not fname:
+        return None
+    safe_sub = _safe_rel_subpath(subfolder)
+    rel_parts = safe_sub.split("/") if safe_sub else []
+    for base in _candidate_music_base_dirs():
+        if not base:
+            continue
+        if rel_parts:
+            cand_sub = os.path.join(base, *rel_parts, fname)
+            if _is_path_within(base, cand_sub) and os.path.isfile(cand_sub):
+                return cand_sub
+        cand = os.path.join(base, fname)
+        if _is_path_within(base, cand) and os.path.isfile(cand):
+            return cand
     return None
 
 
@@ -1786,7 +1873,8 @@ def build_subtitles_for_audio(audio_url: str, local_audio_path: str | None = Non
 
     if qs.get("source") == ["local"]:
         fname = os.path.basename(fn)
-        loc = os.path.join(RENDERS_DIR, fname)
+        loc_sub = _safe_rel_subpath(qs.get("subfolder", [""])[0])
+        loc = _resolve_local_file(fname, loc_sub) or os.path.join(RENDERS_DIR, fname)
         base_path = base_path or loc
         if os.path.isfile(loc):
             if not srt_text:
@@ -1885,8 +1973,9 @@ def build_subtitles_for_audio(audio_url: str, local_audio_path: str | None = Non
     if target_lang == "auto":
         target_lang = srt_translate.get_auto_translation_target(fallback_lyrics or srt_text or "")
 
+    srt_extra_dir = None if _song_subfolders_enabled() else extra_out_dir
     out = srt_translate.generate_translated_srt_files(
-        srt_text, base_path, target_lang=target_lang, extra_output_dir=extra_out_dir,
+        srt_text, base_path, target_lang=target_lang, extra_output_dir=srt_extra_dir,
         resolve_srt_text=resolve_srt_text
     )
     # Determine clean language flags
@@ -1977,6 +2066,10 @@ def start_voice_swap(req: dict) -> dict:
                 print("Subtitle generation during voice swap failed:", ex)
 
             all_media = [media_item, *sub_items]
+            song_sub = _sanitize_song_folder_name(title) if _song_subfolders_enabled() else ""
+            custom_music_dir = _get_custom_music_output_dir()
+            if custom_music_dir or song_sub:
+                _move_media_to_custom_dir(all_media, custom_music_dir or RENDERS_DIR, song_subfolder=song_sub)
             job["results"] = [{
                 "run": 1,
                 "media": all_media,
@@ -2133,9 +2226,11 @@ def _poll_plenio_v2_job(job: dict, v2_id: str, stop_on_review: bool = False) -> 
         time.sleep(1.5)
 
 
-def _download_plenio_v2_media(v2_id: str, files: list, title_hint: str = "") -> list[dict]:
-    """Downloads result files from a Plenio v2 job into RENDERS_DIR and returns media descriptors."""
-    os.makedirs(RENDERS_DIR, exist_ok=True)
+def _download_plenio_v2_media(v2_id: str, files: list, title_hint: str = "", subfolder: str = "") -> list[dict]:
+    """Downloads result files from a Plenio v2 job into RENDERS_DIR (or subfolder) and returns media descriptors."""
+    safe_sub = _safe_rel_subpath(subfolder)
+    target_dir = os.path.join(RENDERS_DIR, *safe_sub.split("/")) if safe_sub else RENDERS_DIR
+    os.makedirs(target_dir, exist_ok=True)
     media: list[dict] = []
     ts_tag = int(time.time())
     clean_title = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "", str(title_hint or "")).strip().rstrip(".")
@@ -2154,11 +2249,11 @@ def _download_plenio_v2_media(v2_id: str, files: list, title_hint: str = "") -> 
         else:
             candidate = orig_base
         safe_name = candidate
-        out_path = os.path.join(RENDERS_DIR, safe_name)
+        out_path = os.path.join(target_dir, safe_name)
         if os.path.exists(out_path):
             c_stem, c_ext = os.path.splitext(candidate)
             safe_name = f"{c_stem}_{ts_tag}{c_ext}"
-            out_path = os.path.join(RENDERS_DIR, safe_name)
+            out_path = os.path.join(target_dir, safe_name)
         with open(out_path, "wb") as fh:
             fh.write(data)
         ext = ext.lower()
@@ -2168,9 +2263,11 @@ def _download_plenio_v2_media(v2_id: str, files: list, title_hint: str = "") -> 
                 "node": "plenio_v2",
                 "kind": kind,
                 "name": safe_name,
-                "url": f"/api/music/view?filename={urllib.parse.quote(safe_name)}&source=local" + ("&download=1" if kind == "subtitle" else ""),
+                "url": _build_local_view_url(safe_name, subfolder=safe_sub, download=(kind == "subtitle")),
                 "temp": False,
             }
+            if safe_sub:
+                item["subfolder"] = safe_sub
             stem_info = _detect_stem_role_label(safe_name) if kind == "audio" else None
             if stem_info:
                 item["role"], item["label"] = stem_info
@@ -2215,12 +2312,13 @@ def start_plenio_v2_job(req: dict) -> dict:
                 return
 
             files = (cur.get("result") or {}).get("files") or []
-            media = _download_plenio_v2_media(v2_id, files)
+            song_sub = _sanitize_song_folder_name(title_hint, fallback=v2_id[:8]) if _song_subfolders_enabled() else ""
+            media = _download_plenio_v2_media(v2_id, files, subfolder=song_sub)
             if not any(m["kind"] == "audio" for m in media):
                 raise ComfyError(_tr("No audio returned by Plenio v2.", "Plenio v2 hat keine Audiodatei geliefert."))
             custom_music_dir = _get_custom_music_output_dir()
             if custom_music_dir:
-                _move_media_to_custom_dir(media, custom_music_dir)
+                _move_media_to_custom_dir(media, custom_music_dir, song_subfolder=song_sub)
 
             job["results"] = [{"media": media, "texts": [], "record": None}]
             job["progress"] = 1.0
@@ -2270,10 +2368,18 @@ def _move_file_clean(src: str, dst: str) -> bool:
             return False
 
 
-def _move_media_to_custom_dir(media_items: list[dict], custom_music_dir: str, tmp_song: str | None = None) -> None:
-    """Move generated audio/subtitle/image files from ComfyUI output or RENDERS_DIR into custom_music_dir."""
+def _move_media_to_custom_dir(
+    media_items: list[dict],
+    custom_music_dir: str,
+    tmp_song: str | None = None,
+    song_subfolder: str = "",
+) -> None:
+    """Move generated audio/subtitle/image files from ComfyUI output or RENDERS_DIR into custom_music_dir (and optional song_subfolder)."""
     if not custom_music_dir:
         return
+    safe_sub = _safe_rel_subpath(song_subfolder)
+    dest_dir = os.path.join(custom_music_dir, *safe_sub.split("/")) if safe_sub else custom_music_dir
+    os.makedirs(dest_dir, exist_ok=True)
     for m_item in media_items:
         m_url = m_item.get("url") or ""
         m_qs = urllib.parse.parse_qs(urllib.parse.urlparse(m_url).query)
@@ -2282,11 +2388,13 @@ def _move_media_to_custom_dir(media_items: list[dict], custom_music_dir: str, tm
             continue
         is_local = m_qs.get("source") == ["local"]
         is_sub = m_item.get("kind") == "subtitle"
+        old_sub = _safe_rel_subpath((m_qs.get("subfolder") or [""])[0] or m_item.get("subfolder") or "")
+        src_local_dir = os.path.join(RENDERS_DIR, *old_sub.split("/")) if old_sub else RENDERS_DIR
 
         if is_sub:
             clean_fn = re.sub(r"^render_[a-f0-9]+_", "", m_fn)
-            src_local = os.path.join(RENDERS_DIR, m_fn)
-            dst_clean = os.path.join(custom_music_dir, clean_fn)
+            src_local = os.path.join(src_local_dir, m_fn)
+            dst_clean = os.path.join(dest_dir, clean_fn)
             if os.path.isfile(dst_clean):
                 if os.path.isfile(src_local) and os.path.normcase(os.path.abspath(src_local)) != os.path.normcase(os.path.abspath(dst_clean)):
                     try:
@@ -2294,24 +2402,32 @@ def _move_media_to_custom_dir(media_items: list[dict], custom_music_dir: str, tm
                     except OSError:
                         pass
                 m_item["name"] = clean_fn
-                m_item["url"] = f"/api/music/view?filename={urllib.parse.quote(clean_fn)}&source=local&download=1"
+                m_item["url"] = _build_local_view_url(clean_fn, subfolder=safe_sub, download=True)
+                if safe_sub:
+                    m_item["subfolder"] = safe_sub
             elif os.path.isfile(src_local):
                 if _move_file_clean(src_local, dst_clean):
                     m_item["name"] = clean_fn
-                    m_item["url"] = f"/api/music/view?filename={urllib.parse.quote(clean_fn)}&source=local&download=1"
+                    m_item["url"] = _build_local_view_url(clean_fn, subfolder=safe_sub, download=True)
+                    if safe_sub:
+                        m_item["subfolder"] = safe_sub
             continue
 
         if is_local:
-            src_local = os.path.join(RENDERS_DIR, m_fn)
-            dst_file = os.path.join(custom_music_dir, m_fn)
-            _move_file_clean(src_local, dst_file)
+            src_local = os.path.join(src_local_dir, m_fn)
+            dst_file = os.path.join(dest_dir, m_fn)
+            if os.path.normcase(os.path.abspath(src_local)) != os.path.normcase(os.path.abspath(dst_file)):
+                _move_file_clean(src_local, dst_file)
+            m_item["url"] = _build_local_view_url(m_fn, subfolder=safe_sub)
+            if safe_sub:
+                m_item["subfolder"] = safe_sub
             continue
 
-        # ComfyUI output item: move directly from ComfyUI's output subfolder to custom_music_dir
+        # ComfyUI output item: move directly from ComfyUI's output subfolder to dest_dir
         sub = (m_qs.get("subfolder") or [""])[0]
         comfy_out = _resolve_comfy_output_dir(sub)
         comfy_src = os.path.join(comfy_out, m_fn) if comfy_out else ""
-        dst_file = os.path.join(custom_music_dir, m_fn)
+        dst_file = os.path.join(dest_dir, m_fn)
         moved = False
         if comfy_src and os.path.isfile(comfy_src):
             moved = _move_file_clean(comfy_src, dst_file)
@@ -2321,7 +2437,7 @@ def _move_media_to_custom_dir(media_items: list[dict], custom_music_dir: str, tm
                 for suffix in (" (lines).srt", " (sung).srt"):
                     sc_src = os.path.join(comfy_out, f"{stem}{suffix}")
                     if os.path.isfile(sc_src):
-                        sc_dst = os.path.join(custom_music_dir, f"{stem}{suffix}")
+                        sc_dst = os.path.join(dest_dir, f"{stem}{suffix}")
                         if os.path.isfile(sc_dst):
                             try:
                                 os.remove(sc_src)
@@ -2333,7 +2449,9 @@ def _move_media_to_custom_dir(media_items: list[dict], custom_music_dir: str, tm
             moved = _move_file_clean(tmp_song, dst_file)
 
         if moved:
-            m_item["url"] = f"/api/music/view?filename={urllib.parse.quote(m_fn)}&source=local"
+            m_item["url"] = _build_local_view_url(m_fn, subfolder=safe_sub)
+            if safe_sub:
+                m_item["subfolder"] = safe_sub
 
 
 def _postprocess_song_results(j: dict, req: dict, auto: bool) -> None:
@@ -2412,14 +2530,6 @@ def _postprocess_song_results(j: dict, req: dict, auto: bool) -> None:
                 pass
 
         kept_media = (audio[:2] if vswap else audio[:1]) + sub_items
-        custom_music_dir = _get_custom_music_output_dir()
-        if custom_music_dir:
-            _move_media_to_custom_dir(kept_media, custom_music_dir, tmp_song=tmp_song)
-            if tmp_song and os.path.isfile(tmp_song):
-                try:
-                    os.remove(tmp_song)
-                except OSError:
-                    pass
         req_sheet = dict(req.get("sheet") or {})
         req_brief = req.get("brief") or {}
         if isinstance(rec, dict):
@@ -2433,6 +2543,15 @@ def _postprocess_song_results(j: dict, req: dict, auto: bool) -> None:
             m_date = re.match(r"^\d{4}-\d{2}-\d{2}\s+(.+)$", base_audio_title)
             req_sheet["title"] = m_date.group(1) if m_date else base_audio_title
         saved_title = req_sheet.get("title") or (req.get("sheet", {}).get("title") if not auto else "")
+        song_sub = _sanitize_song_folder_name(saved_title, fallback=j["id"][:8]) if _song_subfolders_enabled() else ""
+        custom_music_dir = _get_custom_music_output_dir()
+        if custom_music_dir or song_sub:
+            _move_media_to_custom_dir(kept_media, custom_music_dir or RENDERS_DIR, tmp_song=tmp_song, song_subfolder=song_sub)
+            if tmp_song and os.path.isfile(tmp_song):
+                try:
+                    os.remove(tmp_song)
+                except OSError:
+                    pass
         history.insert(0, {
             "id": uuid.uuid4().hex[:10], "ts": int(time.time()), "title": saved_title,
             "brief": req.get("brief"), "sheet": req_sheet or req.get("sheet"),
@@ -2950,6 +3069,7 @@ def delete_history_item(del_id: str) -> dict:
     files_to_delete = set()
     job_prefixes = set()
     base_stems = set()
+    song_subfolders = set()
 
     # 1. Collect target file names, job prefixes, and base names across history candidates
     for cand_h in known_h_candidates:
@@ -2961,9 +3081,15 @@ def delete_history_item(del_id: str) -> dict:
                         if h.get("id") == del_id:
                             for m in (h.get("media") or []):
                                 u = m.get("url") or ""
+                                m_sub = _safe_rel_subpath(m.get("subfolder") or "")
+                                if m_sub:
+                                    song_subfolders.add(m_sub)
                                 if "filename=" in u:
                                     qs = urllib.parse.parse_qs(urllib.parse.urlparse(u).query)
                                     fn = qs.get("filename", [""])[0]
+                                    u_sub = _safe_rel_subpath(qs.get("subfolder", [""])[0])
+                                    if u_sub and qs.get("source") == ["local"]:
+                                        song_subfolders.add(u_sub)
                                     if fn:
                                         bfn = os.path.basename(fn)
                                         files_to_delete.add(bfn)
@@ -3000,38 +3126,52 @@ def delete_history_item(del_id: str) -> dict:
 
     deleted_files = []
 
-    # 2. Delete matched files from all candidate renders directories
+    # 2. Delete matched files from all candidate renders directories (and song subfolders)
     for r_dir in candidate_renders_dirs:
         if not os.path.isdir(r_dir):
             continue
 
-        # Exact filenames
-        for fn in list(files_to_delete):
-            full_p = os.path.join(r_dir, fn)
-            if _safe_remove(full_p):
-                deleted_files.append(fn)
+        scan_dirs = [("", r_dir)]
+        for s_sub in song_subfolders:
+            sub_path = os.path.join(r_dir, *s_sub.split("/"))
+            if _is_path_within(r_dir, sub_path) and os.path.isdir(sub_path):
+                scan_dirs.append((s_sub, sub_path))
 
-        # Prefix matches and associated SRTs/videos
-        try:
-            for entry in os.listdir(r_dir):
-                entry_p = os.path.join(r_dir, entry)
-                if not os.path.isfile(entry_p):
-                    continue
-                should_del = False
-                for pref in job_prefixes:
-                    if entry.startswith(pref):
-                        should_del = True
-                        break
-                if not should_del and base_stems:
-                    for stem in base_stems:
-                        if stem and (entry == f"{stem}.flac" or entry.startswith(f"{stem} (lines)") or entry.startswith(f"{stem}.bilingual") or entry.startswith(f"{stem}.en") or entry.startswith(f"{stem}.srt")):
+        for s_label, cur_dir in scan_dirs:
+            # Exact filenames
+            for fn in list(files_to_delete):
+                full_p = os.path.join(cur_dir, fn)
+                if _safe_remove(full_p):
+                    deleted_files.append(f"{s_label}/{fn}" if s_label else fn)
+
+            # Prefix matches and associated SRTs/videos
+            try:
+                for entry in os.listdir(cur_dir):
+                    entry_p = os.path.join(cur_dir, entry)
+                    if not os.path.isfile(entry_p):
+                        continue
+                    should_del = False
+                    for pref in job_prefixes:
+                        if entry.startswith(pref):
                             should_del = True
                             break
-                if should_del:
-                    if _safe_remove(entry_p):
-                        deleted_files.append(entry)
-        except OSError:
-            pass
+                    if not should_del and base_stems:
+                        for stem in base_stems:
+                            if stem and (entry == f"{stem}.flac" or entry.startswith(f"{stem} (lines)") or entry.startswith(f"{stem}.bilingual") or entry.startswith(f"{stem}.en") or entry.startswith(f"{stem}.srt")):
+                                should_del = True
+                                break
+                    if should_del:
+                        if _safe_remove(entry_p):
+                            deleted_files.append(f"{s_label}/{entry}" if s_label else entry)
+            except OSError:
+                pass
+
+            if s_label:
+                try:
+                    if not os.listdir(cur_dir):
+                        os.rmdir(cur_dir)
+                except OSError:
+                    pass
 
         # Also check stems in uvr_stems subdirectory
         uvr_dir = os.path.join(r_dir, "uvr_stems")
@@ -3600,11 +3740,14 @@ class _MusicHandlerProxy:
             items = []
         changed = False
 
-        # 1. Scan active renders directory files
+        # 1. Scan active renders directory files (top-level and 1-level song subfolders)
         renders_files = []
         all_local_files_map = {}
+        by_basename_map = {}
+        custom_music_dir = _get_custom_music_output_dir()
         candidate_renders_dirs = [
             RENDERS_DIR,
+            *( [custom_music_dir] if custom_music_dir else [] ),
             os.path.join(APP_DIR, "data", "renders"),
             os.path.join(APP_DIR, "media"),
             os.path.join(os.path.dirname(APP_DIR), "media"),
@@ -3612,13 +3755,27 @@ class _MusicHandlerProxy:
             os.path.join(os.path.dirname(APP_DIR), "dist", "data", "renders"),
         ]
         for r_dir in candidate_renders_dirs:
-            if os.path.isdir(r_dir):
-                for rf in os.listdir(r_dir):
+            if not os.path.isdir(r_dir):
+                continue
+            for rf in os.listdir(r_dir):
+                full_p = os.path.join(r_dir, rf)
+                if os.path.isfile(full_p):
                     if rf not in all_local_files_map:
-                        full_p = os.path.join(r_dir, rf)
-                        if os.path.isfile(full_p):
-                            all_local_files_map[rf] = full_p
-                            renders_files.append(rf)
+                        all_local_files_map[rf] = full_p
+                        renders_files.append(rf)
+                        by_basename_map.setdefault(rf, []).append(rf)
+                elif os.path.isdir(full_p) and rf != "uvr_stems":
+                    try:
+                        for sub_f in os.listdir(full_p):
+                            sub_p = os.path.join(full_p, sub_f)
+                            if os.path.isfile(sub_p):
+                                rel_key = f"{rf}/{sub_f}"
+                                if rel_key not in all_local_files_map:
+                                    all_local_files_map[rel_key] = sub_p
+                                    renders_files.append(rel_key)
+                                    by_basename_map.setdefault(sub_f, []).append(rel_key)
+                    except OSError:
+                        pass
 
         # 2. Filter out orphaned items whose audio file no longer exists on disk
         valid_items = []
@@ -3633,21 +3790,38 @@ class _MusicHandlerProxy:
             for m in audio_items:
                 m_name = m.get("name") or ""
                 clean_m = re.sub(r"^\[.*?\]\s*", "", m_name)
+                m_sub = _safe_rel_subpath(m.get("subfolder") or "")
+                if not m_sub and "subfolder=" in (m.get("url") or ""):
+                    m_qs = urllib.parse.parse_qs(urllib.parse.urlparse(m.get("url") or "").query)
+                    if m_qs.get("source") == ["local"]:
+                        m_sub = _safe_rel_subpath((m_qs.get("subfolder") or [""])[0])
                 matched_rf = None
-                if m_name in all_local_files_map:
+                if m_sub and f"{m_sub}/{m_name}" in all_local_files_map:
+                    matched_rf = f"{m_sub}/{m_name}"
+                elif m_sub and f"{m_sub}/{clean_m}" in all_local_files_map:
+                    matched_rf = f"{m_sub}/{clean_m}"
+                elif m_name in all_local_files_map:
                     matched_rf = m_name
                 elif clean_m in all_local_files_map:
                     matched_rf = clean_m
+                elif m_name in by_basename_map:
+                    matched_rf = by_basename_map[m_name][0]
+                elif clean_m in by_basename_map:
+                    matched_rf = by_basename_map[clean_m][0]
                 else:
                     for rf in renders_files:
-                        if rf.endswith(clean_m) or clean_m in rf:
+                        bf = os.path.basename(rf)
+                        if bf.endswith(clean_m) or clean_m in bf:
                             matched_rf = rf
                             break
                 if matched_rf:
                     has_existing_audio = True
-                    loc_url = f"/api/music/view?filename={urllib.parse.quote(matched_rf)}&source=local"
+                    rel_sub = os.path.dirname(matched_rf).replace("\\", "/")
+                    loc_url = _build_local_view_url(os.path.basename(matched_rf), subfolder=rel_sub)
                     if m.get("url") != loc_url and "source=local" not in (m.get("url") or ""):
                         m["url"] = loc_url
+                        if rel_sub:
+                            m["subfolder"] = rel_sub
                         changed = True
 
             if has_existing_audio:
@@ -3705,15 +3879,20 @@ class _MusicHandlerProxy:
                         ):
                             rf = matched_srts.get(key)
                             if rf:
-                                media.append({
+                                s_sub = os.path.dirname(rf).replace("\\", "/")
+                                s_bn = os.path.basename(rf)
+                                s_item = {
                                     "node": "srt",
                                     "kind": "subtitle",
                                     "role": role,
                                     "label": label,
-                                    "name": rf,
-                                    "url": f"/api/music/view?filename={urllib.parse.quote(rf)}&source=local&download=1",
+                                    "name": s_bn,
+                                    "url": _build_local_view_url(s_bn, subfolder=s_sub, download=True),
                                     "temp": False,
-                                })
+                                }
+                                if s_sub:
+                                    s_item["subfolder"] = s_sub
+                                media.append(s_item)
                                 changed = True
                         h["media"] = media
 
@@ -3725,22 +3904,27 @@ class _MusicHandlerProxy:
                 for rf in renders_files:
                     if not rf.lower().endswith(tuple(AUDIO_EXT)):
                         continue
-                    if rf.lower() in existing_names:
+                    s_bn = os.path.basename(rf)
+                    if s_bn.lower() in existing_names or rf.lower() in existing_names:
                         continue
-                    if _clean_song_base(rf) == root_base:
-                        stem_info = _detect_stem_role_label(rf)
+                    if _clean_song_base(s_bn) == root_base:
+                        stem_info = _detect_stem_role_label(s_bn)
                         if stem_info:
                             role, label = stem_info
-                            h.setdefault("media", []).append({
+                            s_sub = os.path.dirname(rf).replace("\\", "/")
+                            st_item = {
                                 "node": "audio",
                                 "kind": "audio",
                                 "role": role,
                                 "label": label,
-                                "name": rf,
-                                "url": f"/api/music/view?filename={urllib.parse.quote(rf)}&source=local",
+                                "name": s_bn,
+                                "url": _build_local_view_url(s_bn, subfolder=s_sub),
                                 "temp": False,
-                            })
-                            existing_names.add(rf.lower())
+                            }
+                            if s_sub:
+                                st_item["subfolder"] = s_sub
+                            h.setdefault("media", []).append(st_item)
+                            existing_names.add(s_bn.lower())
                             changed = True
 
         # 4. Auto-recover any uncataloged FLAC files from renders directory
@@ -4202,30 +4386,11 @@ class _MusicHandlerProxy:
         self.wfile.write(data)
 
     def _view(self, query):
-        custom_music_dir = _get_custom_music_output_dir()
         if query.get("source") == ["local"]:
             fname = os.path.basename(query.get("filename", [""])[0])
-            full = os.path.join(RENDERS_DIR, fname)
-            if not os.path.isfile(full):
-                # Search candidate fallback paths
-                cands = []
-                if custom_music_dir:
-                    cands.append(os.path.join(custom_music_dir, fname))
-                cands.extend([
-                    os.path.join(DATA_DIR, fname),
-                    os.path.join(APP_DIR, "data", "renders", fname),
-                    os.path.join(APP_DIR, "media", fname),
-                    os.path.join(APP_DIR, "dist", "data", "renders", fname),
-                    os.path.join(os.path.dirname(APP_DIR), "data", "renders", fname),
-                    os.path.join(os.path.dirname(APP_DIR), "media", fname),
-                    os.path.join(os.path.dirname(APP_DIR), "dist", "data", "renders", fname),
-                    os.path.expandvars(rf"%LOCALAPPDATA%\Programs\tA-MusicMaker\data\renders\{fname}"),
-                ])
-                for cand in cands:
-                    if os.path.isfile(cand):
-                        full = cand
-                        break
-            if not os.path.isfile(full):
+            sub = _safe_rel_subpath(query.get("subfolder", [""])[0])
+            full = _resolve_local_file(fname, sub)
+            if not full or not os.path.isfile(full):
                 return self._fail("Local file not found", 404)
             return self._stream_local_file(full, fname, query)
 

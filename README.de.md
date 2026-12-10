@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v3.58 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.60 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -185,6 +185,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v3.60:**
+  * **MusicMaker — Optionales Unterverzeichnis pro Song (`modules/music_maker/music_service.py`, `web/music/index.html`, `web/music/app.js`, `web/music/i18n.js`):** Neue Einstellung `song_subfolders` (**Unterverzeichnis pro Song erstellen**), mit der generierte Songs (Audio, Stems, Cover, Untertitel, Voice Swap und Plenio-2.0-Ausgaben) optional in einem eigenen `<Songname>/`-Unterordner abgelegt werden – inkl. Unterstützung in `/api/music/view`, History-Scan und Löschung.
+
 * **v3.58:**
   * **Header — Live-Anzeige der ComfyUI-Version (`server.py`, `web/index.html`, `web/style.css`, `web/app.js`):** `GET /api/status` (`handle_status()`) um `comfyui_version` aus ComfyUI `/system_stats` erweitert und das Badge `#brandComfy` (`.brand-badge-comfy`) direkt hinter der Workflow-Version (`WF vX.XX`) im Header ergänzt; zeigt bei verbundenem ComfyUI `ComfyUI vX.Y.Z` an und blendet sich im Offline-Zustand automatisch aus.
 
@@ -199,11 +202,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
   * **Image Studio — `ideogram`-LoRA-Kategorie & `Match Model`-Filter (`server.py`, `web/app.js`, `web/index.html`):** `ideogram`-Erkennung in `detect_lora_category()` und `getModelCategoryMatch()` sowie Option `Ideogram` in `#loraCategorySelect` ergänzt, damit bei aktivem Ideogram-Preset unter **Passend zum Modell** keine fremden LoRAs (z. B. Z-Image) mehr angezeigt werden.
   * **Image Studio — Optionales Feld `Unconditional Model` im Model-Preset-Editor (`web/app.js`):** Optionales Auswahlfeld **Unconditional Model (optional)** (`unconditional_model`) im Model-Preset-Editor (`renderNativeModelPresets()` und `btnAddModelPreset`) passend zu `TA-ComfyUI-Nodes-Pack` v2.2.8 (`TAModelPreset`) ergänzt.
 
+<details>
+<summary>Ältere Releases (v1.21 – v3.50)</summary>
+
 * **v3.50:**
   * **VideoMaker — Fix für `custom_nodes`-Pfaderkennung & `comfy_dir`-Überschattung (`modules/video_maker.py`, `modules/video_comfy.py`, `server.py`):** Behoben, dass ein veralteter `comfy_dir`-Eintrag in `data/video_maker/config.json` den globalen Pfad aus **Einstellungen & Verbindungen** (`data/config.json`) in `video_maker.load_config()` überschattet hat; `POST /api/video/config` friert `comfy_dir` nicht mehr ungewollt in der Modul-Config ein, `POST /api/config` synchronisiert `comfy_dir`-Änderungen, und `ComfyClient.get_custom_nodes_path()` nutzt nun auch `comfy_launch_cmd` sowie `output_dir` als Fallback für individuelle Installationspfade.
-
-<details>
-<summary>Ältere Releases (v1.21 – v3.49)</summary>
 
 * **v3.49 (umfasst v3.42 – v3.49):**
   * **Image Studio — MOSS / KROMOSS Unterstützung & `TA-FLEXMOD-LLM v2.94` (`workflows/TA-FLEXMOD-LLM_v2.94.json`, `comfy_client.py`, `server.py`, `web/app.js`, `StudioCockpit.spec`):** `TA-FLEXMOD-LLM_v2.94.json` neu angelegt (`v2.93` bleibt erhalten) mit `SkipLayerGuidanceDiTSimple` (`single_layers="22"`, `0.0–0.5`) hinter `LazySwitchKJ` (`2143`), automatisch aktiviert für MOSS- / KROMOSS-Modelle bei `CFG > 1.0`; `KROMOSS`-Defaults auf `MOSS-Image SFT` und `shift: 5` aktualisiert sowie veraltete `v2.90`–`v2.92`-Workflows entfernt.

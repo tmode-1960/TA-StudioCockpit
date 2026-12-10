@@ -3877,6 +3877,7 @@ async function openSettings(opts = {}) {
   $("#cfgTheme").value = c.theme || "dark";
   $("#cfgUrl").value = c.comfy_url; $("#cfgWorkflow").value = c.workflow; $("#cfgDir").value = c.comfy_dir; $("#cfgCmd").value = c.comfy_start_command;
   $("#cfgVoiceModelsDir").value = c.voice_models_dir || "";
+  if ($("#cfgSongSubfolders")) $("#cfgSongSubfolders").checked = !!c.song_subfolders;
   $("#settings").showModal();
   if (opts.focusLaunchCmd && $("#cfgCmd")) {
     setTimeout(() => {
@@ -4148,6 +4149,7 @@ async function init() {
       comfy_dir: $("#cfgDir").value.trim(),
       comfy_start_command: $("#cfgCmd").value.trim(),
       voice_models_dir: $("#cfgVoiceModelsDir").value.trim(),
+      song_subfolders: !!$("#cfgSongSubfolders")?.checked,
     });
     S.options = {};
     refreshStatus();

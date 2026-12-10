@@ -2,6 +2,13 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.60] – 2026-12-10
+### MusicMaker — Optional Per-Song Subfolders
+- **Per-Song Subfolder Option (`modules/music_maker/music_service.py`, `web/music/index.html`, `web/music/app.js`, `web/music/i18n.js`):**
+  - Added the `song_subfolders` config option (default `false`) and the **Create a subfolder per song** / **Unterverzeichnis pro Song erstellen** checkbox (`#cfgSongSubfolders`) in MusicMaker Settings.
+  - When enabled, generated songs (audio, stems, cover art, subtitles, Voice Swap, and Plenio 2.0 Enhance & Master / AI Cover / MiniMax outputs) are saved into a sanitized `<song_title>/` subfolder inside `music_output_dir` or `RENDERS_DIR`.
+  - Updated `/api/music/view` (`_view()`), `fetch_audio_to_file()`, `_move_media_to_custom_dir()`, `_get_history()`, and history deletion (`_delete_history_entry()`) to resolve, serve, and clean up files inside song subfolders while remaining backward-compatible with existing flat-directory entries.
+
 ## [v3.58] – 2026-12-10
 ### Header — Live ComfyUI Version Badge
 - **ComfyUI Version Display (`server.py`, `web/index.html`, `web/style.css`, `web/app.js`):**
