@@ -2,6 +2,11 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.53] – 2026-12-10
+### Image Studio — `ideogram` LoRA Category & `Match Model` Filtering
+- **LoRA Category Matching (`server.py`, `web/app.js`, `web/index.html`):**
+  - Added `"ideogram"` detection to `detect_lora_category()` in `handle_workflow_loras()` (checked before `"qwen"` so Ideogram Qwen3-VL LoRAs categorize as `"ideogram"`), added `ideogram` to `getModelCategoryMatch()` in `web/app.js` so **Match Model** excludes unrelated LoRAs (such as Z-Image) when an Ideogram preset is active, and added the `Ideogram` option to `#loraCategorySelect`.
+
 ## [v3.52] – 2026-12-10
 ### Image Studio — Optional `Unconditional Model` Field in Model Preset Editor
 - **Model Preset Editor (`web/app.js`):**

@@ -3875,7 +3875,7 @@
   // 3. LoRA sliders, toggles & Model Matching (Dynamically integrated with ComfyUI-Lora-Manager)
   let fullLoraMasterList = [];
   let activeLoraFilter = "match"; // "all" | "match" | "active"
-  let activeLoraCategory = "all"; // "all" | "zimage" | "krea2" | "moss" | "minimax" | "qwen" | "other"
+  let activeLoraCategory = "all"; // "all" | "zimage" | "krea2" | "moss" | "minimax" | "qwen" | "ideogram" | "other"
   let loraSearchQuery = "";
 
   function escapeHtml(str) {
@@ -3899,6 +3899,7 @@
     if (m.includes("krea")) return "krea2";
     if (m.includes("moss") || m.includes("kromoss")) return "moss";
     if (m.includes("minimax")) return "minimax";
+    if (m.includes("ideogram")) return "ideogram";
     if (m.includes("qwen")) return "qwen";
     if (m.includes("flux")) return "flux";
     return "";

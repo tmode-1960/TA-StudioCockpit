@@ -41,7 +41,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "3.52"
+APP_VERSION = "3.53"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -3181,6 +3181,8 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                     return "moss"
                 if n.startswith("minimax") or "minimax" in n:
                     return "minimax"
+                if n.startswith("ideogram/") or "ideogram" in n:
+                    return "ideogram"
                 if n.startswith("qwen/") or "qwen" in n:
                     return "qwen"
                 if n.startswith("flux/") or "flux" in n:

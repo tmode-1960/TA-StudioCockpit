@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v3.52 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.53 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -185,6 +185,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v3.53:**
+  * **Image Studio — `ideogram` LoRA Category & `Match Model` Filtering (`server.py`, `web/app.js`, `web/index.html`):** Added `ideogram` category detection in `detect_lora_category()` and `getModelCategoryMatch()` plus the `Ideogram` option in `#loraCategorySelect`, preventing unrelated LoRAs (e.g., Z-Image) from appearing under **Match Model** when an Ideogram preset is active.
+
 * **v3.52:**
   * **Image Studio — Optional `Unconditional Model` Field in Model Preset Editor (`web/app.js`):** Added the optional **Unconditional Model (optional)** (`unconditional_model`) selector to the Model Preset Editor (`renderNativeModelPresets()` and `btnAddModelPreset`), matching `TA-ComfyUI-Nodes-Pack` v2.2.8 (`TAModelPreset`) for dual-model workflows such as Ideogram 4.
 
@@ -199,11 +202,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v3.40:**
   * **Auto-Updater — Periodic Background Check & Blinking Version Badge (`web/app.js`, `web/style.css`):** Added a 30-minute background `setInterval` check (`checkUpdates(false, true)`) in `initUpdateChecker()` so running instances detect new GitHub releases without popping up the modal mid-work, and added `.brand-badge.is-update-blink` (yellow blink + update tooltip) on `#brandVersion` when an update is available.
 
+<details>
+<summary>Older releases (v1.21 – v3.39)</summary>
+
 * **v3.39:**
   * **VideoMaker — Extension Status Check Feedback & Cache-Busting (`web/index.html`, `web/video_module.js`):** Added loading state (`Checking...` / `Prüfe...`), toast confirmation, `no-store` cache-busting, and automatic `refreshRefPacksCatalog()` refresh to `loadExtensions(manual)` on `#vm_btnCheckExtensions`.
-
-<details>
-<summary>Older releases (v1.21 – v3.38)</summary>
 
 * **v3.38:**
   * **VideoMaker — Remove Redundant ComfyUI-MagCache (`modules/video_comfy.py`):** Removed `ComfyUI-MagCache` (`Zehong-Ma/ComfyUI-MagCache`) from the optional extensions list in `list_essential_extensions()`, as MiniMax H3 does not use `_apply_video_cache_node()` and current ComfyUI versions already include native `EasyCache` (preferred by `auto` mode).
