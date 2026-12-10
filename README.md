@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v3.54 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.55 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -185,6 +185,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v3.55:**
+  * **Image Studio — Fix Case-Sensitive `TASamplerPreset` Matching (`server.py`, `comfy_client.py`):** Passed live ComfyUI `/ta_sampler_presets/list` keys via `valid_sampler_presets` into `build_flexmod_api_prompt()` so user-defined casing (e.g., `Ideogram 4.6 DEV` vs `Ideogram 4.6 Dev`) is preserved and no longer triggers `Value not in list` validation errors.
+
 * **v3.54:**
   * **Image Studio — Ideogram 4.6 Dev Support & `TA-FLEXMOD-LLM v2.95` (`workflows/TA-FLEXMOD-LLM_v2.95.json`, `comfy_client.py`, `server.py`, `StudioCockpit.spec`):** Added `TA-FLEXMOD-LLM_v2.95.json` (keeping `v2.94` intact) with a parallel `LazySwitchKJ` (`2149`) sampling branch using `Ideogram4Scheduler` (`mu=1.25`, `std=2.25`, `alpha=0.25`, `width`/`height` from `PixaromaResolution`), `BasicGuider`, and `SamplerCustomAdvanced`; `build_flexmod_api_prompt()` enables it automatically for Ideogram presets (`clip_type == "ideogram4"` or `"ideogram"` in name) and adds default `Ideogram 4.6 Dev` model & sampler presets (`12` steps, `euler`, `CFG 1.0`).
 
@@ -197,13 +200,13 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v3.50:**
   * **VideoMaker — Fix `custom_nodes` Path Resolution & `comfy_dir` Config Shadowing (`modules/video_maker.py`, `modules/video_comfy.py`, `server.py`):** Fixed `video_maker.load_config()` letting stale `comfy_dir` entries in `data/video_maker/config.json` shadow **Settings & Connections** (`data/config.json`), stopped `POST /api/video/config` from freezing global `comfy_dir` into the module config, synced `POST /api/config` `comfy_dir` updates, and added `comfy_launch_cmd` and `output_dir` fallbacks to `ComfyClient.get_custom_nodes_path()` for custom install locations.
 
+<details>
+<summary>Older releases (v1.21 – v3.49)</summary>
+
 * **v3.49 (includes v3.42 – v3.49):**
   * **Image Studio — MOSS / KROMOSS Support & `TA-FLEXMOD-LLM v2.94` (`workflows/TA-FLEXMOD-LLM_v2.94.json`, `comfy_client.py`, `server.py`, `web/app.js`, `StudioCockpit.spec`):** Added `TA-FLEXMOD-LLM_v2.94.json` (keeping `v2.93` intact) with `SkipLayerGuidanceDiTSimple` (`single_layers="22"`, `0.0–0.5`) gated behind `LazySwitchKJ` (`2143`) and enabled automatically for MOSS / KROMOSS models at `CFG > 1.0`; updated `KROMOSS` defaults (`MOSS-Image SFT` sampler preset, default `shift: 5`); and removed obsolete `v2.90`–`v2.92` workflow files.
   * **Image Studio — Pixaroma Resolution `Normal | Big` Toggle (`web/index.html`, `web/style.css`, `web/app.js`):** Added the `Normal | Big` toggle (`#pixScaleSwitch`) and `PIXAROMA_BIG_SIZES` / `PIXAROMA_BIG_DEFAULTS` (4–17 MP presets across all 9 aspect ratios, e.g. `2560 × 1440` up to `5472 × 3072` for `16:9`) to the **Resolution Pixaroma** card with `pix_scale` state persistence.
   * **Image Studio — Live `Model Shift (AuraFlow)` Indicator (`web/index.html`, `web/app.js`):** Added a live **Model Shift (AuraFlow)** indicator (`#modelShiftGroup`) directly below **Flux Guidance Gate** showing the active `shift` value from `TAModelPreset` for the selected model, with click-to-open access to the Model Preset Editor.
-
-<details>
-<summary>Older releases (v1.21 – v3.40)</summary>
 
 * **v3.40:**
   * **Auto-Updater — Periodic Background Check & Blinking Version Badge (`web/app.js`, `web/style.css`):** Added a 30-minute background `setInterval` check (`checkUpdates(false, true)`) in `initUpdateChecker()` so running instances detect new GitHub releases without popping up the modal mid-work, and added `.brand-badge.is-update-blink` (yellow blink + update tooltip) on `#brandVersion` when an update is available.

@@ -41,7 +41,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "3.54"
+APP_VERSION = "3.55"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -3377,38 +3377,41 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
             resolved_sampler_cfg = None
             resolved_sampler_steps = None
             resolved_sampler_name = None
+            live_sampler_names: list[str] = []
             if params.get("sampler_cfg") is not None:
                 try:
                     resolved_sampler_cfg = float(params["sampler_cfg"])
                 except (TypeError, ValueError):
                     resolved_sampler_cfg = None
-            if resolved_sampler_cfg is None or resolved_sampler_steps is None or resolved_sampler_name is None:
-                sampler_map = dict(DEFAULT_SAMPLER_PRESETS)
-                try:
-                    live_samplers = self._fetch_comfy_json(f"{COMFY_URL}/ta_sampler_presets/list", timeout=1.5)
-                    if isinstance(live_samplers, dict):
-                        sampler_map.update(live_samplers)
-                except Exception:
-                    pass
-                norm_target = re.sub(r"[^a-z0-9]", "", str(sampler_preset_name).lower())
-                for s_key, s_val in sampler_map.items():
-                    if isinstance(s_val, dict) and (
-                        s_key == sampler_preset_name
-                        or re.sub(r"[^a-z0-9]", "", s_key.lower()) == norm_target
-                    ):
-                        if resolved_sampler_cfg is None and s_val.get("cfg") is not None:
-                            try:
-                                resolved_sampler_cfg = float(s_val["cfg"])
-                            except (TypeError, ValueError):
-                                pass
-                        if s_val.get("steps") is not None:
-                            try:
-                                resolved_sampler_steps = int(s_val["steps"])
-                            except (TypeError, ValueError):
-                                pass
-                        if s_val.get("sampler_name"):
-                            resolved_sampler_name = str(s_val["sampler_name"])
-                        break
+            sampler_map = dict(DEFAULT_SAMPLER_PRESETS)
+            try:
+                live_samplers = self._fetch_comfy_json(f"{COMFY_URL}/ta_sampler_presets/list", timeout=1.5)
+                if isinstance(live_samplers, dict) and live_samplers:
+                    sampler_map.update(live_samplers)
+                    live_sampler_names = [str(k) for k in live_samplers.keys()]
+            except Exception:
+                pass
+            norm_target = re.sub(r"[^a-z0-9]", "", str(sampler_preset_name).lower())
+            for s_key, s_val in sampler_map.items():
+                if isinstance(s_val, dict) and (
+                    s_key == sampler_preset_name
+                    or re.sub(r"[^a-z0-9]", "", s_key.lower()) == norm_target
+                ):
+                    if s_key in live_sampler_names:
+                        sampler_preset_name = s_key
+                    if resolved_sampler_cfg is None and s_val.get("cfg") is not None:
+                        try:
+                            resolved_sampler_cfg = float(s_val["cfg"])
+                        except (TypeError, ValueError):
+                            pass
+                    if s_val.get("steps") is not None:
+                        try:
+                            resolved_sampler_steps = int(s_val["steps"])
+                        except (TypeError, ValueError):
+                            pass
+                    if s_val.get("sampler_name"):
+                        resolved_sampler_name = str(s_val["sampler_name"])
+                    break
 
             sel_model_name = params.get("model_preset", "Minimax H3 Image")
             is_ideogram_preset = "ideogram" in str(sel_model_name).lower()
@@ -3535,6 +3538,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                 sampler_cfg=resolved_sampler_cfg,
                 sampler_steps=resolved_sampler_steps,
                 sampler_name=resolved_sampler_name,
+                valid_sampler_presets=live_sampler_names or None,
                 is_ideogram=is_ideogram_preset,
                 plato_key=str(params.get("plato_key", "") or "").strip(),
             )

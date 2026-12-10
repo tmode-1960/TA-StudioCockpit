@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v3.54 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.55 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -185,6 +185,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v3.55:**
+  * **Image Studio — Fix für Groß-/Kleinschreibung bei `TASamplerPreset` (`server.py`, `comfy_client.py`):** Live-Keys aus ComfyUI (`/ta_sampler_presets/list`) werden über `valid_sampler_presets` an `build_flexmod_api_prompt()` übergeben, sodass individuelle Schreibweisen (z. B. `Ideogram 4.6 DEV` vs. `Ideogram 4.6 Dev`) erhalten bleiben und keine `Value not in list`-Fehler mehr auslösen.
+
 * **v3.54:**
   * **Image Studio — Ideogram 4.6 Dev Unterstützung & `TA-FLEXMOD-LLM v2.95` (`workflows/TA-FLEXMOD-LLM_v2.95.json`, `comfy_client.py`, `server.py`, `StudioCockpit.spec`):** `TA-FLEXMOD-LLM_v2.95.json` neu angelegt (`v2.94` bleibt erhalten) mit parallelem `LazySwitchKJ`-Zweig (`2149`) für `Ideogram4Scheduler` (`mu=1.25`, `std=2.25`, `alpha=0.25`, `width`/`height` aus `PixaromaResolution`), `BasicGuider` und `SamplerCustomAdvanced`; `build_flexmod_api_prompt()` aktiviert diesen Zweig automatisch bei Ideogram-Presets (`clip_type == "ideogram4"` oder `"ideogram"` im Namen) und ergänzt passende `Ideogram 4.6 Dev` Default-Presets (`12` Steps, `euler`, `CFG 1.0`).
 
@@ -197,13 +200,13 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v3.50:**
   * **VideoMaker — Fix für `custom_nodes`-Pfaderkennung & `comfy_dir`-Überschattung (`modules/video_maker.py`, `modules/video_comfy.py`, `server.py`):** Behoben, dass ein veralteter `comfy_dir`-Eintrag in `data/video_maker/config.json` den globalen Pfad aus **Einstellungen & Verbindungen** (`data/config.json`) in `video_maker.load_config()` überschattet hat; `POST /api/video/config` friert `comfy_dir` nicht mehr ungewollt in der Modul-Config ein, `POST /api/config` synchronisiert `comfy_dir`-Änderungen, und `ComfyClient.get_custom_nodes_path()` nutzt nun auch `comfy_launch_cmd` sowie `output_dir` als Fallback für individuelle Installationspfade.
 
+<details>
+<summary>Ältere Releases (v1.21 – v3.49)</summary>
+
 * **v3.49 (umfasst v3.42 – v3.49):**
   * **Image Studio — MOSS / KROMOSS Unterstützung & `TA-FLEXMOD-LLM v2.94` (`workflows/TA-FLEXMOD-LLM_v2.94.json`, `comfy_client.py`, `server.py`, `web/app.js`, `StudioCockpit.spec`):** `TA-FLEXMOD-LLM_v2.94.json` neu angelegt (`v2.93` bleibt erhalten) mit `SkipLayerGuidanceDiTSimple` (`single_layers="22"`, `0.0–0.5`) hinter `LazySwitchKJ` (`2143`), automatisch aktiviert für MOSS- / KROMOSS-Modelle bei `CFG > 1.0`; `KROMOSS`-Defaults auf `MOSS-Image SFT` und `shift: 5` aktualisiert sowie veraltete `v2.90`–`v2.92`-Workflows entfernt.
   * **Image Studio — Pixaroma Resolution `Normal | Big`-Schalter (`web/index.html`, `web/style.css`, `web/app.js`):** Umschalter `Normal | Big` (`#pixScaleSwitch`) sowie `PIXAROMA_BIG_SIZES` / `PIXAROMA_BIG_DEFAULTS` (4–17-MP-Presets für alle 9 Seitenverhältnisse, z. B. `2560 × 1440` bis `5472 × 3072` bei `16:9`) in der **Resolution Pixaroma**-Karte inkl. `pix_scale`-Persistenz ergänzt.
   * **Image Studio — Live-Anzeige für `Model Shift (AuraFlow)` (`web/index.html`, `web/app.js`):** Live-Indikator **Model Shift (AuraFlow)** (`#modelShiftGroup`) direkt unter **Flux-Guidance Gate** ergänzt, der den aktiven `shift`-Wert aus `TAModelPreset` für das gewählte Modell anzeigt (inkl. Klick-Verknüpfung zum Model Preset Editor).
-
-<details>
-<summary>Ältere Releases (v1.21 – v3.40)</summary>
 
 * **v3.40:**
   * **Auto-Updater — Periodische Hintergrundprüfung & blinkendes Versions-Badge (`web/app.js`, `web/style.css`):** 30-Minuten-Hintergrund-Polling (`checkUpdates(false, true)`) in `initUpdateChecker()` ergänzt, damit laufende Instanzen neue GitHub-Releases erkennen, ohne die Arbeit durch ein Popup zu unterbrechen; zudem blinkt `#brandVersion` per `.brand-badge.is-update-blink` gelb inkl. Update-Tooltip, sobald ein Update verfügbar ist.

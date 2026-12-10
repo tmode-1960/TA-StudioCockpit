@@ -409,6 +409,7 @@ def build_flexmod_api_prompt(
     sampler_cfg: float | None = None,
     sampler_steps: int | None = None,
     sampler_name: str | None = None,
+    valid_sampler_presets: list[str] | None = None,
     is_ideogram: bool | None = None,
     plato_key: str = "",
 ) -> dict:
@@ -496,7 +497,8 @@ def build_flexmod_api_prompt(
         "Ideogram 4.6 Dev",
     ]
     norm_sampler = sampler_preset.lower().replace("-", "").replace(" ", "").replace("_", "")
-    for v in VALID_SAMPLER_PRESETS:
+    preset_candidates = list(valid_sampler_presets) if valid_sampler_presets else VALID_SAMPLER_PRESETS
+    for v in preset_candidates:
         if v.lower().replace("-", "").replace(" ", "").replace("_", "") == norm_sampler:
             sampler_preset = v
             break

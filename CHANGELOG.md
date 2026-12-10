@@ -2,6 +2,11 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.55] – 2026-12-10
+### Image Studio — Fix Case-Sensitive `TASamplerPreset` Validation Against Live ComfyUI Presets
+- **Sampler Preset Resolution (`server.py`, `comfy_client.py`):**
+  - Added `valid_sampler_presets` to `build_flexmod_api_prompt()` and matched against live `/ta_sampler_presets/list` keys from ComfyUI first so custom casing (e.g. `Ideogram 4.6 DEV` vs `Ideogram 4.6 Dev`) is preserved instead of being overwritten by hardcoded `VALID_SAMPLER_PRESETS` casing.
+
 ## [v3.54] – 2026-12-10
 ### Image Studio — Ideogram 4.6 Dev Support (`TA-FLEXMOD-LLM v2.95`)
 - **Native Ideogram 4.6 Workflow Branch (`workflows/TA-FLEXMOD-LLM_v2.95.json`, `comfy_client.py`, `server.py`, `StudioCockpit.spec`):**
