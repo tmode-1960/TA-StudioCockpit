@@ -2,25 +2,16 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
-## [v3.55] – 2026-12-10
-### Image Studio — Fix Case-Sensitive `TASamplerPreset` Validation Against Live ComfyUI Presets
-- **Sampler Preset Resolution (`server.py`, `comfy_client.py`):**
-  - Added `valid_sampler_presets` to `build_flexmod_api_prompt()` and matched against live `/ta_sampler_presets/list` keys from ComfyUI first so custom casing (e.g. `Ideogram 4.6 DEV` vs `Ideogram 4.6 Dev`) is preserved instead of being overwritten by hardcoded `VALID_SAMPLER_PRESETS` casing.
-
-## [v3.54] – 2026-12-10
-### Image Studio — Ideogram 4.6 Dev Support (`TA-FLEXMOD-LLM v2.95`)
+## [v3.55] – 2026-12-10 (includes v3.52 – v3.55)
+### Image Studio — Ideogram 4.6 Dev Support (`TA-FLEXMOD-LLM v2.95`), LoRA Filtering & Preset Editor Parity
 - **Native Ideogram 4.6 Workflow Branch (`workflows/TA-FLEXMOD-LLM_v2.95.json`, `comfy_client.py`, `server.py`, `StudioCockpit.spec`):**
   - Added `TA-FLEXMOD-LLM_v2.95.json` (preserving `v2.94`) with a parallel `LazySwitchKJ` (`2149`) sampling branch (`RandomNoise` `2144`, `KSamplerSelect` `2145`, `Ideogram4Scheduler` `2146` with `mu=1.25`, `std=2.25`, `alpha=0.25` and live `width`/`height` from `PixaromaResolution` `2120`, `BasicGuider` `2147`, and `SamplerCustomAdvanced` `2148`) routed into `VAEDecode` (`844`).
   - Updated `build_flexmod_api_prompt()` and `server.py` to activate the Ideogram branch automatically whenever an Ideogram preset (`"ideogram"` in name or `clip_type == "ideogram4"`) is selected, passing `sampler_steps`, `sampler_name`, and `seed`, and added default `Ideogram 4.6 Dev` model & sampler presets (`12` steps, `euler`, `CFG 1.0`).
-
-## [v3.53] – 2026-12-10
-### Image Studio — `ideogram` LoRA Category & `Match Model` Filtering
-- **LoRA Category Matching (`server.py`, `web/app.js`, `web/index.html`):**
-  - Added `"ideogram"` detection to `detect_lora_category()` in `handle_workflow_loras()` (checked before `"qwen"` so Ideogram Qwen3-VL LoRAs categorize as `"ideogram"`), added `ideogram` to `getModelCategoryMatch()` in `web/app.js` so **Match Model** excludes unrelated LoRAs (such as Z-Image) when an Ideogram preset is active, and added the `Ideogram` option to `#loraCategorySelect`.
-
-## [v3.52] – 2026-12-10
-### Image Studio — Optional `Unconditional Model` Field in Model Preset Editor
-- **Model Preset Editor (`web/app.js`):**
+- **Case-Sensitive `TASamplerPreset` Matching (`server.py`, `comfy_client.py`):**
+  - Passed live ComfyUI `/ta_sampler_presets/list` keys via `valid_sampler_presets` into `build_flexmod_api_prompt()` so custom user casing (e.g., `Ideogram 4.6 DEV` vs `Ideogram 4.6 Dev`) is preserved instead of triggering `Value not in list` validation errors.
+- **`ideogram` LoRA Category & `Match Model` Filtering (`server.py`, `web/app.js`, `web/index.html`):**
+  - Added `"ideogram"` detection to `detect_lora_category()` in `handle_workflow_loras()` (checked before `"qwen"` so Ideogram Qwen3-VL LoRAs categorize as `"ideogram"`), added `ideogram` to `getModelCategoryMatch()` so **Match Model** excludes unrelated LoRAs (such as Z-Image) when an Ideogram preset is active, and added the `Ideogram` option to `#loraCategorySelect`.
+- **Optional `Unconditional Model` Field in Model Preset Editor (`web/app.js`):**
   - Added the optional **Unconditional Model (optional)** (`unconditional_model`) dropdown to `renderNativeModelPresets()` (populated from `peModelOptions.models` with an empty `—` option, placed next to **Shift (ModelSamplingAuraFlow)**) and initialized `unconditional_model: ""` for new presets in `btnAddModelPreset`, matching `TA-ComfyUI-Nodes-Pack` v2.2.8 (`TAModelPreset`).
 
 ## [v3.50] – 2026-12-09

@@ -185,23 +185,13 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
-* **v3.55:**
-  * **Image Studio — Fix Case-Sensitive `TASamplerPreset` Matching (`server.py`, `comfy_client.py`):** Passed live ComfyUI `/ta_sampler_presets/list` keys via `valid_sampler_presets` into `build_flexmod_api_prompt()` so user-defined casing (e.g., `Ideogram 4.6 DEV` vs `Ideogram 4.6 Dev`) is preserved and no longer triggers `Value not in list` validation errors.
-
-* **v3.54:**
-  * **Image Studio — Ideogram 4.6 Dev Support & `TA-FLEXMOD-LLM v2.95` (`workflows/TA-FLEXMOD-LLM_v2.95.json`, `comfy_client.py`, `server.py`, `StudioCockpit.spec`):** Added `TA-FLEXMOD-LLM_v2.95.json` (keeping `v2.94` intact) with a parallel `LazySwitchKJ` (`2149`) sampling branch using `Ideogram4Scheduler` (`mu=1.25`, `std=2.25`, `alpha=0.25`, `width`/`height` from `PixaromaResolution`), `BasicGuider`, and `SamplerCustomAdvanced`; `build_flexmod_api_prompt()` enables it automatically for Ideogram presets (`clip_type == "ideogram4"` or `"ideogram"` in name) and adds default `Ideogram 4.6 Dev` model & sampler presets (`12` steps, `euler`, `CFG 1.0`).
-
-* **v3.53:**
+* **v3.55 (includes v3.52 – v3.55):**
+  * **Image Studio — Ideogram 4.6 Dev Support & `TA-FLEXMOD-LLM v2.95` (`workflows/TA-FLEXMOD-LLM_v2.95.json`, `comfy_client.py`, `server.py`, `StudioCockpit.spec`):** Added `TA-FLEXMOD-LLM_v2.95.json` (keeping `v2.94` intact) with a parallel `LazySwitchKJ` (`2149`) sampling branch using `Ideogram4Scheduler` (`mu=1.25`, `std=2.25`, `alpha=0.25`, `width`/`height` from `PixaromaResolution`), `BasicGuider`, and `SamplerCustomAdvanced`; `build_flexmod_api_prompt()` enables it automatically for Ideogram presets (`clip_type == "ideogram4"` or `"ideogram"` in name), preserves live `/ta_sampler_presets/list` casing via `valid_sampler_presets` (avoiding `Value not in list` errors), and adds default `Ideogram 4.6 Dev` model & sampler presets (`12` steps, `euler`, `CFG 1.0`).
   * **Image Studio — `ideogram` LoRA Category & `Match Model` Filtering (`server.py`, `web/app.js`, `web/index.html`):** Added `ideogram` category detection in `detect_lora_category()` and `getModelCategoryMatch()` plus the `Ideogram` option in `#loraCategorySelect`, preventing unrelated LoRAs (e.g., Z-Image) from appearing under **Match Model** when an Ideogram preset is active.
-
-* **v3.52:**
-  * **Image Studio — Optional `Unconditional Model` Field in Model Preset Editor (`web/app.js`):** Added the optional **Unconditional Model (optional)** (`unconditional_model`) selector to the Model Preset Editor (`renderNativeModelPresets()` and `btnAddModelPreset`), matching `TA-ComfyUI-Nodes-Pack` v2.2.8 (`TAModelPreset`) for dual-model workflows such as Ideogram 4.
+  * **Image Studio — Optional `Unconditional Model` Field in Model Preset Editor (`web/app.js`):** Added the optional **Unconditional Model (optional)** (`unconditional_model`) selector to the Model Preset Editor (`renderNativeModelPresets()` and `btnAddModelPreset`), matching `TA-ComfyUI-Nodes-Pack` v2.2.8 (`TAModelPreset`).
 
 * **v3.50:**
   * **VideoMaker — Fix `custom_nodes` Path Resolution & `comfy_dir` Config Shadowing (`modules/video_maker.py`, `modules/video_comfy.py`, `server.py`):** Fixed `video_maker.load_config()` letting stale `comfy_dir` entries in `data/video_maker/config.json` shadow **Settings & Connections** (`data/config.json`), stopped `POST /api/video/config` from freezing global `comfy_dir` into the module config, synced `POST /api/config` `comfy_dir` updates, and added `comfy_launch_cmd` and `output_dir` fallbacks to `ComfyClient.get_custom_nodes_path()` for custom install locations.
-
-<details>
-<summary>Older releases (v1.21 – v3.49)</summary>
 
 * **v3.49 (includes v3.42 – v3.49):**
   * **Image Studio — MOSS / KROMOSS Support & `TA-FLEXMOD-LLM v2.94` (`workflows/TA-FLEXMOD-LLM_v2.94.json`, `comfy_client.py`, `server.py`, `web/app.js`, `StudioCockpit.spec`):** Added `TA-FLEXMOD-LLM_v2.94.json` (keeping `v2.93` intact) with `SkipLayerGuidanceDiTSimple` (`single_layers="22"`, `0.0–0.5`) gated behind `LazySwitchKJ` (`2143`) and enabled automatically for MOSS / KROMOSS models at `CFG > 1.0`; updated `KROMOSS` defaults (`MOSS-Image SFT` sampler preset, default `shift: 5`); and removed obsolete `v2.90`–`v2.92` workflow files.
@@ -213,6 +203,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 * **v3.39:**
   * **VideoMaker — Extension Status Check Feedback & Cache-Busting (`web/index.html`, `web/video_module.js`):** Added loading state (`Checking...` / `Prüfe...`), toast confirmation, `no-store` cache-busting, and automatic `refreshRefPacksCatalog()` refresh to `loadExtensions(manual)` on `#vm_btnCheckExtensions`.
+
+<details>
+<summary>Older releases (v1.21 – v3.38)</summary>
 
 * **v3.38:**
   * **VideoMaker — Remove Redundant ComfyUI-MagCache (`modules/video_comfy.py`):** Removed `ComfyUI-MagCache` (`Zehong-Ma/ComfyUI-MagCache`) from the optional extensions list in `list_essential_extensions()`, as MiniMax H3 does not use `_apply_video_cache_node()` and current ComfyUI versions already include native `EasyCache` (preferred by `auto` mode).
