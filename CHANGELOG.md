@@ -2,6 +2,14 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.63] – 2026-12-10
+### MusicMaker — `MelBandRoFormer` Download & Export Format Fix for `Enhance & Master`
+- **`MelBandRoFormer_fp16.safetensors` in Models & Status (`modules/music_maker/music_service.py`, `web/music/i18n.js`):**
+  - Added `melband-roformer-vocals` (`MelBandRoformer_fp16.safetensors`, `diffusion_models`) to `_plenio_models()` so users can download it directly from **Models & Status**.
+  - When present in ComfyUI, `_run_plenio_comfy_stems_fallback()` automatically uses `MelBandRoFormerModelLoader` + `MelBandRoFormerSampler` for a cleaner `(vocals).flac` stem while keeping `drums`, `bass`, `other`, and `rest` from BS-RoFormer.
+- **Respect Export Format Checkboxes in Plenio 2.0 (`web/music/app.js`, `modules/music_maker/music_service.py`):**
+  - Updated `runPlenioV2Enhance()` and `runPlenioV2Cover()` to pass `release: { flac, mp3, wav }` from `#expFlac`, `#expMp3`, `#expWav`, and forwarded `release` in `start_plenio_v2_job()` so `.mp3` is no longer created when only **FLAC** is selected.
+
 ## [v3.62] – 2026-12-10
 ### MusicMaker — Mastered 48 kHz FLAC Input for `Enhance & Master` Stem Separation
 - **Cleaner Stem Source (`modules/music_maker/music_service.py`):**

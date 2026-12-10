@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v3.62 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.63 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -185,6 +185,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v3.63:**
+  * **MusicMaker — `MelBandRoFormer`-Download & Export-Format-Fix (`modules/music_maker/music_service.py`, `web/music/app.js`, `web/music/i18n.js`):** `MelBandRoformer_fp16.safetensors` (`melband-roformer-vocals`) unter **Models & Status** zum Download ergänzt und bei Vorhandensein automatisch für sauberere `(vocals).flac`-Stems in `Enhance & Master` genutzt; zudem wird `release` (`flac`, `mp3`, `wav`) in `runPlenioV2Enhance()` / `runPlenioV2Cover()` und `start_plenio_v2_job()` übergeben, sodass keine `.mp3` mehr erzeugt wird, wenn nur **FLAC** angehakt ist.
+
 * **v3.62:**
   * **MusicMaker — Gemasterte 48-kHz-FLAC als Quelle für `Enhance & Master`-Stems (`modules/music_maker/music_service.py`):** `start_plenio_v2_job()` so angepasst, dass `_run_plenio_comfy_stems_fallback()` die gemasterte 48-kHz-`.flac` statt der ursprünglichen `.mp3`-Quelldatei trennt – das reduziert Kompressionsartefakte in den erzeugten Stems (insbesondere bei `(vocals)`).
 
@@ -197,11 +200,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v3.58:**
   * **Header — Live-Anzeige der ComfyUI-Version (`server.py`, `web/index.html`, `web/style.css`, `web/app.js`):** `GET /api/status` (`handle_status()`) um `comfyui_version` aus ComfyUI `/system_stats` erweitert und das Badge `#brandComfy` (`.brand-badge-comfy`) direkt hinter der Workflow-Version (`WF vX.XX`) im Header ergänzt; zeigt bei verbundenem ComfyUI `ComfyUI vX.Y.Z` an und blendet sich im Offline-Zustand automatisch aus.
 
+<details>
+<summary>Ältere Releases (v1.21 – v3.57)</summary>
+
 * **v3.57:**
   * **Image Studio — Multi-Prompt-Buttons rechtsbündig in einer Zeile (`web/index.html`, `web/style.css`):** Trennmodus-Auswahl, **`Multi · N`**-Schalter und **`✕ Clear`**-Button im **Prompt-Hub** kompakt rechtsbündig in einer Zeile angeordnet, mit **`✕ Clear`** direkt hinter **`Multi`**.
-
-<details>
-<summary>Ältere Releases (v1.21 – v3.56)</summary>
 
 * **v3.56:**
   * **Image Studio — Multi-Prompt-Modus (`Multi · N`), Trennmodi & Clear-Button (`web/index.html`, `web/style.css`, `web/app.js`):** Neuer **Multi**-Schalter (`#btnMultiPromptToggle` mit Live-Zähler `✓ Multi · N`), Trennmodus-Auswahl (**Zeile** oder **`---` / Block**) und **✕ Clear**-Button direkt im **Prompt-Hub** (`TAPromptHub`); beim Generieren werden alle erkannten Prompts automatisch nacheinander mit `[i/N]`-Fortschritt und Abbruch-Unterstützung abgearbeitet – inklusive Zusatz-/Negativ-Prompt, Batch und LLM `Text2Prompt` / `Image2Prompt`-Workflows.

@@ -2305,6 +2305,10 @@ def _run_plenio_comfy_stems_fallback(
     clean_naming = _sanitize_song_folder_name(title_hint, fallback="Song")
     tmp_rel_folder = f"plenio/stems_{job['id']}"
     stem_mix = json.dumps({"schema": "plenio.stem_mix/1", "save_all": True, "strips": {}}, sort_keys=True)
+    melband_model = next(
+        (m for m in client().list_models("diffusion_models") if "melband" in m.lower() and "roformer" in m.lower()),
+        None,
+    )
     stem_prompt = {
         "1": {
             "class_type": "LoadAudio",
@@ -2340,6 +2344,32 @@ def _run_plenio_comfy_stems_fallback(
             },
         },
     }
+    melband_naming = f"{clean_naming}_melband_vocals"
+    if melband_model:
+        stem_prompt["6"] = {
+            "class_type": "MelBandRoFormerModelLoader",
+            "inputs": {"model_name": melband_model},
+        }
+        stem_prompt["7"] = {
+            "class_type": "MelBandRoFormerSampler",
+            "inputs": {"model": ["6", 0], "audio": ["1", 0]},
+        }
+        stem_prompt["8"] = {
+            "class_type": "PlenioExportRelease",
+            "inputs": {
+                "audio": ["7", 0],
+                "folder": tmp_rel_folder,
+                "naming": melband_naming,
+                "collision": "overwrite",
+                "flac": True,
+                "mp3": False,
+                "wav": False,
+                "sheet_music": "off",
+                "project_in_flac": False,
+                "lyrics_srt": False,
+                "song_page": False,
+            },
+        }
 
     def _on_ev(ev: dict) -> None:
         if ev.get("type") == "progress":
@@ -2384,6 +2414,25 @@ def _run_plenio_comfy_stems_fallback(
                     if stem_info:
                         item["role"], item["label"] = stem_info
                     stem_media.append(item)
+        if melband_model:
+            mb_src = os.path.join(tmp_out_dir, f"{melband_naming}.flac")
+            if os.path.isfile(mb_src):
+                voc_name = f"{clean_naming} (vocals).flac"
+                voc_dst = os.path.join(dest_dir, voc_name)
+                if _move_file_clean(mb_src, voc_dst):
+                    if not any(m.get("name") == voc_name for m in stem_media):
+                        v_item: dict[str, Any] = {
+                            "node": "melband_roformer",
+                            "kind": "audio",
+                            "name": voc_name,
+                            "url": _build_local_view_url(voc_name, subfolder=song_sub),
+                            "temp": False,
+                            "role": "stem_vocals",
+                            "label": "🎤 Vocals",
+                        }
+                        if song_sub:
+                            v_item["subfolder"] = song_sub
+                        stem_media.append(v_item)
     finally:
         try:
             shutil.rmtree(tmp_out_dir, ignore_errors=True)
@@ -2418,7 +2467,9 @@ def start_plenio_v2_job(req: dict) -> dict:
             job["progress"] = 0.05
             up = client().plenio_v2_upload(audio_name, raw_bytes)
             fields["source.audio"] = up.get("name") or audio_name
-            payload = {"template": template, "fields": fields, "stems": stems}
+            payload: dict[str, Any] = {"template": template, "fields": fields, "stems": stems}
+            if isinstance(req.get("release"), dict):
+                payload["release"] = req["release"]
             v2_job = client().plenio_v2_create_job(payload)
             v2_id = v2_job.get("id")
             if not v2_id:
@@ -3749,6 +3800,19 @@ class _MusicHandlerProxy:
                 for entry in mm_entries:
                     if entry["file"].lower() not in existing_files:
                         models.append(entry)
+            mb_files = [f.lower() for f in client().list_models("diffusion_models")]
+            mb_found = any("melband" in f and "roformer" in f for f in mb_files)
+            if "melbandroformer_fp16.safetensors" not in existing_files:
+                models.append({
+                    "id": "melband-roformer-vocals",
+                    "file": "MelBandRoformer_fp16.safetensors",
+                    "folder": "diffusion_models",
+                    "url": "https://huggingface.co/Kijai/MelBandRoFormer_comfy/resolve/main/MelBandRoformer_fp16.safetensors",
+                    "bytes": 456479072,
+                    "role": "melband-roformer-vocals",
+                    "status": "installed" if mb_found else "missing",
+                    "templates": ["enhance-master"],
+                })
             return {
                 "supported": True,
                 "models": models,

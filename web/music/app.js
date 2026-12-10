@@ -4405,6 +4405,11 @@ async function runPlenioV2Enhance() {
     audio_b64: b64,
     stems: !!$("#enhanceStems")?.checked,
     fields: { "finish.hq_mastering": !!$("#enhanceHq")?.checked },
+    release: {
+      flac: $("#expFlac") ? !!$("#expFlac").checked : true,
+      mp3: !!$("#expMp3")?.checked,
+      wav: !!$("#expWav")?.checked,
+    },
   });
 }
 
@@ -4432,6 +4437,11 @@ async function runPlenioV2Cover() {
     audio_name: file.name,
     audio_b64: b64,
     fields,
+    release: {
+      flac: $("#expFlac") ? !!$("#expFlac").checked : true,
+      mp3: !!$("#expMp3")?.checked,
+      wav: !!$("#expWav")?.checked,
+    },
   });
 }
 

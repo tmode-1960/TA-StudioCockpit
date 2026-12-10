@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v3.62 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.63 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -185,6 +185,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v3.63:**
+  * **MusicMaker — `MelBandRoFormer` Download & Export Format Fix (`modules/music_maker/music_service.py`, `web/music/app.js`, `web/music/i18n.js`):** Added `MelBandRoformer_fp16.safetensors` (`melband-roformer-vocals`) to **Models & Status** and automatically use `MelBandRoFormerSampler` for cleaner `(vocals).flac` stems in `Enhance & Master` when installed; also forwarded `release` (`flac`, `mp3`, `wav`) in `runPlenioV2Enhance()` / `runPlenioV2Cover()` and `start_plenio_v2_job()` so `.mp3` is no longer exported when only **FLAC** is checked.
+
 * **v3.62:**
   * **MusicMaker — Mastered 48 kHz FLAC Input for `Enhance & Master` Stems (`modules/music_maker/music_service.py`):** Updated `start_plenio_v2_job()` so `_run_plenio_comfy_stems_fallback()` separates the mastered 48 kHz `.flac` output instead of the raw uploaded `.mp3`, reducing compression artifacts in the resulting stems.
 
@@ -197,11 +200,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v3.58:**
   * **Header — Live ComfyUI Version Badge (`server.py`, `web/index.html`, `web/style.css`, `web/app.js`):** Extended `GET /api/status` (`handle_status()`) to include `system.comfyui_version` from ComfyUI `/system_stats` and added the `#brandComfy` (`.brand-badge-comfy`) badge directly after the workflow badge (`WF vX.XX`) in the header bar, displaying `ComfyUI vX.Y.Z` while connected and hiding automatically when offline.
 
+<details>
+<summary>Older releases (v1.21 – v3.57)</summary>
+
 * **v3.57:**
   * **Image Studio — Inline Right-Aligned Multi-Prompt Controls (`web/index.html`, `web/style.css`):** Kept the split-mode selector, **`Multi · N`** toggle, and **`✕ Clear`** button on a single compact right-aligned row in **Prompt-Hub** with **`✕ Clear`** positioned directly after **`Multi`**.
-
-<details>
-<summary>Older releases (v1.21 – v3.56)</summary>
 
 * **v3.56:**
   * **Image Studio — Multi-Prompt Mode (`Multi · N`), Split Modes & Clear Button (`web/index.html`, `web/style.css`, `web/app.js`):** Added a **Multi** toggle (`#btnMultiPromptToggle` showing live count `✓ Multi · N`), split-mode selector (**Line** or **`---` / Block**), and **✕ Clear** button in **Prompt-Hub** (`TAPromptHub`); clicking Generate runs all entered prompts sequentially with `[i/N]` progress and Cancel support while preserving Additional/Negative prompts, Batch, and LLM `Text2Prompt` / `Image2Prompt` workflows.
