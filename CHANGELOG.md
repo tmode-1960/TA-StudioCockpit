@@ -2,6 +2,12 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.54] – 2026-12-10
+### Image Studio — Ideogram 4.6 Dev Support (`TA-FLEXMOD-LLM v2.95`)
+- **Native Ideogram 4.6 Workflow Branch (`workflows/TA-FLEXMOD-LLM_v2.95.json`, `comfy_client.py`, `server.py`, `StudioCockpit.spec`):**
+  - Added `TA-FLEXMOD-LLM_v2.95.json` (preserving `v2.94`) with a parallel `LazySwitchKJ` (`2149`) sampling branch (`RandomNoise` `2144`, `KSamplerSelect` `2145`, `Ideogram4Scheduler` `2146` with `mu=1.25`, `std=2.25`, `alpha=0.25` and live `width`/`height` from `PixaromaResolution` `2120`, `BasicGuider` `2147`, and `SamplerCustomAdvanced` `2148`) routed into `VAEDecode` (`844`).
+  - Updated `build_flexmod_api_prompt()` and `server.py` to activate the Ideogram branch automatically whenever an Ideogram preset (`"ideogram"` in name or `clip_type == "ideogram4"`) is selected, passing `sampler_steps`, `sampler_name`, and `seed`, and added default `Ideogram 4.6 Dev` model & sampler presets (`12` steps, `euler`, `CFG 1.0`).
+
 ## [v3.53] – 2026-12-10
 ### Image Studio — `ideogram` LoRA Category & `Match Model` Filtering
 - **LoRA Category Matching (`server.py`, `web/app.js`, `web/index.html`):**

@@ -407,6 +407,9 @@ def build_flexmod_api_prompt(
     kitchen_enable: bool = True,
     loras: list[dict] | None = None,
     sampler_cfg: float | None = None,
+    sampler_steps: int | None = None,
+    sampler_name: str | None = None,
+    is_ideogram: bool | None = None,
     plato_key: str = "",
 ) -> dict:
     with open(wf_path, "r", encoding="utf-8") as f:
@@ -453,6 +456,10 @@ def build_flexmod_api_prompt(
             eff_sve_strength = 0.25
             eff_sve_rand = 40.0
             eff_sve_switch = 35.0
+        elif "ideogram" in mp_low:
+            eff_sve_strength = 0.25
+            eff_sve_rand = 50.0
+            eff_sve_switch = 20.0
         else:
             eff_sve_strength = 0.40
             eff_sve_rand = 50.0
@@ -486,6 +493,7 @@ def build_flexmod_api_prompt(
         "MOSS-Image 8 Step",
         "FLUX1-DEV-FP8",
         "Minimax H3 Image",
+        "Ideogram 4.6 Dev",
     ]
     norm_sampler = sampler_preset.lower().replace("-", "").replace(" ", "").replace("_", "")
     for v in VALID_SAMPLER_PRESETS:
@@ -501,6 +509,9 @@ def build_flexmod_api_prompt(
     # Enable SLG (layer 22, 0.0-0.5) only for MOSS / KROMOSS models when CFG > 1.0
     use_moss_slg = bool(("moss" in mp_low or "kromoss" in mp_low) and use_negative_conditioning)
 
+    # Ideogram 4.6 / 4.0 native scheduler branch (nodes 2144-2149 in v2.95+):
+    use_ideogram4 = bool(is_ideogram) if is_ideogram is not None else ("ideogram" in mp_low)
+
     # Build node overrides
     overrides: dict[str, dict] = {
         # Model Preset (node 2079)
@@ -511,6 +522,16 @@ def build_flexmod_api_prompt(
         "2130": {"switch": bool(use_negative_conditioning)},
         # SkipLayerGuidanceDiTSimple? (node 2143 LazySwitchKJ)
         "2143": {"switch": use_moss_slg},
+        # Ideogram4Scheduler + BasicGuider + SamplerCustomAdvanced? (nodes 2144-2149)
+        "2149": {"switch": use_ideogram4},
+        "2144": {"noise_seed": int(seed)},
+        "2145": {"sampler_name": str(sampler_name or "euler")},
+        "2146": {
+            "steps": int(sampler_steps) if (sampler_steps and int(sampler_steps) > 0) else 12,
+            "mu": 1.25,
+            "std": 2.25,
+            "alpha": 0.25,
+        },
         # Smart LLM (node 1878: Text2Prompt)
         "1878": {
             "llm_enable": is_t2i,

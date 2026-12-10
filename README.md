@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v3.53 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.54 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -185,6 +185,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v3.54:**
+  * **Image Studio — Ideogram 4.6 Dev Support & `TA-FLEXMOD-LLM v2.95` (`workflows/TA-FLEXMOD-LLM_v2.95.json`, `comfy_client.py`, `server.py`, `StudioCockpit.spec`):** Added `TA-FLEXMOD-LLM_v2.95.json` (keeping `v2.94` intact) with a parallel `LazySwitchKJ` (`2149`) sampling branch using `Ideogram4Scheduler` (`mu=1.25`, `std=2.25`, `alpha=0.25`, `width`/`height` from `PixaromaResolution`), `BasicGuider`, and `SamplerCustomAdvanced`; `build_flexmod_api_prompt()` enables it automatically for Ideogram presets (`clip_type == "ideogram4"` or `"ideogram"` in name) and adds default `Ideogram 4.6 Dev` model & sampler presets (`12` steps, `euler`, `CFG 1.0`).
+
 * **v3.53:**
   * **Image Studio — `ideogram` LoRA Category & `Match Model` Filtering (`server.py`, `web/app.js`, `web/index.html`):** Added `ideogram` category detection in `detect_lora_category()` and `getModelCategoryMatch()` plus the `Ideogram` option in `#loraCategorySelect`, preventing unrelated LoRAs (e.g., Z-Image) from appearing under **Match Model** when an Ideogram preset is active.
 
@@ -199,11 +202,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
   * **Image Studio — Pixaroma Resolution `Normal | Big` Toggle (`web/index.html`, `web/style.css`, `web/app.js`):** Added the `Normal | Big` toggle (`#pixScaleSwitch`) and `PIXAROMA_BIG_SIZES` / `PIXAROMA_BIG_DEFAULTS` (4–17 MP presets across all 9 aspect ratios, e.g. `2560 × 1440` up to `5472 × 3072` for `16:9`) to the **Resolution Pixaroma** card with `pix_scale` state persistence.
   * **Image Studio — Live `Model Shift (AuraFlow)` Indicator (`web/index.html`, `web/app.js`):** Added a live **Model Shift (AuraFlow)** indicator (`#modelShiftGroup`) directly below **Flux Guidance Gate** showing the active `shift` value from `TAModelPreset` for the selected model, with click-to-open access to the Model Preset Editor.
 
+<details>
+<summary>Older releases (v1.21 – v3.40)</summary>
+
 * **v3.40:**
   * **Auto-Updater — Periodic Background Check & Blinking Version Badge (`web/app.js`, `web/style.css`):** Added a 30-minute background `setInterval` check (`checkUpdates(false, true)`) in `initUpdateChecker()` so running instances detect new GitHub releases without popping up the modal mid-work, and added `.brand-badge.is-update-blink` (yellow blink + update tooltip) on `#brandVersion` when an update is available.
-
-<details>
-<summary>Older releases (v1.21 – v3.39)</summary>
 
 * **v3.39:**
   * **VideoMaker — Extension Status Check Feedback & Cache-Busting (`web/index.html`, `web/video_module.js`):** Added loading state (`Checking...` / `Prüfe...`), toast confirmation, `no-store` cache-busting, and automatic `refreshRefPacksCatalog()` refresh to `loadExtensions(manual)` on `#vm_btnCheckExtensions`.

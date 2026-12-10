@@ -41,7 +41,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "3.53"
+APP_VERSION = "3.54"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -59,9 +59,9 @@ else:
 BASE_DIR = DATA_ROOT
 WEB_DIR = os.path.join(BUNDLE_DIR, "web")
 CONFIG_PATH = os.path.join(DATA_ROOT, "data", "config.json")
-WORKFLOW_PATH = os.path.join(BUNDLE_DIR, "workflows", "TA-FLEXMOD-LLM_v2.94.json")
-WORKFLOW_VERSION = "v2.94"
-WORKFLOW_NAME = "TA-FLEXMOD-LLM v2.94"
+WORKFLOW_PATH = os.path.join(BUNDLE_DIR, "workflows", "TA-FLEXMOD-LLM_v2.95.json")
+WORKFLOW_VERSION = "v2.95"
+WORKFLOW_NAME = "TA-FLEXMOD-LLM v2.95"
 
 # In-memory job state
 ACTIVE_JOBS: dict[str, dict] = {}
@@ -174,6 +174,7 @@ DEFAULT_MODEL_PRESETS = [
     {"name": "FLUX1-DEV-FP8", "model_file": "[D] flux/flux1-dev-fp8.safetensors", "clip_name_1": "FLUX/clip_l.safetensors", "clip_name_2": "flux/t5xxl_fp16.safetensors", "clip_type": "flux", "clip_device": "default", "vae_name": "flux/FLUX_VAE.safetensors", "weight_dtype": "auto", "shift": ""},
     {"name": "KROMOSS", "model_file": "[D] moss/kromoss_int8_convrot.safetensors", "clip_name_1": "moss/qwen3.5_9b_moss_image_sft_w4a8_gptq.safetensors", "clip_name_2": "", "clip_type": "moss_image", "clip_device": "default", "vae_name": "moss/moss_image_vae_bf16.safetensors", "weight_dtype": "auto", "shift": 5},
     {"name": "Minimax H3 Image", "model_file": "[D] minimax_h3_image/minimax_h3_image_pruned_int8_convrot.safetensors", "clip_name_1": "minimax_h3/qwen3vl_32b_minimax_h3_int8_convrot.safetensors", "clip_name_2": "", "clip_type": "auto", "clip_device": "default", "vae_name": "minimax_h3_image/minimax_h3_image_vae_fp16.safetensors", "weight_dtype": "auto", "shift": ""},
+    {"name": "Ideogram 4.6 Dev", "model_file": "[D] ideogram/ideogram_4.6_int8_convrot.safetensors", "clip_name_1": "ideogram/qwen3vl_8b_int8_convrot.safetensors", "clip_name_2": "", "clip_type": "ideogram4", "clip_device": "default", "vae_name": "ideogram/flux2-vae.safetensors", "weight_dtype": "auto", "shift": "", "unconditional_model": ""},
 ]
 
 DEFAULT_SAMPLER_PRESETS = {
@@ -186,6 +187,7 @@ DEFAULT_SAMPLER_PRESETS = {
     "MOSS-Image 8 Step": {"steps": 8, "cfg": 2.5, "start_at_step": 0, "end_at_step": 9999, "sampler_name": "er_sde", "scheduler": "simple"},
     "FLUX1-DEV-FP8": {"steps": 20, "cfg": 1.0, "start_at_step": 0, "end_at_step": 9999, "sampler_name": "euler", "scheduler": "simple"},
     "Minimax H3 Image": {"steps": 6, "cfg": 1.0, "start_at_step": 0, "end_at_step": 9999, "sampler_name": "euler", "scheduler": "simple"},
+    "Ideogram 4.6 Dev": {"steps": 12, "cfg": 1.0, "start_at_step": 0, "end_at_step": 9999, "sampler_name": "euler", "scheduler": "simple"},
 }
 
 
@@ -3373,12 +3375,14 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
 
             sampler_preset_name = params.get("sampler_preset", "Minimax H3 Image")
             resolved_sampler_cfg = None
+            resolved_sampler_steps = None
+            resolved_sampler_name = None
             if params.get("sampler_cfg") is not None:
                 try:
                     resolved_sampler_cfg = float(params["sampler_cfg"])
                 except (TypeError, ValueError):
                     resolved_sampler_cfg = None
-            if resolved_sampler_cfg is None:
+            if resolved_sampler_cfg is None or resolved_sampler_steps is None or resolved_sampler_name is None:
                 sampler_map = dict(DEFAULT_SAMPLER_PRESETS)
                 try:
                     live_samplers = self._fetch_comfy_json(f"{COMFY_URL}/ta_sampler_presets/list", timeout=1.5)
@@ -3392,16 +3396,37 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                         s_key == sampler_preset_name
                         or re.sub(r"[^a-z0-9]", "", s_key.lower()) == norm_target
                     ):
-                        if s_val.get("cfg") is not None:
+                        if resolved_sampler_cfg is None and s_val.get("cfg") is not None:
                             try:
                                 resolved_sampler_cfg = float(s_val["cfg"])
                             except (TypeError, ValueError):
                                 pass
+                        if s_val.get("steps") is not None:
+                            try:
+                                resolved_sampler_steps = int(s_val["steps"])
+                            except (TypeError, ValueError):
+                                pass
+                        if s_val.get("sampler_name"):
+                            resolved_sampler_name = str(s_val["sampler_name"])
                         break
+
+            sel_model_name = params.get("model_preset", "Minimax H3 Image")
+            is_ideogram_preset = "ideogram" in str(sel_model_name).lower()
+            if not is_ideogram_preset:
+                try:
+                    m_data = self._fetch_comfy_json(f"{COMFY_URL}/ta_model_presets/list", timeout=1.5)
+                    m_list = m_data if isinstance(m_data, list) else (m_data.get("presets", []) if isinstance(m_data, dict) else [])
+                    for mp in m_list:
+                        if isinstance(mp, dict) and mp.get("name") == sel_model_name:
+                            if str(mp.get("clip_type", "")).lower() == "ideogram4":
+                                is_ideogram_preset = True
+                            break
+                except Exception:
+                    pass
 
             prompt_dict = build_flexmod_api_prompt(
                 wf_path=WORKFLOW_PATH,
-                model_preset=params.get("model_preset", "Minimax H3 Image"),
+                model_preset=sel_model_name,
                 sampler_preset=sampler_preset_name,
                 prompt=params.get("prompt", ""),
                 additional_prompt=params.get("additional_prompt", ""),
@@ -3508,6 +3533,9 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                 kitchen_enable=bool(params.get("kitchen_enable", True)),
                 loras=params.get("loras", []),
                 sampler_cfg=resolved_sampler_cfg,
+                sampler_steps=resolved_sampler_steps,
+                sampler_name=resolved_sampler_name,
+                is_ideogram=is_ideogram_preset,
                 plato_key=str(params.get("plato_key", "") or "").strip(),
             )
 

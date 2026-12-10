@@ -32,6 +32,7 @@ a = Analysis(
         ('web/logo.png', 'web'),
         ('web/music', 'web/music'),
         ('workflows/TA-FLEXMOD-LLM_v2.94.json', 'workflows'),
+        ('workflows/TA-FLEXMOD-LLM_v2.95.json', 'workflows'),
         ('workflows/discord_gif/*.json', 'workflows/discord_gif'),
         ('workflows/music_maker/YuE2-Song.json', 'workflows/music_maker'),
         ('data/plenio_templates.json', 'data'),
