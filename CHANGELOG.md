@@ -2,6 +2,11 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.57] – 2026-12-10
+### Image Studio — Inline Right-Aligned Multi-Prompt Controls
+- **Prompt-Hub Header Layout (`web/index.html`, `web/style.css`):**
+  - Fixed `#selMultiPromptSplit` (`width: auto !important`) and `.multi-prompt-controls` (`flex-wrap: nowrap; margin-left: auto`) so the split-mode selector, **`Multi · N`** toggle, and **`✕ Clear`** button stay compact on a single right-aligned row with **`✕ Clear`** placed directly after **`Multi`**.
+
 ## [v3.56] – 2026-12-10
 ### Image Studio — Multi-Prompt Mode (`Multi · N`), Split Modes & Clear Button
 - **Multi-Prompt Queue in `TAPromptHub` (`web/index.html`, `web/style.css`, `web/app.js`):**

@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v3.56 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.57 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -185,6 +185,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v3.57:**
+  * **Image Studio — Multi-Prompt-Buttons rechtsbündig in einer Zeile (`web/index.html`, `web/style.css`):** Trennmodus-Auswahl, **`Multi · N`**-Schalter und **`✕ Clear`**-Button im **Prompt-Hub** kompakt rechtsbündig in einer Zeile angeordnet, mit **`✕ Clear`** direkt hinter **`Multi`**.
+
 * **v3.56:**
   * **Image Studio — Multi-Prompt-Modus (`Multi · N`), Trennmodi & Clear-Button (`web/index.html`, `web/style.css`, `web/app.js`):** Neuer **Multi**-Schalter (`#btnMultiPromptToggle` mit Live-Zähler `✓ Multi · N`), Trennmodus-Auswahl (**Zeile** oder **`---` / Block**) und **✕ Clear**-Button direkt im **Prompt-Hub** (`TAPromptHub`); beim Generieren werden alle erkannten Prompts automatisch nacheinander mit `[i/N]`-Fortschritt und Abbruch-Unterstützung abgearbeitet – inklusive Zusatz-/Negativ-Prompt, Batch und LLM `Text2Prompt` / `Image2Prompt`-Workflows.
 
@@ -201,11 +204,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
   * **Image Studio — Pixaroma Resolution `Normal | Big`-Schalter (`web/index.html`, `web/style.css`, `web/app.js`):** Umschalter `Normal | Big` (`#pixScaleSwitch`) sowie `PIXAROMA_BIG_SIZES` / `PIXAROMA_BIG_DEFAULTS` (4–17-MP-Presets für alle 9 Seitenverhältnisse, z. B. `2560 × 1440` bis `5472 × 3072` bei `16:9`) in der **Resolution Pixaroma**-Karte inkl. `pix_scale`-Persistenz ergänzt.
   * **Image Studio — Live-Anzeige für `Model Shift (AuraFlow)` (`web/index.html`, `web/app.js`):** Live-Indikator **Model Shift (AuraFlow)** (`#modelShiftGroup`) direkt unter **Flux-Guidance Gate** ergänzt, der den aktiven `shift`-Wert aus `TAModelPreset` für das gewählte Modell anzeigt (inkl. Klick-Verknüpfung zum Model Preset Editor).
 
+<details>
+<summary>Ältere Releases (v1.21 – v3.40)</summary>
+
 * **v3.40:**
   * **Auto-Updater — Periodische Hintergrundprüfung & blinkendes Versions-Badge (`web/app.js`, `web/style.css`):** 30-Minuten-Hintergrund-Polling (`checkUpdates(false, true)`) in `initUpdateChecker()` ergänzt, damit laufende Instanzen neue GitHub-Releases erkennen, ohne die Arbeit durch ein Popup zu unterbrechen; zudem blinkt `#brandVersion` per `.brand-badge.is-update-blink` gelb inkl. Update-Tooltip, sobald ein Update verfügbar ist.
-
-<details>
-<summary>Ältere Releases (v1.21 – v3.39)</summary>
 
 * **v3.39:**
   * **VideoMaker — Feedback & Cache-Busting beim Extension-Status-Check (`web/index.html`, `web/video_module.js`):** Ladezustand (`Prüfe...` / `Checking...`), Toast-Bestätigung, `no-store` Cache-Busting und automatisches `refreshRefPacksCatalog()` beim Klick auf `#vm_btnCheckExtensions` in `loadExtensions(manual)` ergänzt.

@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v3.56 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.57 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -185,6 +185,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v3.57:**
+  * **Image Studio — Inline Right-Aligned Multi-Prompt Controls (`web/index.html`, `web/style.css`):** Kept the split-mode selector, **`Multi · N`** toggle, and **`✕ Clear`** button on a single compact right-aligned row in **Prompt-Hub** with **`✕ Clear`** positioned directly after **`Multi`**.
+
 * **v3.56:**
   * **Image Studio — Multi-Prompt Mode (`Multi · N`), Split Modes & Clear Button (`web/index.html`, `web/style.css`, `web/app.js`):** Added a **Multi** toggle (`#btnMultiPromptToggle` showing live count `✓ Multi · N`), split-mode selector (**Line** or **`---` / Block**), and **✕ Clear** button in **Prompt-Hub** (`TAPromptHub`); clicking Generate runs all entered prompts sequentially with `[i/N]` progress and Cancel support while preserving Additional/Negative prompts, Batch, and LLM `Text2Prompt` / `Image2Prompt` workflows.
 
@@ -201,11 +204,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
   * **Image Studio — Pixaroma Resolution `Normal | Big` Toggle (`web/index.html`, `web/style.css`, `web/app.js`):** Added the `Normal | Big` toggle (`#pixScaleSwitch`) and `PIXAROMA_BIG_SIZES` / `PIXAROMA_BIG_DEFAULTS` (4–17 MP presets across all 9 aspect ratios, e.g. `2560 × 1440` up to `5472 × 3072` for `16:9`) to the **Resolution Pixaroma** card with `pix_scale` state persistence.
   * **Image Studio — Live `Model Shift (AuraFlow)` Indicator (`web/index.html`, `web/app.js`):** Added a live **Model Shift (AuraFlow)** indicator (`#modelShiftGroup`) directly below **Flux Guidance Gate** showing the active `shift` value from `TAModelPreset` for the selected model, with click-to-open access to the Model Preset Editor.
 
+<details>
+<summary>Older releases (v1.21 – v3.40)</summary>
+
 * **v3.40:**
   * **Auto-Updater — Periodic Background Check & Blinking Version Badge (`web/app.js`, `web/style.css`):** Added a 30-minute background `setInterval` check (`checkUpdates(false, true)`) in `initUpdateChecker()` so running instances detect new GitHub releases without popping up the modal mid-work, and added `.brand-badge.is-update-blink` (yellow blink + update tooltip) on `#brandVersion` when an update is available.
-
-<details>
-<summary>Older releases (v1.21 – v3.39)</summary>
 
 * **v3.39:**
   * **VideoMaker — Extension Status Check Feedback & Cache-Busting (`web/index.html`, `web/video_module.js`):** Added loading state (`Checking...` / `Prüfe...`), toast confirmation, `no-store` cache-busting, and automatic `refreshRefPacksCatalog()` refresh to `loadExtensions(manual)` on `#vm_btnCheckExtensions`.
