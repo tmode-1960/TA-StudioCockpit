@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v3.55 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.56 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -185,6 +185,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v3.56:**
+  * **Image Studio — Multi-Prompt-Modus (`Multi · N`), Trennmodi & Clear-Button (`web/index.html`, `web/style.css`, `web/app.js`):** Neuer **Multi**-Schalter (`#btnMultiPromptToggle` mit Live-Zähler `✓ Multi · N`), Trennmodus-Auswahl (**Zeile** oder **`---` / Block**) und **✕ Clear**-Button direkt im **Prompt-Hub** (`TAPromptHub`); beim Generieren werden alle erkannten Prompts automatisch nacheinander mit `[i/N]`-Fortschritt und Abbruch-Unterstützung abgearbeitet – inklusive Zusatz-/Negativ-Prompt, Batch und LLM `Text2Prompt` / `Image2Prompt`-Workflows.
+
 * **v3.55 (umfasst v3.52 – v3.55):**
   * **Image Studio — Ideogram 4.6 Dev Unterstützung & `TA-FLEXMOD-LLM v2.95` (`workflows/TA-FLEXMOD-LLM_v2.95.json`, `comfy_client.py`, `server.py`, `StudioCockpit.spec`):** `TA-FLEXMOD-LLM_v2.95.json` neu angelegt (`v2.94` bleibt erhalten) mit parallelem `LazySwitchKJ`-Zweig (`2149`) für `Ideogram4Scheduler` (`mu=1.25`, `std=2.25`, `alpha=0.25`, `width`/`height` aus `PixaromaResolution`), `BasicGuider` und `SamplerCustomAdvanced`; `build_flexmod_api_prompt()` aktiviert diesen Zweig automatisch bei Ideogram-Presets (`clip_type == "ideogram4"` oder `"ideogram"` im Namen), übernimmt Live-Keys aus `/ta_sampler_presets/list` per `valid_sampler_presets` (vermeidet `Value not in list`-Fehler bei individueller Groß-/Kleinschreibung) und ergänzt passende `Ideogram 4.6 Dev` Default-Presets (`12` Steps, `euler`, `CFG 1.0`).
   * **Image Studio — `ideogram`-LoRA-Kategorie & `Match Model`-Filter (`server.py`, `web/app.js`, `web/index.html`):** `ideogram`-Erkennung in `detect_lora_category()` und `getModelCategoryMatch()` sowie Option `Ideogram` in `#loraCategorySelect` ergänzt, damit bei aktivem Ideogram-Preset unter **Passend zum Modell** keine fremden LoRAs (z. B. Z-Image) mehr angezeigt werden.
@@ -201,11 +204,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v3.40:**
   * **Auto-Updater — Periodische Hintergrundprüfung & blinkendes Versions-Badge (`web/app.js`, `web/style.css`):** 30-Minuten-Hintergrund-Polling (`checkUpdates(false, true)`) in `initUpdateChecker()` ergänzt, damit laufende Instanzen neue GitHub-Releases erkennen, ohne die Arbeit durch ein Popup zu unterbrechen; zudem blinkt `#brandVersion` per `.brand-badge.is-update-blink` gelb inkl. Update-Tooltip, sobald ein Update verfügbar ist.
 
+<details>
+<summary>Ältere Releases (v1.21 – v3.39)</summary>
+
 * **v3.39:**
   * **VideoMaker — Feedback & Cache-Busting beim Extension-Status-Check (`web/index.html`, `web/video_module.js`):** Ladezustand (`Prüfe...` / `Checking...`), Toast-Bestätigung, `no-store` Cache-Busting und automatisches `refreshRefPacksCatalog()` beim Klick auf `#vm_btnCheckExtensions` in `loadExtensions(manual)` ergänzt.
-
-<details>
-<summary>Ältere Releases (v1.21 – v3.38)</summary>
 
 * **v3.38:**
   * **VideoMaker — Überflüssiges ComfyUI-MagCache entfernt (`modules/video_comfy.py`):** `ComfyUI-MagCache` (`Zehong-Ma/ComfyUI-MagCache`) aus der Liste der optionalen Extensions in `list_essential_extensions()` entfernt, da MiniMax H3 `_apply_video_cache_node()` nicht nutzt und aktuelle ComfyUI-Versionen bereits natives `EasyCache` mitbringen (das im `auto`-Modus bevorzugt wird).

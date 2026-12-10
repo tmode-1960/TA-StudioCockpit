@@ -2,6 +2,12 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.56] – 2026-12-10
+### Image Studio — Multi-Prompt Mode (`Multi · N`), Split Modes & Clear Button
+- **Multi-Prompt Queue in `TAPromptHub` (`web/index.html`, `web/style.css`, `web/app.js`):**
+  - Added a **Multi** toggle (`#btnMultiPromptToggle` showing live prompt count `✓ Multi · N`), split-mode selector (`#selMultiPromptSplit` for **Line** or **`---` / Block** separation), and **✕ Clear** button (`#btnClearPrompt`) directly in the Main Prompt header.
+  - Refactored image generation into `runSingleGenerationJob()` so enabling Multi-Prompt processes all detected prompts sequentially (showing `[i/N]` progress on the Generate button, respecting **Cancel**, skipping Auto-Random Prompt overwrite while keeping Additional/Negative prompts, Batch, and LLM `Text2Prompt` / `Image2Prompt` nodes working per prompt), with full DE/EN i18n, Prompt-Hub help docs, and state persistence (`multi_prompt_enabled`, `multi_prompt_split`).
+
 ## [v3.55] – 2026-12-10 (includes v3.52 – v3.55)
 ### Image Studio — Ideogram 4.6 Dev Support (`TA-FLEXMOD-LLM v2.95`), LoRA Filtering & Preset Editor Parity
 - **Native Ideogram 4.6 Workflow Branch (`workflows/TA-FLEXMOD-LLM_v2.95.json`, `comfy_client.py`, `server.py`, `StudioCockpit.spec`):**

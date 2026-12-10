@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>thomo.ART StudioCockpit v3.55 (FLEXMOD Edition)</title>
+  <title>thomo.ART StudioCockpit v3.56 (FLEXMOD Edition)</title>
   <link rel="icon" type="image/png" href="/logo.png?v=1.45">
   <link rel="icon" href="/favicon.ico?v=1.45">
   <script>
@@ -903,6 +903,14 @@
         <div class="field-group">
           <div class="field-label">
             <span data-i18n="lbl_positive_prompt">Haupt-Bildidee (Positive Prompt)</span>
+            <div class="multi-prompt-controls">
+              <button type="button" class="btn-action btn-multi-prompt" id="btnMultiPromptToggle" aria-pressed="false" title="Multi-Prompt ein-/ausschalten: mehrere Prompts untereinander (oder per --- getrennt) automatisch nacheinander generieren" data-i18n-title="title_multi_prompt_toggle">Multi</button>
+              <select id="selMultiPromptSplit" class="prompt-mode-select multi-prompt-split" hidden title="Wie Prompts im Multi-Modus getrennt werden" data-i18n-title="title_multi_prompt_split">
+                <option value="line" data-i18n="opt_multi_split_line">Zeile</option>
+                <option value="block" data-i18n="opt_multi_split_block">--- / Block</option>
+              </select>
+              <button type="button" class="btn-action btn-clear-prompt" id="btnClearPrompt" title="Prompt-Feld leeren" data-i18n-title="title_clear_prompt">✕ Clear</button>
+            </div>
           </div>
           <textarea id="txtPrompt" placeholder="Beschreibe dein Bild..." data-i18n-placeholder="placeholder_positive_prompt" style="min-height: 150px; height: 185px; resize: vertical;"></textarea>
         </div>
@@ -3966,7 +3974,7 @@
   <!-- Toast Notification Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="/app.js?v=3.55"></script>
+  <script src="/app.js?v=3.56"></script>
   <script src="/gif_module.js?v=0.79"></script>
   <script src="/gallery_module.js?v=6"></script>
   <script src="/video_module.js?v=1.00"></script>

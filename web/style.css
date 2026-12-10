@@ -6016,6 +6016,40 @@ input[type="range"] {
   accent-color: var(--accent, #8b5cf6);
 }
 
+/* --- Multi-Prompt Controls in Prompt-Hub --- */
+.multi-prompt-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.btn-multi-prompt,
+.btn-clear-prompt {
+  padding: 2px 8px;
+  font-size: 11px;
+  line-height: 1.35;
+  border-radius: 999px;
+}
+.btn-multi-prompt.active {
+  background: rgba(163, 230, 53, 0.16);
+  border-color: rgba(163, 230, 53, 0.55);
+  color: #d9f99d;
+  font-weight: 600;
+}
+.btn-multi-prompt.active:hover:not(:disabled) {
+  background: rgba(163, 230, 53, 0.24);
+  border-color: rgba(163, 230, 53, 0.75);
+}
+.multi-prompt-split {
+  font-size: 11px;
+  padding: 2px 6px;
+  height: 22px;
+  border-radius: 999px;
+}
+.txt-prompt-multi {
+  border-color: rgba(163, 230, 53, 0.45) !important;
+}
+
 /* --- Formatted Release Notes in Update Modal --- */
 .update-notes-box {
   font-family: inherit;

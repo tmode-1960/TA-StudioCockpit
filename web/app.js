@@ -96,7 +96,16 @@
       help_sampler_html: "<p><b>Wofür ist das?</b> Bestimmt, wie das Bild berechnet wird (<b>Steps</b>, <b>Sampler/Scheduler</b> und <b>CFG</b>).</p><ul><li><b>Auswählen:</b> Wähle das Preset passend zum Modell (Turbo-Modelle nutzen meist 4–9 Steps &amp; CFG 1, Standard/Dev-Modelle oft 20–25 Steps).</li><li><b>Status-Badge:</b> Das Status-Badge oben links zeigt jederzeit die aktuell aktiven Werte.</li><li><b>Anpassen:</b> Über <b>✏️ Editor / + Neu</b> kannst du eigene Sampler-Presets anlegen oder bestehende Werte (Steps, Sampler, Scheduler, CFG) direkt bearbeiten.</li></ul>",
       help_lora_html: "<p><b>Wofür ist das?</b> Mit LoRAs ergänzt du das gewählte Basis-Modell um bestimmte Stile, Personen, Details oder Effekte.</p><ul><li><b>Aktivieren &amp; Stärke:</b> Schalte gewünschte LoRAs in der Liste ein und passe bei Bedarf deren Stärke an. Das Badge oben zeigt aktive LoRAs und warnt bei Modell-Inkompatibilität.</li><li><b>Filtern &amp; Suchen:</b> Nutze <b>Alle</b>, <b>🎯 Passend zum Modell</b> oder <b>⚡ Nur Aktive</b> sowie Suche, Kategorie-Filter und <b>Alle umschalten</b>.</li><li><b>Manager &amp; Sync:</b> <b>L</b> öffnet den ComfyUI LoRA-Manager; <b>🔄 Sync</b> lädt LoRAs aus dem aktuellen Workflow neu.</li></ul>",
       help_tuning_html: "<p><b>Wofür ist das?</b> Hier steuerst du Seed, Beschleunigung, Upscaling &amp; FX, Dateiausgabe und Signatur über 4 Tabs:</p><ul><li><b>⚙️ Sampling:</b> Seed-Modus (Zufall/Fest/Wiederholen), Flux-Guidance (bei FLUX), Attention Engine (Sage/Kitchen) und SeedVarianceEnhancer.</li><li><b>🔍 Upscale &amp; FX:</b> Bild vergrößern (SeedVR2), nachschärfen und mit Film Grain versehen.</li><li><b>💾 Export:</b> Prompt als <code>.txt</code> speichern, <b>Civitai-Metadaten</b> (Model, Prompt, Seed, Steps, Sampler, CFG, LoRAs &amp; AutoV2-Hashes) automatisch in PNGs einbetten, Zusatzkopien anlegen sowie Ordner- und Dateinamen festlegen (einzelne Bilder lassen sich auch jederzeit über <b>🏷️ Civitai Export</b> unter der Vorschau exportieren).</li><li><b>✒️ Signatur:</b> Wasserzeichen-, Signatur- und AI-Hinweis-Overlays einrichten.</li></ul>",
-      help_prompthub_html: "<p><b>Wofür ist das?</b> Hier formulierst du die Bildbeschreibung und legst Format sowie Anzahl der Bilder fest:</p><ul><li><b>Haupt-Bildidee (Positive):</b> Beschreibe Motiv, Szene, Licht und Stil (am besten auf Englisch).</li><li><b>Zusatz-Prompt (Additional):</b> Optionale Stil- und Qualitätszusätze, die automatisch ergänzt werden.</li><li><b>Negativ-Prompt:</b> Dinge, die im Bild vermieden werden sollen (z. B. Rahmen, Text, Artefakte).</li><li><b>🎲 Random Prompt (Zeile 1):</b> Klick auf <b>🎲 Prompts</b> würfelt ein neues Motiv in die <i>Haupt-Bildidee</i> – wählbar aus <b>Datenbank</b> (435+ Prompts), <b>Bausteine</b> (offline) oder <b>KI (LLM)</b> (nutzt dein unten gewähltes Modell). Mit <b>Auto</b> wird bei jedem Klick auf <b>BILD GENERIEREN</b> automatisch neu gewürfelt; <b>Aus</b> lässt alles unverändert. Über <b>📚 Library</b> durchsuchst/importierst du Prompts, über <b>💾 Save</b> speicherst du eigene.</li><li><b>🎨 Random Style (Zeile 2):</b> Klick auf <b>🎨 Styles</b> würfelt unabhängig vom Motiv einen Stil in den <i>Zusatz-Prompt (Additional)</i> – aus 274 mitgelieferten <b>Fooocus-Styles</b> (GPL-3.0) oder eigenen Styles, wahlweise für alle oder eine bestimmte Kategorie. Mit <b>Auto</b> wechselt der Stil bei jeder Generierung; über <b>🎨 Library</b> durchsuchst/importierst du Stile (Fooocus JSON, A1111 CSV, TXT) und über <b>💾 Save</b> speicherst du eigene.</li><li><b>Resolution Pixaroma &amp; Batch:</b> Wähle das Seitenverhältnis und stelle über <b>batch</b> (1–64) ein, wie viele Bilder pro Lauf erzeugt werden.</li></ul>",
+      help_prompthub_html: "<p><b>Wofür ist das?</b> Hier formulierst du die Bildbeschreibung und legst Format sowie Anzahl der Bilder fest:</p><ul><li><b>Haupt-Bildidee (Positive):</b> Beschreibe Motiv, Szene, Licht und Stil (am besten auf Englisch).</li><li><b>Multi-Prompt (Multi · N &amp; ✕ Clear):</b> Aktiviere <b>Multi</b>, um mehrere verschiedene Prompts untereinander (<b>Zeile</b>) oder per <code>---</code> bzw. Leerzeile getrennt (<b>--- / Block</b>) einzutragen. Beim Klick auf Generieren werden alle erkannten Prompts automatisch nacheinander abgearbeitet (auch in Kombination mit <i>LLM Text2Prompt</i>, Zusatz-/Negativ-Prompt und Batch).</li><li><b>Zusatz-Prompt (Additional):</b> Optionale Stil- und Qualitätszusätze, die automatisch ergänzt werden.</li><li><b>Negativ-Prompt:</b> Dinge, die im Bild vermieden werden sollen (z. B. Rahmen, Text, Artefakte).</li><li><b>🎲 Random Prompt (Zeile 1):</b> Klick auf <b>🎲 Prompts</b> würfelt ein neues Motiv in die <i>Haupt-Bildidee</i> – wählbar aus <b>Datenbank</b> (435+ Prompts), <b>Bausteine</b> (offline) oder <b>KI (LLM)</b> (nutzt dein unten gewähltes Modell). Mit <b>Auto</b> wird bei jedem Klick auf <b>BILD GENERIEREN</b> automatisch neu gewürfelt; <b>Aus</b> lässt alles unverändert. Über <b>📚 Library</b> durchsuchst/importierst du Prompts, über <b>💾 Save</b> speicherst du eigene.</li><li><b>🎨 Random Style (Zeile 2):</b> Klick auf <b>🎨 Styles</b> würfelt unabhängig vom Motiv einen Stil in den <i>Zusatz-Prompt (Additional)</i> – aus 274 mitgelieferten <b>Fooocus-Styles</b> (GPL-3.0) oder eigenen Styles, wahlweise für alle oder eine bestimmte Kategorie. Mit <b>Auto</b> wechselt der Stil bei jeder Generierung; über <b>🎨 Library</b> durchsuchst/importierst du Stile (Fooocus JSON, A1111 CSV, TXT) und über <b>💾 Save</b> speicherst du eigene.</li><li><b>Resolution Pixaroma &amp; Batch:</b> Wähle das Seitenverhältnis und stelle über <b>batch</b> (1–64) ein, wie viele Bilder pro Lauf erzeugt werden.</li></ul>",
+      btn_multi_prompt_label: "Multi",
+      title_multi_prompt_toggle: "Multi-Prompt ein-/ausschalten: mehrere Prompts untereinander (oder per --- getrennt) automatisch nacheinander generieren",
+      title_multi_prompt_split: "Wie Prompts im Multi-Modus getrennt werden",
+      opt_multi_split_line: "Zeile",
+      opt_multi_split_block: "--- / Block",
+      title_clear_prompt: "Prompt-Feld leeren",
+      btn_generate_multi: "{count} PROMPTS GENERIEREN",
+      toast_multi_prompt_empty: "Multi-Prompt ist aktiv, aber es wurde kein Prompt eingegeben.",
+      toast_multi_prompt_done: "✅ Multi-Prompt abgeschlossen: {count} Prompts generiert!",
       help_prompt_controller_html: "<p><b>Wofür ist das?</b> Steuert, ob dein manueller Prompt aus dem Prompt-Hub, der KI-Prompt vom LLM oder eine Kombination aus beiden verwendet wird.</p><ul><li><b>Controller-Modus:</b> Wähle <b>Manual Only</b> (nur deine Eingabe), <b>Generated Only</b> (nur LLM-Ausgabe), eine <b>Combine</b>-Variante oder <b>Clear / Empty</b>.</li><li><b>Automatik:</b> Beim Umschalten des LLM-Modus (T2I/I2I/Aus) passt sich der Controller-Modus automatisch passend an.</li><li><b>Trennzeichen:</b> Legt fest, womit manueller und generierter Prompt im Combine-Modus verbunden werden (Standard: <code>, </code>).</li></ul>",
       help_llm_html: "<p><b>Wofür ist das?</b> Erweitert oder erstellt Prompts automatisch per lokalem LLM (LM Studio / Ollama) oder Cloud-API.</p><ul><li><b>Modi:</b> <b>🚫 LLM Aus</b> nutzt nur deinen Prompt, <b>✨ Text2Prompt (T2I)</b> formuliert deine Idee aus und <b>🖼️ Image2Prompt (I2I)</b> beschreibt ein Referenzbild per Vision-Modell.</li><li><b>Modell &amp; Status:</b> Wähle ein verfügbares Modell; die Badges zeigen Quelle (Lokal/Cloud) und Online-Status an.</li><li><b>Feineinstellungen:</b> Unter <b>⚙️ LLM-Feineinstellungen</b> lassen sich Temperatur, Max Tokens, System-/User-Prompts sowie das automatische Entladen aus dem VRAM steuern.</li></ul>",
       card_lora: "LoRA-Stack",
@@ -785,7 +794,16 @@
       help_sampler_html: "<p><b>What is this for?</b> Controls how the image is sampled (<b>Steps</b>, <b>Sampler/Scheduler</b>, and <b>CFG</b>).</p><ul><li><b>Select:</b> Pick a preset matching your model (Turbo models usually use 4–9 steps &amp; CFG 1; standard/dev models often use 20–25 steps).</li><li><b>Status badge:</b> The status badge at top left always shows the currently active parameters.</li><li><b>Customize:</b> Use <b>✏️ Editor / + New</b> to create custom presets or directly edit Steps, Sampler, Scheduler, and CFG.</li></ul>",
       help_lora_html: "<p><b>What is this for?</b> LoRAs add specific styles, characters, details, or effects on top of your selected base model.</p><ul><li><b>Enable &amp; strength:</b> Toggle LoRAs in the list and adjust their weight as needed. The header badge shows active LoRAs and warns if any are incompatible with the current model.</li><li><b>Filter &amp; search:</b> Use <b>All</b>, <b>🎯 Match Model</b>, or <b>⚡ Active Only</b>, plus search, category filter, and <b>Toggle All</b>.</li><li><b>Manager &amp; sync:</b> Click <b>L</b> to open the ComfyUI LoRA Manager, or <b>🔄 Sync</b> to reload LoRAs from the active workflow.</li></ul>",
       help_tuning_html: "<p><b>What is this for?</b> Configure seed behavior, acceleration, upscaling &amp; FX, file export, and overlays across 4 tabs:</p><ul><li><b>⚙️ Sampling:</b> Seed mode (Random/Fixed/Last), Flux Guidance (for FLUX models), Attention Engine (Sage/Kitchen), and SeedVarianceEnhancer.</li><li><b>🔍 Upscale &amp; FX:</b> Upscale (SeedVR2), sharpen, and add film grain to generated images.</li><li><b>💾 Export:</b> Save prompt <code>.txt</code> files, auto-embed <b>Civitai metadata</b> (model, prompt, seed, steps, sampler, CFG, LoRAs &amp; AutoV2 hashes) into PNGs, create extra copies, and configure folder/filename patterns (you can also export any image anytime via <b>🏷️ Civitai Export</b> below the preview).</li><li><b>✒️ Signature:</b> Configure signature, watermark, and AI-label overlays.</li></ul>",
-      help_prompthub_html: "<p><b>What is this for?</b> Write your image description and set the output aspect ratio and batch count:</p><ul><li><b>Main Prompt (Positive):</b> Describe the subject, scene, lighting, and style.</li><li><b>Additional Prompt:</b> Optional quality and style boosters appended automatically.</li><li><b>Negative Prompt:</b> Elements to avoid in the generated image (e.g., borders, text, artifacts).</li><li><b>🎲 Random Prompt (Row 1):</b> Click <b>🎲 Prompts</b> to roll a new subject into <i>Main Image Idea</i> from <b>Database</b> (435+ prompts), offline <b>Wildcards</b>, or <b>AI (LLM)</b> (uses your selected model below). Enable <b>Auto</b> to roll on every <b>GENERATE IMAGE</b> click; choose <b>Off</b> to leave prompts untouched. Use <b>📚 Library</b> to browse/import prompts and <b>💾 Save</b> to store your own.</li><li><b>🎨 Random Style (Row 2):</b> Click <b>🎨 Styles</b> to roll a style into <i>Additional Prompt</i> without touching your main subject — powered by 274 built-in <b>Fooocus Styles</b> (GPL-3.0) plus custom styles, filtered by category or all styles. Enable <b>Auto</b> to vary styles on every generation; use <b>🎨 Library</b> to browse/import (Fooocus JSON, A1111 CSV, TXT) and <b>💾 Save</b> to store your own.</li><li><b>Resolution Pixaroma &amp; Batch:</b> Pick the aspect ratio and use <b>batch</b> (1–64) to set how many images are generated per run.</li></ul>",
+      help_prompthub_html: "<p><b>What is this for?</b> Write your image description and set the output aspect ratio and batch count:</p><ul><li><b>Main Prompt (Positive):</b> Describe the subject, scene, lighting, and style.</li><li><b>Multi-Prompt (Multi · N &amp; ✕ Clear):</b> Enable <b>Multi</b> to enter multiple prompts — either one per line (<b>Line</b>) or separated by <code>---</code> / blank lines (<b>--- / Block</b>). Clicking Generate runs all detected prompts sequentially (also works with <i>LLM Text2Prompt</i>, Additional/Negative prompts, and Batch).</li><li><b>Additional Prompt:</b> Optional quality and style boosters appended automatically.</li><li><b>Negative Prompt:</b> Elements to avoid in the generated image (e.g., borders, text, artifacts).</li><li><b>🎲 Random Prompt (Row 1):</b> Click <b>🎲 Prompts</b> to roll a new subject into <i>Main Image Idea</i> from <b>Database</b> (435+ prompts), offline <b>Wildcards</b>, or <b>AI (LLM)</b> (uses your selected model below). Enable <b>Auto</b> to roll on every <b>GENERATE IMAGE</b> click; choose <b>Off</b> to leave prompts untouched. Use <b>📚 Library</b> to browse/import prompts and <b>💾 Save</b> to store your own.</li><li><b>🎨 Random Style (Row 2):</b> Click <b>🎨 Styles</b> to roll a style into <i>Additional Prompt</i> without touching your main subject — powered by 274 built-in <b>Fooocus Styles</b> (GPL-3.0) plus custom styles, filtered by category or all styles. Enable <b>Auto</b> to vary styles on every generation; use <b>🎨 Library</b> to browse/import (Fooocus JSON, A1111 CSV, TXT) and <b>💾 Save</b> to store your own.</li><li><b>Resolution Pixaroma &amp; Batch:</b> Pick the aspect ratio and use <b>batch</b> (1–64) to set how many images are generated per run.</li></ul>",
+      btn_multi_prompt_label: "Multi",
+      title_multi_prompt_toggle: "Toggle Multi-Prompt: run multiple prompts line-by-line (or separated by ---) sequentially",
+      title_multi_prompt_split: "How prompts are split in Multi mode",
+      opt_multi_split_line: "Line",
+      opt_multi_split_block: "--- / Block",
+      title_clear_prompt: "Clear prompt box",
+      btn_generate_multi: "GENERATE {count} PROMPTS",
+      toast_multi_prompt_empty: "Multi-Prompt is enabled, but no prompt was entered.",
+      toast_multi_prompt_done: "✅ Multi-Prompt finished: {count} prompts generated!",
       help_prompt_controller_html: "<p><b>What is this for?</b> Controls whether generation uses your manual Prompt Hub input, the AI-generated LLM prompt, or a combination of both.</p><ul><li><b>Controller Mode:</b> Choose <b>Manual Only</b> (your input), <b>Generated Only</b> (LLM output), a <b>Combine</b> mode, or <b>Clear / Empty</b>.</li><li><b>Auto-sync:</b> Switching the LLM mode (T2I/I2I/Off) automatically adjusts the controller mode to match.</li><li><b>Delimiter:</b> Defines the separator placed between manual and generated prompts when combining (default: <code>, </code>).</li></ul>",
       help_llm_html: "<p><b>What is this for?</b> Automatically expands or creates prompts using a local LLM (LM Studio / Ollama) or a cloud API.</p><ul><li><b>Modes:</b> <b>🚫 LLM Off</b> uses your prompt directly, <b>✨ Text2Prompt (T2I)</b> enriches your text idea, and <b>🖼️ Image2Prompt (I2I)</b> describes a reference image using a vision model.</li><li><b>Model &amp; status:</b> Pick an available model; the badges show its source (Local/Cloud) and online status.</li><li><b>Fine-Tuning:</b> Expand <b>⚙️ LLM Fine-Tuning</b> to adjust temperature, max tokens, system/user prompts, and automatic VRAM unloading.</li></ul>",
       card_lora: "LoRA Stack",
@@ -1477,6 +1495,7 @@
     if (typeof updateOverlayImgUI === "function") {
       updateOverlayImgUI(typeof currentOverlayImgFilename !== "undefined" ? currentOverlayImgFilename : "");
     }
+    if (typeof updateMultiPromptUI === "function") updateMultiPromptUI();
     updateOverlayStatusBadge();
     updateOverlayPositionBadges();
     if (typeof updateFilenamePreview === "function") updateFilenamePreview();
@@ -2438,6 +2457,76 @@
   const seedValBadge = document.getElementById("seedValBadge");
 
   const txtPrompt = document.getElementById("txtPrompt");
+  const btnMultiPromptToggle = document.getElementById("btnMultiPromptToggle");
+  const selMultiPromptSplit = document.getElementById("selMultiPromptSplit");
+  const btnClearPrompt = document.getElementById("btnClearPrompt");
+  let multiPromptEnabled = false;
+  let multiPromptCancelRequested = false;
+
+  function parseMultiPrompts(rawText, splitMode = "line") {
+    const text = String(rawText || "").replace(/\r\n/g, "\n");
+    if (!text.trim()) return [];
+    const rawParts = splitMode === "block"
+      ? text.split(/\n\s*(?:---+|===+)\s*\n|\n\s*\n+/)
+      : text.split("\n");
+    return rawParts.map((p) => p.trim()).filter(Boolean);
+  }
+
+  function getMultiPromptList() {
+    const splitMode = selMultiPromptSplit ? selMultiPromptSplit.value : "line";
+    return parseMultiPrompts(txtPrompt ? txtPrompt.value : "", splitMode);
+  }
+
+  function updateMultiPromptUI() {
+    const count = getMultiPromptList().length;
+    if (btnMultiPromptToggle) {
+      btnMultiPromptToggle.classList.toggle("active", multiPromptEnabled);
+      btnMultiPromptToggle.setAttribute("aria-pressed", multiPromptEnabled ? "true" : "false");
+      btnMultiPromptToggle.textContent = multiPromptEnabled
+        ? `✓ ${t("btn_multi_prompt_label", "Multi")} · ${count}`
+        : t("btn_multi_prompt_label", "Multi");
+    }
+    if (selMultiPromptSplit) {
+      selMultiPromptSplit.hidden = !multiPromptEnabled;
+    }
+    if (txtPrompt) {
+      txtPrompt.classList.toggle("txt-prompt-multi", multiPromptEnabled);
+    }
+    if (typeof isGenerating !== "undefined" && !isGenerating && btnGenerateText) {
+      if (multiPromptEnabled && count > 1) {
+        btnGenerateText.textContent = t("btn_generate_multi", "{count} PROMPTS GENERIEREN").replace("{count}", String(count));
+      } else {
+        btnGenerateText.textContent = t("btn_generate", "BILD GENERIEREN");
+      }
+    }
+  }
+
+  if (btnMultiPromptToggle) {
+    btnMultiPromptToggle.addEventListener("click", () => {
+      multiPromptEnabled = !multiPromptEnabled;
+      updateMultiPromptUI();
+      if (typeof saveStateDebounced === "function") saveStateDebounced();
+    });
+  }
+  if (selMultiPromptSplit) {
+    selMultiPromptSplit.addEventListener("change", () => {
+      updateMultiPromptUI();
+      if (typeof saveStateDebounced === "function") saveStateDebounced();
+    });
+  }
+  if (txtPrompt) {
+    txtPrompt.addEventListener("input", () => {
+      if (multiPromptEnabled) updateMultiPromptUI();
+    });
+  }
+  if (btnClearPrompt && txtPrompt) {
+    btnClearPrompt.addEventListener("click", () => {
+      txtPrompt.value = "";
+      updateMultiPromptUI();
+      if (typeof saveStateDebounced === "function") saveStateDebounced();
+      txtPrompt.focus();
+    });
+  }
   const txtAdditionalPrompt = document.getElementById("txtAdditionalPrompt");
   const txtNegPrompt = document.getElementById("txtNegPrompt");
   const chkSmartLLM = document.getElementById("chkSmartLLM");
@@ -5415,7 +5504,7 @@
   }
 
   // State Collection & Persistence
-  function collectState() {
+  function collectState(promptOverride = null) {
     const activeSeedMode = seedPills.querySelector(".pill-btn.active");
 
     // Sync current visible DOM states into master list first
@@ -5450,7 +5539,9 @@
       model_preset: selModelPreset.value,
       plato_key: selPlatoKey ? selPlatoKey.value : "",
       sampler_preset: selSamplerPreset.value,
-      prompt: txtPrompt ? txtPrompt.value : "",
+      prompt: promptOverride !== null ? promptOverride : (txtPrompt ? txtPrompt.value : ""),
+      multi_prompt_enabled: multiPromptEnabled,
+      multi_prompt_split: selMultiPromptSplit ? selMultiPromptSplit.value : "line",
       additional_prompt: txtAdditionalPrompt ? txtAdditionalPrompt.value : "",
       neg_prompt: txtNegPrompt ? txtNegPrompt.value : "",
       smart_llm: (currentLLMMode !== "off"),
@@ -5625,6 +5716,11 @@
     }
 
     if (s.prompt !== undefined && txtPrompt) txtPrompt.value = s.prompt;
+    if (s.multi_prompt_split && selMultiPromptSplit) {
+      selMultiPromptSplit.value = s.multi_prompt_split === "block" ? "block" : "line";
+    }
+    multiPromptEnabled = Boolean(s.multi_prompt_enabled);
+    updateMultiPromptUI();
     if (s.additional_prompt !== undefined && txtAdditionalPrompt) txtAdditionalPrompt.value = s.additional_prompt;
     if (s.neg_prompt !== undefined && txtNegPrompt) txtNegPrompt.value = s.neg_prompt;
     if (s.llm_models_by_mode && typeof s.llm_models_by_mode === "object") {
@@ -5941,6 +6037,7 @@
 
   if (btnCancelGenerate) {
     btnCancelGenerate.addEventListener("click", async () => {
+      multiPromptCancelRequested = true;
       btnCancelGenerate.disabled = true;
       btnCancelGenerate.innerHTML = `<span class="icon">⏳</span><span data-i18n="btn_cancel_cancelling">${t("btn_cancel_cancelling", "Breche ab...")}</span>`;
       try {
@@ -5952,79 +6049,10 @@
     });
   }
 
-  async function startGeneration() {
-    if (!isComfyOnline && comfyOfflineModal) {
-      comfyOfflineModal.style.display = "flex";
-      return;
-    }
-
-    if (currentLLMMode === "i2i" && !currentI2IImageFilename) {
-      showToast(
-        t("toast_i2i_missing_before_gen", "Bitte zuerst ein gültiges I2I-Referenzbild nach ComfyUI hochladen (aktuell ist kein Bild geladen)."),
-        "error",
-        5000
-      );
-      return;
-    }
-
-    isGenerating = true;
-    btnGenerate.disabled = true;
-    btnGenerate.classList.add("generating");
-    btnProgressFill.style.width = "5%";
-    const autoRollEnabled = Boolean(
-      document.getElementById("chkAutoRandomPrompt")?.checked ||
-      document.getElementById("chkAutoRandomStyle")?.checked
-    );
-    if (autoRollEnabled) {
-      btnGenerateText.textContent = t("btn_generate_rolling_prompt", "🎲 Würfle Prompt...");
-    } else if (currentLLMMode !== "off") {
-      btnGenerateText.textContent = t("btn_generate_checking_llm", "⏳ Prüfe LLM...");
-    } else {
-      btnGenerateText.textContent = t("btn_generate_sending", "Sende an ComfyUI...");
-    }
-
-    try {
-      if (typeof window.taMaybeAutoRollPrompt === "function") {
-        await window.taMaybeAutoRollPrompt();
-      }
-      if (typeof window.taMaybeAutoRollStyle === "function") {
-        await window.taMaybeAutoRollStyle();
-      }
-
-      if (currentLLMMode !== "off" && selLLMModel && selLLMModel.value) {
-        await checkLLMStatus();
-        if (!isLLMModelAvailable(selLLMModel.value, lastLLMStatus)) {
-          const { label: providerLabel } = getLLMModelProviderInfo(selLLMModel.value);
-          showToast(
-            t(
-              "toast_llm_provider_offline",
-              "Der gewählte LLM-Provider ({provider}) ist offline. Bitte Server starten, ein verfügbares Modell wählen oder LLM auf Aus stellen."
-            ).replace("{provider}", providerLabel),
-            "error",
-            5000
-          );
-          finishGeneration();
-          return;
-        }
-      }
-    } catch (preErr) {
-      showToast(t("toast_network_error", "Netzwerkfehler: ") + preErr.message, "error", 5000);
-      finishGeneration();
-      return;
-    }
-
-    peakVramPct = 0;
-    peakVramGb = 0;
-    syncHwMonitorPolling();
-    saveState();
-    btnGenerateText.textContent = t("btn_generate_sending", "Sende an ComfyUI...");
+  async function runSingleGenerationJob({ promptOverride = null, queueIndex = 0, queueTotal = 1 } = {}) {
+    const qPrefix = queueTotal > 1 ? `[${queueIndex + 1}/${queueTotal}] ` : "";
+    btnGenerateText.textContent = qPrefix + t("btn_generate_sending", "Sende an ComfyUI...");
     btnProgressFill.style.width = "10%";
-
-    if (btnCancelGenerate) {
-      btnCancelGenerate.style.display = "flex";
-      btnCancelGenerate.disabled = false;
-      btnCancelGenerate.innerHTML = `<span class="icon">🛑</span><span data-i18n="btn_cancel_generate">${t("btn_cancel_generate", "Aktion abbrechen")}</span>`;
-    }
 
     updateLLMExecStatusBadge("");
     if (llmPromptResultGroup) {
@@ -6036,8 +6064,9 @@
       }
     }
 
-    const payload = collectState();
+    const payload = collectState(promptOverride);
 
+    let promptId = null;
     try {
       const res = await fetch("/api/generate", {
         method: "POST",
@@ -6047,24 +6076,29 @@
 
       if (!res.ok) {
         const err = await res.json();
-        showToast(t("toast_gen_failed", "Fehler bei Generierung: ") + (err.error || res.statusText), "error", 6000);
+        showToast(qPrefix + t("toast_gen_failed", "Fehler bei Generierung: ") + (err.error || res.statusText), "error", 6000);
         if (err.error && /missing|node|does not exist|class_type/i.test(err.error)) {
           checkMissingNodes(true);
         }
-        finishGeneration();
-        return;
+        return "error";
       }
 
       const data = await res.json();
-      const promptId = data.prompt_id;
+      promptId = data.prompt_id;
       if (data.seed !== undefined && txtSeed) {
         txtSeed.value = String(data.seed);
         saveStateDebounced();
       }
-      btnGenerateText.textContent = t("btn_generate_computing", "ComfyUI rechnet...");
-      btnProgressFill.style.width = "20%";
+    } catch (e) {
+      showToast(qPrefix + t("toast_network_error", "Netzwerkfehler: ") + e.message, "error", 5000);
+      return "error";
+    }
 
-      // Poll until done (fast 800ms polling for live LLM prompt & sampling steps)
+    btnGenerateText.textContent = qPrefix + t("btn_generate_computing", "ComfyUI rechnet...");
+    btnProgressFill.style.width = "20%";
+
+    // Poll until done (fast 800ms polling for live LLM prompt & sampling steps)
+    return new Promise((resolve) => {
       let pollCount = 0;
       const pollInterval = setInterval(async () => {
         pollCount++;
@@ -6100,27 +6134,27 @@
               if (max > 0) {
                 const stepPct = Math.min(95, Math.round(15 + (val / max) * 80));
                 btnProgressFill.style.width = `${stepPct}%`;
-                btnGenerateText.textContent = `${t("btn_generate_step", "Generiere... Step")} ${val}/${max} (${elapsedSec}s)`;
+                btnGenerateText.textContent = `${qPrefix}${t("btn_generate_step", "Generiere... Step")} ${val}/${max} (${elapsedSec}s)`;
               }
             } else if (job.status === "running" && !job.progress) {
               const estPct = Math.min(20 + pollCount * 2, 90);
               btnProgressFill.style.width = `${estPct}%`;
-              btnGenerateText.textContent = `${t("btn_generate_running", "Generiere...")} (${elapsedSec}s)`;
+              btnGenerateText.textContent = `${qPrefix}${t("btn_generate_running", "Generiere...")} (${elapsedSec}s)`;
             }
 
             // 3. User cancel or interrupt
             if (job.status === "cancelled" || job.status === "interrupted") {
               clearInterval(pollInterval);
-              finishGeneration();
               showToast(t("toast_cancelled", "Generierung wurde abgebrochen."), "warning", 3000);
+              resolve("cancelled");
               return;
             }
 
             // 4. Execution error
             if (job.status === "error") {
               clearInterval(pollInterval);
-              finishGeneration();
-              showToast(job.error || t("toast_gen_error", "Fehler bei der Generierung in ComfyUI."), "error", 5000);
+              showToast(qPrefix + (job.error || t("toast_gen_error", "Fehler bei der Generierung in ComfyUI.")), "error", 5000);
+              resolve("error");
               return;
             }
 
@@ -6169,30 +6203,143 @@
                 activeImageMeta = null;
                 loadHistoryGallery();
               }
-              setTimeout(() => { finishGeneration(); }, 400);
+              setTimeout(() => resolve("done"), 300);
             }
           }
         } catch (err) {}
 
         if (pollCount > 300) { // timeout ~4 min
           clearInterval(pollInterval);
-          finishGeneration();
+          resolve("error");
         }
       }, 800);
+    });
+  }
 
-    } catch (e) {
-      showToast(t("toast_network_error", "Netzwerkfehler: ") + e.message, "error", 5000);
-      finishGeneration();
+  async function startGeneration() {
+    if (!isComfyOnline && comfyOfflineModal) {
+      comfyOfflineModal.style.display = "flex";
+      return;
     }
+
+    if (currentLLMMode === "i2i" && !currentI2IImageFilename) {
+      showToast(
+        t("toast_i2i_missing_before_gen", "Bitte zuerst ein gültiges I2I-Referenzbild nach ComfyUI hochladen (aktuell ist kein Bild geladen)."),
+        "error",
+        5000
+      );
+      return;
+    }
+
+    const multiPrompts = multiPromptEnabled ? getMultiPromptList() : null;
+    if (multiPromptEnabled && (!multiPrompts || multiPrompts.length === 0)) {
+      showToast(
+        t("toast_multi_prompt_empty", "Multi-Prompt ist aktiv, aber es wurde kein Prompt eingegeben."),
+        "warning",
+        4000
+      );
+      return;
+    }
+
+    multiPromptCancelRequested = false;
+    isGenerating = true;
+    btnGenerate.disabled = true;
+    btnGenerate.classList.add("generating");
+    btnProgressFill.style.width = "5%";
+    const autoRollEnabled = Boolean(
+      (!multiPromptEnabled && document.getElementById("chkAutoRandomPrompt")?.checked) ||
+      document.getElementById("chkAutoRandomStyle")?.checked
+    );
+    if (autoRollEnabled) {
+      btnGenerateText.textContent = t("btn_generate_rolling_prompt", "🎲 Würfle Prompt...");
+    } else if (currentLLMMode !== "off") {
+      btnGenerateText.textContent = t("btn_generate_checking_llm", "⏳ Prüfe LLM...");
+    } else {
+      btnGenerateText.textContent = t("btn_generate_sending", "Sende an ComfyUI...");
+    }
+
+    try {
+      if (!multiPromptEnabled && typeof window.taMaybeAutoRollPrompt === "function") {
+        await window.taMaybeAutoRollPrompt();
+      }
+      if (!multiPromptEnabled && typeof window.taMaybeAutoRollStyle === "function") {
+        await window.taMaybeAutoRollStyle();
+      }
+
+      if (currentLLMMode !== "off" && selLLMModel && selLLMModel.value) {
+        await checkLLMStatus();
+        if (!isLLMModelAvailable(selLLMModel.value, lastLLMStatus)) {
+          const { label: providerLabel } = getLLMModelProviderInfo(selLLMModel.value);
+          showToast(
+            t(
+              "toast_llm_provider_offline",
+              "Der gewählte LLM-Provider ({provider}) ist offline. Bitte Server starten, ein verfügbares Modell wählen oder LLM auf Aus stellen."
+            ).replace("{provider}", providerLabel),
+            "error",
+            5000
+          );
+          finishGeneration();
+          return;
+        }
+      }
+    } catch (preErr) {
+      showToast(t("toast_network_error", "Netzwerkfehler: ") + preErr.message, "error", 5000);
+      finishGeneration();
+      return;
+    }
+
+    peakVramPct = 0;
+    peakVramGb = 0;
+    syncHwMonitorPolling();
+    saveState();
+
+    if (btnCancelGenerate) {
+      btnCancelGenerate.style.display = "flex";
+      btnCancelGenerate.disabled = false;
+      btnCancelGenerate.innerHTML = `<span class="icon">🛑</span><span data-i18n="btn_cancel_generate">${t("btn_cancel_generate", "Aktion abbrechen")}</span>`;
+    }
+
+    if (multiPromptEnabled && multiPrompts && multiPrompts.length > 0) {
+      let completedCount = 0;
+      for (let i = 0; i < multiPrompts.length; i++) {
+        if (multiPromptCancelRequested) break;
+        if (i > 0 && typeof window.taMaybeAutoRollStyle === "function") {
+          try { await window.taMaybeAutoRollStyle(); } catch (e) {}
+        } else if (i === 0 && typeof window.taMaybeAutoRollStyle === "function") {
+          try { await window.taMaybeAutoRollStyle(); } catch (e) {}
+        }
+        const status = await runSingleGenerationJob({
+          promptOverride: multiPrompts[i],
+          queueIndex: i,
+          queueTotal: multiPrompts.length,
+        });
+        if (status !== "done") break;
+        completedCount++;
+      }
+      if (completedCount === multiPrompts.length && multiPrompts.length > 1) {
+        showToast(
+          t("toast_multi_prompt_done", "✅ Multi-Prompt abgeschlossen: {count} Prompts generiert!").replace("{count}", String(completedCount)),
+          "success",
+          4500
+        );
+      }
+      finishGeneration();
+      return;
+    }
+
+    await runSingleGenerationJob({ promptOverride: null, queueIndex: 0, queueTotal: 1 });
+    finishGeneration();
   }
 
   function finishGeneration() {
     isGenerating = false;
+    multiPromptCancelRequested = false;
     btnGenerate.disabled = false;
     fetchHwMonitor();
     syncHwMonitorPolling();
     btnGenerate.classList.remove("generating");
     btnGenerateText.textContent = t("btn_generate", "BILD GENERIEREN");
+    updateMultiPromptUI();
     btnProgressFill.style.width = "0%";
     if (btnCancelGenerate) {
       btnCancelGenerate.style.display = "none";
