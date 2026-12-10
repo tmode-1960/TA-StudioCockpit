@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v3.68 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.69 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -185,6 +185,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v3.69:**
+  * **ComfyUI Restart Detection & Timeout Fix (`modules/video_comfy.py`, `server.py`):** Updated `VideoComfyClient.restart_comfyui()` and `POST /api/comfy/restart` to try `/api/manager/reboot`, `/manager/reboot`, and `/manager/restart`, recognize `RemoteDisconnected` / `ConnectionResetError` / `ConnectionAbortedError` (even when wrapped in `URLError`) as a valid reboot trigger, and wait up to **120 seconds** for ComfyUI to come back online so slower startups with many custom nodes no longer fail prematurely.
+
 * **v3.68:**
   * **Single-Instance Lock (`server.py`):** Added `_acquire_single_instance_lock()` using a Windows named mutex (`Local\tA-Studio-Cockpit-SingleInstance`, with an `fcntl.flock` fallback on non-Windows platforms) at the start of `main()` so only one StudioCockpit instance can run at a time; a second launch immediately exits with a clear warning message.
 
@@ -197,11 +200,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v3.63:**
   * **MusicMaker — `MelBandRoFormer` Download & Export Format Fix (`modules/music_maker/music_service.py`, `web/music/app.js`, `web/music/i18n.js`):** Added `MelBandRoformer_fp16.safetensors` (`melband-roformer-vocals`) to **Models & Status** and automatically use `MelBandRoFormerSampler` for cleaner `(vocals).flac` stems in `Enhance & Master` when installed; also forwarded `release` (`flac`, `mp3`, `wav`) in `runPlenioV2Enhance()` / `runPlenioV2Cover()` and `start_plenio_v2_job()` so `.mp3` is no longer exported when only **FLAC** is checked.
 
+<details>
+<summary>Older releases (v1.21 – v3.62)</summary>
+
 * **v3.62:**
   * **MusicMaker — Mastered 48 kHz FLAC Input for `Enhance & Master` Stems (`modules/music_maker/music_service.py`):** Updated `start_plenio_v2_job()` so `_run_plenio_comfy_stems_fallback()` separates the mastered 48 kHz `.flac` output instead of the raw uploaded `.mp3`, reducing compression artifacts in the resulting stems.
-
-<details>
-<summary>Older releases (v1.21 – v3.61)</summary>
 
 * **v3.61:**
   * **MusicMaker — BS-RoFormer Stem Fallback for `Enhance & Master` (`modules/music_maker/music_service.py`):** Added `_run_plenio_comfy_stems_fallback()` to `start_plenio_v2_job()` so checking **Export Stems** in **Enhance & Master (Plenio 2.0)** runs Plenio's `PlenioSeparateStems` + `PlenioStemMixer` (BS-RoFormer) nodes via ComfyUI `/prompt` whenever Plenio v2 omits stems, saving `vocals`, `drums`, `bass`, `other`, and `rest` `.flac` files into the song's output folder.

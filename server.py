@@ -41,7 +41,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "3.68"
+APP_VERSION = "3.69"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -2791,19 +2791,24 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
         def _worker():
             import http.client
             rebooted = False
-            for ep in ("/manager/reboot", "/manager/restart"):
+            for ep in ("/api/manager/reboot", "/manager/reboot", "/manager/restart"):
                 try:
                     req = urllib.request.Request(f"{comfy_url}{ep}", data=b"{}", method="POST", headers={"Content-Type": "application/json"})
                     with urllib.request.urlopen(req, timeout=5.0) as resp:
                         if resp.status < 400:
                             rebooted = True
                             break
-                except (http.client.RemoteDisconnected, ConnectionResetError):
+                except (http.client.RemoteDisconnected, ConnectionResetError, ConnectionAbortedError):
                     rebooted = True
                     break
                 except urllib.error.HTTPError as he:
-                    if he.code == 404:
+                    if he.code in (404, 405):
                         continue
+                except urllib.error.URLError as ue:
+                    if isinstance(getattr(ue, "reason", None), (http.client.RemoteDisconnected, ConnectionResetError, ConnectionAbortedError)):
+                        rebooted = True
+                        break
+                    continue
                 except Exception:
                     continue
 
@@ -2820,7 +2825,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                 COMFY_RESTART_JOB["message"] = "ComfyUI startet neu – warte auf Verbindung…"
 
             time.sleep(3.0)
-            for _ in range(35):
+            for _ in range(120):
                 time.sleep(1.0)
                 try:
                     stats = self._fetch_comfy_json(f"{comfy_url}/system_stats", timeout=2.0)

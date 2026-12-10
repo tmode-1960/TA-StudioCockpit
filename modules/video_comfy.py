@@ -1342,28 +1342,50 @@ class ComfyClient:
 
     def restart_comfyui(self) -> Tuple[bool, str]:
         """Attempts to reboot ComfyUI (via ComfyUI-Manager API) and waits until it is responsive again."""
+        import http.client
+
         try:
             rebooted = False
-            for ep in ["/manager/reboot", "/manager/restart"]:
-                try:
-                    res = self._request(ep, data={}, timeout=5, method="POST")
-                    if res is not None:
+            for ep in ("/api/manager/reboot", "/manager/reboot", "/manager/restart"):
+                for method in ("POST", "GET"):
+                    try:
+                        req = urllib.request.Request(
+                            f"{self.base_url}{ep}",
+                            data=(b"{}" if method == "POST" else None),
+                            headers={"Content-Type": "application/json"} if method == "POST" else {},
+                            method=method,
+                        )
+                        with urllib.request.urlopen(req, timeout=5) as resp:
+                            if resp.status < 400:
+                                rebooted = True
+                                break
+                    except (http.client.RemoteDisconnected, ConnectionResetError, ConnectionAbortedError):
                         rebooted = True
                         break
-                except Exception:
-                    pass
+                    except urllib.error.HTTPError as he:
+                        if he.code in (404, 405):
+                            continue
+                    except urllib.error.URLError as ue:
+                        if isinstance(getattr(ue, "reason", None), (http.client.RemoteDisconnected, ConnectionResetError, ConnectionAbortedError)):
+                            rebooted = True
+                            break
+                        continue
+                    except Exception:
+                        continue
+                if rebooted:
+                    break
 
             if not rebooted:
                 return False, "ComfyUI Neustart-Schnittstelle nicht erreichbar. Bitte ComfyUI manuell neu starten."
 
             time.sleep(3)
-            for _ in range(25):
+            for _ in range(120):
                 time.sleep(1)
                 if self.is_alive():
                     time.sleep(1.5)
                     return True, "ComfyUI wurde erfolgreich neu gestartet!"
 
-            return False, "ComfyUI brauchte zu lange für den Neustart."
+            return False, "Zeitüberschreitung beim Warten auf ComfyUI-Neustart (läuft im Terminal ggf. noch)."
         except Exception as ex:
             return False, f"Fehler beim Neustart von ComfyUI: {ex}"
 

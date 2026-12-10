@@ -2,6 +2,12 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.69] – 2026-12-10
+### ComfyUI Restart Detection & Timeout Fix
+- **Reliable Reboot Trigger & Longer Startup Wait (`modules/video_comfy.py`, `server.py`):**
+  - Updated `VideoComfyClient.restart_comfyui()` and `POST /api/comfy/restart` to check `/api/manager/reboot`, `/manager/reboot`, and `/manager/restart` (treating `RemoteDisconnected`, `ConnectionResetError`, and `ConnectionAbortedError`—including when wrapped in `URLError`—as a successful reboot trigger).
+  - Increased the post-reboot readiness wait from ~28s / ~38s to **120 seconds** (`120 × 1s` after the initial 3s pause) so slower ComfyUI restarts with many custom nodes no longer report false-positive timeout or "unreachable" errors.
+
 ## [v3.68] – 2026-12-10
 ### Single-Instance Lock
 - **Prevent Multiple Running Instances (`server.py`):**
