@@ -10060,9 +10060,14 @@
     const prefModel = state ? state.model_preset : selModelPreset.value;
     const prefSampler = state ? state.sampler_preset : selSamplerPreset.value;
 
-    await refreshPresetsFromComfy(prefModel, prefSampler);
-    await loadLLMModelsFromComfy(state ? state.llm_model : null);
-    await syncWorkflowLoras(false, state ? state.loras : null);
+    const comfyStatusPromise = checkComfyStatus();
+    const llmStatusPromise = checkLLMStatus();
+
+    await Promise.allSettled([
+      refreshPresetsFromComfy(prefModel, prefSampler),
+      loadLLMModelsFromComfy(state ? state.llm_model : null),
+      syncWorkflowLoras(false, state ? state.loras : null),
+    ]);
 
     if (state) {
       restoreState(state);
@@ -10082,7 +10087,7 @@
         updateGalleryToggleUI(true);
       }
     } catch (e) {}
-      await Promise.allSettled([checkComfyStatus(), checkLLMStatus()]);
+      await Promise.allSettled([comfyStatusPromise, llmStatusPromise]);
       setInterval(checkComfyStatus, 15000);
       setInterval(checkLLMStatus, 10000);
     } finally {

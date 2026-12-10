@@ -2,6 +2,15 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.67] – 2026-12-10
+### Fast Startup, ComfyUI Status & `Image2Prompt` Upload Stability
+- **Avoid Slow `/models/*` & Bulk `/object_info` Scans (`server.py`):**
+  - Updated `_collect_installed_comfy_models()` to query fast `/object_info/{loader_node}` endpoints (`UNETLoader`, `UnetLoaderGGUF`, `CheckpointLoaderSimple`, `CheckpointLoader`, `DiffusionModelLoader`, ~5 ms each) **first**, only falling back to `/models/diffusion_models`, `/models/unet`, and `/models/checkpoints` if no models were found (on ComfyUI v0.19+, `/models/diffusion_models` and `/models/unet` can stall ComfyUI's event loop for >10s).
+  - Updated `handle_generate()` VAE validation to check `/object_info/VAELoader` first before falling back to `/models/vae`.
+  - Updated `handle_check_nodes()` to query individual `/object_info/{node}` endpoints (`max_workers=4`, `timeout=5.0`, 1 retry, indeterminate tracking) instead of the full `/object_info` dump, which can exceed 10 seconds and block ComfyUI's event loop (causing `POST /upload/image` for `Image2Prompt` to fail/time out).
+- **Parallel Startup & Immediate ComfyUI Status (`web/app.js`):**
+  - Updated `initApp()` to run `checkComfyStatus()`, `checkLLMStatus()`, `refreshPresetsFromComfy()`, `loadLLMModelsFromComfy()`, and `syncWorkflowLoras()` in parallel instead of waiting for presets, LLM models, LoRAs, and gallery history before checking ComfyUI status.
+
 ## [v3.65] – 2026-12-10
 ### ComfyUI Custom Node Check — Fix False-Positive Missing-Nodes Modal
 - **Reliable `/api/check_nodes` Detection (`server.py`):**

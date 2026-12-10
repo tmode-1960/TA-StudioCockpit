@@ -41,7 +41,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "3.65"
+APP_VERSION = "3.67"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -2342,17 +2342,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
             installed_paths.add(norm)
             installed_basenames.add(norm.split("/")[-1])
 
-        # 1. Direct ComfyUI /models/{folder} REST endpoints (reads folder_paths + extra_model_paths.yaml)
-        for folder in ("diffusion_models", "unet", "checkpoints"):
-            try:
-                data = self._fetch_comfy_json(f"{comfy_url}/models/{folder}", timeout=2.5)
-                if isinstance(data, list):
-                    for entry in data:
-                        _add_entry(entry)
-            except Exception:
-                continue
-
-        # 2. Fallback/supplement via /object_info/{loader_node} (also covers GGUF / custom loaders)
+        # 1. Query fast /object_info/{loader_node} endpoints first (~5ms each; covers UNet, GGUF, Checkpoint & extra_model_paths.yaml)
         loader_nodes = (
             "UNETLoader",
             "UnetLoaderGGUF",
@@ -2378,6 +2368,18 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                                 _add_entry(entry)
             except Exception:
                 continue
+
+        # 2. Fallback to /models/{folder} only if loader node queries yielded nothing
+        # (In ComfyUI v0.19+, /models/diffusion_models & /models/unet can stall ComfyUI's event loop for >10s)
+        if not installed_paths:
+            for folder in ("diffusion_models", "unet", "checkpoints"):
+                try:
+                    data = self._fetch_comfy_json(f"{comfy_url}/models/{folder}", timeout=2.5)
+                    if isinstance(data, list):
+                        for entry in data:
+                            _add_entry(entry)
+                except Exception:
+                    continue
         return installed_paths, installed_basenames
 
     @staticmethod
@@ -3823,7 +3825,16 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                     }, status=400)
                     return
                 try:
-                    vae_files = self._fetch_comfy_json(f"{comfy_url_base}/models/vae", timeout=2.0)
+                    vae_files = None
+                    try:
+                        vl = self._fetch_comfy_json(f"{comfy_url_base}/object_info/VAELoader", timeout=2.0)
+                        vl_list = vl.get("VAELoader", {}).get("input", {}).get("required", {}).get("vae_name", [[]])[0] if isinstance(vl, dict) else None
+                        if isinstance(vl_list, list) and vl_list:
+                            vae_files = vl_list
+                    except Exception:
+                        pass
+                    if not vae_files:
+                        vae_files = self._fetch_comfy_json(f"{comfy_url_base}/models/vae", timeout=2.0)
                     if isinstance(vae_files, list) and vae_files:
                         norm_vaes = {str(v).strip().lower().replace("\\", "/") for v in vae_files if isinstance(v, str)}
                         norm_target = vae_name.lower().replace("\\", "/")
@@ -5184,39 +5195,29 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
         installed_nodes = set()
         indeterminate_nodes = set()
 
-        # Prefer a single /object_info request to avoid a 30+ concurrent-request
-        # storm against ComfyUI where individual 3s timeouts cause false positives.
-        bulk_ok = False
-        try:
-            all_info = self._fetch_comfy_json(f"{comfy_url}/object_info", timeout=8.0)
-            if isinstance(all_info, dict) and len(all_info) > 0:
-                installed_nodes.update(all_info.keys())
-                bulk_ok = True
-        except Exception:
-            bulk_ok = False
+        # Query individual /object_info/{node} endpoints with bounded concurrency and retry.
+        # Avoids the full /object_info endpoint which can take >10s and block ComfyUI's event loop.
+        def _check_one(node_name: str):
+            encoded = urllib.parse.quote(node_name, safe="")
+            for attempt in range(2):
+                try:
+                    data = self._fetch_comfy_json(
+                        f"{comfy_url}/object_info/{encoded}", timeout=5.0
+                    )
+                    if isinstance(data, dict):
+                        return (node_name, node_name in data, True)
+                except Exception:
+                    if attempt == 0:
+                        time.sleep(0.2)
+            return (node_name, False, False)
 
-        if not bulk_ok:
-            def _check_one(node_name: str):
-                encoded = urllib.parse.quote(node_name, safe="")
-                for attempt in range(2):
-                    try:
-                        data = self._fetch_comfy_json(
-                            f"{comfy_url}/object_info/{encoded}", timeout=6.0
-                        )
-                        if isinstance(data, dict):
-                            return (node_name, node_name in data, True)
-                    except Exception:
-                        if attempt == 0:
-                            time.sleep(0.2)
-                return (node_name, False, False)
-
-            from concurrent.futures import ThreadPoolExecutor
-            with ThreadPoolExecutor(max_workers=4) as pool:
-                for res_name, is_present, check_ok in pool.map(_check_one, all_nodes):
-                    if is_present:
-                        installed_nodes.add(res_name)
-                    elif not check_ok:
-                        indeterminate_nodes.add(res_name)
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            for res_name, is_present, check_ok in pool.map(_check_one, all_nodes):
+                if is_present:
+                    installed_nodes.add(res_name)
+                elif not check_ok:
+                    indeterminate_nodes.add(res_name)
 
         custom_nodes_dir = paths.get("custom_nodes_dir", "")
         is_wsl = bool(paths.get("is_wsl"))
