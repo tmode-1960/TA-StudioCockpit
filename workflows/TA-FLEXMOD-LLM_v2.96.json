@@ -151,7 +151,7 @@
       "type": "GetNode",
       "pos": [
         -580,
-        1210
+        1645
       ],
       "size": [
         210,
@@ -196,7 +196,7 @@
       "type": "GetNode",
       "pos": [
         -580,
-        1245
+        1680
       ],
       "size": [
         210,
@@ -242,7 +242,7 @@
       "type": "GetNode",
       "pos": [
         -580,
-        1280
+        1715
       ],
       "size": [
         210,
@@ -285,7 +285,7 @@
       "type": "GetNode",
       "pos": [
         -580,
-        1175
+        1610
       ],
       "size": [
         210,
@@ -331,7 +331,7 @@
       "type": "GetNode",
       "pos": [
         -580,
-        1140
+        1575
       ],
       "size": [
         210,
@@ -377,7 +377,7 @@
       "type": "GetNode",
       "pos": [
         1555,
-        2205
+        2765
       ],
       "size": [
         210,
@@ -454,7 +454,7 @@
       "type": "PrimitiveInt",
       "pos": [
         1670,
-        2530
+        2640
       ],
       "size": [
         315,
@@ -512,7 +512,7 @@
       "type": "GetNode",
       "pos": [
         1515,
-        2615
+        3175
       ],
       "size": [
         210,
@@ -556,7 +556,7 @@
       "type": "SetNode",
       "pos": [
         1515,
-        2660
+        3220
       ],
       "size": [
         210,
@@ -607,7 +607,7 @@
       "type": "SeedVR2VideoUpscaler",
       "pos": [
         1515,
-        2585
+        2695
       ],
       "size": [
         270,
@@ -825,7 +825,7 @@
       "type": "GetNode",
       "pos": [
         1190,
-        2190
+        2750
       ],
       "size": [
         210,
@@ -868,7 +868,7 @@
       "type": "GetNode",
       "pos": [
         -675,
-        2250
+        2810
       ],
       "size": [
         210,
@@ -913,7 +913,7 @@
       "type": "GetNode",
       "pos": [
         -675,
-        2210
+        2770
       ],
       "size": [
         210,
@@ -958,7 +958,7 @@
       "type": "GetNode",
       "pos": [
         -675,
-        2290
+        2850
       ],
       "size": [
         210,
@@ -1003,7 +1003,7 @@
       "type": "GetNode",
       "pos": [
         -420,
-        2635
+        3195
       ],
       "size": [
         210,
@@ -1049,7 +1049,7 @@
       "type": "TAFilenameGenerator",
       "pos": [
         -1062,
-        2585
+        2695
       ],
       "size": [
         280,
@@ -1197,7 +1197,7 @@
       "type": "TAFilenameGenerator",
       "pos": [
         -1062,
-        2915
+        3025
       ],
       "size": [
         280,
@@ -1346,7 +1346,7 @@
       "type": "CRZLabel",
       "pos": [
         -1062,
-        2500
+        2610
       ],
       "size": [
         300,
@@ -1378,7 +1378,7 @@
       "type": "MarkdownNote",
       "pos": [
         -475,
-        2915
+        3025
       ],
       "size": [
         280,
@@ -1413,7 +1413,7 @@
       "type": "TASageAttentionToggler",
       "pos": [
         -745,
-        693.4
+        805
       ],
       "size": [
         270,
@@ -1511,7 +1511,7 @@
       "type": "CRZLabel",
       "pos": [
         -745,
-        1030
+        1140
       ],
       "size": [
         270,
@@ -1543,7 +1543,7 @@
       "type": "CRZLabel",
       "pos": [
         -744.060856498873,
-        608.4410217881291
+        720
       ],
       "size": [
         265,
@@ -1573,7 +1573,7 @@
       "type": "StringConstant",
       "pos": [
         -745,
-        1115
+        1225
       ],
       "size": [
         270,
@@ -1632,7 +1632,7 @@
       "type": "SetNode",
       "pos": [
         -460,
-        780
+        1020
       ],
       "size": [
         210,
@@ -1681,7 +1681,7 @@
       "type": "SetNode",
       "pos": [
         -460,
-        895
+        1135
       ],
       "size": [
         210,
@@ -1730,7 +1730,7 @@
       "type": "StringConstant",
       "pos": [
         -745,
-        1230
+        1340
       ],
       "size": [
         270,
@@ -2148,7 +2148,7 @@
       "type": "LoadImage",
       "pos": [
         90,
-        1890
+        2000
       ],
       "size": [
         345,
@@ -2285,7 +2285,7 @@
       "type": "TA_LLM_PromptSelector",
       "pos": [
         1020,
-        1410
+        1520
       ],
       "size": [
         225,
@@ -3352,7 +3352,7 @@
       "type": "Image Comparer (rgthree)",
       "pos": [
         1795,
-        2585
+        2695
       ],
       "size": [
         1280,
@@ -3440,7 +3440,7 @@
       "type": "CRZLabel",
       "pos": [
         1145,
-        2500
+        2610
       ],
       "size": [
         280,
@@ -3472,7 +3472,7 @@
       "type": "TASaveImageOptional",
       "pos": [
         -770,
-        2915
+        3025
       ],
       "size": [
         270,
@@ -3597,7 +3597,7 @@
       "type": "CRZLabel",
       "pos": [
         -475,
-        2500
+        2610
       ],
       "size": [
         280,
@@ -3629,7 +3629,7 @@
       "type": "TASaveImageWithPrompt",
       "pos": [
         -175,
-        2585
+        2695
       ],
       "size": [
         1295,
@@ -3713,7 +3713,7 @@
       "type": "SeedVR2LoadVAEModel",
       "pos": [
         1145,
-        2760
+        2870
       ],
       "size": [
         355,
@@ -3908,7 +3908,7 @@
       "type": "SeedVR2LoadDiTModel",
       "pos": [
         1145,
-        3115
+        3225
       ],
       "size": [
         360,
@@ -4051,7 +4051,7 @@
       "type": "SaveImage",
       "pos": [
         1515,
-        3025
+        3135
       ],
       "size": [
         270,
@@ -4232,7 +4232,7 @@
       "type": "SetNode",
       "pos": [
         1390,
-        890
+        985
       ],
       "size": [
         225,
@@ -4390,7 +4390,7 @@
       "type": "TACleanupSwitch",
       "pos": [
         1145,
-        3375
+        3485
       ],
       "size": [
         270,
@@ -4489,7 +4489,7 @@
       "type": "TASaveImageOptional",
       "pos": [
         -770,
-        2585
+        2695
       ],
       "size": [
         280,
@@ -4644,7 +4644,7 @@
       "type": "MathExpression|pysssss",
       "pos": [
         1450,
-        2530
+        2640
       ],
       "size": [
         400,
@@ -4728,7 +4728,7 @@
       "type": "TASeedVR2Gate",
       "pos": [
         1145,
-        2585
+        2695
       ],
       "size": [
         345,
@@ -4892,7 +4892,7 @@
       "type": "SetNode",
       "pos": [
         -415,
-        2325
+        2885
       ],
       "size": [
         210,
@@ -4940,7 +4940,7 @@
       "type": "GetNode",
       "pos": [
         -415,
-        2220
+        2780
       ],
       "size": [
         210,
@@ -4985,7 +4985,7 @@
       "type": "GetNode",
       "pos": [
         -415,
-        2255
+        2815
       ],
       "size": [
         210,
@@ -5028,7 +5028,7 @@
       "type": "GetNode",
       "pos": [
         -415,
-        2290
+        2850
       ],
       "size": [
         210,
@@ -5073,7 +5073,7 @@
       "type": "TAFilenameGenerator",
       "pos": [
         -475,
-        2585
+        2695
       ],
       "size": [
         285,
@@ -5259,7 +5259,7 @@
       "type": "TASamplerPreset",
       "pos": [
         -745,
-        1725
+        1835
       ],
       "size": [
         215,
@@ -5368,7 +5368,7 @@
       "type": "SeedVarianceEnhancer",
       "pos": [
         -745,
-        1410
+        1520
       ],
       "size": [
         435,
@@ -5510,7 +5510,7 @@
       "type": "LazySwitchKJ",
       "pos": [
         -290,
-        1410
+        1520
       ],
       "size": [
         230,
@@ -5582,7 +5582,7 @@
       "type": "TACleanupSwitch",
       "pos": [
         35,
-        1410
+        1520
       ],
       "size": [
         260,
@@ -5681,7 +5681,7 @@
       "type": "SetNode",
       "pos": [
         310.0867181705435,
-        1343.5855235221154
+        1778.5855235221154
       ],
       "size": [
         210,
@@ -5732,7 +5732,7 @@
       "type": "GetNode",
       "pos": [
         35,
-        1265
+        1700
       ],
       "size": [
         210,
@@ -5778,7 +5778,7 @@
       "type": "VAEDecode",
       "pos": [
         155,
-        1590
+        1700
       ],
       "size": [
         140,
@@ -6100,7 +6100,7 @@
       "type": "GetNode",
       "pos": [
         -460,
-        1440
+        1875
       ],
       "size": [
         210,
@@ -6147,7 +6147,7 @@
       "type": "easy showAnything",
       "pos": [
         -515,
-        1725
+        1835
       ],
       "size": [
         210,
@@ -6200,7 +6200,7 @@
       "type": "TriggerWord Toggle (LoraManager)",
       "pos": [
         -460,
-        845
+        930
       ],
       "size": [
         560,
@@ -6350,7 +6350,7 @@
       "type": "TAKSampler",
       "pos": [
         -290,
-        1545
+        1655
       ],
       "size": [
         310,
@@ -6694,7 +6694,7 @@
       "type": "ShowText|pysssss",
       "pos": [
         1020,
-        1890
+        2000
       ],
       "size": [
         390,
@@ -7036,7 +7036,7 @@
       "type": "TASmartLLM",
       "pos": [
         455,
-        1410
+        1520
       ],
       "size": [
         550,
@@ -7225,7 +7225,7 @@
       "type": "TASmartLLM",
       "pos": [
         455,
-        1890
+        2000
       ],
       "size": [
         550,
@@ -7413,7 +7413,7 @@
       "type": "CRZLabel",
       "pos": [
         -745,
-        1330
+        1440
       ],
       "size": [
         300,
@@ -7443,7 +7443,7 @@
       "type": "CRZLabel",
       "pos": [
         455,
-        1330
+        1440
       ],
       "size": [
         270,
@@ -7475,7 +7475,7 @@
       "type": "RegexReplace",
       "pos": [
         1265,
-        1410
+        1520
       ],
       "size": [
         230,
@@ -7602,7 +7602,7 @@
       "type": "ShowText|pysssss",
       "pos": [
         1020,
-        1465
+        1575
       ],
       "size": [
         385,
@@ -7972,7 +7972,7 @@
       "type": "TAFastLaplacianSharpen",
       "pos": [
         35,
-        1640.622280047679
+        1750.622280047679
       ],
       "size": [
         260.77164253387,
@@ -8048,7 +8048,7 @@
       "type": "MarkdownNote",
       "pos": [
         -745,
-        864.2
+        975
       ],
       "size": [
         271.2509391435011,
@@ -8657,7 +8657,7 @@
       "type": "PlatosKeyPatchCLIP",
       "pos": [
         -745,
-        250
+        320
       ],
       "size": [
         270,
@@ -8698,7 +8698,7 @@
       "type": "plato_keys.Load",
       "pos": [
         -745,
-        468
+        575
       ],
       "size": [
         270,
@@ -8734,7 +8734,7 @@
       "type": "plato_keys.PatchCLIP",
       "pos": [
         -460,
-        655
+        665
       ],
       "size": [
         270,
@@ -8779,7 +8779,7 @@
       "type": "SkipLayerGuidanceDiTSimple",
       "pos": [
         -745,
-        1970
+        2080
       ],
       "size": [
         270,
@@ -8865,7 +8865,7 @@
       "type": "LazySwitchKJ",
       "pos": [
         -745,
-        2160
+        2270
       ],
       "size": [
         230,
@@ -8929,7 +8929,7 @@
       "type": "RandomNoise",
       "pos": [
         -290,
-        2165
+        2275
       ],
       "size": [
         260,
@@ -8973,7 +8973,7 @@
       "type": "KSamplerSelect",
       "pos": [
         -290,
-        2287
+        2397
       ],
       "size": [
         260,
@@ -9016,7 +9016,7 @@
       "type": "Ideogram4Scheduler",
       "pos": [
         -745,
-        2280
+        2390
       ],
       "size": [
         260,
@@ -9107,7 +9107,7 @@
       "type": "BasicGuider",
       "pos": [
         -290,
-        2385
+        2495
       ],
       "size": [
         260,
@@ -9146,7 +9146,7 @@
       "type": "SamplerCustomAdvanced",
       "pos": [
         20,
-        2320
+        2430
       ],
       "size": [
         260,
@@ -9205,7 +9205,7 @@
       "type": "LazySwitchKJ",
       "pos": [
         20,
-        1765
+        1875
       ],
       "size": [
         210,
