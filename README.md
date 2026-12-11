@@ -186,10 +186,7 @@ Nothing is written into your media directories unless you explicitly trigger an 
 ## 📝 Recent Changes (Changelog)
 
 * **v3.71:**
-  * **Default Workflow Switched to `TA-FLEXMOD-LLM_v2.96.json` (`server.py`, `StudioCockpit.spec`, `workflows/`):** Set `workflows/TA-FLEXMOD-LLM_v2.96.json` as the active default workflow (`WORKFLOW_VERSION = "v2.96"`), aligned and recolored the copyright logo overlay nodes (`2131`–`2138`) to match `CR Overlay Text`, and removed the obsolete `v2.93`–`v2.95` workflow files.
-
-* **v3.70:**
-  * **Workflow Layout Cleanup (`workflows/TA-FLEXMOD-LLM_v2.96.json`):** Added `TA-FLEXMOD-LLM_v2.96.json` with all node and title-bar overlaps resolved across the **Model Loader / Attention / LORA Manager**, **Prompting**, **SVE & KSampler & VAE Decode**, and **SeedVR2 Upscaler** sections while preserving all headers, connections, values, and `SetNode`/`GetNode` positions; `TA-FLEXMOD-LLM_v2.95.json` remains the app's default workflow until `v2.96` is approved.
+  * **Workflow Layout Cleanup & New Default (`workflows/TA-FLEXMOD-LLM_v2.96.json`, `server.py`, `StudioCockpit.spec`):** Created `TA-FLEXMOD-LLM_v2.96.json` with all node and title-bar overlaps resolved across **Model Loader / Attention / LORA Manager**, **Prompting**, **SVE & KSampler & VAE Decode**, and **SeedVR2 Upscaler** while preserving all headers, connections, values, and hidden `SetNode`/`GetNode` placements; aligned and recolored the copyright logo overlay nodes (`2131`–`2138`) to match `CR Overlay Text`, set `v2.96` as the active default workflow (`WORKFLOW_VERSION = "v2.96"`), and removed the obsolete `v2.93`–`v2.95` workflow files.
 
 * **v3.69:**
   * **ComfyUI Restart Detection & Timeout Fix (`modules/video_comfy.py`, `server.py`):** Updated `VideoComfyClient.restart_comfyui()` and `POST /api/comfy/restart` to try `/api/manager/reboot`, `/manager/reboot`, and `/manager/restart`, recognize `RemoteDisconnected` / `ConnectionResetError` / `ConnectionAbortedError` (even when wrapped in `URLError`) as a valid reboot trigger, and wait up to **120 seconds** for ComfyUI to come back online so slower startups with many custom nodes no longer fail prematurely.
@@ -200,11 +197,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v3.67:**
   * **Fast Startup, ComfyUI Status & `Image2Prompt` Upload Stability (`server.py`, `web/app.js`):** Updated `_collect_installed_comfy_models()` and `handle_generate()` VAE validation to query fast `/object_info/{loader_node}` endpoints first (falling back to `/models/*` only when needed), switched `handle_check_nodes()` to bounded per-node `/object_info/{node}` checks with retry/indeterminate tracking instead of the slow bulk `/object_info` dump (preventing >10s ComfyUI event-loop stalls on ComfyUI v0.19+ that broke `/upload/image` for `Image2Prompt`), and parallelized `checkComfyStatus()`, `checkLLMStatus()`, `refreshPresetsFromComfy()`, `loadLLMModelsFromComfy()`, and `syncWorkflowLoras()` in `initApp()`.
 
-<details>
-<summary>Older releases (v1.21 – v3.65)</summary>
-
 * **v3.65:**
   * **ComfyUI Custom Node Check — Fix False-Positive Missing-Nodes Modal (`server.py`):** Updated `handle_check_nodes()` to query `GET /object_info` in a single request (`timeout=8.0`) instead of 30+ concurrent `/object_info/{node}` requests with 3s timeouts, and added a retrying fallback that ignores transient HTTP timeouts so already-installed nodes (e.g., `TAFastLaplacianSharpen`, `PixaromaResolution`) are no longer falsely reported as missing.
+
+<details>
+<summary>Older releases (v1.21 – v3.63)</summary>
 
 * **v3.63:**
   * **MusicMaker — `MelBandRoFormer` Download & Export Format Fix (`modules/music_maker/music_service.py`, `web/music/app.js`, `web/music/i18n.js`):** Added `MelBandRoformer_fp16.safetensors` (`melband-roformer-vocals`) to **Models & Status** and automatically use `MelBandRoFormerSampler` for cleaner `(vocals).flac` stems in `Enhance & Master` when installed; also forwarded `release` (`flac`, `mp3`, `wav`) in `runPlenioV2Enhance()` / `runPlenioV2Cover()` and `start_plenio_v2_job()` so `.mp3` is no longer exported when only **FLAC** is checked.

@@ -3,17 +3,11 @@
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
 ## [v3.71] – 2026-12-11
-### Default Workflow Switched to `TA-FLEXMOD-LLM_v2.96.json`
-- **New Default Workflow (`server.py`, `StudioCockpit.spec`):**
-  - Updated `WORKFLOW_PATH`, `WORKFLOW_VERSION` (`v2.96`), `WORKFLOW_NAME` (`TA-FLEXMOD-LLM v2.96`), and `StudioCockpit.spec` to use `workflows/TA-FLEXMOD-LLM_v2.96.json` as the active default workflow.
-  - Styled and aligned the copyright logo overlay nodes (`2131`–`2138`) in `TA-FLEXMOD-LLM_v2.96.json` to match `CR Overlay Text` / `CR Overlay Text (2)?`.
-  - Removed obsolete `TA-FLEXMOD-LLM_v2.93.json`, `TA-FLEXMOD-LLM_v2.94.json`, and `TA-FLEXMOD-LLM_v2.95.json` from `workflows/`.
-
-## [v3.70] – 2026-12-11
-### Workflow Layout Cleanup (`TA-FLEXMOD-LLM_v2.96.json`)
-- **Added `workflows/TA-FLEXMOD-LLM_v2.96.json`:**
-  - Cleaned up all node overlaps (including title bars) across the **Model Loader / Attention / LORA Manager**, **Prompting**, **SVE & KSampler & VAE Decode**, and **SeedVR2 Upscaler** sections while keeping the existing section layout, headers (`CRZLabel`), connections, values, and `SetNode`/`GetNode` positions untouched.
-  - Kept `workflows/TA-FLEXMOD-LLM_v2.95.json` as the active default workflow for the application until `v2.96` is approved.
+### Workflow Layout Cleanup & Default Switch (`TA-FLEXMOD-LLM_v2.96.json`)
+- **Cleaned Workflow & New Default (`workflows/TA-FLEXMOD-LLM_v2.96.json`, `server.py`, `StudioCockpit.spec`):**
+  - Created `TA-FLEXMOD-LLM_v2.96.json` with all node and title-bar overlaps resolved across **Model Loader / Attention / LORA Manager**, **Prompting**, **SVE & KSampler & VAE Decode**, and **SeedVR2 Upscaler** while preserving all headers (`CRZLabel`), connections, values, and hidden `SetNode`/`GetNode` placements.
+  - Aligned and recolored the copyright logo overlay nodes (`2131`–`2138`) to match `CR Overlay Text` / `CR Overlay Text (2)?`.
+  - Set `workflows/TA-FLEXMOD-LLM_v2.96.json` as the active default workflow (`WORKFLOW_VERSION = "v2.96"`, `WORKFLOW_NAME = "TA-FLEXMOD-LLM v2.96"`) and removed the obsolete `v2.93`–`v2.95` workflow files.
 
 ## [v3.69] – 2026-12-10
 ### ComfyUI Restart Detection & Timeout Fix

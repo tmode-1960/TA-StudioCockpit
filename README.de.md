@@ -186,10 +186,7 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 ## 📝 Letzte Änderungen (Changelog)
 
 * **v3.71:**
-  * **Standard-Workflow auf `TA-FLEXMOD-LLM_v2.96.json` umgestellt (`server.py`, `StudioCockpit.spec`, `workflows/`):** `workflows/TA-FLEXMOD-LLM_v2.96.json` als neuen Standard-Workflow (`WORKFLOW_VERSION = "v2.96"`) aktiviert, die Copyright-Logo-Overlay-Nodes (`2131`–`2138`) bündig ausgerichtet und farblich an `CR Overlay Text` angeglichen sowie die veralteten Workflow-Dateien `v2.93`–`v2.95` entfernt.
-
-* **v3.70:**
-  * **Workflow-Layout-Bereinigung (`workflows/TA-FLEXMOD-LLM_v2.96.json`):** `TA-FLEXMOD-LLM_v2.96.json` ergänzt – alle Node- und Titelleisten-Überlappungen in den Bereichen **Model Loader / Attention / LORA Manager**, **Prompting**, **SVE & KSampler & VAE Decode** sowie **SeedVR2 Upscaler** wurden behoben, während alle Überschriften, Verbindungen, Werte und `SetNode`/`GetNode`-Positionen unverändert bleiben; `TA-FLEXMOD-LLM_v2.95.json` bleibt bis zur Freigabe von `v2.96` der Standard-Workflow der App.
+  * **Workflow-Layout-Bereinigung & neuer Standard (`workflows/TA-FLEXMOD-LLM_v2.96.json`, `server.py`, `StudioCockpit.spec`):** `TA-FLEXMOD-LLM_v2.96.json` erstellt – alle Node- und Titelleisten-Überlappungen in **Model Loader / Attention / LORA Manager**, **Prompting**, **SVE & KSampler & VAE Decode** sowie **SeedVR2 Upscaler** behoben (bei unveränderten Überschriften, Verbindungen, Werten und versteckten `SetNode`/`GetNode`-Positionen), die Copyright-Logo-Overlay-Nodes (`2131`–`2138`) bündig ausgerichtet und farblich an `CR Overlay Text` angeglichen, `v2.96` als neuen Standard-Workflow (`WORKFLOW_VERSION = "v2.96"`) aktiviert und die veralteten Workflow-Dateien `v2.93`–`v2.95` entfernt.
 
 * **v3.69:**
   * **ComfyUI-Neustart-Erkennung & längeres Timeout (`modules/video_comfy.py`, `server.py`):** `VideoComfyClient.restart_comfyui()` und `POST /api/comfy/restart` prüfen nun `/api/manager/reboot`, `/manager/reboot` und `/manager/restart`, erkennen `RemoteDisconnected` / `ConnectionResetError` / `ConnectionAbortedError` (auch verpackt in `URLError`) zuverlässig als ausgelösten Neustart und warten bis zu **120 Sekunden** auf die Rückmeldung von ComfyUI, damit langsamere Neustarts mit vielen Custom Nodes nicht mehr vorzeitig als Fehler gemeldet werden.
@@ -200,11 +197,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v3.67:**
   * **Schneller Start, ComfyUI-Status & stabile `Image2Prompt`-Uploads (`server.py`, `web/app.js`):** `_collect_installed_comfy_models()` sowie die VAE-Prüfung in `handle_generate()` fragen nun zuerst die schnellen `/object_info/{loader_node}`-Endpunkte ab (und nutzen `/models/*` nur noch als Fallback); `handle_check_nodes()` verwendet wieder begrenzte Einzelabfragen `/object_info/{node}` mit Retry/Indeterminate-Tracking statt des langsamen Gesamt-`/object_info`-Dumps (verhindert >10s-Blockaden des ComfyUI-Event-Loops unter ComfyUI v0.19+, die `/upload/image` für `Image2Prompt` abbrechen ließen), und `initApp()` führt `checkComfyStatus()`, `checkLLMStatus()`, `refreshPresetsFromComfy()`, `loadLLMModelsFromComfy()` sowie `syncWorkflowLoras()` nun parallel aus.
 
-<details>
-<summary>Ältere Releases (v1.21 – v3.65)</summary>
-
 * **v3.65:**
   * **ComfyUI Custom-Node-Check — Fehlalarm „Missing ComfyUI Custom Nodes“ behoben (`server.py`):** `handle_check_nodes()` fragt nun zuerst `GET /object_info` als einzelne Anfrage (`timeout=8.0`) statt über 30 paralleler `/object_info/{node}`-Requests mit 3s-Timeout ab; zudem unterscheidet der Fallback (mit Retry) nun echte fehlende Nodes von kurzzeitigen Timeouts, sodass bereits installierte Nodes (z. B. `TAFastLaplacianSharpen`, `PixaromaResolution`) nicht mehr fälschlich als fehlend gemeldet werden.
+
+<details>
+<summary>Ältere Releases (v1.21 – v3.63)</summary>
 
 * **v3.63:**
   * **MusicMaker — `MelBandRoFormer`-Download & Export-Format-Fix (`modules/music_maker/music_service.py`, `web/music/app.js`, `web/music/i18n.js`):** `MelBandRoformer_fp16.safetensors` (`melband-roformer-vocals`) unter **Models & Status** zum Download ergänzt und bei Vorhandensein automatisch für sauberere `(vocals).flac`-Stems in `Enhance & Master` genutzt; zudem wird `release` (`flac`, `mp3`, `wav`) in `runPlenioV2Enhance()` / `runPlenioV2Cover()` und `start_plenio_v2_job()` übergeben, sodass keine `.mp3` mehr erzeugt wird, wenn nur **FLAC** angehakt ist.
