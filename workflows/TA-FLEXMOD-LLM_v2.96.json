@@ -1632,7 +1632,7 @@
       "type": "SetNode",
       "pos": [
         -460,
-        1020
+        780
       ],
       "size": [
         210,
@@ -1681,7 +1681,7 @@
       "type": "SetNode",
       "pos": [
         -460,
-        1135
+        895
       ],
       "size": [
         210,
@@ -6200,7 +6200,7 @@
       "type": "TriggerWord Toggle (LoraManager)",
       "pos": [
         -460,
-        930
+        663
       ],
       "size": [
         560,
@@ -8734,7 +8734,7 @@
       "type": "plato_keys.PatchCLIP",
       "pos": [
         -460,
-        665
+        995
       ],
       "size": [
         270,
