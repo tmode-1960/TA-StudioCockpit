@@ -2,6 +2,13 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.71] – 2026-12-11
+### Default Workflow Switched to `TA-FLEXMOD-LLM_v2.96.json`
+- **New Default Workflow (`server.py`, `StudioCockpit.spec`):**
+  - Updated `WORKFLOW_PATH`, `WORKFLOW_VERSION` (`v2.96`), `WORKFLOW_NAME` (`TA-FLEXMOD-LLM v2.96`), and `StudioCockpit.spec` to use `workflows/TA-FLEXMOD-LLM_v2.96.json` as the active default workflow.
+  - Styled and aligned the copyright logo overlay nodes (`2131`–`2138`) in `TA-FLEXMOD-LLM_v2.96.json` to match `CR Overlay Text` / `CR Overlay Text (2)?`.
+  - Removed obsolete `TA-FLEXMOD-LLM_v2.93.json`, `TA-FLEXMOD-LLM_v2.94.json`, and `TA-FLEXMOD-LLM_v2.95.json` from `workflows/`.
+
 ## [v3.70] – 2026-12-11
 ### Workflow Layout Cleanup (`TA-FLEXMOD-LLM_v2.96.json`)
 - **Added `workflows/TA-FLEXMOD-LLM_v2.96.json`:**

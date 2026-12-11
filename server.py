@@ -41,7 +41,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "3.70"
+APP_VERSION = "3.71"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -59,9 +59,9 @@ else:
 BASE_DIR = DATA_ROOT
 WEB_DIR = os.path.join(BUNDLE_DIR, "web")
 CONFIG_PATH = os.path.join(DATA_ROOT, "data", "config.json")
-WORKFLOW_PATH = os.path.join(BUNDLE_DIR, "workflows", "TA-FLEXMOD-LLM_v2.95.json")
-WORKFLOW_VERSION = "v2.95"
-WORKFLOW_NAME = "TA-FLEXMOD-LLM v2.95"
+WORKFLOW_PATH = os.path.join(BUNDLE_DIR, "workflows", "TA-FLEXMOD-LLM_v2.96.json")
+WORKFLOW_VERSION = "v2.96"
+WORKFLOW_NAME = "TA-FLEXMOD-LLM v2.96"
 
 # In-memory job state
 ACTIVE_JOBS: dict[str, dict] = {}
