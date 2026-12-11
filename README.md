@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v3.69 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.70 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -185,6 +185,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v3.70:**
+  * **Workflow Layout Cleanup (`workflows/TA-FLEXMOD-LLM_v2.96.json`):** Added `TA-FLEXMOD-LLM_v2.96.json` with all node and title-bar overlaps resolved across the **Model Loader / Attention / LORA Manager**, **Prompting**, **SVE & KSampler & VAE Decode**, and **SeedVR2 Upscaler** sections while preserving all headers, connections, values, and `SetNode`/`GetNode` positions; `TA-FLEXMOD-LLM_v2.95.json` remains the app's default workflow until `v2.96` is approved.
+
 * **v3.69:**
   * **ComfyUI Restart Detection & Timeout Fix (`modules/video_comfy.py`, `server.py`):** Updated `VideoComfyClient.restart_comfyui()` and `POST /api/comfy/restart` to try `/api/manager/reboot`, `/manager/reboot`, and `/manager/restart`, recognize `RemoteDisconnected` / `ConnectionResetError` / `ConnectionAbortedError` (even when wrapped in `URLError`) as a valid reboot trigger, and wait up to **120 seconds** for ComfyUI to come back online so slower startups with many custom nodes no longer fail prematurely.
 
@@ -197,11 +200,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v3.65:**
   * **ComfyUI Custom Node Check — Fix False-Positive Missing-Nodes Modal (`server.py`):** Updated `handle_check_nodes()` to query `GET /object_info` in a single request (`timeout=8.0`) instead of 30+ concurrent `/object_info/{node}` requests with 3s timeouts, and added a retrying fallback that ignores transient HTTP timeouts so already-installed nodes (e.g., `TAFastLaplacianSharpen`, `PixaromaResolution`) are no longer falsely reported as missing.
 
+<details>
+<summary>Older releases (v1.21 – v3.63)</summary>
+
 * **v3.63:**
   * **MusicMaker — `MelBandRoFormer` Download & Export Format Fix (`modules/music_maker/music_service.py`, `web/music/app.js`, `web/music/i18n.js`):** Added `MelBandRoformer_fp16.safetensors` (`melband-roformer-vocals`) to **Models & Status** and automatically use `MelBandRoFormerSampler` for cleaner `(vocals).flac` stems in `Enhance & Master` when installed; also forwarded `release` (`flac`, `mp3`, `wav`) in `runPlenioV2Enhance()` / `runPlenioV2Cover()` and `start_plenio_v2_job()` so `.mp3` is no longer exported when only **FLAC** is checked.
-
-<details>
-<summary>Older releases (v1.21 – v3.62)</summary>
 
 * **v3.62:**
   * **MusicMaker — Mastered 48 kHz FLAC Input for `Enhance & Master` Stems (`modules/music_maker/music_service.py`):** Updated `start_plenio_v2_job()` so `_run_plenio_comfy_stems_fallback()` separates the mastered 48 kHz `.flac` output instead of the raw uploaded `.mp3`, reducing compression artifacts in the resulting stems.

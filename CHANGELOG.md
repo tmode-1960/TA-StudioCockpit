@@ -2,6 +2,12 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.70] – 2026-12-11
+### Workflow Layout Cleanup (`TA-FLEXMOD-LLM_v2.96.json`)
+- **Added `workflows/TA-FLEXMOD-LLM_v2.96.json`:**
+  - Cleaned up all node overlaps (including title bars) across the **Model Loader / Attention / LORA Manager**, **Prompting**, **SVE & KSampler & VAE Decode**, and **SeedVR2 Upscaler** sections while keeping the existing section layout, headers (`CRZLabel`), connections, values, and `SetNode`/`GetNode` positions untouched.
+  - Kept `workflows/TA-FLEXMOD-LLM_v2.95.json` as the active default workflow for the application until `v2.96` is approved.
+
 ## [v3.69] – 2026-12-10
 ### ComfyUI Restart Detection & Timeout Fix
 - **Reliable Reboot Trigger & Longer Startup Wait (`modules/video_comfy.py`, `server.py`):**
