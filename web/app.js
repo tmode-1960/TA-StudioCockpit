@@ -3703,7 +3703,8 @@
     "MOSS-Image 8 Step": "MOSS-Image (8-Step)",
     "MOSS-Image JIB": "MOSS-Image JIB",
     "KROMOSS": "KROMOSS",
-    "Ideogram 4.6 Dev": "Ideogram 4.6"
+    "Ideogram 4.6 Dev": "Ideogram 4.6",
+    "Ideogram 4.6 Dev (BF16)": "Ideogram 4.6 (BF16)"
   };
 
   // Sampler details map
@@ -3736,7 +3737,8 @@
     "MOSS-Image JIB": "MOSS-Image 8 Step",
     "MOSS-Image SFT": "MOSS-Image SFT",
     "KROMOSS": "MOSS-Image SFT",
-    "Ideogram 4.6 Dev": "Ideogram 4.6 Dev"
+    "Ideogram 4.6 Dev": "Ideogram 4.6 Dev",
+    "Ideogram 4.6 Dev (BF16)": "Ideogram 4.6 Dev"
   };
 
   // 1. Model Selection Sync

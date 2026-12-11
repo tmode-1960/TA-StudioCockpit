@@ -41,7 +41,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "3.73"
+APP_VERSION = "3.74"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -175,6 +175,7 @@ DEFAULT_MODEL_PRESETS = [
     {"name": "KROMOSS", "model_file": "[D] moss/kromoss_int8_convrot.safetensors", "clip_name_1": "moss/qwen3.5_9b_moss_image_sft_w4a8_gptq.safetensors", "clip_name_2": "", "clip_type": "moss_image", "clip_device": "default", "vae_name": "moss/moss_image_vae_bf16.safetensors", "weight_dtype": "auto", "shift": 5},
     {"name": "Minimax H3 Image", "model_file": "[D] minimax_h3_image/minimax_h3_image_pruned_int8_convrot.safetensors", "clip_name_1": "minimax_h3/qwen3vl_32b_minimax_h3_int8_convrot.safetensors", "clip_name_2": "", "clip_type": "auto", "clip_device": "default", "vae_name": "minimax_h3_image/minimax_h3_image_vae_fp16.safetensors", "weight_dtype": "auto", "shift": ""},
     {"name": "Ideogram 4.6 Dev", "model_file": "[D] ideogram/ideogram_4.6_int8_convrot.safetensors", "clip_name_1": "ideogram/qwen3vl_8b_int8_convrot.safetensors", "clip_name_2": "", "clip_type": "ideogram4", "clip_device": "default", "vae_name": "ideogram/flux2-vae.safetensors", "weight_dtype": "auto", "shift": "", "unconditional_model": ""},
+    {"name": "Ideogram 4.6 Dev (BF16)", "model_file": "[D] ideogram/ideogram_4.6_bf16.safetensors", "clip_name_1": "ideogram/qwen3vl_8b_bf16.safetensors", "clip_name_2": "", "clip_type": "ideogram4", "clip_device": "default", "vae_name": "ideogram/flux2-vae.safetensors", "weight_dtype": "auto", "shift": "", "unconditional_model": ""},
 ]
 
 DEFAULT_SAMPLER_PRESETS = {

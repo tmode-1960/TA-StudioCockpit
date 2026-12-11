@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v3.73 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.74 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -185,6 +185,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v3.74:**
+  * **Image Studio — `Ideogram 4.6 Dev (BF16)`-Preset-Vorlage (`server.py`, `web/app.js`):** `"Ideogram 4.6 Dev (BF16)"` (`ideogram/ideogram_4.6_bf16.safetensors`, `ideogram/qwen3vl_8b_bf16.safetensors`, `clip_type="ideogram4"`, `ideogram/flux2-vae.safetensors`) als BF16-Vorlage neben dem bestehenden INT8-Preset `"Ideogram 4.6 Dev"` ergänzt.
+
 * **v3.73:**
   * **UI-Fix — Dark-Theme-Styling für Zahlenfelder & `Ideogram 4 Scheduler` (`web/style.css`, `web/index.html`):** `input[type="number"]` in die globalen Dark-Theme-Eingaberegeln (`--panel-alt`, `--line`, `--accent`-Fokus) aufgenommen und die **Ideogram 4 Scheduler**-Felder (`mu`, `std`, `alpha`) auf `.overlay-mini-field` umgestellt.
 
@@ -197,11 +200,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v3.69:**
   * **ComfyUI-Neustart-Erkennung & längeres Timeout (`modules/video_comfy.py`, `server.py`):** `VideoComfyClient.restart_comfyui()` und `POST /api/comfy/restart` prüfen nun `/api/manager/reboot`, `/manager/reboot` und `/manager/restart`, erkennen `RemoteDisconnected` / `ConnectionResetError` / `ConnectionAbortedError` (auch verpackt in `URLError`) zuverlässig als ausgelösten Neustart und warten bis zu **120 Sekunden** auf die Rückmeldung von ComfyUI, damit langsamere Neustarts mit vielen Custom Nodes nicht mehr vorzeitig als Fehler gemeldet werden.
 
+<details>
+<summary>Ältere Releases (v1.21 – v3.68)</summary>
+
 * **v3.68:**
   * **Single-Instance-Prüfung (`server.py`):** `_acquire_single_instance_lock()` mit einem Windows Named Mutex (`Local\tA-Studio-Cockpit-SingleInstance`, sowie `fcntl.flock`-Fallback auf Nicht-Windows-Systemen) direkt am Anfang von `main()` ergänzt, sodass nur noch eine StudioCockpit-Instanz gleichzeitig laufen kann; ein zweiter Start beendet sich sofort mit einer klaren Hinweismeldung.
-
-<details>
-<summary>Ältere Releases (v1.21 – v3.67)</summary>
 
 * **v3.67:**
   * **Schneller Start, ComfyUI-Status & stabile `Image2Prompt`-Uploads (`server.py`, `web/app.js`):** `_collect_installed_comfy_models()` sowie die VAE-Prüfung in `handle_generate()` fragen nun zuerst die schnellen `/object_info/{loader_node}`-Endpunkte ab (und nutzen `/models/*` nur noch als Fallback); `handle_check_nodes()` verwendet wieder begrenzte Einzelabfragen `/object_info/{node}` mit Retry/Indeterminate-Tracking statt des langsamen Gesamt-`/object_info`-Dumps (verhindert >10s-Blockaden des ComfyUI-Event-Loops unter ComfyUI v0.19+, die `/upload/image` für `Image2Prompt` abbrechen ließen), und `initApp()` führt `checkComfyStatus()`, `checkLLMStatus()`, `refreshPresetsFromComfy()`, `loadLLMModelsFromComfy()` sowie `syncWorkflowLoras()` nun parallel aus.

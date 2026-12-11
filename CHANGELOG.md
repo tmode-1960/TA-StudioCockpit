@@ -2,6 +2,11 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.74] – 2026-12-11
+### Image Studio — `Ideogram 4.6 Dev (BF16)` Model Preset Template
+- **BF16 Preset Template (`server.py`, `web/app.js`):**
+  - Added `"Ideogram 4.6 Dev (BF16)"` (`[D] ideogram/ideogram_4.6_bf16.safetensors`, `ideogram/qwen3vl_8b_bf16.safetensors`, `clip_type="ideogram4"`, `ideogram/flux2-vae.safetensors`) to `DEFAULT_MODEL_PRESETS` alongside `"Ideogram 4.6 Dev"` (INT8), with matching `MODEL_META` and `SAMPLER_SUGGESTIONS` entries.
+
 ## [v3.73] – 2026-12-11
 ### UI Fix — Dark Theme Styling for Number Inputs & Ideogram 4 Scheduler
 - **Consistent Dark Input Styling (`web/style.css`, `web/index.html`):**

@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v3.73 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.74 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -185,6 +185,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v3.74:**
+  * **Image Studio — `Ideogram 4.6 Dev (BF16)` Model Preset Template (`server.py`, `web/app.js`):** Added `"Ideogram 4.6 Dev (BF16)"` (`ideogram/ideogram_4.6_bf16.safetensors`, `ideogram/qwen3vl_8b_bf16.safetensors`, `clip_type="ideogram4"`, `ideogram/flux2-vae.safetensors`) alongside the existing INT8 `"Ideogram 4.6 Dev"` preset.
+
 * **v3.73:**
   * **UI Fix — Dark Theme Styling for Number Inputs & Ideogram 4 Scheduler (`web/style.css`, `web/index.html`):** Added `input[type="number"]` to the global dark-theme input styling (`--panel-alt`, `--line`, `--accent` focus) and applied `.overlay-mini-field` to the **Ideogram 4 Scheduler** fields (`mu`, `std`, `alpha`).
 
@@ -197,11 +200,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v3.69:**
   * **ComfyUI Restart Detection & Timeout Fix (`modules/video_comfy.py`, `server.py`):** Updated `VideoComfyClient.restart_comfyui()` and `POST /api/comfy/restart` to try `/api/manager/reboot`, `/manager/reboot`, and `/manager/restart`, recognize `RemoteDisconnected` / `ConnectionResetError` / `ConnectionAbortedError` (even when wrapped in `URLError`) as a valid reboot trigger, and wait up to **120 seconds** for ComfyUI to come back online so slower startups with many custom nodes no longer fail prematurely.
 
+<details>
+<summary>Older releases (v1.21 – v3.68)</summary>
+
 * **v3.68:**
   * **Single-Instance Lock (`server.py`):** Added `_acquire_single_instance_lock()` using a Windows named mutex (`Local\tA-Studio-Cockpit-SingleInstance`, with an `fcntl.flock` fallback on non-Windows platforms) at the start of `main()` so only one StudioCockpit instance can run at a time; a second launch immediately exits with a clear warning message.
-
-<details>
-<summary>Older releases (v1.21 – v3.67)</summary>
 
 * **v3.67:**
   * **Fast Startup, ComfyUI Status & `Image2Prompt` Upload Stability (`server.py`, `web/app.js`):** Updated `_collect_installed_comfy_models()` and `handle_generate()` VAE validation to query fast `/object_info/{loader_node}` endpoints first (falling back to `/models/*` only when needed), switched `handle_check_nodes()` to bounded per-node `/object_info/{node}` checks with retry/indeterminate tracking instead of the slow bulk `/object_info` dump (preventing >10s ComfyUI event-loop stalls on ComfyUI v0.19+ that broke `/upload/image` for `Image2Prompt`), and parallelized `checkComfyStatus()`, `checkLLMStatus()`, `refreshPresetsFromComfy()`, `loadLLMModelsFromComfy()`, and `syncWorkflowLoras()` in `initApp()`.
