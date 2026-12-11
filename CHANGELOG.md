@@ -2,6 +2,11 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.73] – 2026-12-11
+### UI Fix — Dark Theme Styling for Number Inputs & Ideogram 4 Scheduler
+- **Consistent Dark Input Styling (`web/style.css`, `web/index.html`):**
+  - Added `input[type="number"]` to the global dark-theme input rules (`--panel-alt` background, `--line` border, `--accent` focus ring) in `web/style.css` and switched `#ideogramSchedulerGroup` fields to `.overlay-mini-field`.
+
 ## [v3.72] – 2026-12-11
 ### Image Studio — Ideogram 4.6 Dev (20 Steps) Preset & Scheduler Controls (`mu` / `std` / `alpha`)
 - **Additional 20-Step Preset (`server.py`, `comfy_client.py`, `web/app.js`):**

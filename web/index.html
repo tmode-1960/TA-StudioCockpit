@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>thomo.ART StudioCockpit v3.72 (FLEXMOD Edition)</title>
+  <title>thomo.ART StudioCockpit v3.73 (FLEXMOD Edition)</title>
   <link rel="icon" type="image/png" href="/logo.png?v=1.45">
   <link rel="icon" href="/favicon.ico?v=1.45">
   <script>
@@ -295,18 +295,18 @@
               <span>Ideogram 4 Scheduler</span>
               <span class="value-badge" id="ideogramSchedulerReset" style="color: var(--accent2); cursor: pointer;" title="Standardwerte wiederherstellen (1.25 / 2.25 / 0.25)">Reset</span>
             </div>
-            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 4px;">
-              <div>
-                <label for="inpIdeogramMu" style="font-size: 10px; color: var(--mute); display: block; margin-bottom: 2px;">mu</label>
-                <input type="number" id="inpIdeogramMu" min="0" max="5" step="0.05" value="1.25" style="font-size: 12px; padding: 4px 6px;">
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 4px;">
+              <div class="overlay-mini-field">
+                <label for="inpIdeogramMu">mu</label>
+                <input type="number" id="inpIdeogramMu" min="0" max="5" step="0.05" value="1.25">
               </div>
-              <div>
-                <label for="inpIdeogramStd" style="font-size: 10px; color: var(--mute); display: block; margin-bottom: 2px;">std</label>
-                <input type="number" id="inpIdeogramStd" min="0.1" max="10" step="0.05" value="2.25" style="font-size: 12px; padding: 4px 6px;">
+              <div class="overlay-mini-field">
+                <label for="inpIdeogramStd">std</label>
+                <input type="number" id="inpIdeogramStd" min="0.1" max="10" step="0.05" value="2.25">
               </div>
-              <div>
-                <label for="inpIdeogramAlpha" style="font-size: 10px; color: var(--mute); display: block; margin-bottom: 2px;">alpha</label>
-                <input type="number" id="inpIdeogramAlpha" min="0" max="1" step="0.05" value="0.25" style="font-size: 12px; padding: 4px 6px;">
+              <div class="overlay-mini-field">
+                <label for="inpIdeogramAlpha">alpha</label>
+                <input type="number" id="inpIdeogramAlpha" min="0" max="1" step="0.05" value="0.25">
               </div>
             </div>
           </div>
@@ -3996,7 +3996,7 @@
   <!-- Toast Notification Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="/app.js?v=3.72"></script>
+  <script src="/app.js?v=3.73"></script>
   <script src="/gif_module.js?v=0.79"></script>
   <script src="/gallery_module.js?v=6"></script>
   <script src="/video_module.js?v=1.00"></script>

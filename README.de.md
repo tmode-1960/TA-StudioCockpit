@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v3.72 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.73 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -185,6 +185,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v3.73:**
+  * **UI-Fix — Dark-Theme-Styling für Zahlenfelder & `Ideogram 4 Scheduler` (`web/style.css`, `web/index.html`):** `input[type="number"]` in die globalen Dark-Theme-Eingaberegeln (`--panel-alt`, `--line`, `--accent`-Fokus) aufgenommen und die **Ideogram 4 Scheduler**-Felder (`mu`, `std`, `alpha`) auf `.overlay-mini-field` umgestellt.
+
 * **v3.72:**
   * **Image Studio — `Ideogram 4.6 Dev (20 Steps)`-Preset & Scheduler-Steuerung (`server.py`, `comfy_client.py`, `web/index.html`, `web/app.js`):** Zusätzliches Sampler-Preset `"Ideogram 4.6 Dev (20 Steps)"` (`20` Steps, `euler`/`simple`, `CFG 1.0`) neben dem bestehenden 12-Step-Preset ergänzt sowie einen nur bei Ideogram-Modellen sichtbaren **Ideogram 4 Scheduler**-Bereich (`mu`, `std`, `alpha` mit Defaults `1.25 / 2.25 / 0.25` und Reset) für `Ideogram4Scheduler` (`2146`) eingebaut.
 
@@ -197,11 +200,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v3.68:**
   * **Single-Instance-Prüfung (`server.py`):** `_acquire_single_instance_lock()` mit einem Windows Named Mutex (`Local\tA-Studio-Cockpit-SingleInstance`, sowie `fcntl.flock`-Fallback auf Nicht-Windows-Systemen) direkt am Anfang von `main()` ergänzt, sodass nur noch eine StudioCockpit-Instanz gleichzeitig laufen kann; ein zweiter Start beendet sich sofort mit einer klaren Hinweismeldung.
 
+<details>
+<summary>Ältere Releases (v1.21 – v3.67)</summary>
+
 * **v3.67:**
   * **Schneller Start, ComfyUI-Status & stabile `Image2Prompt`-Uploads (`server.py`, `web/app.js`):** `_collect_installed_comfy_models()` sowie die VAE-Prüfung in `handle_generate()` fragen nun zuerst die schnellen `/object_info/{loader_node}`-Endpunkte ab (und nutzen `/models/*` nur noch als Fallback); `handle_check_nodes()` verwendet wieder begrenzte Einzelabfragen `/object_info/{node}` mit Retry/Indeterminate-Tracking statt des langsamen Gesamt-`/object_info`-Dumps (verhindert >10s-Blockaden des ComfyUI-Event-Loops unter ComfyUI v0.19+, die `/upload/image` für `Image2Prompt` abbrechen ließen), und `initApp()` führt `checkComfyStatus()`, `checkLLMStatus()`, `refreshPresetsFromComfy()`, `loadLLMModelsFromComfy()` sowie `syncWorkflowLoras()` nun parallel aus.
-
-<details>
-<summary>Ältere Releases (v1.21 – v3.65)</summary>
 
 * **v3.65:**
   * **ComfyUI Custom-Node-Check — Fehlalarm „Missing ComfyUI Custom Nodes“ behoben (`server.py`):** `handle_check_nodes()` fragt nun zuerst `GET /object_info` als einzelne Anfrage (`timeout=8.0`) statt über 30 paralleler `/object_info/{node}`-Requests mit 3s-Timeout ab; zudem unterscheidet der Fallback (mit Retry) nun echte fehlende Nodes von kurzzeitigen Timeouts, sodass bereits installierte Nodes (z. B. `TAFastLaplacianSharpen`, `PixaromaResolution`) nicht mehr fälschlich als fehlend gemeldet werden.
