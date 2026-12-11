@@ -2,6 +2,14 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.72] – 2026-12-11
+### Image Studio — Ideogram 4.6 Dev (20 Steps) Preset & Scheduler Controls (`mu` / `std` / `alpha`)
+- **Additional 20-Step Preset (`server.py`, `comfy_client.py`, `web/app.js`):**
+  - Added `"Ideogram 4.6 Dev (20 Steps)"` (`steps=20`, `cfg=1.0`, `euler`/`simple`) to `DEFAULT_SAMPLER_PRESETS`, `VALID_SAMPLER_PRESETS`, and `SAMPLER_META` while keeping the original `"Ideogram 4.6 Dev"` (`12` steps) preset intact.
+- **Configurable `Ideogram4Scheduler` Parameters (`web/index.html`, `web/app.js`, `server.py`, `comfy_client.py`):**
+  - Added an **Ideogram 4 Scheduler** section (`#ideogramSchedulerGroup` with `mu`, `std`, `alpha` inputs, defaults `1.25 / 2.25 / 0.25`, and a one-click **Reset** badge) that appears only when an Ideogram model (`clip_type == "ideogram4"` or `"ideogram"` in name) is selected.
+  - Persisted `ideogram_mu`, `ideogram_std`, and `ideogram_alpha` in UI state and wired them through `POST /api/generate` -> `build_flexmod_api_prompt()` into node `2146` (`Ideogram4Scheduler`).
+
 ## [v3.71] – 2026-12-11
 ### Workflow Layout Cleanup & Default Switch (`TA-FLEXMOD-LLM_v2.96.json`)
 - **Cleaned Workflow & New Default (`workflows/TA-FLEXMOD-LLM_v2.96.json`, `server.py`, `StudioCockpit.spec`):**

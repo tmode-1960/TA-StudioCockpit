@@ -41,7 +41,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "3.71"
+APP_VERSION = "3.72"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -188,6 +188,7 @@ DEFAULT_SAMPLER_PRESETS = {
     "FLUX1-DEV-FP8": {"steps": 20, "cfg": 1.0, "start_at_step": 0, "end_at_step": 9999, "sampler_name": "euler", "scheduler": "simple"},
     "Minimax H3 Image": {"steps": 6, "cfg": 1.0, "start_at_step": 0, "end_at_step": 9999, "sampler_name": "euler", "scheduler": "simple"},
     "Ideogram 4.6 Dev": {"steps": 12, "cfg": 1.0, "start_at_step": 0, "end_at_step": 9999, "sampler_name": "euler", "scheduler": "simple"},
+    "Ideogram 4.6 Dev (20 Steps)": {"steps": 20, "cfg": 1.0, "start_at_step": 0, "end_at_step": 9999, "sampler_name": "euler", "scheduler": "simple"},
 }
 
 
@@ -3547,6 +3548,9 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                 sampler_name=resolved_sampler_name,
                 valid_sampler_presets=live_sampler_names or None,
                 is_ideogram=is_ideogram_preset,
+                ideogram_mu=float(params.get("ideogram_mu", 1.25)),
+                ideogram_std=float(params.get("ideogram_std", 2.25)),
+                ideogram_alpha=float(params.get("ideogram_alpha", 0.25)),
                 plato_key=str(params.get("plato_key", "") or "").strip(),
             )
 

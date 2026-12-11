@@ -2446,6 +2446,12 @@
   const modelShiftVal = document.getElementById("modelShiftVal");
   const modelShiftHint = document.getElementById("modelShiftHint");
   let modelShiftMap = {};
+  let modelClipTypeMap = {};
+  const ideogramSchedulerGroup = document.getElementById("ideogramSchedulerGroup");
+  const ideogramSchedulerReset = document.getElementById("ideogramSchedulerReset");
+  const inpIdeogramMu = document.getElementById("inpIdeogramMu");
+  const inpIdeogramStd = document.getElementById("inpIdeogramStd");
+  const inpIdeogramAlpha = document.getElementById("inpIdeogramAlpha");
 
   // Attention Engine Elements (Node 1912: TASageAttentionToggler)
   const attnEnginePills = document.getElementById("attnEnginePills");
@@ -3696,7 +3702,8 @@
     "FLUX3-Klein-Image": "FLUX3 Klein",
     "MOSS-Image 8 Step": "MOSS-Image (8-Step)",
     "MOSS-Image JIB": "MOSS-Image JIB",
-    "KROMOSS": "KROMOSS"
+    "KROMOSS": "KROMOSS",
+    "Ideogram 4.6 Dev": "Ideogram 4.6"
   };
 
   // Sampler details map
@@ -3709,7 +3716,9 @@
     "Qwen-Image 2.1 Turbo": "8 Steps · euler/normal · CFG 1",
     "FLUX3-Klein-Image": "25 Steps · euler/normal · CFG 3.5",
     "MOSS-Image 8 Step": "8 Steps · er_sde/simple · CFG 2.5",
-    "MOSS-Image SFT": "50 Steps · euler/sgm_uniform · CFG 3"
+    "MOSS-Image SFT": "50 Steps · euler/sgm_uniform · CFG 3",
+    "Ideogram 4.6 Dev": "12 Steps · euler/simple · CFG 1",
+    "Ideogram 4.6 Dev (20 Steps)": "20 Steps · euler/simple · CFG 1"
   };
 
   // Model family -> Suggested sampler mapping
@@ -3726,7 +3735,8 @@
     "MOSS-Image 8 Step": "MOSS-Image 8 Step",
     "MOSS-Image JIB": "MOSS-Image 8 Step",
     "MOSS-Image SFT": "MOSS-Image SFT",
-    "KROMOSS": "MOSS-Image SFT"
+    "KROMOSS": "MOSS-Image SFT",
+    "Ideogram 4.6 Dev": "Ideogram 4.6 Dev"
   };
 
   // 1. Model Selection Sync
@@ -3924,6 +3934,24 @@
       if (hint) hint.textContent = t("flux_guidance_hint_inactive", "Im Workflow automatisch inaktiv (nur bei FLUX-Modellen aktiv)");
     }
     updateModelShiftDisplay();
+    updateIdeogramSchedulerVisibility();
+  }
+
+  function updateIdeogramSchedulerVisibility() {
+    if (!ideogramSchedulerGroup) return;
+    const curModel = selModelPreset ? selModelPreset.value : "";
+    const clipType = String(modelClipTypeMap[curModel] || "").toLowerCase();
+    const isIdeogram = curModel.toLowerCase().includes("ideogram") || clipType === "ideogram4";
+    ideogramSchedulerGroup.style.display = isIdeogram ? "block" : "none";
+  }
+
+  if (ideogramSchedulerReset) {
+    ideogramSchedulerReset.addEventListener("click", () => {
+      if (inpIdeogramMu) inpIdeogramMu.value = "1.25";
+      if (inpIdeogramStd) inpIdeogramStd.value = "2.25";
+      if (inpIdeogramAlpha) inpIdeogramAlpha.value = "0.25";
+      saveState();
+    });
   }
 
   function updateModelShiftDisplay() {
@@ -5577,6 +5605,9 @@
       seedMode: activeSeedMode ? activeSeedMode.getAttribute("data-seedmode") : "randomize",
       seed: txtSeed ? txtSeed.value : "",
       flux_guidance: rngFlux ? parseFloat(rngFlux.value) : 3.5,
+      ideogram_mu: inpIdeogramMu && inpIdeogramMu.value !== "" ? parseFloat(inpIdeogramMu.value) : 1.25,
+      ideogram_std: inpIdeogramStd && inpIdeogramStd.value !== "" ? parseFloat(inpIdeogramStd.value) : 2.25,
+      ideogram_alpha: inpIdeogramAlpha && inpIdeogramAlpha.value !== "" ? parseFloat(inpIdeogramAlpha.value) : 0.25,
       sharpen_enabled: chkSharpen ? chkSharpen.checked : true,
       sharpen: rngSharpen ? parseFloat(rngSharpen.value) : 0.26,
       sve_enabled: chkSVE ? chkSVE.checked : false,
@@ -5856,6 +5887,9 @@
       rngFlux.value = s.flux_guidance;
       if (fluxVal) fluxVal.textContent = parseFloat(s.flux_guidance).toFixed(1);
     }
+    if (inpIdeogramMu && s.ideogram_mu !== undefined) inpIdeogramMu.value = s.ideogram_mu;
+    if (inpIdeogramStd && s.ideogram_std !== undefined) inpIdeogramStd.value = s.ideogram_std;
+    if (inpIdeogramAlpha && s.ideogram_alpha !== undefined) inpIdeogramAlpha.value = s.ideogram_alpha;
     if (rngSharpen && s.sharpen !== undefined) {
       rngSharpen.value = s.sharpen;
       if (sharpenVal) sharpenVal.textContent = parseFloat(s.sharpen).toFixed(2);
@@ -9884,8 +9918,12 @@
       const models = Array.isArray(data.models) ? data.models : [];
       const installedModels = models.filter(m => m.installed !== false);
       modelShiftMap = {};
+      modelClipTypeMap = {};
       installedModels.forEach(m => {
-        if (m && m.name) modelShiftMap[m.name] = m.shift;
+        if (m && m.name) {
+          modelShiftMap[m.name] = m.shift;
+          modelClipTypeMap[m.name] = m.clip_type || "";
+        }
       });
 
       selModelPreset.innerHTML = "";

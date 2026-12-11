@@ -411,6 +411,9 @@ def build_flexmod_api_prompt(
     sampler_name: str | None = None,
     valid_sampler_presets: list[str] | None = None,
     is_ideogram: bool | None = None,
+    ideogram_mu: float = 1.25,
+    ideogram_std: float = 2.25,
+    ideogram_alpha: float = 0.25,
     plato_key: str = "",
 ) -> dict:
     with open(wf_path, "r", encoding="utf-8") as f:
@@ -495,6 +498,7 @@ def build_flexmod_api_prompt(
         "FLUX1-DEV-FP8",
         "Minimax H3 Image",
         "Ideogram 4.6 Dev",
+        "Ideogram 4.6 Dev (20 Steps)",
     ]
     norm_sampler = sampler_preset.lower().replace("-", "").replace(" ", "").replace("_", "")
     preset_candidates = list(valid_sampler_presets) if valid_sampler_presets else VALID_SAMPLER_PRESETS
@@ -530,9 +534,9 @@ def build_flexmod_api_prompt(
         "2145": {"sampler_name": str(sampler_name or "euler")},
         "2146": {
             "steps": int(sampler_steps) if (sampler_steps and int(sampler_steps) > 0) else 12,
-            "mu": 1.25,
-            "std": 2.25,
-            "alpha": 0.25,
+            "mu": float(ideogram_mu),
+            "std": float(ideogram_std),
+            "alpha": float(ideogram_alpha),
         },
         # Smart LLM (node 1878: Text2Prompt)
         "1878": {
