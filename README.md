@@ -508,3 +508,11 @@ StudioCockpit is actively developed — your feedback, workflow ideas, and bug r
 Copyright © 2026 Thomas Möhrling (thomo.ART)  
 Licensed under the **GNU General Public License v3.0 (GPL-3.0)** — see [LICENSE](LICENSE) and [NOTICE](NOTICE) for details.  
 `thomo.ART`, `StudioCockpit`, logos, and application icons remain reserved brand assets of **Thomas Möhrling (thomo.ART)**.
+
+---
+
+## ⚠️ Disclaimer
+
+* **Use at Your Own Risk:** In accordance with the **GPL-3.0** license, this software is provided *"as is"* without warranty of any kind. Running local AI workflows involves high GPU/VRAM load, file operations, and a local HTTP server — you use it at your own risk.
+* **AI-Generated Content:** You are solely responsible for all images, videos, audio, and other content you generate or process with StudioCockpit, including compliance with applicable laws, copyright, and the license terms of the underlying AI models.
+* **Third-Party Components:** StudioCockpit integrates with external tools and backends (such as ComfyUI, FFmpeg, local AI models, and optional cloud APIs). No liability is assumed for their availability, changes, or licensing terms.
