@@ -2,6 +2,11 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.75] – 2026-12-11
+### UI Polish — `↺ Default` Button for Ideogram 4 Scheduler
+- **Consistent Reset Button (`web/index.html`):**
+  - Replaced the `Reset` badge in `#ideogramSchedulerGroup` with a `.btn-action` `↺ Default` button matching the `Additional Prompt / Style Booster` reset control.
+
 ## [v3.74] – 2026-12-11
 ### Image Studio — `Ideogram 4.6 Dev (BF16)` Model Preset Template
 - **BF16 Preset Template (`server.py`, `web/app.js`):**

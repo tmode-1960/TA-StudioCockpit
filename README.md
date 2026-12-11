@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v3.74 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.75 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -185,6 +185,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v3.75:**
+  * **UI Polish — `↺ Default` Button for Ideogram 4 Scheduler (`web/index.html`):** Replaced the `Reset` badge in **Ideogram 4 Scheduler** with a `.btn-action` `↺ Default` button matching `Additional Prompt / Style Booster` to restore `1.25 / 2.25 / 0.25`.
+
 * **v3.74:**
   * **Image Studio — `Ideogram 4.6 Dev (BF16)` Model Preset Template (`server.py`, `web/app.js`):** Added `"Ideogram 4.6 Dev (BF16)"` (`ideogram/ideogram_4.6_bf16.safetensors`, `ideogram/qwen3vl_8b_bf16.safetensors`, `clip_type="ideogram4"`, `ideogram/flux2-vae.safetensors`) alongside the existing INT8 `"Ideogram 4.6 Dev"` preset.
 
@@ -197,11 +200,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v3.71:**
   * **Workflow Layout Cleanup & New Default (`workflows/TA-FLEXMOD-LLM_v2.96.json`, `server.py`, `StudioCockpit.spec`):** Created `TA-FLEXMOD-LLM_v2.96.json` with all node and title-bar overlaps resolved across **Model Loader / Attention / LORA Manager**, **Prompting**, **SVE & KSampler & VAE Decode**, and **SeedVR2 Upscaler** while preserving all headers, connections, values, and hidden `SetNode`/`GetNode` placements; aligned and recolored the copyright logo overlay nodes (`2131`–`2138`) to match `CR Overlay Text`, set `v2.96` as the active default workflow (`WORKFLOW_VERSION = "v2.96"`), and removed the obsolete `v2.93`–`v2.95` workflow files.
 
+<details>
+<summary>Older releases (v1.21 – v3.69)</summary>
+
 * **v3.69:**
   * **ComfyUI Restart Detection & Timeout Fix (`modules/video_comfy.py`, `server.py`):** Updated `VideoComfyClient.restart_comfyui()` and `POST /api/comfy/restart` to try `/api/manager/reboot`, `/manager/reboot`, and `/manager/restart`, recognize `RemoteDisconnected` / `ConnectionResetError` / `ConnectionAbortedError` (even when wrapped in `URLError`) as a valid reboot trigger, and wait up to **120 seconds** for ComfyUI to come back online so slower startups with many custom nodes no longer fail prematurely.
-
-<details>
-<summary>Older releases (v1.21 – v3.68)</summary>
 
 * **v3.68:**
   * **Single-Instance Lock (`server.py`):** Added `_acquire_single_instance_lock()` using a Windows named mutex (`Local\tA-Studio-Cockpit-SingleInstance`, with an `fcntl.flock` fallback on non-Windows platforms) at the start of `main()` so only one StudioCockpit instance can run at a time; a second launch immediately exits with a clear warning message.
