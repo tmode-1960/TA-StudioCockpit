@@ -14,6 +14,8 @@ All notable changes to **thomo.ART StudioCockpit** are documented in this file.
   - Added `input[type="number"]` to the global dark-theme input rules (`--panel-alt` background, `--line` border, `--accent` focus ring) and switched `#ideogramSchedulerGroup` fields to `.overlay-mini-field`.
 - **Documentation (`README.md`, `README.de.md`):**
   - Added a concise **GPL-3.0 Disclaimer / Haftungsausschluss** section covering as-is usage, user responsibility for AI-generated content, and third-party dependencies.
+- **VideoMaker Model Download URLs (`modules/video_models.py`):**
+  - Fixed 4 broken Hugging Face download URLs (`HTTP 404`) for `wan2.1_t2v_1.3b_bf16.safetensors`, `wan2.1_t2v_14B_bf16.safetensors`, `wan2.1_i2v_480p_14B_bf16.safetensors`, and `wan2.1_infiniteTalk_single_fp16.safetensors` by pointing them to the active `Comfy-Org/Wan-2.1` and `Comfy-Org/Wan_2.1_ComfyUI_repackaged` repositories.
 
 ## [v3.71] – 2026-12-11
 ### Workflow Layout Cleanup & Default Switch (`TA-FLEXMOD-LLM_v2.96.json`)

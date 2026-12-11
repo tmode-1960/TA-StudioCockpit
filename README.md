@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v3.75 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.76 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -187,6 +187,7 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 * **v3.75:**
   * **UI Polish — `↺ Default` Button for Ideogram 4 Scheduler (`web/index.html`):** Replaced the `Reset` badge in **Ideogram 4 Scheduler** with a `.btn-action` `↺ Default` button matching `Additional Prompt / Style Booster` to restore `1.25 / 2.25 / 0.25`.
+  * **VideoMaker Model Download URLs (`modules/video_models.py`):** Fixed 4 broken Hugging Face download URLs (`HTTP 404`) for `wan2.1_t2v_1.3b_bf16.safetensors`, `wan2.1_t2v_14B_bf16.safetensors`, `wan2.1_i2v_480p_14B_bf16.safetensors`, and `wan2.1_infiniteTalk_single_fp16.safetensors` by pointing them to the active `Comfy-Org` repositories.
 
 * **v3.74:**
   * **Image Studio — `Ideogram 4.6 Dev (BF16)` Model Preset Template (`server.py`, `web/app.js`):** Added `"Ideogram 4.6 Dev (BF16)"` (`ideogram/ideogram_4.6_bf16.safetensors`, `ideogram/qwen3vl_8b_bf16.safetensors`, `clip_type="ideogram4"`, `ideogram/flux2-vae.safetensors`) alongside the existing INT8 `"Ideogram 4.6 Dev"` preset.
