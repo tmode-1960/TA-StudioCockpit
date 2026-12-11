@@ -2,30 +2,18 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
-## [v3.75] – 2026-12-11
-### UI Polish — `↺ Default` Button for Ideogram 4 Scheduler & README Disclaimer
-- **Consistent Reset Button (`web/index.html`):**
-  - Replaced the `Reset` badge in `#ideogramSchedulerGroup` with a `.btn-action` `↺ Default` button matching the `Additional Prompt / Style Booster` reset control.
-- **Documentation (`README.md`, `README.de.md`):**
-  - Added a concise **GPL-3.0 Disclaimer / Haftungsausschluss** section covering as-is usage, user responsibility for AI-generated content, and third-party dependencies.
-
-## [v3.74] – 2026-12-11
-### Image Studio — `Ideogram 4.6 Dev (BF16)` Model Preset Template
-- **BF16 Preset Template (`server.py`, `web/app.js`):**
+## [v3.75] – 2026-12-11 (includes v3.72–v3.75)
+### Image Studio — Ideogram 4.6 Dev Presets, Scheduler Controls & UI Polish
+- **Ideogram 4.6 Dev Presets (`server.py`, `comfy_client.py`, `web/app.js`):**
   - Added `"Ideogram 4.6 Dev (BF16)"` (`[D] ideogram/ideogram_4.6_bf16.safetensors`, `ideogram/qwen3vl_8b_bf16.safetensors`, `clip_type="ideogram4"`, `ideogram/flux2-vae.safetensors`) to `DEFAULT_MODEL_PRESETS` alongside `"Ideogram 4.6 Dev"` (INT8), with matching `MODEL_META` and `SAMPLER_SUGGESTIONS` entries.
-
-## [v3.73] – 2026-12-11
-### UI Fix — Dark Theme Styling for Number Inputs & Ideogram 4 Scheduler
-- **Consistent Dark Input Styling (`web/style.css`, `web/index.html`):**
-  - Added `input[type="number"]` to the global dark-theme input rules (`--panel-alt` background, `--line` border, `--accent` focus ring) in `web/style.css` and switched `#ideogramSchedulerGroup` fields to `.overlay-mini-field`.
-
-## [v3.72] – 2026-12-11
-### Image Studio — Ideogram 4.6 Dev (20 Steps) Preset & Scheduler Controls (`mu` / `std` / `alpha`)
-- **Additional 20-Step Preset (`server.py`, `comfy_client.py`, `web/app.js`):**
   - Added `"Ideogram 4.6 Dev (20 Steps)"` (`steps=20`, `cfg=1.0`, `euler`/`simple`) to `DEFAULT_SAMPLER_PRESETS`, `VALID_SAMPLER_PRESETS`, and `SAMPLER_META` while keeping the original `"Ideogram 4.6 Dev"` (`12` steps) preset intact.
 - **Configurable `Ideogram4Scheduler` Parameters (`web/index.html`, `web/app.js`, `server.py`, `comfy_client.py`):**
-  - Added an **Ideogram 4 Scheduler** section (`#ideogramSchedulerGroup` with `mu`, `std`, `alpha` inputs, defaults `1.25 / 2.25 / 0.25`, and a one-click **Reset** badge) that appears only when an Ideogram model (`clip_type == "ideogram4"` or `"ideogram"` in name) is selected.
+  - Added an **Ideogram 4 Scheduler** section (`#ideogramSchedulerGroup` with `mu`, `std`, `alpha` inputs, defaults `1.25 / 2.25 / 0.25`, and a `.btn-action` `↺ Default` reset button) that appears only when an Ideogram model (`clip_type == "ideogram4"` or `"ideogram"` in name) is selected.
   - Persisted `ideogram_mu`, `ideogram_std`, and `ideogram_alpha` in UI state and wired them through `POST /api/generate` -> `build_flexmod_api_prompt()` into node `2146` (`Ideogram4Scheduler`).
+- **Dark Theme Input Styling (`web/style.css`, `web/index.html`):**
+  - Added `input[type="number"]` to the global dark-theme input rules (`--panel-alt` background, `--line` border, `--accent` focus ring) and switched `#ideogramSchedulerGroup` fields to `.overlay-mini-field`.
+- **Documentation (`README.md`, `README.de.md`):**
+  - Added a concise **GPL-3.0 Disclaimer / Haftungsausschluss** section covering as-is usage, user responsibility for AI-generated content, and third-party dependencies.
 
 ## [v3.71] – 2026-12-11
 ### Workflow Layout Cleanup & Default Switch (`TA-FLEXMOD-LLM_v2.96.json`)
