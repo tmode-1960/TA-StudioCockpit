@@ -3302,7 +3302,7 @@
       "id": 870,
       "type": "SetNode",
       "pos": [
-        3220,
+        2980,
         550
       ],
       "size": [
@@ -8220,7 +8220,7 @@
       "type": "LoadImage",
       "pos": [
         2670,
-        40
+        66
       ],
       "size": [
         260,
@@ -8274,17 +8274,19 @@
       "widgets_values": [
         "",
         "image"
-      ]
+      ],
+      "color": "#103044",
+      "bgcolor": "#1e435b"
     },
     {
       "id": 2132,
       "type": "InvertMask",
       "pos": [
         2670,
-        220
+        256
       ],
       "size": [
-        210,
+        260,
         46
       ],
       "flags": {},
@@ -8311,17 +8313,19 @@
       "properties": {
         "Node name for S&R": "InvertMask"
       },
-      "widgets_values": []
+      "widgets_values": [],
+      "color": "#103044",
+      "bgcolor": "#1e435b"
     },
     {
       "id": 2135,
       "type": "ImageScaleBy",
       "pos": [
         2950,
-        40
+        66
       ],
       "size": [
-        230,
+        260,
         82
       ],
       "flags": {},
@@ -8370,17 +8374,19 @@
       "widgets_values": [
         "lanczos",
         0.25
-      ]
+      ],
+      "color": "#103044",
+      "bgcolor": "#1e435b"
     },
     {
       "id": 2136,
       "type": "MaskToImage",
       "pos": [
         2950,
-        160
+        188
       ],
       "size": [
-        210,
+        260,
         46
       ],
       "flags": {},
@@ -8407,17 +8413,19 @@
       "properties": {
         "Node name for S&R": "MaskToImage"
       },
-      "widgets_values": []
+      "widgets_values": [],
+      "color": "#103044",
+      "bgcolor": "#1e435b"
     },
     {
       "id": 2137,
       "type": "ImageScaleBy",
       "pos": [
         2950,
-        245
+        274
       ],
       "size": [
-        230,
+        260,
         82
       ],
       "flags": {},
@@ -8466,17 +8474,19 @@
       "widgets_values": [
         "bilinear",
         0.25
-      ]
+      ],
+      "color": "#103044",
+      "bgcolor": "#1e435b"
     },
     {
       "id": 2138,
       "type": "ImageToMask",
       "pos": [
         2950,
-        365
+        396
       ],
       "size": [
-        210,
+        260,
         58
       ],
       "flags": {},
@@ -8514,17 +8524,19 @@
       },
       "widgets_values": [
         "red"
-      ]
+      ],
+      "color": "#103044",
+      "bgcolor": "#1e435b"
     },
     {
       "id": 2133,
       "type": "ImageCompositeMasked",
       "pos": [
         2670,
-        330
+        342
       ],
       "size": [
-        250,
+        260,
         146
       ],
       "flags": {},
@@ -8595,7 +8607,9 @@
         0,
         0,
         false
-      ]
+      ],
+      "color": "#103044",
+      "bgcolor": "#1e435b"
     },
     {
       "id": 2134,
@@ -8650,7 +8664,9 @@
       },
       "widgets_values": [
         false
-      ]
+      ],
+      "color": "#7c2e2e",
+      "bgcolor": "#a54b4b"
     },
     {
       "id": 2139,
