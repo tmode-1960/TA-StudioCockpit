@@ -937,7 +937,7 @@
 
     try {
       const savedMod = localStorage.getItem("tAStudio.activeModule");
-      if (savedMod && savedMod !== "image" && ["gallery", "gif", "video", "music"].includes(savedMod)) {
+      if (savedMod && savedMod !== "image" && ["image-edit", "gallery", "gif", "video", "music"].includes(savedMod)) {
         setTimeout(() => switchStudioModule(savedMod), 0);
       }
     } catch (_) {}
