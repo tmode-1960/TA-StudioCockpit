@@ -526,7 +526,7 @@
       ie_result_empty: "Noch kein bearbeitetes Bild erzeugt.",
       ie_tab_result: "🎨 Ergebnis",
       ie_tab_models: "📦 Models & Status",
-      ie_btn_check_models: "🔄 Status prüfen",
+      ie_btn_check_models: "🔄 Status erneut prüfen",
       ie_btn_download_missing: "⬇️ Fehlende Modelle laden",
       ie_missing_models_title: "Fehlende Modelle",
       ie_missing_models_msg: "Einige benötigte Modelle fehlen. Bitte im Tab 'Models & Status' herunterladen.",
@@ -1264,7 +1264,7 @@
       ie_result_empty: "No edited image yet.",
       ie_tab_result: "🎨 Result",
       ie_tab_models: "📦 Models & Status",
-      ie_btn_check_models: "🔄 Check status",
+      ie_btn_check_models: "🔄 Check Status Again",
       ie_btn_download_missing: "⬇️ Download missing models",
       ie_missing_models_title: "Missing models",
       ie_missing_models_msg: "Some required models are missing. Please download them in the 'Models & Status' tab.",
@@ -10828,32 +10828,60 @@ const initImageEditModule = () => {
   const checkIeModels = async () => {
     if (!ieModelsList) return;
     const v = sel ? sel.value : "2511";
+    const isDe = (document.documentElement.lang || "en") === "de";
     try {
       const resp = await fetch(`/api/image-edit/models/check?version=${encodeURIComponent(v)}`);
       const data = await resp.json();
       if (!data.ok) return;
-      ieModelsList.innerHTML = "";
-      (data.items || []).forEach((it) => {
-        const row = document.createElement("div");
-        row.style.cssText = "display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 10px; border:1px solid var(--border, #2a2f3a); border-radius:8px; background:var(--panel2, #1b2029);";
-        const okColor = it.installed ? "#22c55e" : (it.required ? "#ef4444" : "#f59e0b");
-        const statusTxt = it.installed ? "✓ OK" : (it.required ? ieT("ie_status_missing", "✕ Fehlt") : "○ Optional");
-        const dlBtnHtml = it.installed
-          ? ""
-          : `<button type="button" class="btn-action btn-highlight ie-dl-one" data-key="${it.key}" style="padding:4px 10px; font-size:11px; flex-shrink:0;">${ieT("ie_btn_dl_one", "⬇️ Download")}</button>`;
-        row.innerHTML = `
-          <div style="min-width:0; flex:1;">
-            <div style="font-size:12px; font-weight:600;">${it.category} <span style="opacity:0.65; font-weight:400;">(${it.size})</span></div>
-            <div style="font-size:11px; opacity:0.8; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${it.name}">${it.name}</div>
-          </div>
-          <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
-            <span class="value-badge" style="color:${okColor}; border-color:${okColor};">${statusTxt}</span>
-            ${dlBtnHtml}
+      const items = data.items || [];
+      const reqMissing = items.filter((it) => it.required && !it.installed);
+      const reqItems = items.filter((it) => it.required);
+      const optItems = items.filter((it) => !it.required);
+
+      const renderRow = (it) => {
+        const badgeHtml = it.installed
+          ? `<span style="background:rgba(51,214,166,0.15); color:var(--accent2); padding:3px 8px; border-radius:4px; font-size:11px; font-weight:600; white-space:nowrap;">${isDe ? "Installiert ✅" : "Installed ✅"}</span>`
+          : `<button type="button" class="btn-action ie-dl-one" data-key="${it.key}" style="padding:4px 10px; font-size:11px; white-space:nowrap;">⬇ Download</button>`;
+        return `
+          <div class="model-item" style="display:flex; align-items:center; justify-content:space-between; gap:12px; padding:8px 10px; border-bottom:1px solid var(--border, #2a2f3a);">
+            <div style="min-width:0;">
+              <b>${it.category}</b><br>
+              <span style="font-size:11px; color:var(--mute);">${it.name}</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
+              <span class="model-size" style="font-size:12px; color:var(--accent2); white-space:nowrap;">${it.size}</span>
+              ${badgeHtml}
+            </div>
           </div>
         `;
-        const dlBtn = row.querySelector(".ie-dl-one");
-        if (dlBtn) dlBtn.addEventListener("click", () => startIeDownload([it.key], dlBtn));
-        ieModelsList.appendChild(row);
+      };
+
+      const bannerHtml = reqMissing.length === 0
+        ? `<div style="color:var(--accent2); font-weight:600; padding:12px; background:rgba(51,214,166,0.1); border-radius:8px; border:1px solid var(--accent2);">✅ ${isDe ? "Alle benötigten Modelle sind vorhanden und bereit!" : "All required models are present and ready to render!"}</div>`
+        : `<div style="color:var(--warn, #f59e0b); font-weight:600; padding:12px; background:rgba(245,158,11,0.08); border-radius:8px; border:1px solid var(--warn, #f59e0b);">⚠️ ${isDe ? `${reqMissing.length} von ${reqItems.length} benötigten Modellen fehlen.` : `${reqMissing.length} of ${reqItems.length} required models are missing.`}</div>`;
+
+      const rootHtml = data.models_root
+        ? `<p style="font-size:12px; color:var(--mute); margin:8px 0 0 0;">${isDe ? "Modell-Ordner:" : "All checkpoints are available in:"}<br><code>${data.models_root}</code></p>`
+        : "";
+
+      ieModelsList.innerHTML = `
+        ${bannerHtml}
+        ${rootHtml}
+        <div class="model-list" style="border:1px solid var(--border, #2a2f3a); border-radius:8px; overflow:hidden; background:var(--panel2, #1b2029); margin-top:6px;">
+          ${reqItems.map(renderRow).join("")}
+        </div>
+        ${optItems.length ? `
+          <div style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border, #2a2f3a);">
+            <div style="font-size:12px; font-weight:600; color:var(--text); margin-bottom:8px;">${isDe ? "Optionale Addons &amp; LoRAs" : "Optional Addons &amp; LoRAs"}</div>
+            <div class="model-list" style="border:1px solid var(--border, #2a2f3a); border-radius:8px; overflow:hidden; background:var(--panel2, #1b2029);">
+              ${optItems.map(renderRow).join("")}
+            </div>
+          </div>
+        ` : ""}
+      `;
+
+      ieModelsList.querySelectorAll(".ie-dl-one").forEach((btn) => {
+        btn.addEventListener("click", () => startIeDownload([btn.dataset.key], btn));
       });
     } catch (e) {
       console.warn("checkIeModels failed", e);
