@@ -11049,7 +11049,7 @@ const initImageEditModule = () => {
           return;
         }
 
-        setIeGenProgress(10, t("btn_generate_computing", "ComfyUI rechnet..."), true);
+        setIeGenProgress(10, ieT("btn_generate_computing", "ComfyUI rechnet..."), true);
 
         const jobResult = await new Promise((resolve, reject) => {
           let pollCount = 0;
@@ -11081,10 +11081,10 @@ const initImageEditModule = () => {
                 resolve(job);
               } else if (job.status === "interrupted" || job.status === "cancelled") {
                 clearInterval(pollTimer);
-                reject(new Error(t("toast_cancelled", "Generierung wurde abgebrochen.")));
+                reject(new Error(ieT("toast_cancelled", "Generierung wurde abgebrochen.")));
               } else if (job.status === "error") {
                 clearInterval(pollTimer);
-                reject(new Error(job.error || t("toast_gen_error", "Fehler bei der Generierung in ComfyUI.")));
+                reject(new Error(job.error || ieT("toast_gen_error", "Fehler bei der Generierung in ComfyUI.")));
               }
             } catch (_) {}
           }, 600);
