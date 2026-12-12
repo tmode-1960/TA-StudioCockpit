@@ -494,6 +494,8 @@
       // Modals
       nav_gallery: "🖼️ Galerie",
       nav_image_edit: "✏️ Image Edit",
+      btn_send_to_image_edit: "✏️ An Image Edit",
+      btn_send_to_image_edit_title: "Aktuelles Bild an Image Edit übergeben",
       settings_title: "⚙️ Einstellungen & Verbindungen",
       settings_sec_general: "🌐 Allgemein",
       settings_badge_general: "Oberfläche",
@@ -1194,6 +1196,8 @@
       // Modals
       nav_gallery: "🖼️ Gallery",
       nav_image_edit: "✏️ Image Edit",
+      btn_send_to_image_edit: "✏️ To Image Edit",
+      btn_send_to_image_edit_title: "Send current image to Image Edit",
       settings_title: "⚙️ Settings & Connections",
       settings_sec_general: "🌐 General",
       settings_badge_general: "Interface",
@@ -10540,32 +10544,110 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  const file1 = document.getElementById("ieInputImage1");
-  const wrap1 = document.getElementById("iePreviewWrap1");
-  const img1 = document.getElementById("iePreviewImg1");
-  if (file1 && wrap1 && img1) {
-    file1.addEventListener("change", () => {
-      const f = file1.files && file1.files[0];
-      if (!f) {
-        wrap1.style.display = "none";
+  // Image slots (drag & drop, click, browse)
+  const ieImages = { 1: "", 2: "" };
+  const setSlot = (slotEl, dataUrl, name) => {
+    const n = slotEl.dataset.slot;
+    ieImages[n] = dataUrl || "";
+    const empty = slotEl.querySelector(".ie-empty");
+    const prev = slotEl.querySelector(".ie-preview");
+    const thumb = slotEl.querySelector(".ie-thumb");
+    const fname = slotEl.querySelector(".ie-filename");
+    const badgeEl = slotEl.querySelector(".ie-name-badge");
+    if (dataUrl) {
+      thumb.src = dataUrl;
+      fname.textContent = name || "bild.png";
+      if (badgeEl) badgeEl.textContent = name || "bild.png";
+      empty.style.display = "none";
+      prev.style.display = "flex";
+    } else {
+      thumb.src = "";
+      if (badgeEl) badgeEl.textContent = "Kein Bild gewählt";
+      empty.style.display = "";
+      prev.style.display = "none";
+    }
+  };
+  const loadFileIntoSlot = (slotEl, file) => {
+    if (!file || !file.type.startsWith("image/")) return;
+    const r = new FileReader();
+    r.onload = (e) => setSlot(slotEl, e.target.result, file.name);
+    r.readAsDataURL(file);
+  };
+  document.querySelectorAll("#moduleImageEditView .ie-slot").forEach((slotEl) => {
+    const input = slotEl.querySelector(".ie-file");
+    const zone = slotEl.querySelector(".ie-dropzone");
+    slotEl.querySelector(".ie-empty").addEventListener("click", () => input.click());
+    slotEl.querySelector(".ie-browse").addEventListener("click", () => input.click());
+    slotEl.querySelector(".ie-remove").addEventListener("click", (e) => {
+      e.stopPropagation();
+      input.value = "";
+      setSlot(slotEl, "", "");
+    });
+    input.addEventListener("change", () => loadFileIntoSlot(slotEl, input.files && input.files[0]));
+    zone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      zone.classList.add("dragover");
+    });
+    zone.addEventListener("dragleave", (e) => {
+      e.preventDefault();
+      zone.classList.remove("dragover");
+    });
+    zone.addEventListener("drop", async (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      zone.classList.remove("dragover");
+      const f = e.dataTransfer.files && e.dataTransfer.files[0];
+      if (f) {
+        loadFileIntoSlot(slotEl, f);
         return;
       }
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        img1.src = e.target.result;
-        wrap1.style.display = "block";
-      };
-      reader.readAsDataURL(f);
+      const url = e.dataTransfer.getData("text/uri-list") || e.dataTransfer.getData("text/plain");
+      if (url) await setSlotFromUrl(slotEl, url.trim());
+    });
+  });
+
+  const setSlotFromUrl = async (slotEl, url) => {
+    if (url.startsWith("data:")) {
+      setSlot(slotEl, url, "bild.png");
+      return;
+    }
+    const resp = await fetch(url);
+    const blob = await resp.blob();
+    const dataUrl = await new Promise((res, rej) => {
+      const r = new FileReader();
+      r.onload = (ev) => res(ev.target.result);
+      r.onerror = rej;
+      r.readAsDataURL(blob);
+    });
+    let name = "bild.png";
+    try {
+      const u = new URL(url, location.href);
+      name = decodeURIComponent(u.searchParams.get("filename") || u.pathname.split("/").pop() || name);
+    } catch (_) {}
+    setSlot(slotEl, dataUrl, name);
+  };
+
+  window.sendImageToImageEdit = async (src) => {
+    const slot1 = document.querySelector('#moduleImageEditView .ie-slot[data-slot="1"]');
+    if (!slot1 || !src) return;
+    if (typeof window.switchStudioModule === "function") window.switchStudioModule("image-edit");
+    try {
+      await setSlotFromUrl(slot1, src);
+    } catch (err) {
+      console.error("sendImageToImageEdit failed", err);
+    }
+  };
+
+  const btnSendIE = document.getElementById("btnSendToImageEdit");
+  if (btnSendIE) {
+    btnSendIE.addEventListener("click", () => {
+      const mainImg = document.getElementById("mainPreview");
+      const cmpImg = document.getElementById("compareAfterImg");
+      const imgEl = mainImg && mainImg.style.display !== "none" && mainImg.src ? mainImg : cmpImg;
+      if (imgEl && imgEl.src) window.sendImageToImageEdit(imgEl.src);
     });
   }
-
-  const readFileAsDataURL = (file) =>
-    new Promise((resolve, reject) => {
-      const r = new FileReader();
-      r.onload = (e) => resolve(e.target.result);
-      r.onerror = reject;
-      r.readAsDataURL(file);
-    });
 
   const btnGen = document.getElementById("ieBtnGenerate");
   const statusBadge = document.getElementById("ieStatusBadge");
@@ -10574,19 +10656,16 @@ document.addEventListener("DOMContentLoaded", () => {
 
   if (btnGen) {
     btnGen.addEventListener("click", async () => {
-      const f1 = file1 && file1.files && file1.files[0];
-      if (!f1) {
+      if (!ieImages[1]) {
         if (statusBadge) statusBadge.textContent = "Kein Eingabebild!";
         return;
       }
-      const file2 = document.getElementById("ieInputImage2");
-      const f2 = file2 && file2.files && file2.files[0];
 
       btnGen.disabled = true;
       if (statusBadge) statusBadge.textContent = "Läuft…";
       try {
-        const image1_b64 = await readFileAsDataURL(f1);
-        const image2_b64 = f2 ? await readFileAsDataURL(f2) : "";
+        const image1_b64 = ieImages[1];
+        const image2_b64 = ieImages[2] || "";
         const payload = {
           version: sel ? sel.value : "2511",
           prompt: (document.getElementById("iePrompt") || {}).value || "",
