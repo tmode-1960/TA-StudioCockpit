@@ -10659,6 +10659,11 @@ const initImageEditModule = () => {
         loraEl.style.opacity = "";
       }
     }
+    const sizeGroup = document.getElementById("ieTargetSizeGroup");
+    if (sizeGroup) sizeGroup.style.display = is21 ? "" : "none";
+    document.querySelectorAll(".ie-slot-21").forEach((el) => {
+      el.style.display = is21 ? "" : "none";
+    });
     if (applyPresets) {
       const stepsEl = document.getElementById("ieSteps");
       const stepsValEl = document.getElementById("ieStepsVal");
@@ -10667,6 +10672,11 @@ const initImageEditModule = () => {
       if (v === "2.1-turbo") {
         if (stepsEl) stepsEl.value = "8";
         if (stepsValEl) stepsValEl.textContent = "8";
+        if (cfgEl) cfgEl.value = "1";
+        if (cfgValEl) cfgValEl.textContent = "1.0";
+      } else if (v === "2.1") {
+        if (stepsEl) stepsEl.value = "25";
+        if (stepsValEl) stepsValEl.textContent = "25";
         if (cfgEl) cfgEl.value = "1";
         if (cfgValEl) cfgValEl.textContent = "1.0";
       } else if (!loraEl || loraEl.value === "none") {
@@ -10691,7 +10701,7 @@ const initImageEditModule = () => {
   }
 
   // Image slots (drag & drop, click, browse)
-  const ieImages = { 1: "", 2: "" };
+  const ieImages = { 1: "", 2: "", 3: "", 4: "" };
   const setSlot = (slotEl, dataUrl, name) => {
     const n = slotEl.dataset.slot;
     ieImages[n] = dataUrl || "";
@@ -11132,6 +11142,10 @@ const initImageEditModule = () => {
       try {
         const image1_b64 = ieImages[1];
         const image2_b64 = ieImages[2] || "";
+        const image3_b64 = ieImages[3] || "";
+        const image4_b64 = ieImages[4] || "";
+        const targetSizeEl = document.getElementById("ieTargetSize");
+        const target_size = targetSizeEl ? targetSizeEl.value : "original";
         const payload = {
           version: sel ? sel.value : "2511",
           lora_mode: loraSel ? loraSel.value : "none",
@@ -11142,6 +11156,9 @@ const initImageEditModule = () => {
           seed: parseInt((document.getElementById("ieSeed") || {}).value || "-1", 10),
           image1_b64,
           image2_b64,
+          image3_b64,
+          image4_b64,
+          target_size,
           signature: collectIeSignatureOverlays(),
         };
         const resp = await fetch("/api/image-edit/run", {

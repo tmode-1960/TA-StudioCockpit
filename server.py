@@ -41,7 +41,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "4.14"
+APP_VERSION = "4.15"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -3619,6 +3619,9 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
 
         img1_b64 = str(data.get("image1_b64") or "").strip()
         img2_b64 = str(data.get("image2_b64") or "").strip()
+        img3_b64 = str(data.get("image3_b64") or "").strip()
+        img4_b64 = str(data.get("image4_b64") or "").strip()
+        target_size = str(data.get("target_size") or "original").strip()
         if not img1_b64:
             self.send_json({"ok": False, "error": "Kein Eingabebild ausgewählt."}, status=400)
             return
@@ -3672,6 +3675,8 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
         try:
             uploaded_1 = _upload_b64(img1_b64, "ie_in1")
             uploaded_2 = _upload_b64(img2_b64, "ie_in2") if img2_b64 else None
+            uploaded_3 = _upload_b64(img3_b64, "ie_in3") if img3_b64 else None
+            uploaded_4 = _upload_b64(img4_b64, "ie_in4") if img4_b64 else None
 
             comfy_names = {it["key"]: (it.get("comfy_name") or it["name"]) for it in items}
             if version in ("2.1", "2.1-turbo"):
@@ -3703,7 +3708,9 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                     "2": {"class_type": "CLIPLoader", "inputs": {"clip_name": clip_name, "type": "qwen_image", "device": "default"}},
                     "3": {"class_type": "VAELoader", "inputs": {"vae_name": vae_name}},
                     "4": {"class_type": "LoadImage", "inputs": {"image": uploaded_1}},
-                    "7": {"class_type": "ModelSamplingAuraFlow", "inputs": {"model": ["1", 0], "shift": 3.1}},
+                    "20": {"class_type": "QwenImage21Cache", "inputs": {"model": ["1", 0], "device": "auto", "dtype": "default"}},
+                    "21": {"class_type": "ModelAttentionBackend", "inputs": {"model": ["20", 0], "attention": "comfy kitchen attention"}},
+                    "7": {"class_type": "ModelSamplingAuraFlow", "inputs": {"model": ["21", 0], "shift": 3.1}},
                     "8": {"class_type": "CFGNorm", "inputs": {"model": ["7", 0], "strength": 1.0}},
                     "9": {"class_type": "TextEncodeQwenImage21", "inputs": encode_inputs},
                     "11": {
@@ -3727,6 +3734,21 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                 if uploaded_2:
                     api_prompt["14"] = {"class_type": "LoadImage", "inputs": {"image": uploaded_2}}
                     api_prompt["9"]["inputs"]["images.image_2"] = ["14", 0]
+                if uploaded_3:
+                    api_prompt["15"] = {"class_type": "LoadImage", "inputs": {"image": uploaded_3}}
+                    api_prompt["9"]["inputs"]["images.image_3"] = ["15", 0]
+                if uploaded_4:
+                    api_prompt["16"] = {"class_type": "LoadImage", "inputs": {"image": uploaded_4}}
+                    api_prompt["9"]["inputs"]["images.image_4"] = ["16", 0]
+                if target_size and target_size != "original" and "x" in target_size:
+                    try:
+                        tw_s, th_s = target_size.lower().split("x", 1)
+                        tw, th = int(tw_s), int(th_s)
+                        if tw >= 256 and th >= 256:
+                            api_prompt["19"] = {"class_type": "EmptyLatentImage", "inputs": {"width": tw, "height": th, "batch_size": 1}}
+                            api_prompt["11"]["inputs"]["latent_image"] = ["19", 0]
+                    except Exception:
+                        pass
             else:
                 unet_name = comfy_names.get("unet") or ("qwen_image_edit_2509_fp8_e4m3fn.safetensors" if version == "2509" else "qwen_image_edit_2511_fp8mixed.safetensors")
                 clip_name = comfy_names.get("clip") or "qwen_2.5_vl_7b_fp8_scaled.safetensors"
