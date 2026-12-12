@@ -1,0 +1,16 @@
+{
+  "prompts": [
+    {
+      "id": "user_39be1a91b0",
+      "title": "The Young Shieldmaiden",
+      "category": "Portrait & People",
+      "tags": [],
+      "positive": "best quality,\n@slavic folklore, slavic folklore artstyle, 1girl, solo, traditional media, oil painting, slavic warrior, shieldmaiden, female knight, long wavy blonde hair, messy hair, intense gaze, serious expression, looking at viewer, holding sword vertically, ornate two-handed sword, steel crossguard, white linen tunic, leather belt, dark brooding background, chiaroscuro lighting, textured canvas, epic fantasy portrait\ntraditional media of, Traditional Copic marker style, inking, bold shading.",
+      "additional": "soft bloom, cinematic dusk palette",
+      "negative": "text, logos, people, clutter",
+      "source": "user",
+      "created_at": 1795935034
+    }
+  ],
+  "favorites": []
+}

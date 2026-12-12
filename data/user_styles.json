@@ -1,0 +1,92 @@
+{
+  "styles": [
+    {
+      "id": "user_style_9d3cab0308",
+      "title": "Crosshatch Watercolor",
+      "category": "Custom Styles",
+      "tags": [],
+      "additional": "traditional ink and watercolor illustration, anime manga art style, fine sketchy black ink linework with intricate cross-hatching shadows, loose translucent watercolor washes with visible water blooms, textured cold-press watercolor paper, muted desaturated warm color palette with glowing amber highlights, raw hand-drawn aesthetic",
+      "negative": "photorealistic, 3d render, CGI, smooth airbrushed shading, soft gradient, blurry, watercolor",
+      "source": "user",
+      "created_at": 1796716869
+    },
+    {
+      "id": "user_style_0472feaa63",
+      "title": "Sepia - Soft digital pencil and airbrush portrait",
+      "category": "Custom Styles",
+      "tags": [],
+      "additional": "Soft digital pencil and airbrush portrait illustration on cream textured paper, smooth clean skin with gentle blended shading, warm sepia and golden-ochre tones, soft dreamy watercolor wash strictly in the background fading into white margins, delicate glowing golden light swirls and subtle floating gold dust sparkles, gentle sunbeams, nostalgic fine art illustration",
+      "negative": "water stains on face, blotchy skin, coffee stains, harsh watercolor edges, freckles, photorealistic skin texture, splatters on face",
+      "source": "user",
+      "created_at": 1796366056
+    },
+    {
+      "id": "user_style_24e2065064",
+      "title": "Charcoal Ink Editorial",
+      "category": "Custom Styles",
+      "tags": [
+        "seinen",
+        "manga",
+        "ink",
+        "monochrome",
+        "charcoal",
+        "editorial",
+        "lineart",
+        "black-and-white"
+      ],
+      "additional": "Monochrome high-contrast seinen manga ink illustration, refined editorial digital line art. Deep matte charcoal-black void background with zero scenery. Pure porcelain-white skin with delicate, subtle light-grey cel-shaded shadows and fine black ink contour lines. Detailed expressive face with sharp eyebrows, delicate nose line, and subtle grey-shaded lips. Pitch-black ink hair with ultra-fine wispy individual hair strands and crisp thin white rim-light highlights. Solid black clothing with realistic fabric folds, crisp fine white edge highlights, thin white seam stitching, and detailed metallic buttons. Strictly black, white, and cool light-grey tones only, zero colors, ultra-fine detailed pen linework, clean modern Japanese graphic novel aesthetic",
+      "negative": "photorealistic, 3d render, CGI, smooth airbrushed shading, soft gradient, blurry, watercolor",
+      "source": "user",
+      "created_at": 1796294111
+    },
+    {
+      "id": "user_style_0c0e600f07",
+      "title": "Pitch-Black Minimalist",
+      "category": "Custom Styles",
+      "tags": [
+        "monochrome",
+        "noir",
+        "vector",
+        "minimalist",
+        "faceless",
+        "black-background",
+        "lineart"
+      ],
+      "additional": "Minimalist 2D vector graphic novel illustration in stark high-contrast monochrome. Isolated on a solid flat pitch-black void background with zero scenery, texture, or gradients. All clothing rendered as solid pitch-black silhouettes defined only by crisp thin white vector outlines and white seam lines. Solid black hair with clean white line-art highlights. Pure flat white skin with minimal light-grey cel-shaded shadows, clean faceless minimalist aesthetic with smooth blank white face showing only simple dark eyebrows and black sunglasses. Objects rendered as minimalist black-and-white vector line art. Strictly black, white, and light grey only, zero colors, flat 2D graphic novel art",
+      "negative": "photorealistic, 3d render, CGI, smooth airbrushed shading, soft gradient, blurry, watercolor",
+      "source": "user",
+      "created_at": 1796293782
+    },
+    {
+      "id": "user_style_c3b3a32168",
+      "title": "LED Pixel Matrix",
+      "category": "Custom Styles",
+      "tags": [],
+      "additional": "illuminated by intricate glowing rainbow LED pixel grid patterns projected onto skin and clothing, iridescent neon micro-mosaic light matrix, vibrant RGB spectrum luminescence in red, cyan, yellow, and blue, high-contrast studio portrait against a dark charcoal background, soft colorful bokeh lights in the background, dramatic rim lighting, glossy textures, photorealistic, hyper-detailed, futuristic cyberpunk editorial photography, 8k resolution",
+      "negative": "photorealistic, 3d render, CGI, smooth airbrushed shading, soft gradient, blurry, watercolor",
+      "source": "user",
+      "created_at": 1796202718
+    },
+    {
+      "id": "user_style_66b56e6557",
+      "title": "Psychedelic",
+      "category": "Custom Styles",
+      "tags": [],
+      "additional": "psychedelic fairy tale digital illustration, dark iridescent art nouveau style, swirling luminous neon ribbons and glowing filigree smoke patterns, bioluminescent rainbow color palette of cyan, coral orange, magenta, and emerald green against a deep pitch-black background, stylized 3D-like character rendering with soft subsurface scattering, dramatic multicolored rim lighting, intricate symmetrical ornate framing, stained glass light refraction, ethereal glowing fibers, ultra-detailed, high contrast, dark whimsical fantasy poster art",
+      "negative": "photorealistic, 3d render, CGI, smooth airbrushed shading, soft gradient, blurry, watercolor",
+      "source": "user",
+      "created_at": 1796189952
+    },
+    {
+      "id": "user_style_b73ba21097",
+      "title": "Western comic book illustration, bold black",
+      "category": "Custom Styles",
+      "tags": [],
+      "additional": "Western comic book illustration, bold black ink outlines, heavy ink shadows, detailed crosshatching, halftone Ben-Day dots in the background, dynamic radial speed lines, cel-shaded coloring with muted amber, ochre, and dusty teal tones, gritty vintage comic art aesthetic, sharp linework",
+      "negative": "photorealistic, 3d render, CGI, smooth airbrushed shading, soft gradient, blurry, watercolor",
+      "source": "user",
+      "created_at": 1796055659
+    }
+  ],
+  "favorites": []
+}

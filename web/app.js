@@ -493,6 +493,7 @@
 
       // Modals
       nav_gallery: "🖼️ Galerie",
+      nav_image_edit: "✏️ Image Edit",
       settings_title: "⚙️ Einstellungen & Verbindungen",
       settings_sec_general: "🌐 Allgemein",
       settings_badge_general: "Oberfläche",
@@ -1192,6 +1193,7 @@
 
       // Modals
       nav_gallery: "🖼️ Gallery",
+      nav_image_edit: "✏️ Image Edit",
       settings_title: "⚙️ Settings & Connections",
       settings_sec_general: "🌐 General",
       settings_badge_general: "Interface",

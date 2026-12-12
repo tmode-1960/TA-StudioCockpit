@@ -1,8 +1,84 @@
 [
   {
-    "id": "ae46ff45",
+    "id": "ai_239839ceae",
+    "title": "Dancing Pepperoni",
+    "category": "AI-Generated",
+    "filename": null,
+    "abs_path": "D:\\Bilder\\MyGIFs\\AI-Generated\\Dancing_pepperoni_002.gif",
+    "rel_path": "AI-Generated/Dancing_pepperoni_002.gif",
+    "url": "/api/gif/file?id=ai_239839ceae",
+    "tags": [
+      "ai",
+      "animated",
+      "reaction"
+    ],
+    "favorite": false,
+    "use_count": 0,
+    "created_at": 1795243481,
+    "file_size_mb": 4.55,
+    "ai_params": {
+      "prompt": "Static camera, centered full-body shot. The cheerful red chili pepper character dances energetically in place to an upbeat rhythm. She sways her hips side to side, bounces playfully in her red high heels, and waves her arms with lively, expressive hand gestures while keeping her wide joyful smile and blinking happily. Subtle bounce in her green stem, sparkling highlights on the water droplets, and colorful confetti with warm sparks gently swirling in the dark background. Smooth, fluid 3D animation, vibrant studio lighting.",
+      "workflow_id": "minimax_h3",
+      "motion_bucket": 70,
+      "resolution": "high",
+      "frames": 44,
+      "fps": 12,
+      "width": 512,
+      "height": 640,
+      "scale_width": 400,
+      "loop_mode": "normal",
+      "reverse": false,
+      "title": "Dancing pepperoni",
+      "overlay_text": "It's getting hot and slippery again",
+      "overlay_position": "bottom",
+      "overlay_effect": "fade_in",
+      "created_at": 1795243481
+    },
+    "has_ai_meta": true,
+    "has_source": true
+  },
+  {
+    "id": "ai_eca0f39d0d",
+    "title": "Dancing Pepperoni",
+    "category": "AI-Generated",
+    "filename": null,
+    "abs_path": "D:\\Bilder\\MyGIFs\\AI-Generated\\Dancing_pepperoni_001.gif",
+    "rel_path": "AI-Generated/Dancing_pepperoni_001.gif",
+    "url": "/api/gif/file?id=ai_eca0f39d0d",
+    "tags": [
+      "ai",
+      "animated",
+      "reaction"
+    ],
+    "favorite": false,
+    "use_count": 0,
+    "created_at": 1795243367,
+    "file_size_mb": 8.39,
+    "ai_params": {
+      "prompt": "Static camera, centered full-body shot. The cheerful red chili pepper character dances energetically in place to an upbeat rhythm. She sways her hips side to side, bounces playfully in her red high heels, and waves her arms with lively, expressive hand gestures while keeping her wide joyful smile and blinking happily. Subtle bounce in her green stem, sparkling highlights on the water droplets, and colorful confetti with warm sparks gently swirling in the dark background. Smooth, fluid 3D animation, vibrant studio lighting.",
+      "workflow_id": "minimax_h3",
+      "motion_bucket": 70,
+      "resolution": "high",
+      "frames": 44,
+      "fps": 12,
+      "width": 512,
+      "height": 640,
+      "scale_width": 400,
+      "loop_mode": "pingpong",
+      "reverse": false,
+      "title": "Dancing pepperoni",
+      "overlay_text": "It's getting hot and slippery again",
+      "overlay_position": "bottom",
+      "overlay_effect": "fade_in",
+      "created_at": 1795243367
+    },
+    "has_ai_meta": true,
+    "has_source": true
+  },
+  {
+    "id": "7bf71a7d",
     "title": "Lachender Smiley",
-    "filename": "starter_ae46ff45.gif",
+    "filename": "starter_7bf71a7d.gif",
     "url": "",
     "tags": [
       "lachen",
@@ -12,12 +88,12 @@
     ],
     "favorite": true,
     "use_count": 0,
-    "created_at": 1794837825
+    "created_at": 1794801028
   },
   {
-    "id": "0681cdaa",
+    "id": "ed65de0a",
     "title": "Thumbs Up!",
-    "filename": "starter_0681cdaa.gif",
+    "filename": "starter_ed65de0a.gif",
     "url": "",
     "tags": [
       "super",
@@ -27,12 +103,12 @@
     ],
     "favorite": false,
     "use_count": 0,
-    "created_at": 1794837825
+    "created_at": 1794801028
   },
   {
-    "id": "ee02540b",
+    "id": "1e2161c7",
     "title": "Party Hype",
-    "filename": "starter_ee02540b.gif",
+    "filename": "starter_1e2161c7.gif",
     "url": "",
     "tags": [
       "party",
@@ -42,12 +118,12 @@
     ],
     "favorite": false,
     "use_count": 0,
-    "created_at": 1794837825
+    "created_at": 1794801028
   },
   {
-    "id": "10c5a05a",
+    "id": "e81be49e",
     "title": "Mind Blown",
-    "filename": "starter_10c5a05a.gif",
+    "filename": "starter_e81be49e.gif",
     "url": "",
     "tags": [
       "wow",
@@ -56,6 +132,14 @@
     ],
     "favorite": false,
     "use_count": 0,
-    "created_at": 1794837825
+    "created_at": 1794801028
+  },
+  {
+    "id": "ext_0f185d665e",
+    "use_count": 1
+  },
+  {
+    "id": "ext_36d8d33de5",
+    "use_count": 2
   }
 ]
