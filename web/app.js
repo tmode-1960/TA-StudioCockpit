@@ -10585,6 +10585,7 @@
 
 // Image Edit: persist selected Qwen-Image-Edit version (2509 / 2511) & preview input
 const initImageEditModule = () => {
+  const ieT = (k, fb) => (typeof window.studioT === "function" ? window.studioT(k, fb) : fb);
   const sel = document.getElementById("ieModelVersion");
   const badge = document.getElementById("ieWorkflowBadge");
   const wfPath = document.getElementById("ieWorkflowPath");
