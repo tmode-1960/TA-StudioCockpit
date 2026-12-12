@@ -41,7 +41,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "4.07"
+APP_VERSION = "4.08"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -3642,6 +3642,14 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
             vae_name = comfy_names.get("vae") or "qwen_image_vae.safetensors"
             shift_val = 3.0 if version == "2509" else 3.1
             save_prefix = f"Qwen_Edit_{version}"
+            ie_out_dir = str(cfg_data.get("image_edit_output_dir") or "").strip()
+            # Use PreviewImage when a dedicated image_edit_output_dir is configured so ComfyUI
+            # does not also write an unsigned duplicate into its default output/ directory.
+            output_node = (
+                {"class_type": "PreviewImage", "inputs": {"images": ["12", 0]}}
+                if ie_out_dir
+                else {"class_type": "SaveImage", "inputs": {"images": ["12", 0], "filename_prefix": save_prefix}}
+            )
 
             api_prompt = {
                 "1": {"class_type": "UNETLoader", "inputs": {"unet_name": unet_name, "weight_dtype": "default"}},
@@ -3676,7 +3684,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                     },
                 },
                 "12": {"class_type": "VAEDecode", "inputs": {"samples": ["11", 0], "vae": ["3", 0]}},
-                "13": {"class_type": "SaveImage", "inputs": {"images": ["12", 0], "filename_prefix": save_prefix}},
+                "13": output_node,
             }
             if uploaded_2:
                 api_prompt["14"] = {"class_type": "LoadImage", "inputs": {"image": uploaded_2}}
@@ -3696,8 +3704,6 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
             if not prompt_id:
                 self.send_json({"ok": False, "error": "ComfyUI hat keine prompt_id zurückgegeben."}, status=500)
                 return
-
-            ie_out_dir = str(cfg_data.get("image_edit_output_dir") or "").strip()
 
             with ACTIVE_JOBS_LOCK:
                 _prune_active_jobs_locked()
@@ -3916,15 +3922,18 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                                 out_bytes = resp.read()
                             if signature_overlays:
                                 out_bytes = _apply_signature(out_bytes, signature_overlays)
+                            saved_filename = info["filename"]
                             if ie_out_dir:
+                                if info.get("type") == "temp" or saved_filename.startswith("ComfyUI_temp_"):
+                                    saved_filename = f"{save_prefix}_{time.strftime('%Y%m%d_%H%M%S')}_{seed}.png"
                                 os.makedirs(ie_out_dir, exist_ok=True)
-                                with open(os.path.join(ie_out_dir, info["filename"]), "wb") as out_f:
+                                with open(os.path.join(ie_out_dir, saved_filename), "wb") as out_f:
                                     out_f.write(out_bytes)
                             out_b64 = base64.b64encode(out_bytes).decode("ascii")
                             with ACTIVE_JOBS_LOCK:
                                 if pid in ACTIVE_JOBS and ACTIVE_JOBS[pid].get("status") not in ("cancelled", "interrupted"):
                                     ACTIVE_JOBS[pid]["image_url"] = f"data:image/png;base64,{out_b64}"
-                                    ACTIVE_JOBS[pid]["filename"] = info["filename"]
+                                    ACTIVE_JOBS[pid]["filename"] = saved_filename
                                     ACTIVE_JOBS[pid]["status"] = "done"
                                     ACTIVE_JOBS[pid]["finished_at"] = time.time()
                             return
