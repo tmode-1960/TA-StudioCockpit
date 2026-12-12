@@ -1082,7 +1082,7 @@ class ComfyClient:
                 "id": "eclipse",
                 "folder": "ComfyUI_Eclipse",
                 "title": "ComfyUI Eclipse (MiniMax H3 Lipsync Suite)",
-                "repo_url": "https://github.com/r-vage/ComfyUI_Eclipse.git",
+                "repo_url": "https://github.com/tmode-1960/ComfyUI_Eclipse.git",
                 "description": "MiniMax H3 Audio Timeline Planner V2, Demucs Isolation, Lyric Captions & Lipsync" if is_en else "MiniMax H3 Audio Timeline Planner V2, Demucs Isolation, Lyric Captions & Lipsync",
                 "check_node": "MiniMax H3 Audio Timeline Planner V2 [Eclipse]",
                 "required": True,
@@ -4403,7 +4403,7 @@ class ComfyClient:
         if not self.check_node_exists("MiniMax H3 Audio Timeline Planner V2 [Eclipse]"):
             return False, (
                 "Erforderliche ComfyUI-Erweiterung 'ComfyUI_Eclipse' fehlt. "
-                "Bitte installiere 'ComfyUI_Eclipse' (https://github.com/r-vage/ComfyUI_Eclipse.git) "
+                "Bitte installiere 'ComfyUI_Eclipse' (https://github.com/tmode-1960/ComfyUI_Eclipse.git) "
                 "in deinem ComfyUI 'custom_nodes'-Ordner und starte ComfyUI neu."
             )
 
