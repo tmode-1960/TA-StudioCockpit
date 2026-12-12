@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>thomo.ART StudioCockpit v3.79 (FLEXMOD Edition)</title>
+  <title>thomo.ART StudioCockpit v3.80 (FLEXMOD Edition)</title>
   <link rel="icon" type="image/png" href="/logo.png?v=1.45">
   <link rel="icon" href="/favicon.ico?v=1.45">
   <script>
@@ -3296,6 +3296,19 @@
   </div>
 
   <!-- Module: Gallery (hidden by default) -->
+  <div id="moduleImageEditView" style="display:none; flex:1; padding:20px; overflow:auto; flex-direction:column; gap:16px;">
+    <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; padding-bottom:12px; border-bottom:1px solid var(--border, #2a2f3a);">
+      <h2 style="margin:0; font-size:1.2rem;">✏️ Image Edit</h2>
+      <div style="display:flex; align-items:center; gap:8px;">
+        <label for="ieModelVersion" style="font-size:0.9rem; color:var(--mute, #9aa4b2);">Qwen-Image-Edit Version:</label>
+        <select id="ieModelVersion" class="studio-select" style="padding:6px 10px; border-radius:6px; background:var(--panel2, #1b2029); color:var(--text, #e6edf3); border:1px solid var(--border, #2a2f3a);">
+          <option value="2511">Qwen-Image-Edit-2511 (Dez. 2025)</option>
+          <option value="2509">Qwen-Image-Edit-2509 (Sept. 2025)</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
   <div class="gallery-layout" id="moduleGalleryView" style="display:none;">
     <aside class="gallery-sidebar">
       <div class="gallery-sidebar-head">
@@ -3997,7 +4010,7 @@
   <!-- Toast Notification Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="/app.js?v=3.79"></script>
+  <script src="/app.js?v=3.80"></script>
   <script src="/gif_module.js?v=0.79"></script>
   <script src="/gallery_module.js?v=6"></script>
   <script src="/video_module.js?v=1.00"></script>

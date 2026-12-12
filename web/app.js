@@ -10515,3 +10515,17 @@
   initUpdateChecker();
 
 })();
+
+// Image Edit: persist selected Qwen-Image-Edit version (2509 / 2511)
+document.addEventListener("DOMContentLoaded", () => {
+  const sel = document.getElementById("ieModelVersion");
+  if (!sel) return;
+  const storageKey = "ta_ie_model_version";
+  const saved = localStorage.getItem(storageKey);
+  if (saved && Array.from(sel.options).some((o) => o.value === saved)) {
+    sel.value = saved;
+  }
+  sel.addEventListener("change", () => {
+    localStorage.setItem(storageKey, sel.value);
+  });
+});

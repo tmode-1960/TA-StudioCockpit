@@ -352,11 +352,13 @@
       localStorage.setItem("tAStudio.activeModule", moduleName);
     } catch (_) {}
     const imgView = $("moduleImageView");
+    const imgEditView = $("moduleImageEditView");
     const gifView = $("moduleGifView");
     const galView = $("moduleGalleryView");
     const videoView = $("moduleVideoView");
     const musicView = $("moduleMusicView");
     if (imgView) imgView.style.display = moduleName === "image" ? "" : "none";
+    if (imgEditView) imgEditView.style.display = moduleName === "image-edit" ? "flex" : "none";
     if (gifView) gifView.style.display = moduleName === "gif" ? "flex" : "none";
     if (galView) galView.style.display = moduleName === "gallery" ? "flex" : "none";
     if (videoView) videoView.style.display = moduleName === "video" ? "grid" : "none";
