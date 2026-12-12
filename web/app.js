@@ -2877,6 +2877,13 @@
     updateOverlayStatusBadge();
     renderLogoPreviewOverlay();
   }
+  window.getOverlayImgState = () => ({
+    enabled: Boolean(chkOverlayImg && chkOverlayImg.checked),
+    filename: currentOverlayImgFilename || "",
+    scale: Math.max(0.05, Math.min(0.50, parseFloat(inpOverlayImgScale ? inpOverlayImgScale.value : "0.25") || 0.25)),
+    pos_x: parseInt(inpOverlayImgPosX ? inpOverlayImgPosX.value : "0", 10) || 0,
+    pos_y: parseInt(inpOverlayImgPosY ? inpOverlayImgPosY.value : "0", 10) || 0,
+  });
 
   if (btnOverlayImgUpload && inpOverlayImgFile) {
     btnOverlayImgUpload.addEventListener("click", () => inpOverlayImgFile.click());
@@ -10964,6 +10971,7 @@ const initImageEditModule = () => {
       if (!txt) return;
       if (!forceText && chk && !chk.checked) return;
       overlays.push({
+        type: "text",
         text: txt,
         font_name: (document.getElementById(`sel${prefix}Font`) || {}).value || "Caveat-VariableFont_wght.ttf",
         font_size: parseInt((document.getElementById(`inp${prefix}Size`) || {}).value || "18", 10),
@@ -10978,6 +10986,18 @@ const initImageEditModule = () => {
     };
     readOverlay("OverlaySig", true);
     readOverlay("OverlayAI", false);
+    if (typeof window.getOverlayImgState === "function") {
+      const imgSig = window.getOverlayImgState();
+      if (imgSig && imgSig.enabled && imgSig.filename) {
+        overlays.push({
+          type: "image",
+          filename: imgSig.filename,
+          scale: imgSig.scale,
+          pos_x: imgSig.pos_x,
+          pos_y: imgSig.pos_y,
+        });
+      }
+    }
     return overlays;
   };
 
@@ -11013,33 +11033,39 @@ const initImageEditModule = () => {
   };
 
   const loraSel = document.getElementById("ieLoraMode");
+  const applyIeLoraDefaults = (mode) => {
+    const stepsEl = document.getElementById("ieSteps");
+    const stepsValEl = document.getElementById("ieStepsVal");
+    const cfgEl = document.getElementById("ieCfg");
+    const cfgValEl = document.getElementById("ieCfgVal");
+    if (mode === "4steps") {
+      if (stepsEl) stepsEl.value = "4";
+      if (stepsValEl) stepsValEl.textContent = "4";
+      if (cfgEl) cfgEl.value = "1";
+      if (cfgValEl) cfgValEl.textContent = "1.0";
+    } else if (mode === "8steps") {
+      if (stepsEl) stepsEl.value = "8";
+      if (stepsValEl) stepsValEl.textContent = "8";
+      if (cfgEl) cfgEl.value = "1";
+      if (cfgValEl) cfgValEl.textContent = "1.0";
+    } else {
+      if (stepsEl) stepsEl.value = "20";
+      if (stepsValEl) stepsValEl.textContent = "20";
+      if (cfgEl) cfgEl.value = "4";
+      if (cfgValEl) cfgValEl.textContent = "4.0";
+    }
+  };
   if (loraSel) {
     try {
       const savedLora = localStorage.getItem("sc_ie_lora_mode");
-      if (savedLora && ["none", "4steps", "8steps"].includes(savedLora)) loraSel.value = savedLora;
+      if (savedLora && ["none", "4steps", "8steps"].includes(savedLora)) {
+        loraSel.value = savedLora;
+        applyIeLoraDefaults(savedLora);
+      }
     } catch (_) {}
     loraSel.addEventListener("change", () => {
       try { localStorage.setItem("sc_ie_lora_mode", loraSel.value); } catch (_) {}
-      const stepsEl = document.getElementById("ieSteps");
-      const stepsValEl = document.getElementById("ieStepsVal");
-      const cfgEl = document.getElementById("ieCfg");
-      const cfgValEl = document.getElementById("ieCfgVal");
-      if (loraSel.value === "4steps") {
-        if (stepsEl) stepsEl.value = "4";
-        if (stepsValEl) stepsValEl.textContent = "4";
-        if (cfgEl) cfgEl.value = "1";
-        if (cfgValEl) cfgValEl.textContent = "1.0";
-      } else if (loraSel.value === "8steps") {
-        if (stepsEl) stepsEl.value = "8";
-        if (stepsValEl) stepsValEl.textContent = "8";
-        if (cfgEl) cfgEl.value = "1";
-        if (cfgValEl) cfgValEl.textContent = "1.0";
-      } else {
-        if (stepsEl) stepsEl.value = "20";
-        if (stepsValEl) stepsValEl.textContent = "20";
-        if (cfgEl) cfgEl.value = "4";
-        if (cfgValEl) cfgValEl.textContent = "4.0";
-      }
+      applyIeLoraDefaults(loraSel.value);
     });
   }
 

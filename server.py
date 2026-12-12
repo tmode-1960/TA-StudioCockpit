@@ -41,7 +41,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "4.04"
+APP_VERSION = "4.05"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -3723,6 +3723,29 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                     if comfy_dir:
                         font_dirs.insert(0, os.path.join(comfy_dir, "custom_nodes", "ComfyUI_Comfyroll_CustomNodes", "fonts"))
                     for ov in overlays:
+                        if ov.get("type") == "image":
+                            logo_fn = str(ov.get("filename") or "").strip()
+                            if not logo_fn:
+                                continue
+                            try:
+                                import urllib.parse
+                                import urllib.request
+                                lqs = urllib.parse.urlencode({"filename": logo_fn, "type": "input"})
+                                with urllib.request.urlopen(f"{comfy_url}/view?{lqs}", timeout=10) as lresp:
+                                    logo_bytes = lresp.read()
+                                logo_im = Image.open(io.BytesIO(logo_bytes)).convert("RGBA")
+                                scale = max(0.05, min(0.50, float(ov.get("scale") or 0.25)))
+                                nw = max(1, int(logo_im.width * scale))
+                                nh = max(1, int(logo_im.height * scale))
+                                logo_im = logo_im.resize((nw, nh), Image.Resampling.LANCZOS)
+                                lx = int(ov.get("pos_x") or 0)
+                                ly = int(ov.get("pos_y") or 0)
+                                layer = Image.new("RGBA", im.size, (0, 0, 0, 0))
+                                layer.paste(logo_im, (lx, ly), logo_im)
+                                im = Image.alpha_composite(im, layer)
+                            except Exception:
+                                pass
+                            continue
                         txt = str(ov.get("text") or "").strip()
                         if not txt:
                             continue
