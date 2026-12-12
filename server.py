@@ -41,7 +41,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "4.03"
+APP_VERSION = "4.04"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -3567,6 +3567,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
             return
 
         version = "2509" if str(data.get("version") or "2511") == "2509" else "2511"
+        signature_overlays = data.get("signature") if isinstance(data.get("signature"), list) else []
         lora_mode = str(data.get("lora_mode") or "none").strip()
         if lora_mode not in ("none", "4steps", "8steps"):
             lora_mode = "none"
@@ -3706,6 +3707,89 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                     "start_time": time.time(),
                 }
 
+            def _apply_signature(img_bytes: bytes, overlays: list[dict]) -> bytes:
+                if not overlays:
+                    return img_bytes
+                try:
+                    import io
+                    from PIL import Image, ImageDraw, ImageFont
+                    im = Image.open(io.BytesIO(img_bytes)).convert("RGBA")
+                    w, h = im.size
+                    font_dirs = [
+                        os.path.join(BASE_DIR, "web", "fonts"),
+                        os.path.join(os.environ.get("WINDIR", "C:\\Windows"), "Fonts"),
+                    ]
+                    comfy_dir = str(cfg_data.get("comfy_dir") or "").strip()
+                    if comfy_dir:
+                        font_dirs.insert(0, os.path.join(comfy_dir, "custom_nodes", "ComfyUI_Comfyroll_CustomNodes", "fonts"))
+                    for ov in overlays:
+                        txt = str(ov.get("text") or "").strip()
+                        if not txt:
+                            continue
+                        font_size = max(8, int(ov.get("font_size") or 18))
+                        font_name = str(ov.get("font_name") or "").strip()
+                        font_obj = None
+                        for fd in font_dirs:
+                            cand = os.path.join(fd, font_name) if font_name else ""
+                            if cand and os.path.isfile(cand):
+                                try:
+                                    font_obj = ImageFont.truetype(cand, font_size)
+                                    break
+                                except Exception:
+                                    pass
+                        if font_obj is None:
+                            for fallback in ("segoeui.ttf", "arial.ttf", "DejaVuSans.ttf"):
+                                for fd in font_dirs:
+                                    cand = os.path.join(fd, fallback)
+                                    if os.path.isfile(cand):
+                                        try:
+                                            font_obj = ImageFont.truetype(cand, font_size)
+                                            break
+                                        except Exception:
+                                            pass
+                                if font_obj is not None:
+                                    break
+                        if font_obj is None:
+                            font_obj = ImageFont.load_default()
+                        color_str = str(ov.get("font_color") or "white").strip()
+                        align = str(ov.get("align") or "bottom").lower()
+                        justify = str(ov.get("justify") or "right").lower()
+                        margins = max(0, int(ov.get("margins") or 0))
+                        pos_x = int(ov.get("pos_x") or 0)
+                        pos_y = int(ov.get("pos_y") or 0)
+
+                        tmp_draw = ImageDraw.Draw(im)
+                        bbox = tmp_draw.textbbox((0, 0), txt, font=font_obj)
+                        tw = bbox[2] - bbox[0]
+                        th = bbox[3] - bbox[1]
+
+                        if justify == "left":
+                            x = margins + pos_x
+                        elif justify == "center":
+                            x = (w - tw) // 2 + pos_x
+                        else:
+                            x = w - tw - margins + pos_x
+
+                        if align == "top":
+                            y = margins + pos_y
+                        elif align == "middle" or align == "center":
+                            y = (h - th) // 2 + pos_y
+                        else:
+                            y = h - th - margins + pos_y
+
+                        overlay_layer = Image.new("RGBA", im.size, (0, 0, 0, 0))
+                        odraw = ImageDraw.Draw(overlay_layer)
+                        # Subtle shadow for legibility + main text
+                        odraw.text((x + 1, y + 1), txt, font=font_obj, fill=(0, 0, 0, 140))
+                        odraw.text((x, y), txt, font=font_obj, fill=color_str)
+                        im = Image.alpha_composite(im, overlay_layer)
+
+                    out_buf = io.BytesIO()
+                    im.convert("RGB").save(out_buf, format="PNG")
+                    return out_buf.getvalue()
+                except Exception:
+                    return img_bytes
+
             def watch_image_edit(pid: str, cid: str):
                 ws_url = comfy_url.replace("http://", "ws://").replace("https://", "wss://").rstrip("/") + f"/ws?clientId={cid}"
                 try:
@@ -3789,6 +3873,8 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                             })
                             with urllib.request.urlopen(f"{comfy_url}/view?{qs}", timeout=20) as resp:
                                 out_bytes = resp.read()
+                            if signature_overlays:
+                                out_bytes = _apply_signature(out_bytes, signature_overlays)
                             if ie_out_dir:
                                 os.makedirs(ie_out_dir, exist_ok=True)
                                 with open(os.path.join(ie_out_dir, info["filename"]), "wb") as out_f:

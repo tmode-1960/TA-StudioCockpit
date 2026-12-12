@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>thomo.ART StudioCockpit v4.03 (FLEXMOD Edition)</title>
+  <title>thomo.ART StudioCockpit v4.04 (FLEXMOD Edition)</title>
   <link rel="icon" type="image/png" href="/logo.png?v=1.45">
   <link rel="icon" href="/favicon.ico?v=1.45">
   <script>
@@ -3441,18 +3441,19 @@
           <div class="field-label"><span data-i18n="ie_lbl_neg">Negativ-Prompt (Optional)</span></div>
           <textarea id="ieNegPrompt" rows="2" data-i18n-placeholder="ie_neg_ph" placeholder="Unerwünschte Elemente..."></textarea>
         </div>
-        <button type="button" class="btn-generate" id="ieBtnGenerate" style="width:100%; margin-top:8px;">
-          <div class="generate-progress-fill" id="ieBtnProgressFill"></div>
-          <span id="ieBtnGenerateText" data-i18n="ie_btn_generate">✨ Image Edit starten</span>
-        </button>
-        <div id="ieGenProgressWrap" style="display:none; margin-top:8px; padding:8px 10px; background:var(--panel2, #1b2029); border:1px solid var(--border, #2a2f3a); border-radius:8px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; font-size:12px; margin-bottom:5px; gap:8px;">
-            <span id="ieGenProgressLabel" style="color:var(--text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Läuft…</span>
-            <span id="ieGenProgressPct" style="color:var(--accent2, #33d6a6); font-family:Consolas, monospace; flex-shrink:0;">0%</span>
-          </div>
-          <div style="height:6px; background:#232834; border-radius:4px; overflow:hidden;">
-            <div id="ieGenProgressBar" style="height:100%; width:0%; background:var(--accent2, #33d6a6); transition:width 0.2s;"></div>
-          </div>
+        <label style="display:flex; align-items:center; gap:8px; margin-top:8px; font-size:12px; color:var(--text); cursor:pointer;">
+          <input type="checkbox" id="ieWithSignature">
+          <span data-i18n="ie_chk_signature">✒️ Mit Signatur rendern (aus Image-Modul)</span>
+        </label>
+        <div class="generate-action-wrap" style="display: flex; flex-direction: column; gap: 6px; margin-top: 8px;">
+          <button type="button" class="btn-generate" id="ieBtnGenerate" style="width:100%;">
+            <div class="generate-progress-fill" id="ieBtnProgressFill"></div>
+            <span id="ieBtnGenerateText" data-i18n="ie_btn_generate">✨ Image Edit starten</span>
+          </button>
+          <button type="button" class="btn-cancel-gen" id="ieBtnCancelGenerate" style="display: none;" title="Laufende Generierung in ComfyUI sofort abbrechen" data-i18n-title="btn_cancel_generate_title">
+            <span class="icon">🛑</span>
+            <span data-i18n="btn_cancel_generate">Aktion abbrechen</span>
+          </button>
         </div>
       </section>
     </aside>
@@ -4218,7 +4219,7 @@
   <!-- Toast Notification Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="/app.js?v=4.03"></script>
+  <script src="/app.js?v=4.04"></script>
   <script src="/gif_module.js?v=0.79"></script>
   <script src="/gallery_module.js?v=6"></script>
   <script src="/video_module.js?v=1.00"></script>

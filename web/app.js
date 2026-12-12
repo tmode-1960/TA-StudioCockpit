@@ -521,6 +521,7 @@
       ie_lbl_neg: "Negativ-Prompt (Optional)",
       ie_neg_ph: "Unerwünschte Elemente...",
       ie_btn_generate: "✨ Image Edit starten",
+      ie_chk_signature: "✒️ Mit Signatur rendern (aus Image-Modul)",
       ie_card_result: "Ergebnis",
       ie_status_ready: "Bereit",
       ie_status_running: "Läuft…",
@@ -1264,6 +1265,7 @@
       ie_lbl_neg: "Negative prompt (optional)",
       ie_neg_ph: "Unwanted elements...",
       ie_btn_generate: "✨ Run Image Edit",
+      ie_chk_signature: "✒️ Render with signature (from Image module)",
       ie_card_result: "Result",
       ie_status_ready: "Ready",
       ie_status_running: "Running…",
@@ -10937,19 +10939,77 @@ const initImageEditModule = () => {
   const resImg = document.getElementById("ieResultImg");
   const resPlaceholder = document.getElementById("ieResultPlaceholder");
 
-  const ieGenProgressWrap = document.getElementById("ieGenProgressWrap");
-  const ieGenProgressLabel = document.getElementById("ieGenProgressLabel");
-  const ieGenProgressPct = document.getElementById("ieGenProgressPct");
-  const ieGenProgressBar = document.getElementById("ieGenProgressBar");
   const ieBtnProgressFill = document.getElementById("ieBtnProgressFill");
+  const ieBtnGenerateText = document.getElementById("ieBtnGenerateText");
+  const ieBtnCancel = document.getElementById("ieBtnCancelGenerate");
+  const ieChkSig = document.getElementById("ieWithSignature");
 
-  const setIeGenProgress = (pct, label, show = true) => {
-    const clamped = Math.max(0, Math.min(100, Math.round(pct || 0)));
-    if (ieGenProgressWrap) ieGenProgressWrap.style.display = show ? "block" : "none";
-    if (ieGenProgressBar) ieGenProgressBar.style.width = `${clamped}%`;
-    if (ieBtnProgressFill) ieBtnProgressFill.style.width = show ? `${clamped}%` : "0%";
-    if (ieGenProgressPct) ieGenProgressPct.textContent = `${clamped}%`;
-    if (ieGenProgressLabel && label !== undefined) ieGenProgressLabel.textContent = label;
+  if (ieChkSig) {
+    try {
+      const savedSig = localStorage.getItem("sc_ie_with_signature");
+      if (savedSig === "1") ieChkSig.checked = true;
+    } catch (_) {}
+    ieChkSig.addEventListener("change", () => {
+      try { localStorage.setItem("sc_ie_with_signature", ieChkSig.checked ? "1" : "0"); } catch (_) {}
+    });
+  }
+
+  const collectIeSignatureOverlays = () => {
+    if (!ieChkSig || !ieChkSig.checked) return [];
+    const overlays = [];
+    const readOverlay = (prefix, forceText = false) => {
+      const chk = document.getElementById(`chk${prefix}`);
+      const txtEl = document.getElementById(`txt${prefix}`);
+      const txt = txtEl ? txtEl.value.trim() : "";
+      if (!txt) return;
+      if (!forceText && chk && !chk.checked) return;
+      overlays.push({
+        text: txt,
+        font_name: (document.getElementById(`sel${prefix}Font`) || {}).value || "Caveat-VariableFont_wght.ttf",
+        font_size: parseInt((document.getElementById(`inp${prefix}Size`) || {}).value || "18", 10),
+        font_color: (document.getElementById(`sel${prefix}Color`) || {}).value || "white",
+        align: (document.getElementById(`sel${prefix}Align`) || {}).value || "bottom",
+        justify: (document.getElementById(`sel${prefix}Justify`) || {}).value || "right",
+        pos_x: parseInt((document.getElementById(`inp${prefix}PosX`) || {}).value || "-15", 10),
+        pos_y: parseInt((document.getElementById(`inp${prefix}PosY`) || {}).value || "-15", 10),
+        rotation: parseFloat((document.getElementById(`inp${prefix}Rotation`) || {}).value || "0"),
+        margins: parseInt((document.getElementById(`inp${prefix}Margins`) || {}).value || "0", 10),
+      });
+    };
+    readOverlay("OverlaySig", true);
+    readOverlay("OverlayAI", false);
+    return overlays;
+  };
+
+  if (ieBtnCancel) {
+    ieBtnCancel.addEventListener("click", async () => {
+      ieBtnCancel.disabled = true;
+      ieBtnCancel.innerHTML = `<span class="icon">⏳</span><span>${ieT("btn_cancel_cancelling", "Breche ab...")}</span>`;
+      try {
+        await fetch("/api/cancel_generation", { method: "POST" });
+        if (typeof window.showToast === "function") {
+          window.showToast(ieT("toast_cancel_request", "Generierung wird abgebrochen..."), "info", 2000);
+        }
+      } catch (e) {
+        if (typeof window.showToast === "function") {
+          window.showToast(ieT("toast_cancel_error", "Fehler beim Abbrechen: ") + e.message, "error", 3000);
+        }
+      }
+    });
+  }
+
+  const resetIeGenerateBtn = () => {
+    if (ieBtnProgressFill) ieBtnProgressFill.style.width = "0%";
+    if (ieBtnGenerateText) ieBtnGenerateText.textContent = ieT("ie_btn_generate", "✨ Image Edit starten");
+    if (btnGen) {
+      btnGen.disabled = false;
+      btnGen.classList.remove("generating");
+    }
+    if (ieBtnCancel) {
+      ieBtnCancel.style.display = "none";
+      ieBtnCancel.disabled = false;
+      ieBtnCancel.innerHTML = `<span class="icon">🛑</span><span>${ieT("btn_cancel_generate", "Aktion abbrechen")}</span>`;
+    }
   };
 
   const loraSel = document.getElementById("ieLoraMode");
@@ -10994,9 +11054,15 @@ const initImageEditModule = () => {
 
       btnGen.disabled = true;
       btnGen.classList.add("generating");
+      if (ieBtnCancel) {
+        ieBtnCancel.style.display = "flex";
+        ieBtnCancel.disabled = false;
+        ieBtnCancel.innerHTML = `<span class="icon">🛑</span><span>${ieT("btn_cancel_generate", "Aktion abbrechen")}</span>`;
+      }
       const runMsg = ieT("ie_status_running", "Läuft…");
       setStatus(runMsg, "var(--accent2)");
-      setIeGenProgress(5, runMsg, true);
+      if (ieBtnProgressFill) ieBtnProgressFill.style.width = "5%";
+      if (ieBtnGenerateText) ieBtnGenerateText.textContent = ieT("btn_generate_sending", "Sende an ComfyUI...");
       if (typeof window.showToast === "function") window.showToast(runMsg, "info", 2500);
       try {
         const image1_b64 = ieImages[1];
@@ -11011,6 +11077,7 @@ const initImageEditModule = () => {
           seed: parseInt((document.getElementById("ieSeed") || {}).value || "-1", 10),
           image1_b64,
           image2_b64,
+          signature: collectIeSignatureOverlays(),
         };
         const resp = await fetch("/api/image-edit/run", {
           method: "POST",
@@ -11024,7 +11091,6 @@ const initImageEditModule = () => {
             switchIeTab("models");
             checkIeModels();
             setStatus(ieT("ie_missing_models_title", "Fehlende Modelle"));
-            setIeGenProgress(0, "", false);
             showIeAlert(
               ieT("ie_missing_models_title", "Fehlende Modelle"),
               data.missing_models ? errStr : `${ieT("ie_missing_models_msg", "Einige benötigte Modelle fehlen. Bitte im Tab 'Models & Status' herunterladen.")}\n\n(${errStr})`,
@@ -11044,12 +11110,13 @@ const initImageEditModule = () => {
           if (resPlaceholder) resPlaceholder.style.display = "none";
           const doneMsg = ieT("ie_status_done", "Fertig");
           setStatus(doneMsg, "#22c55e");
-          setIeGenProgress(100, doneMsg, true);
+          if (ieBtnProgressFill) ieBtnProgressFill.style.width = "100%";
           if (typeof window.showToast === "function") window.showToast(doneMsg, "success", 3000);
           return;
         }
 
-        setIeGenProgress(10, ieT("btn_generate_computing", "ComfyUI rechnet..."), true);
+        if (ieBtnProgressFill) ieBtnProgressFill.style.width = "15%";
+        if (ieBtnGenerateText) ieBtnGenerateText.textContent = ieT("btn_generate_computing", "ComfyUI rechnet...");
 
         const jobResult = await new Promise((resolve, reject) => {
           let pollCount = 0;
@@ -11067,17 +11134,19 @@ const initImageEditModule = () => {
                 if (max > 0) {
                   const pct = Math.min(95, Math.round(15 + (val / max) * 80));
                   const lbl = `Step ${val}/${max} (${elapsedSec}s)`;
-                  setIeGenProgress(pct, lbl, true);
+                  if (ieBtnProgressFill) ieBtnProgressFill.style.width = `${pct}%`;
+                  if (ieBtnGenerateText) ieBtnGenerateText.textContent = `${ieT("btn_generate_step", "Generiere... Step")} ${val}/${max} (${elapsedSec}s)`;
                   setStatus(lbl, "var(--accent2)");
                 }
               } else if (job.status === "running") {
-                const estPct = Math.min(12 + pollCount * 1.5, 90);
-                const lbl = `${runMsg} (${elapsedSec}s)`;
-                setIeGenProgress(estPct, lbl, true);
+                const estPct = Math.min(20 + pollCount * 1.5, 90);
+                if (ieBtnProgressFill) ieBtnProgressFill.style.width = `${estPct}%`;
+                if (ieBtnGenerateText) ieBtnGenerateText.textContent = `${ieT("btn_generate_running", "Generiere...")} (${elapsedSec}s)`;
               }
 
               if (job.status === "done") {
                 clearInterval(pollTimer);
+                if (ieBtnProgressFill) ieBtnProgressFill.style.width = "100%";
                 resolve(job);
               } else if (job.status === "interrupted" || job.status === "cancelled") {
                 clearInterval(pollTimer);
@@ -11097,16 +11166,18 @@ const initImageEditModule = () => {
         if (resPlaceholder) resPlaceholder.style.display = "none";
         const doneMsg = ieT("ie_status_done", "Fertig");
         setStatus(doneMsg, "#22c55e");
-        setIeGenProgress(100, doneMsg, true);
         if (typeof window.showToast === "function") window.showToast(doneMsg, "success", 3000);
       } catch (err) {
-        const errMsg = `${ieT("ie_status_error", "Fehler")}: ${err.message}`;
-        setStatus(errMsg, "#ef4444");
-        setIeGenProgress(0, "", false);
-        showIeAlert(ieT("ie_status_error", "Fehler"), err.message, "❌");
+        const isCancelled = err.message === ieT("toast_cancelled", "Generierung wurde abgebrochen.");
+        const errMsg = isCancelled ? err.message : `${ieT("ie_status_error", "Fehler")}: ${err.message}`;
+        setStatus(errMsg, isCancelled ? "#f59e0b" : "#ef4444");
+        if (isCancelled) {
+          if (typeof window.showToast === "function") window.showToast(errMsg, "warning", 3000);
+        } else {
+          showIeAlert(ieT("ie_status_error", "Fehler"), err.message, "❌");
+        }
       } finally {
-        btnGen.disabled = false;
-        btnGen.classList.remove("generating");
+        resetIeGenerateBtn();
       }
     });
   }
