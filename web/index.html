@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>thomo.ART StudioCockpit v4.16 (FLEXMOD Edition)</title>
+  <title>thomo.ART StudioCockpit v4.17 (FLEXMOD Edition)</title>
   <link rel="icon" type="image/png" href="/logo.png?v=1.45">
   <link rel="icon" href="/favicon.ico?v=1.45">
   <script>
@@ -3442,6 +3442,16 @@
             <button type="button" class="btn-action ie-browse" style="font-size:11px; padding:3px 8px;" data-i18n="ie_browse">📁 Durchsuchen…</button>
           </div>
         </div>
+        <div class="generate-action-wrap" style="display: flex; flex-direction: column; gap: 6px; margin: 10px 0;">
+          <button type="button" class="btn-generate" id="ieBtnGenerate" style="width:100%;">
+            <div class="generate-progress-fill" id="ieBtnProgressFill"></div>
+            <span id="ieBtnGenerateText" data-i18n="ie_btn_generate">✨ Image Edit starten</span>
+          </button>
+          <button type="button" class="btn-cancel-gen" id="ieBtnCancelGenerate" style="display: none;" title="Laufende Generierung in ComfyUI sofort abbrechen" data-i18n-title="btn_cancel_generate_title">
+            <span class="icon">🛑</span>
+            <span data-i18n="btn_cancel_generate">Aktion abbrechen</span>
+          </button>
+        </div>
         <div class="field-group ie-slot ie-slot-21" data-slot="3" style="margin-top:8px;">
           <div class="field-label i2i-ref-label-row">
             <span style="white-space:nowrap; flex-shrink:0;">Image 3 (optional)</span>
@@ -3509,16 +3519,6 @@
           <input type="checkbox" id="ieWithSignature">
           <span data-i18n="ie_chk_signature">✒️ Mit Signatur rendern (aus Image-Modul)</span>
         </label>
-        <div class="generate-action-wrap" style="display: flex; flex-direction: column; gap: 6px; margin-top: 8px;">
-          <button type="button" class="btn-generate" id="ieBtnGenerate" style="width:100%;">
-            <div class="generate-progress-fill" id="ieBtnProgressFill"></div>
-            <span id="ieBtnGenerateText" data-i18n="ie_btn_generate">✨ Image Edit starten</span>
-          </button>
-          <button type="button" class="btn-cancel-gen" id="ieBtnCancelGenerate" style="display: none;" title="Laufende Generierung in ComfyUI sofort abbrechen" data-i18n-title="btn_cancel_generate_title">
-            <span class="icon">🛑</span>
-            <span data-i18n="btn_cancel_generate">Aktion abbrechen</span>
-          </button>
-        </div>
       </section>
     </aside>
 
@@ -3533,10 +3533,10 @@
           <span class="value-badge" id="ieStatusBadge" data-i18n="ie_status_ready">Bereit</span>
         </div>
 
-        <div id="ieTabResult" style="flex:1; display:flex; flex-direction:column;">
-          <div id="ieResultStage" style="flex:1; display:flex; align-items:center; justify-content:center; min-height:300px; border:1px dashed var(--border, #2a2f3a); border-radius:10px; overflow:hidden;">
+        <div id="ieTabResult" style="flex:1; display:flex; flex-direction:column; max-height:calc(100vh - 170px);">
+          <div id="ieResultStage" style="flex:1; display:flex; align-items:center; justify-content:center; min-height:300px; max-height:calc(100vh - 170px); border:1px dashed var(--border, #2a2f3a); border-radius:10px; overflow:hidden; position:relative; user-select:none;">
             <span id="ieResultPlaceholder" data-i18n="ie_result_empty" style="color:var(--mute, #9aa4b2);">Noch kein bearbeitetes Bild erzeugt.</span>
-            <img id="ieResultImg" alt="Ergebnis" style="display:none; max-width:100%; max-height:100%; object-fit:contain;">
+            <img id="ieResultImg" alt="Ergebnis" draggable="false" style="display:none; max-width:100%; max-height:100%; object-fit:contain; transform-origin:center center; transition:transform 0.05s linear;">
           </div>
         </div>
 
@@ -4283,7 +4283,7 @@
   <!-- Toast Notification Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="/app.js?v=4.16"></script>
+  <script src="/app.js?v=4.17"></script>
   <script src="/gif_module.js?v=0.79"></script>
   <script src="/gallery_module.js?v=6"></script>
   <script src="/video_module.js?v=1.00"></script>

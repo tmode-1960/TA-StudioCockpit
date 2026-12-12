@@ -10702,6 +10702,38 @@ const initImageEditModule = () => {
 
   // Image slots (drag & drop, click, browse)
   const ieImages = { 1: "", 2: "", 3: "", 4: "" };
+
+  // Mouse-wheel zoom & drag-pan for ieResultStage / ieResultImg
+  (() => {
+    const stage = document.getElementById("ieResultStage");
+    const img = document.getElementById("ieResultImg");
+    if (!stage || !img) return;
+    let scale = 1, panX = 0, panY = 0, dragging = false, startX = 0, startY = 0;
+    const apply = () => {
+      img.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
+      stage.style.cursor = scale > 1 ? (dragging ? "grabbing" : "grab") : "default";
+    };
+    const reset = () => { scale = 1; panX = 0; panY = 0; apply(); };
+    img.addEventListener("load", reset);
+    stage.addEventListener("wheel", (e) => {
+      if (img.style.display === "none") return;
+      e.preventDefault();
+      const factor = e.deltaY < 0 ? 1.12 : 0.89;
+      scale = Math.min(8, Math.max(0.25, scale * factor));
+      if (Math.abs(scale - 1) < 0.04) { scale = 1; panX = 0; panY = 0; }
+      apply();
+    }, { passive: false });
+    stage.addEventListener("mousedown", (e) => {
+      if (scale <= 1 || img.style.display === "none") return;
+      dragging = true; startX = e.clientX - panX; startY = e.clientY - panY; apply();
+    });
+    window.addEventListener("mousemove", (e) => {
+      if (!dragging) return;
+      panX = e.clientX - startX; panY = e.clientY - startY; apply();
+    });
+    window.addEventListener("mouseup", () => { if (dragging) { dragging = false; apply(); } });
+    stage.addEventListener("dblclick", reset);
+  })();
   const setSlot = (slotEl, dataUrl, name) => {
     const n = slotEl.dataset.slot;
     ieImages[n] = dataUrl || "";
