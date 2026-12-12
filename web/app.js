@@ -10638,14 +10638,43 @@ const initImageEditModule = () => {
   const sel = document.getElementById("ieModelVersion");
   const badge = document.getElementById("ieWorkflowBadge");
   const wfPath = document.getElementById("ieWorkflowPath");
-  const syncVersionUI = () => {
+  const syncVersionUI = (applyPresets = false) => {
     if (!sel) return;
     const v = sel.value || "2511";
+    const is21 = v === "2.1" || v === "2.1-turbo";
     if (badge) badge.textContent = v;
     if (wfPath) {
-      wfPath.textContent = (v === "2.1" || v === "2.1-turbo")
+      wfPath.textContent = is21
         ? `TextEncodeQwenImage21 (${v})`
         : `workflows/image_qwen_image_edit_${v}.json`;
+    }
+    const loraEl = document.getElementById("ieLoraMode");
+    if (loraEl) {
+      if (is21) {
+        loraEl.value = "none";
+        loraEl.disabled = true;
+        loraEl.style.opacity = "0.45";
+      } else {
+        loraEl.disabled = false;
+        loraEl.style.opacity = "";
+      }
+    }
+    if (applyPresets) {
+      const stepsEl = document.getElementById("ieSteps");
+      const stepsValEl = document.getElementById("ieStepsVal");
+      const cfgEl = document.getElementById("ieCfg");
+      const cfgValEl = document.getElementById("ieCfgVal");
+      if (v === "2.1-turbo") {
+        if (stepsEl) stepsEl.value = "8";
+        if (stepsValEl) stepsValEl.textContent = "8";
+        if (cfgEl) cfgEl.value = "1";
+        if (cfgValEl) cfgValEl.textContent = "1.0";
+      } else if (!loraEl || loraEl.value === "none") {
+        if (stepsEl) stepsEl.value = "20";
+        if (stepsValEl) stepsValEl.textContent = "20";
+        if (cfgEl) cfgEl.value = "4";
+        if (cfgValEl) cfgValEl.textContent = "4.0";
+      }
     }
   };
   if (sel) {
@@ -10654,10 +10683,10 @@ const initImageEditModule = () => {
     if (saved && Array.from(sel.options).some((o) => o.value === saved)) {
       sel.value = saved;
     }
-    syncVersionUI();
+    syncVersionUI(false);
     sel.addEventListener("change", () => {
       localStorage.setItem(storageKey, sel.value);
-      syncVersionUI();
+      syncVersionUI(true);
     });
   }
 
