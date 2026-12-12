@@ -41,7 +41,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "3.95"
+APP_VERSION = "3.96"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -3423,17 +3423,50 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
         extra_dir = str(cfg_data.get("extra_models_dir") or "").strip()
         if extra_dir and os.path.isdir(extra_dir):
             roots.append(extra_dir)
+        local_models = os.path.join(BASE_DIR, "models")
+        if local_models not in roots:
+            roots.append(local_models)
         return roots
+
+    def _ie_comfy_available_files(self) -> dict[str, set[str]]:
+        """Query ComfyUI /object_info for installed UNET, CLIP, VAE and LoRA filenames."""
+        found: dict[str, set[str]] = {"diffusion_models": set(), "text_encoders": set(), "vae": set(), "loras": set()}
+        try:
+            cfg_data = load_config()
+            comfy_url = str(cfg_data.get("comfy_url") or "http://127.0.0.1:8188").rstrip("/")
+            mapping = [
+                ("UNETLoader", "unet_name", "diffusion_models"),
+                ("CLIPLoader", "clip_name", "text_encoders"),
+                ("VAELoader", "vae_name", "vae"),
+                ("LoraLoaderModelOnly", "lora_name", "loras"),
+            ]
+            for node_name, field_name, subdir in mapping:
+                req = urllib.request.Request(f"{comfy_url}/object_info/{node_name}")
+                with urllib.request.urlopen(req, timeout=2.0) as resp:
+                    info = json.loads(resp.read().decode("utf-8"))
+                vals = (
+                    info.get(node_name, {})
+                    .get("input", {})
+                    .get("required", {})
+                    .get(field_name, [[]])[0]
+                )
+                if isinstance(vals, list):
+                    found[subdir] = {os.path.basename(str(v).replace("\\", "/")) for v in vals}
+        except Exception:
+            pass
+        return found
 
     def _ie_check_models(self, version: str) -> tuple[list[dict], str]:
         roots = self._ie_find_models_roots()
+        comfy_files = self._ie_comfy_available_files()
         specs = self._ie_model_specs(version)
         for item in specs:
-            found = False
-            for r in roots:
-                if os.path.isfile(os.path.join(r, item["subdir"], item["name"])):
-                    found = True
-                    break
+            found = item["name"] in comfy_files.get(item["subdir"], set())
+            if not found:
+                for r in roots:
+                    if os.path.isfile(os.path.join(r, item["subdir"], item["name"])):
+                        found = True
+                        break
             item["installed"] = found
         return specs, (roots[0] if roots else "")
 

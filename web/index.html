@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>thomo.ART StudioCockpit v3.95 (FLEXMOD Edition)</title>
+  <title>thomo.ART StudioCockpit v3.96 (FLEXMOD Edition)</title>
   <link rel="icon" type="image/png" href="/logo.png?v=1.45">
   <link rel="icon" href="/favicon.ico?v=1.45">
   <script>
@@ -4172,12 +4172,19 @@
 
   <!-- Image Edit Alert Modal -->
   <div class="modal-overlay" id="ieAlertModal" style="display:none;">
-    <div class="studio-alert-card">
-      <div class="studio-alert-icon" id="ieAlertIcon">⚠️</div>
-      <div class="studio-alert-title" id="ieAlertTitle">Hinweis</div>
-      <div class="studio-alert-message" id="ieAlertMessage"></div>
-      <div style="display:flex; justify-content:center;">
-        <button type="button" class="btn-action btn-highlight" id="ieAlertOkBtn" style="min-width:110px;">OK</button>
+    <div class="modal-card" style="max-width:440px; width:92%;">
+      <div class="modal-header">
+        <h3 style="display:flex; align-items:center; gap:8px; margin:0;">
+          <span id="ieAlertIcon">⚠️</span>
+          <span id="ieAlertTitle">Hinweis</span>
+        </h3>
+        <button type="button" class="modal-close" id="ieAlertCloseBtn">✕</button>
+      </div>
+      <div class="modal-body" style="padding:18px 20px; font-size:13px; line-height:1.5;">
+        <div id="ieAlertMessage"></div>
+      </div>
+      <div class="modal-footer" style="display:flex; justify-content:flex-end; padding:12px 20px; border-top:1px solid var(--border, #2a2f3a);">
+        <button type="button" class="btn-action btn-highlight" id="ieAlertOkBtn" style="min-width:96px;">OK</button>
       </div>
     </div>
   </div>
@@ -4185,7 +4192,7 @@
   <!-- Toast Notification Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="/app.js?v=3.95"></script>
+  <script src="/app.js?v=3.96"></script>
   <script src="/gif_module.js?v=0.79"></script>
   <script src="/gallery_module.js?v=6"></script>
   <script src="/video_module.js?v=1.00"></script>

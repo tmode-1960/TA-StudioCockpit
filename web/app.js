@@ -10744,6 +10744,7 @@ const initImageEditModule = () => {
   const ieAlertTitle = document.getElementById("ieAlertTitle");
   const ieAlertMessage = document.getElementById("ieAlertMessage");
   const ieAlertOkBtn = document.getElementById("ieAlertOkBtn");
+  const ieAlertCloseBtn = document.getElementById("ieAlertCloseBtn");
   const closeIeAlert = () => { if (ieAlertModal) ieAlertModal.style.display = "none"; };
   const showIeAlert = (title, message, icon = "⚠️") => {
     if (!ieAlertModal) return;
@@ -10754,6 +10755,7 @@ const initImageEditModule = () => {
     if (ieAlertOkBtn) ieAlertOkBtn.focus();
   };
   if (ieAlertOkBtn) ieAlertOkBtn.addEventListener("click", closeIeAlert);
+  if (ieAlertCloseBtn) ieAlertCloseBtn.addEventListener("click", closeIeAlert);
   if (ieAlertModal) ieAlertModal.addEventListener("click", (e) => { if (e.target === ieAlertModal) closeIeAlert(); });
 
   const btnGen = document.getElementById("ieBtnGenerate");
