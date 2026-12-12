@@ -41,7 +41,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "3.80"
+APP_VERSION = "3.81"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -899,7 +899,25 @@ def scan_output_images(out_dir: str) -> list[tuple[float, str, str]]:
     results: list[tuple[float, str, str]] = []
     if not out_dir or not os.path.isdir(out_dir):
         return results
-    for root, _, filenames in os.walk(out_dir):
+    abs_out = os.path.normcase(os.path.abspath(out_dir))
+    excluded_dirs: set[str] = set()
+    try:
+        cfg = load_config()
+        for key in ("image_edit_output_dir", "video_output_dir", "music_output_dir"):
+            sub = str(cfg.get(key) or "").strip()
+            if not sub:
+                continue
+            abs_sub = os.path.normcase(os.path.abspath(sub))
+            if abs_sub != abs_out and _is_path_within(out_dir, sub):
+                excluded_dirs.add(abs_sub)
+    except Exception:
+        pass
+    for root, dirs, filenames in os.walk(out_dir):
+        if excluded_dirs:
+            dirs[:] = [
+                d for d in dirs
+                if os.path.normcase(os.path.abspath(os.path.join(root, d))) not in excluded_dirs
+            ]
         for name in filenames:
             if name.lower().endswith(IMAGE_EXTENSIONS):
                 full_path = os.path.join(root, name)
@@ -2204,8 +2222,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
             if not fname:
                 self.send_json({"error": "Kein Dateiname angegeben."}, status=400)
                 return
-            cfg = load_config()
-            out_dir = str(cfg.get("output_dir") or OUTPUT_DIR or "").strip()
+            out_dir = get_output_dir()
             if not out_dir or not os.path.isdir(out_dir):
                 self.send_json({"error": "Ausgabeordner nicht konfiguriert."}, status=400)
                 return

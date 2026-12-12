@@ -2,6 +2,12 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.81] – 2026-12-12
+### Image Studio — Exclude Module Output Subfolders & Auto-Detected Output Dir Delete Fix
+- **Filmstrip Gallery & Delete (`server.py`):**
+  - Updated `scan_output_images()` to exclude dedicated module output directories (`image_edit_output_dir`, `video_output_dir`, `music_output_dir`) when configured as subfolders inside `output_dir`, preventing Image Edit / Video / Music outputs from appearing in the Image Studio filmstrip.
+  - Updated `handle_delete_image()` (`POST /api/delete_image`) to use `get_output_dir()` (matching `handle_history()` with ComfyUI auto-detection fallback) instead of reading only `cfg["output_dir"]`.
+
 ## [v3.80] – 2026-12-12
 ### Image Studio — Subfolder Image Deletion Fix
 - **Filmstrip Gallery Delete (`server.py`):**

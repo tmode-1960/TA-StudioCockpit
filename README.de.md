@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v3.80 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.81 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -185,6 +185,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v3.81:**
+  * **Image Studio — Modul-Unterordner ausblenden & Lösch-Fix bei auto-erkanntem Ausgabeordner (`server.py`):** `scan_output_images()` überspringt nun konfigurierte `image_edit_output_dir`-, `video_output_dir`- und `music_output_dir`-Unterordner innerhalb von `output_dir`, sodass Image-Edit-Bilder nicht mehr im Image-Studio-Filmstreifen erscheinen; zudem verwendet `handle_delete_image()` jetzt `get_output_dir()` (inkl. ComfyUI-Auto-Erkennung).
+
 * **v3.80:**
   * **Image Studio — Fix für das Löschen von Bildern in Unterordnern (`server.py`):** `handle_delete_image()` (`POST /api/delete_image`) so angepasst, dass relative Unterordner-Pfade innerhalb von `output_dir` aufgelöst werden statt Verzeichnisnamen per `os.path.basename()` abzuschneiden – dadurch lassen sich Bilder aus Unterordnern (z. B. `image-edit/`), die im Filmstreifen angezeigt werden, direkt löschen statt `404 Datei nicht gefunden` zu melden.
 
@@ -198,11 +201,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
   * **UI-Feinschliff — `↺ Default`-Button für `Ideogram 4 Scheduler` (`web/index.html`):** Das `Reset`-Badge im **Ideogram 4 Scheduler** durch einen `.btn-action`-Button `↺ Default` im Stil von `Additional Prompt / Style Booster` ersetzt, um `1.25 / 2.25 / 0.25` wiederherzustellen.
   * **VideoMaker Modell-Download-URLs (`modules/video_models.py`):** 4 defekte Hugging-Face-Download-URLs (`HTTP 404`) für `wan2.1_t2v_1.3b_bf16.safetensors`, `wan2.1_t2v_14B_bf16.safetensors`, `wan2.1_i2v_480p_14B_bf16.safetensors` und `wan2.1_infiniteTalk_single_fp16.safetensors` auf die aktiven `Comfy-Org`-Repositories umgestellt.
 
+<details>
+<summary>Ältere Releases (v1.21 – v3.74)</summary>
+
 * **v3.74:**
   * **Image Studio — `Ideogram 4.6 Dev (BF16)`-Preset-Vorlage (`server.py`, `web/app.js`):** `"Ideogram 4.6 Dev (BF16)"` (`ideogram/ideogram_4.6_bf16.safetensors`, `ideogram/qwen3vl_8b_bf16.safetensors`, `clip_type="ideogram4"`, `ideogram/flux2-vae.safetensors`) als BF16-Vorlage neben dem bestehenden INT8-Preset `"Ideogram 4.6 Dev"` ergänzt.
-
-<details>
-<summary>Ältere Releases (v1.21 – v3.73)</summary>
 
 * **v3.73:**
   * **UI-Fix — Dark-Theme-Styling für Zahlenfelder & `Ideogram 4 Scheduler` (`web/style.css`, `web/index.html`):** `input[type="number"]` in die globalen Dark-Theme-Eingaberegeln (`--panel-alt`, `--line`, `--accent`-Fokus) aufgenommen und die **Ideogram 4 Scheduler**-Felder (`mu`, `std`, `alpha`) auf `.overlay-mini-field` umgestellt.
