@@ -41,7 +41,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "4.11"
+APP_VERSION = "4.12"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -3673,6 +3673,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
             uploaded_1 = _upload_b64(img1_b64, "ie_in1")
             uploaded_2 = _upload_b64(img2_b64, "ie_in2") if img2_b64 else None
 
+            comfy_names = {it["key"]: (it.get("comfy_name") or it["name"]) for it in items}
             if version in ("2.1", "2.1-turbo"):
                 default_unet = (
                     "qwen_image_2.1_turbo_int8_convrot.safetensors"
@@ -3727,7 +3728,6 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                     api_prompt["14"] = {"class_type": "LoadImage", "inputs": {"image": uploaded_2}}
                     api_prompt["9"]["inputs"]["images.image_2"] = ["14", 0]
             else:
-                comfy_names = {it["key"]: (it.get("comfy_name") or it["name"]) for it in items}
                 unet_name = comfy_names.get("unet") or ("qwen_image_edit_2509_fp8_e4m3fn.safetensors" if version == "2509" else "qwen_image_edit_2511_fp8mixed.safetensors")
                 clip_name = comfy_names.get("clip") or "qwen_2.5_vl_7b_fp8_scaled.safetensors"
                 vae_name = comfy_names.get("vae") or "qwen_image_vae.safetensors"
