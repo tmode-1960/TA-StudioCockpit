@@ -2,6 +2,11 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.85] – 2026-12-12
+### Header — Responsive Overflow Fix for Smaller Monitors (`<= 1680px`)
+- **Top Bar Layout (`web/style.css`, `web/index.html`):**
+  - Added `flex-shrink: 0` protection for `#themePickerWrap`, `#btnSettings`, `.hw-badge-wrap`, and header action buttons, plus `@media (max-width: 1760px)` and `@media (max-width: 1520px)` rules so `.studio-nav` scrolls horizontally instead of pushing `#btnSettings` (`⚙️`) off-screen and secondary action buttons (`#btnRestartComfy`, `#btnReloadApp`) switch to compact icon-only mode on narrower viewports.
+
 ## [v3.84] – 2026-12-12
 ### Image Edit — Prevent Model Downloader from Targeting Custom LoRA Folders
 - **Model Root Detection (`server.py`):**

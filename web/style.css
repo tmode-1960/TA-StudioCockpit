@@ -6442,3 +6442,70 @@ input[type="range"] {
   line-height: 1.45;
   resize: vertical;
 }
+
+/* === Responsive Header Protection (prevents #btnSettings / #btnThemePicker overflow on <=1680px viewports) === */
+#themePickerWrap,
+#btnSettings,
+.hw-badge-wrap,
+#btnLaunchComfy,
+#btnRestartComfy,
+#btnReloadApp {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+@media (max-width: 1760px) {
+  header {
+    gap: 8px;
+    padding: 8px 12px;
+  }
+  .brand {
+    gap: 6px;
+    font-size: 15px;
+  }
+  .studio-nav {
+    margin-left: 4px;
+    gap: 2px;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .studio-nav::-webkit-scrollbar {
+    display: none;
+  }
+  .studio-nav-btn {
+    padding: 5px 9px;
+    font-size: 12px;
+    gap: 4px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  #btnLaunchComfy,
+  #btnRestartComfy,
+  #btnReloadApp {
+    padding: 5px 8px !important;
+    font-size: 11.5px !important;
+  }
+}
+
+@media (max-width: 1520px) {
+  .brand-thomo {
+    display: none;
+  }
+  #btnRestartComfy,
+  #btnReloadApp {
+    font-size: 0 !important;
+    padding: 5px 8px !important;
+    min-width: 30px;
+    justify-content: center;
+  }
+  #btnRestartComfy::before {
+    content: "🔄";
+    font-size: 13px;
+  }
+  #btnReloadApp::before {
+    content: "↻";
+    font-size: 14px;
+    font-weight: 700;
+  }
+}

@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v3.84 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.85 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -185,6 +185,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v3.85:**
+  * **Header — Responsiver Überlaufschutz (`web/style.css`, `web/index.html`):** Responsive Header-Regeln (`<= 1760px` / `<= 1520px`) und `flex-shrink: 0`-Schutz ergänzt, sodass `#btnSettings` (`⚙️`) und `#btnThemePicker` (`🎨`) auf `1680×1050`-Monitoren oder bei aktiver Skalierung nicht mehr aus dem sichtbaren Bereich rutschen (kompakter Icon-Modus für `#btnRestartComfy` / `#btnReloadApp` und horizontales Scrollen für `.studio-nav` bei schmaleren Fenstern).
+
 * **v3.84:**
   * **Image Edit — Modell-Downloader vor benutzerdefinierten LoRA-Ordnern schützen (`server.py`):** `_candidate_model_base_dirs()` und `_ie_check_models()` so angepasst, dass eigene `loras:`-Ordner (z. B. `LORA`) aus `extra_model_paths.yaml` oder `extra_models_dir` beim Image-Edit-Download (`diffusion_models`, `text_encoders`, `vae`, `loras`) nicht mehr als `models_root` gewählt werden.
 
@@ -197,11 +200,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v3.80:**
   * **Image Studio — Fix für das Löschen von Bildern in Unterordnern (`server.py`):** `handle_delete_image()` (`POST /api/delete_image`) so angepasst, dass relative Unterordner-Pfade innerhalb von `output_dir` aufgelöst werden statt Verzeichnisnamen per `os.path.basename()` abzuschneiden – dadurch lassen sich Bilder aus Unterordnern (z. B. `image-edit/`), die im Filmstreifen angezeigt werden, direkt löschen statt `404 Datei nicht gefunden` zu melden.
 
+<details>
+<summary>Ältere Releases (v1.21 – v3.78)</summary>
+
 * **v3.78:**
   * **Neues Modul — Image Edit (`web/index.html`, `web/app.js`, `server.py`, `workflows/image_qwen_image_edit_*.json`):** Neues **✏️ Image Edit**-Modul für `Qwen-Image-Edit-2509`, `Qwen-Image-Edit-2511`, `Qwen-Image-2.1` und `Qwen-Image-2.1 Turbo` mit 4 Bild-Slots, Lightning-LoRA-Presets (4/8 Steps), optionalem Signatur-Overlay, Zoom-/Pan-Viewer mit `🔍 XXX% ✕`-Reset-Badge, `localStorage`-Speicherung für Bilder & Prompts sowie **Models & Status**-Tab mit Hugging-Face-Modell-Downloads.
-
-<details>
-<summary>Ältere Releases (v1.21 – v3.77)</summary>
 
 * **v3.77:**
   * **VideoMaker — `ComfyUI_Eclipse`-Fork-Migration (`modules/video_comfy.py`):** Die `ComfyUI_Eclipse`-Abhängigkeits-URL vom veralteten Repository `r-vage/ComfyUI_Eclipse` auf den Fork `tmode-1960/ComfyUI_Eclipse` umgestellt, um eine zuverlässige H3-Lipsync-Installation sicherzustellen.
