@@ -41,7 +41,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "4.01"
+APP_VERSION = "4.02"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -3431,9 +3431,10 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
     def _ie_find_models_roots(self) -> list[str]:
         return _candidate_model_base_dirs()
 
-    def _ie_comfy_available_files(self) -> tuple[dict[str, set[str]], bool]:
+    def _ie_comfy_available_files(self) -> tuple[dict[str, set[str]], dict[str, dict[str, str]], bool]:
         """Query ComfyUI /object_info for installed UNET, CLIP, VAE and LoRA filenames."""
         found: dict[str, set[str]] = {"diffusion_models": set(), "text_encoders": set(), "vae": set(), "loras": set()}
+        exact_paths: dict[str, dict[str, str]] = {"diffusion_models": {}, "text_encoders": {}, "vae": {}, "loras": {}}
         checked = True
         try:
             cfg_data = load_config()
@@ -3455,14 +3456,19 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                     .get(field_name, [[]])[0]
                 )
                 if isinstance(vals, list):
-                    found[subdir] = {os.path.basename(str(v).replace("\\", "/")) for v in vals}
+                    for v in vals:
+                        raw_v = str(v)
+                        base = os.path.basename(raw_v.replace("\\", "/"))
+                        found[subdir].add(base)
+                        if base not in exact_paths[subdir] or raw_v == base:
+                            exact_paths[subdir][base] = raw_v
         except Exception:
             checked = False
-        return found, checked
+        return found, exact_paths, checked
 
     def _ie_check_models(self, version: str) -> tuple[list[dict], str, bool]:
         roots = self._ie_find_models_roots()
-        comfy_files, comfy_checked = self._ie_comfy_available_files()
+        comfy_files, exact_paths, comfy_checked = self._ie_comfy_available_files()
         specs = self._ie_model_specs(version)
         for item in specs:
             in_comfy = item["name"] in comfy_files.get(item["subdir"], set())
@@ -3474,6 +3480,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                         break
             item["installed"] = found
             item["in_comfy"] = in_comfy
+            item["comfy_name"] = exact_paths.get(item["subdir"], {}).get(item["name"], item["name"])
         target_root = ""
         for r in reversed(roots):
             if any(os.path.isdir(os.path.join(r, sub)) for sub in ("diffusion_models", "text_encoders", "vae", "loras")):
@@ -3628,14 +3635,17 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
             uploaded_1 = _upload_b64(img1_b64, "ie_in1")
             uploaded_2 = _upload_b64(img2_b64, "ie_in2") if img2_b64 else None
 
-            unet_name = "qwen_image_edit_2509_fp8_e4m3fn.safetensors" if version == "2509" else "qwen_image_edit_2511_fp8mixed.safetensors"
+            comfy_names = {it["key"]: (it.get("comfy_name") or it["name"]) for it in items}
+            unet_name = comfy_names.get("unet") or ("qwen_image_edit_2509_fp8_e4m3fn.safetensors" if version == "2509" else "qwen_image_edit_2511_fp8mixed.safetensors")
+            clip_name = comfy_names.get("clip") or "qwen_2.5_vl_7b_fp8_scaled.safetensors"
+            vae_name = comfy_names.get("vae") or "qwen_image_vae.safetensors"
             shift_val = 3.0 if version == "2509" else 3.1
             save_prefix = f"Qwen_Edit_{version}"
 
             api_prompt = {
                 "1": {"class_type": "UNETLoader", "inputs": {"unet_name": unet_name, "weight_dtype": "default"}},
-                "2": {"class_type": "CLIPLoader", "inputs": {"clip_name": "qwen_2.5_vl_7b_fp8_scaled.safetensors", "type": "qwen_image", "device": "default"}},
-                "3": {"class_type": "VAELoader", "inputs": {"vae_name": "qwen_image_vae.safetensors"}},
+                "2": {"class_type": "CLIPLoader", "inputs": {"clip_name": clip_name, "type": "qwen_image", "device": "default"}},
+                "3": {"class_type": "VAELoader", "inputs": {"vae_name": vae_name}},
                 "4": {"class_type": "LoadImage", "inputs": {"image": uploaded_1}},
                 "5": {"class_type": "FluxKontextImageScale", "inputs": {"image": ["4", 0]}},
                 "6": {"class_type": "VAEEncode", "inputs": {"pixels": ["5", 0], "vae": ["3", 0]}},
@@ -3672,7 +3682,8 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                 api_prompt["9"]["inputs"]["image2"] = ["14", 0]
                 api_prompt["10"]["inputs"]["image2"] = ["14", 0]
             if lora_mode in ("4steps", "8steps"):
-                lora_file = self._ie_lora_filename(version, lora_mode)
+                lora_key = "lora" if lora_mode == "4steps" else "lora8"
+                lora_file = comfy_names.get(lora_key) or self._ie_lora_filename(version, lora_mode)
                 api_prompt["15"] = {
                     "class_type": "LoraLoaderModelOnly",
                     "inputs": {"model": ["1", 0], "lora_name": lora_file, "strength_model": 1.0},

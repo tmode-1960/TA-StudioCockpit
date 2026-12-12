@@ -11027,7 +11027,7 @@ const initImageEditModule = () => {
             setIeGenProgress(0, "", false);
             showIeAlert(
               ieT("ie_missing_models_title", "Fehlende Modelle"),
-              data.missing_models ? errStr : ieT("ie_missing_models_msg", "Einige benötigte Modelle fehlen. Bitte im Tab 'Models & Status' herunterladen."),
+              data.missing_models ? errStr : `${ieT("ie_missing_models_msg", "Einige benötigte Modelle fehlen. Bitte im Tab 'Models & Status' herunterladen.")}\n\n(${errStr})`,
               "⚠️"
             );
             return;
