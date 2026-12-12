@@ -41,7 +41,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "3.96"
+APP_VERSION = "3.97"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -3415,18 +3415,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
         ]
 
     def _ie_find_models_roots(self) -> list[str]:
-        cfg_data = load_config()
-        roots = []
-        comfy_dir = str(cfg_data.get("comfy_dir") or "").strip()
-        if comfy_dir and os.path.isdir(comfy_dir):
-            roots.append(os.path.join(comfy_dir, "models"))
-        extra_dir = str(cfg_data.get("extra_models_dir") or "").strip()
-        if extra_dir and os.path.isdir(extra_dir):
-            roots.append(extra_dir)
-        local_models = os.path.join(BASE_DIR, "models")
-        if local_models not in roots:
-            roots.append(local_models)
-        return roots
+        return _candidate_model_base_dirs()
 
     def _ie_comfy_available_files(self) -> dict[str, set[str]]:
         """Query ComfyUI /object_info for installed UNET, CLIP, VAE and LoRA filenames."""
@@ -3468,7 +3457,14 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                         found = True
                         break
             item["installed"] = found
-        return specs, (roots[0] if roots else "")
+        target_root = ""
+        for r in reversed(roots):
+            if any(os.path.isdir(os.path.join(r, sub)) for sub in ("diffusion_models", "text_encoders", "vae", "loras")):
+                target_root = r
+                break
+        if not target_root and roots:
+            target_root = roots[0]
+        return specs, target_root
 
     def handle_ie_models_check(self, query_params: dict):
         version = (query_params.get("version") or ["2511"])[0]
