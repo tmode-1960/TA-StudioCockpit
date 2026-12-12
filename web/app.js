@@ -8374,6 +8374,9 @@
             if (justCameOnline) {
               refreshPresetsFromComfy();
               loadLLMModelsFromComfy();
+              if (typeof window.checkIeModels === "function") {
+                window.checkIeModels();
+              }
             }
             const ok = await checkMissingNodes(false);
             if (ok) {
@@ -8605,14 +8608,14 @@
                 clearInterval(pollRestart);
                 setRestartBtnsBusy(false);
                 updateLaunchButtonState(true);
-                checkComfyStatus();
-                await refreshPresetsFromComfy();
-                await loadLLMModelsFromComfy();
                 const ieRst = document.getElementById("ieBtnRestartComfy");
                 if (ieRst) ieRst.classList.remove("btn-restart-blink");
                 const ieHint = document.getElementById("ieRestartHint");
                 if (ieHint) ieHint.style.display = "none";
                 window.__ieNeedsRestart = false;
+                checkComfyStatus();
+                try { await refreshPresetsFromComfy(); } catch (_) {}
+                try { await loadLLMModelsFromComfy(); } catch (_) {}
                 if (typeof window.checkIeModels === "function") {
                   window.checkIeModels();
                   setTimeout(() => window.checkIeModels(), 2500);
@@ -10920,6 +10923,9 @@ const initImageEditModule = () => {
       const ieRstHint = document.getElementById("ieRestartHint");
       const isComfyOnline = Boolean(data.comfy_checked);
       const anyNotInComfy = isComfyOnline && items.some((it) => it.installed && it.in_comfy === false);
+      if (isComfyOnline && !anyNotInComfy) {
+        window.__ieNeedsRestart = false;
+      }
       const showRestartBlink = Boolean(window.__ieNeedsRestart || anyNotInComfy);
       if (ieRstBtn) ieRstBtn.classList.toggle("btn-restart-blink", showRestartBlink);
       if (ieRstHint) ieRstHint.style.display = showRestartBlink ? "block" : "none";

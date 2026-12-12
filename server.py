@@ -41,7 +41,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "4.08"
+APP_VERSION = "4.09"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -3688,9 +3688,20 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
             }
             if uploaded_2:
                 api_prompt["14"] = {"class_type": "LoadImage", "inputs": {"image": uploaded_2}}
-                api_prompt["16"] = {"class_type": "FluxKontextImageScale", "inputs": {"image": ["14", 0]}}
-                api_prompt["9"]["inputs"]["image2"] = ["16", 0]
-                api_prompt["10"]["inputs"]["image2"] = ["16", 0]
+                api_prompt["9"]["inputs"]["image2"] = ["14", 0]
+                api_prompt["10"]["inputs"]["image2"] = ["14", 0]
+            if version == "2511":
+                # Qwen-Image-Edit-2511 uses index_timestep_zero for multi-reference latent alignment
+                api_prompt["17"] = {
+                    "class_type": "FluxKontextMultiReferenceLatentMethod",
+                    "inputs": {"conditioning": ["9", 0], "reference_latents_method": "index_timestep_zero"},
+                }
+                api_prompt["18"] = {
+                    "class_type": "FluxKontextMultiReferenceLatentMethod",
+                    "inputs": {"conditioning": ["10", 0], "reference_latents_method": "index_timestep_zero"},
+                }
+                api_prompt["11"]["inputs"]["positive"] = ["17", 0]
+                api_prompt["11"]["inputs"]["negative"] = ["18", 0]
             if lora_mode in ("4steps", "8steps"):
                 lora_key = "lora" if lora_mode == "4steps" else "lora8"
                 lora_file = comfy_names.get(lora_key) or self._ie_lora_filename(version, lora_mode)
