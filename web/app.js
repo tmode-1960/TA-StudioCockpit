@@ -10583,7 +10583,7 @@
 })();
 
 // Image Edit: persist selected Qwen-Image-Edit version (2509 / 2511) & preview input
-document.addEventListener("DOMContentLoaded", () => {
+const initImageEditModule = () => {
   const sel = document.getElementById("ieModelVersion");
   const badge = document.getElementById("ieWorkflowBadge");
   const wfPath = document.getElementById("ieWorkflowPath");
@@ -10729,7 +10729,9 @@ document.addEventListener("DOMContentLoaded", () => {
   if (btnGen) {
     btnGen.addEventListener("click", async () => {
       if (!ieImages[1]) {
-        if (statusBadge) statusBadge.textContent = ieT("ie_status_no_input", "Kein Eingabebild!");
+        const msg = ieT("ie_status_no_input", "Kein Eingabebild!");
+        if (statusBadge) statusBadge.textContent = msg;
+        if (typeof showToast === "function") showToast(msg, "warn");
         return;
       }
 
@@ -10770,4 +10772,9 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     });
   }
-});
+};
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", initImageEditModule);
+} else {
+  initImageEditModule();
+}
