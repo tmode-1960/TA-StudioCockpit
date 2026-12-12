@@ -10516,16 +10516,46 @@
 
 })();
 
-// Image Edit: persist selected Qwen-Image-Edit version (2509 / 2511)
+// Image Edit: persist selected Qwen-Image-Edit version (2509 / 2511) & preview input
 document.addEventListener("DOMContentLoaded", () => {
   const sel = document.getElementById("ieModelVersion");
-  if (!sel) return;
-  const storageKey = "ta_ie_model_version";
-  const saved = localStorage.getItem(storageKey);
-  if (saved && Array.from(sel.options).some((o) => o.value === saved)) {
-    sel.value = saved;
+  const badge = document.getElementById("ieWorkflowBadge");
+  const wfPath = document.getElementById("ieWorkflowPath");
+  const syncVersionUI = () => {
+    if (!sel) return;
+    const v = sel.value === "2509" ? "2509" : "2511";
+    if (badge) badge.textContent = v;
+    if (wfPath) wfPath.textContent = `workflows/image_qwen_image_edit_${v}.json`;
+  };
+  if (sel) {
+    const storageKey = "ta_ie_model_version";
+    const saved = localStorage.getItem(storageKey);
+    if (saved && Array.from(sel.options).some((o) => o.value === saved)) {
+      sel.value = saved;
+    }
+    syncVersionUI();
+    sel.addEventListener("change", () => {
+      localStorage.setItem(storageKey, sel.value);
+      syncVersionUI();
+    });
   }
-  sel.addEventListener("change", () => {
-    localStorage.setItem(storageKey, sel.value);
-  });
+
+  const file1 = document.getElementById("ieInputImage1");
+  const wrap1 = document.getElementById("iePreviewWrap1");
+  const img1 = document.getElementById("iePreviewImg1");
+  if (file1 && wrap1 && img1) {
+    file1.addEventListener("change", () => {
+      const f = file1.files && file1.files[0];
+      if (!f) {
+        wrap1.style.display = "none";
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        img1.src = e.target.result;
+        wrap1.style.display = "block";
+      };
+      reader.readAsDataURL(f);
+    });
+  }
 });
