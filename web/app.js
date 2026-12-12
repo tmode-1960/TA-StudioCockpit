@@ -10702,6 +10702,30 @@ const initImageEditModule = () => {
 
   // Image slots (drag & drop, click, browse)
   const ieImages = { 1: "", 2: "", 3: "", 4: "" };
+  const ieImageNames = { 1: "", 2: "", 3: "", 4: "" };
+  const IE_STATE_KEY = "ta_ie_state_v1";
+  const IE_IMAGES_KEY = "ta_ie_images_v1";
+  let ieRestoring = false;
+  const saveIeState = () => {
+    if (ieRestoring) return;
+    try {
+      const state = {
+        prompt: (document.getElementById("iePrompt") || {}).value || "",
+        neg_prompt: (document.getElementById("ieNegPrompt") || {}).value || "",
+      };
+      localStorage.setItem(IE_STATE_KEY, JSON.stringify(state));
+    } catch (_) {}
+  };
+  const saveIeImages = () => {
+    if (ieRestoring) return;
+    try {
+      const payload = {};
+      for (const k of [1, 2, 3, 4]) {
+        if (ieImages[k]) payload[k] = { dataUrl: ieImages[k], name: ieImageNames[k] || "bild.png" };
+      }
+      localStorage.setItem(IE_IMAGES_KEY, JSON.stringify(payload));
+    } catch (_) {}
+  };
 
   // Mouse-wheel zoom & drag-pan for ieResultStage / ieResultImg
   (() => {
@@ -10750,6 +10774,7 @@ const initImageEditModule = () => {
   const setSlot = (slotEl, dataUrl, name) => {
     const n = slotEl.dataset.slot;
     ieImages[n] = dataUrl || "";
+    ieImageNames[n] = dataUrl ? (name || "bild.png") : "";
     const empty = slotEl.querySelector(".ie-empty");
     const prev = slotEl.querySelector(".ie-preview");
     const thumb = slotEl.querySelector(".ie-thumb");
@@ -10767,6 +10792,7 @@ const initImageEditModule = () => {
       empty.style.display = "";
       prev.style.display = "none";
     }
+    saveIeImages();
   };
   const loadFileIntoSlot = (slotEl, file) => {
     if (!file || !file.type.startsWith("image/")) return;
@@ -10774,6 +10800,36 @@ const initImageEditModule = () => {
     r.onload = (e) => setSlot(slotEl, e.target.result, file.name);
     r.readAsDataURL(file);
   };
+  // Restore persisted prompts & images
+  (() => {
+    ieRestoring = true;
+    try {
+      const rawState = localStorage.getItem(IE_STATE_KEY);
+      if (rawState) {
+        const s = JSON.parse(rawState);
+        const pEl = document.getElementById("iePrompt");
+        const nEl = document.getElementById("ieNegPrompt");
+        if (pEl && typeof s.prompt === "string") pEl.value = s.prompt;
+        if (nEl && typeof s.neg_prompt === "string") nEl.value = s.neg_prompt;
+      }
+      const rawImgs = localStorage.getItem(IE_IMAGES_KEY);
+      if (rawImgs) {
+        const imgs = JSON.parse(rawImgs);
+        for (const k of [1, 2, 3, 4]) {
+          const entry = imgs && imgs[k];
+          if (entry && entry.dataUrl) {
+            const slotEl = document.querySelector(`#moduleImageEditView .ie-slot[data-slot="${k}"]`);
+            if (slotEl) setSlot(slotEl, entry.dataUrl, entry.name);
+          }
+        }
+      }
+    } catch (_) {}
+    ieRestoring = false;
+    const pEl = document.getElementById("iePrompt");
+    const nEl = document.getElementById("ieNegPrompt");
+    if (pEl) pEl.addEventListener("input", saveIeState);
+    if (nEl) nEl.addEventListener("input", saveIeState);
+  })();
   document.querySelectorAll("#moduleImageEditView .ie-slot").forEach((slotEl) => {
     const input = slotEl.querySelector(".ie-file");
     const zone = slotEl.querySelector(".ie-dropzone");
