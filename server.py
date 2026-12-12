@@ -41,7 +41,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "3.87"
+APP_VERSION = "3.88"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -3416,36 +3416,51 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
             uploaded_1 = _upload_b64(img1_b64, "ie_in1")
             uploaded_2 = _upload_b64(img2_b64, "ie_in2") if img2_b64 else None
 
-            with open(wf_path, "r", encoding="utf-8") as f:
-                wf = json.load(f)
+            unet_name = "qwen_image_edit_2509_fp8_e4m3fn.safetensors" if version == "2509" else "qwen_image_edit_2511_fp8mixed.safetensors"
+            shift_val = 3.0 if version == "2509" else 3.1
+            save_prefix = f"Qwen_Edit_{version}"
 
-            save_ids = [n["id"] for n in wf.get("nodes", []) if str(n.get("type", "")).startswith("SaveImage")]
-            if not save_ids:
-                save_ids = [n["id"] for n in wf.get("nodes", [])][-1:]
-            api_prompt = comfy_client._WorkflowConverter(wf).convert(outputs=save_ids)
+            api_prompt = {
+                "1": {"class_type": "UNETLoader", "inputs": {"unet_name": unet_name, "weight_dtype": "default"}},
+                "2": {"class_type": "CLIPLoader", "inputs": {"clip_name": "qwen_2.5_vl_7b_fp8_scaled.safetensors", "type": "qwen_image", "device": "default"}},
+                "3": {"class_type": "VAELoader", "inputs": {"vae_name": "qwen_image_vae.safetensors"}},
+                "4": {"class_type": "LoadImage", "inputs": {"image": uploaded_1}},
+                "5": {"class_type": "FluxKontextImageScale", "inputs": {"image": ["4", 0]}},
+                "6": {"class_type": "VAEEncode", "inputs": {"pixels": ["5", 0], "vae": ["3", 0]}},
+                "7": {"class_type": "ModelSamplingAuraFlow", "inputs": {"model": ["1", 0], "shift": shift_val}},
+                "8": {"class_type": "CFGNorm", "inputs": {"model": ["7", 0], "strength": 1.0}},
+                "9": {
+                    "class_type": "TextEncodeQwenImageEditPlus",
+                    "inputs": {"clip": ["2", 0], "vae": ["3", 0], "image1": ["5", 0], "prompt": prompt_text},
+                },
+                "10": {
+                    "class_type": "TextEncodeQwenImageEditPlus",
+                    "inputs": {"clip": ["2", 0], "vae": ["3", 0], "image1": ["5", 0], "prompt": neg_text},
+                },
+                "11": {
+                    "class_type": "KSampler",
+                    "inputs": {
+                        "model": ["8", 0],
+                        "positive": ["9", 0],
+                        "negative": ["10", 0],
+                        "latent_image": ["6", 0],
+                        "seed": seed,
+                        "steps": steps,
+                        "cfg": cfg,
+                        "sampler_name": "euler",
+                        "scheduler": "simple",
+                        "denoise": 1.0,
+                    },
+                },
+                "12": {"class_type": "VAEDecode", "inputs": {"samples": ["11", 0], "vae": ["3", 0]}},
+                "13": {"class_type": "SaveImage", "inputs": {"images": ["12", 0], "filename_prefix": save_prefix}},
+            }
+            if uploaded_2:
+                api_prompt["14"] = {"class_type": "LoadImage", "inputs": {"image": uploaded_2}}
+                api_prompt["9"]["inputs"]["image2"] = ["14", 0]
+                api_prompt["10"]["inputs"]["image2"] = ["14", 0]
 
-            load_idx = 0
-            for _nid, node in api_prompt.items():
-                ctype = node.get("class_type", "")
-                inputs = node.get("inputs", {})
-                if ctype == "LoadImage":
-                    inputs["image"] = uploaded_2 if (load_idx == 1 and uploaded_2) else uploaded_1
-                    load_idx += 1
-                elif ctype == "TextEncodeQwenImageEditPlus":
-                    if "prompt" in inputs:
-                        if inputs.get("prompt") == "" and neg_text:
-                            inputs["prompt"] = neg_text
-                        elif prompt_text:
-                            inputs["prompt"] = prompt_text
-                elif ctype == "KSampler":
-                    if "steps" in inputs:
-                        inputs["steps"] = steps
-                    if "cfg" in inputs:
-                        inputs["cfg"] = cfg
-                    if "seed" in inputs:
-                        inputs["seed"] = seed
-
-            prompt_id = comfy.queue_prompt(api_prompt, workflow=wf)
+            prompt_id = comfy.queue_prompt(api_prompt)
             history = comfy.get_history(prompt_id, timeout=240.0)
             outputs = history.get("outputs", {})
             for _nid, out in outputs.items():

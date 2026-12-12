@@ -1482,6 +1482,7 @@
   }
 
   window.studioT = t;
+  window.showToast = showToast;
   function applyLanguage(lang, persist = false) {
     if (lang !== "de" && lang !== "en") lang = "en";
     currentLang = lang;
@@ -10737,6 +10738,7 @@ const initImageEditModule = () => {
 
       btnGen.disabled = true;
       if (statusBadge) { statusBadge.removeAttribute("data-i18n"); statusBadge.textContent = ieT("ie_status_running", "Läuft…"); }
+      if (typeof window.showToast === "function") window.showToast(ieT("ie_status_running", "Läuft…"), "info", 2500);
       try {
         const image1_b64 = ieImages[1];
         const image2_b64 = ieImages[2] || "";
@@ -10765,8 +10767,11 @@ const initImageEditModule = () => {
         }
         if (resPlaceholder) resPlaceholder.style.display = "none";
         if (statusBadge) statusBadge.textContent = ieT("ie_status_done", "Fertig");
+        if (typeof window.showToast === "function") window.showToast(ieT("ie_status_done", "Fertig"), "success", 3000);
       } catch (err) {
-        if (statusBadge) statusBadge.textContent = `${ieT("ie_status_error", "Fehler")}: ${err.message}`;
+        const errMsg = `${ieT("ie_status_error", "Fehler")}: ${err.message}`;
+        if (statusBadge) statusBadge.textContent = errMsg;
+        if (typeof window.showToast === "function") window.showToast(errMsg, "error", 6000);
       } finally {
         btnGen.disabled = false;
       }
