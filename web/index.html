@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>thomo.ART StudioCockpit v3.99 (FLEXMOD Edition)</title>
+  <title>thomo.ART StudioCockpit v4.00 (FLEXMOD Edition)</title>
   <link rel="icon" type="image/png" href="/logo.png?v=1.45">
   <link rel="icon" href="/favicon.ico?v=1.45">
   <script>
@@ -3486,8 +3486,12 @@
               <div id="ieDownloadBar" style="height:100%; width:0%; background:var(--accent2, #a855f7); transition:width 0.2s;"></div>
             </div>
           </div>
-          <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:4px;">
+          <div id="ieRestartHint" style="display:none; margin-top:6px; padding:8px 10px; border-radius:6px; background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.45); color:#fbbf24; font-size:12px; font-weight:600;" data-i18n="ie_restart_hint">
+            ⚠️ Neues Modell heruntergeladen – bitte ComfyUI neu starten, damit es erkannt wird.
+          </div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:4px; align-items:center;">
             <button type="button" class="btn-action btn-highlight" id="ieBtnCheckModels" data-i18n="ie_btn_check_models">🔄 Status erneut prüfen</button>
+            <button type="button" class="btn-action" id="ieBtnRestartComfy" data-i18n="btn_restart_comfy">🔄 ComfyUI neu starten</button>
           </div>
         </div>
       </section>
@@ -4214,7 +4218,7 @@
   <!-- Toast Notification Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="/app.js?v=3.99"></script>
+  <script src="/app.js?v=4.00"></script>
   <script src="/gif_module.js?v=0.79"></script>
   <script src="/gallery_module.js?v=6"></script>
   <script src="/video_module.js?v=1.00"></script>

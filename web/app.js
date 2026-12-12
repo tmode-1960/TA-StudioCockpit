@@ -531,6 +531,7 @@
       ie_tab_result: "🎨 Ergebnis",
       ie_tab_models: "📦 Models & Status",
       ie_btn_check_models: "🔄 Status erneut prüfen",
+      ie_restart_hint: "⚠️ Neues Modell heruntergeladen – bitte ComfyUI neu starten, damit es erkannt wird.",
       ie_btn_download_missing: "⬇️ Fehlende Modelle laden",
       ie_missing_models_title: "Fehlende Modelle",
       ie_missing_models_msg: "Einige benötigte Modelle fehlen. Bitte im Tab 'Models & Status' herunterladen.",
@@ -1273,6 +1274,7 @@
       ie_tab_result: "🎨 Result",
       ie_tab_models: "📦 Models & Status",
       ie_btn_check_models: "🔄 Check Status Again",
+      ie_restart_hint: "⚠️ New model downloaded – please restart ComfyUI so it is recognized.",
       ie_btn_download_missing: "⬇️ Download missing models",
       ie_missing_models_title: "Missing models",
       ie_missing_models_msg: "Some required models are missing. Please download them in the 'Models & Status' tab.",
@@ -8555,6 +8557,7 @@
     const restartBtns = [
       btnRestartComfy,
       document.getElementById("btnRestartComfyFromModelPreset"),
+      document.getElementById("ieBtnRestartComfy"),
     ].filter(Boolean);
     const setRestartBtnsBusy = (busy) => {
       restartBtns.forEach((b) => {
@@ -8596,6 +8599,12 @@
                 checkComfyStatus();
                 await refreshPresetsFromComfy();
                 await loadLLMModelsFromComfy();
+                const ieRst = document.getElementById("ieBtnRestartComfy");
+                if (ieRst) ieRst.classList.remove("btn-restart-blink");
+                const ieHint = document.getElementById("ieRestartHint");
+                if (ieHint) ieHint.style.display = "none";
+                window.__ieNeedsRestart = false;
+                if (typeof window.checkIeModels === "function") window.checkIeModels();
               }
             }
           } catch (err) {}
@@ -8621,6 +8630,7 @@
 
   btnRestartComfy?.addEventListener("click", () => restartComfyWithConfirm(btnRestartComfy));
   document.getElementById("btnRestartComfyFromModelPreset")?.addEventListener("click", (e) => restartComfyWithConfirm(e.currentTarget));
+  document.getElementById("ieBtnRestartComfy")?.addEventListener("click", (e) => restartComfyWithConfirm(e.currentTarget));
 
   // 11. Settings & Preset Editors Management
   function getComfyUrl() {
@@ -10824,7 +10834,11 @@ const initImageEditModule = () => {
             if (p.error) {
               showIeAlert(ieT("ie_status_error", "Fehler"), p.error, "❌");
             } else {
+              window.__ieNeedsRestart = true;
               checkIeModels();
+              if (typeof window.showToast === "function") {
+                window.showToast(ieT("ie_restart_hint", "⚠️ Neues Modell heruntergeladen – bitte ComfyUI neu starten, damit es erkannt wird."), "warning", 5000);
+              }
             }
           }
         } catch (_) {}
@@ -10890,6 +10904,14 @@ const initImageEditModule = () => {
         ` : ""}
       `;
 
+      const ieRstBtn = document.getElementById("ieBtnRestartComfy");
+      const ieRstHint = document.getElementById("ieRestartHint");
+      const isComfyOnline = Boolean(document.getElementById("btnLaunchComfy")?.classList.contains("is-online"));
+      const anyNotInComfy = isComfyOnline && items.some((it) => it.installed && it.in_comfy === false);
+      const showRestartBlink = Boolean(window.__ieNeedsRestart || anyNotInComfy);
+      if (ieRstBtn) ieRstBtn.classList.toggle("btn-restart-blink", showRestartBlink);
+      if (ieRstHint) ieRstHint.style.display = showRestartBlink ? "block" : "none";
+
       ieModelsList.querySelectorAll(".ie-dl-one").forEach((btn) => {
         btn.addEventListener("click", () => startIeDownload([btn.dataset.key], btn));
       });
@@ -10897,6 +10919,7 @@ const initImageEditModule = () => {
       console.warn("checkIeModels failed", e);
     }
   };
+  window.checkIeModels = checkIeModels;
 
   document.querySelectorAll("#moduleImageEditView .ie-tab-btn").forEach((btn) => {
     btn.addEventListener("click", () => {

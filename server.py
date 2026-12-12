@@ -41,7 +41,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "3.99"
+APP_VERSION = "4.00"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -3464,13 +3464,15 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
         comfy_files = self._ie_comfy_available_files()
         specs = self._ie_model_specs(version)
         for item in specs:
-            found = item["name"] in comfy_files.get(item["subdir"], set())
+            in_comfy = item["name"] in comfy_files.get(item["subdir"], set())
+            found = in_comfy
             if not found:
                 for r in roots:
                     if os.path.isfile(os.path.join(r, item["subdir"], item["name"])):
                         found = True
                         break
             item["installed"] = found
+            item["in_comfy"] = in_comfy
         target_root = ""
         for r in reversed(roots):
             if any(os.path.isdir(os.path.join(r, sub)) for sub in ("diffusion_models", "text_encoders", "vae", "loras")):
