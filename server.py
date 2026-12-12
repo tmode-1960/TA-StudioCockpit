@@ -41,7 +41,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "4.13"
+APP_VERSION = "4.14"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -3695,7 +3695,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                     "vae": ["3", 0],
                     "prompt": prompt_text,
                     "negative_prompt": neg_text,
-                    "resolution": 1024,
+                    "resolution": 0,
                     "images.image_1": ["4", 0],
                 }
                 api_prompt = {
