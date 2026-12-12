@@ -41,7 +41,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "4.05"
+APP_VERSION = "4.06"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -3802,9 +3802,22 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
 
                         overlay_layer = Image.new("RGBA", im.size, (0, 0, 0, 0))
                         odraw = ImageDraw.Draw(overlay_layer)
-                        # Subtle shadow for legibility + main text
-                        odraw.text((x + 1, y + 1), txt, font=font_obj, fill=(0, 0, 0, 140))
-                        odraw.text((x, y), txt, font=font_obj, fill=color_str)
+                        if color_str.lower() == "auto":
+                            rx0 = max(0, min(w - 1, x))
+                            ry0 = max(0, min(h - 1, y))
+                            rx1 = max(rx0 + 1, min(w, x + max(1, tw)))
+                            ry1 = max(ry0 + 1, min(h, y + max(1, th)))
+                            region = im.crop((rx0, ry0, rx1, ry1)).convert("L")
+                            px = list(region.getdata())
+                            avg_lum = (sum(px) / len(px)) if px else 0
+                            color_str = "black" if avg_lum > 140 else "white"
+                        shadow_col = (255, 255, 255, 140) if color_str.lower() == "black" else (0, 0, 0, 140)
+                        try:
+                            odraw.text((x + 1, y + 1), txt, font=font_obj, fill=shadow_col)
+                            odraw.text((x, y), txt, font=font_obj, fill=color_str)
+                        except Exception:
+                            odraw.text((x + 1, y + 1), txt, font=font_obj, fill=(0, 0, 0, 140))
+                            odraw.text((x, y), txt, font=font_obj, fill="white")
                         im = Image.alpha_composite(im, overlay_layer)
 
                     out_buf = io.BytesIO()
