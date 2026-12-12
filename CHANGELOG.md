@@ -2,6 +2,12 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.84] – 2026-12-12
+### Image Edit — Prevent Model Downloader from Targeting Custom LoRA Folders
+- **Model Root Detection (`server.py`):**
+  - Updated `_candidate_model_base_dirs()` so `loras:` entries in `extra_model_paths.yaml` (including folders named `LORA` / `lora` instead of `loras`) are never added directly as a general `models_root` candidate.
+  - Updated `_ie_check_models()` to exclude `lora` / `loras` directories when selecting `target_root` for Image Edit downloads (`diffusion_models`, `text_encoders`, `vae`, `loras`) and prefer directories that already contain `diffusion_models` / `text_encoders` / `vae` or are named `models`.
+
 ## [v3.82] – 2026-12-12
 ### Native File Picker — Fix Second Dialog Opening on Cancel
 - **Browse Dialog (`server.py`):**

@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v3.82 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.84 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -185,6 +185,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v3.84:**
+  * **Image Edit — Modell-Downloader vor benutzerdefinierten LoRA-Ordnern schützen (`server.py`):** `_candidate_model_base_dirs()` und `_ie_check_models()` so angepasst, dass eigene `loras:`-Ordner (z. B. `LORA`) aus `extra_model_paths.yaml` oder `extra_models_dir` beim Image-Edit-Download (`diffusion_models`, `text_encoders`, `vae`, `loras`) nicht mehr als `models_root` gewählt werden.
+
 * **v3.82:**
   * **Nativer Datei-Dialog — Zweites Fenster beim Abbrechen behoben (`server.py`):** `_pick_native_path()` prüft nun, ob `pywebview.windows[0].create_file_dialog()` ausgeführt wurde, sodass beim Klick auf **Abbrechen** kein zweiter `tkinter`-Fallback-Dialog mehr geöffnet wird.
 
@@ -197,11 +200,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v3.78:**
   * **Neues Modul — Image Edit (`web/index.html`, `web/app.js`, `server.py`, `workflows/image_qwen_image_edit_*.json`):** Neues **✏️ Image Edit**-Modul für `Qwen-Image-Edit-2509`, `Qwen-Image-Edit-2511`, `Qwen-Image-2.1` und `Qwen-Image-2.1 Turbo` mit 4 Bild-Slots, Lightning-LoRA-Presets (4/8 Steps), optionalem Signatur-Overlay, Zoom-/Pan-Viewer mit `🔍 XXX% ✕`-Reset-Badge, `localStorage`-Speicherung für Bilder & Prompts sowie **Models & Status**-Tab mit Hugging-Face-Modell-Downloads.
 
+<details>
+<summary>Ältere Releases (v1.21 – v3.77)</summary>
+
 * **v3.77:**
   * **VideoMaker — `ComfyUI_Eclipse`-Fork-Migration (`modules/video_comfy.py`):** Die `ComfyUI_Eclipse`-Abhängigkeits-URL vom veralteten Repository `r-vage/ComfyUI_Eclipse` auf den Fork `tmode-1960/ComfyUI_Eclipse` umgestellt, um eine zuverlässige H3-Lipsync-Installation sicherzustellen.
-
-<details>
-<summary>Ältere Releases (v1.21 – v3.75)</summary>
 
 * **v3.75:**
   * **UI-Feinschliff — `↺ Default`-Button für `Ideogram 4 Scheduler` (`web/index.html`):** Das `Reset`-Badge im **Ideogram 4 Scheduler** durch einen `.btn-action`-Button `↺ Default` im Stil von `Additional Prompt / Style Booster` ersetzt, um `1.25 / 2.25 / 0.25` wiederherzustellen.

@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v3.82 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.84 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -185,6 +185,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v3.84:**
+  * **Image Edit — Prevent Model Downloader from Targeting Custom LoRA Folders (`server.py`):** Updated `_candidate_model_base_dirs()` and `_ie_check_models()` so custom `loras:` folders (e.g. `LORA`) from `extra_model_paths.yaml` or `extra_models_dir` are never selected as `models_root` for Image Edit downloads (`diffusion_models`, `text_encoders`, `vae`, `loras`).
+
 * **v3.82:**
   * **Native File Picker — Fix Second Dialog on Cancel (`server.py`):** Updated `_pick_native_path()` so cancelling `pywebview`'s `create_file_dialog()` no longer falls through to the `tkinter` fallback and opens a second file dialog.
 
@@ -197,11 +200,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v3.78:**
   * **New Module — Image Edit (`web/index.html`, `web/app.js`, `server.py`, `workflows/image_qwen_image_edit_*.json`):** Added the **✏️ Image Edit** module supporting `Qwen-Image-Edit-2509`, `Qwen-Image-Edit-2511`, `Qwen-Image-2.1`, and `Qwen-Image-2.1 Turbo` with 4 image slots, Lightning LoRA presets (4/8 steps), optional signature overlay, zoom/pan viewer with `🔍 XXX% ✕` reset badge, `localStorage` persistence for images & prompts, and a **Models & Status** tab with Hugging Face model downloads.
 
+<details>
+<summary>Older releases (v1.21 – v3.77)</summary>
+
 * **v3.77:**
   * **VideoMaker — `ComfyUI_Eclipse` Fork Migration (`modules/video_comfy.py`):** Switched the `ComfyUI_Eclipse` dependency URL from the deprecated `r-vage/ComfyUI_Eclipse` repository to `tmode-1960/ComfyUI_Eclipse` to ensure reliable H3 Lipsync installation.
-
-<details>
-<summary>Older releases (v1.21 – v3.75)</summary>
 
 * **v3.75:**
   * **UI Polish — `↺ Default` Button for Ideogram 4 Scheduler (`web/index.html`):** Replaced the `Reset` badge in **Ideogram 4 Scheduler** with a `.btn-action` `↺ Default` button matching `Additional Prompt / Style Booster` to restore `1.25 / 2.25 / 0.25`.

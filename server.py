@@ -41,7 +41,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "3.82"
+APP_VERSION = "3.84"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -1444,18 +1444,16 @@ def _candidate_model_base_dirs() -> list[str]:
                         sub = line.strip()
                         if not sub:
                             continue
-                        if sub.startswith("/"):
-                            p_win = _wsl_to_win_path(sub)
-                            if os.path.basename(p_win).lower() == k:
-                                found.append(os.path.dirname(p_win))
-                            else:
-                                found.append(p_win)
-                        elif bp:
-                            p_win = os.path.normpath(os.path.join(bp, sub))
-                            if os.path.basename(p_win).lower() == k:
-                                found.append(os.path.dirname(p_win))
-                            else:
-                                found.append(p_win)
+                        p_win = _wsl_to_win_path(sub) if sub.startswith("/") else (
+                            os.path.normpath(os.path.join(bp, sub)) if bp else ""
+                        )
+                        if not p_win:
+                            continue
+                        base_lower = os.path.basename(p_win).lower()
+                        if base_lower == k or (k == "loras" and base_lower == "lora"):
+                            found.append(os.path.dirname(p_win))
+                        elif k != "loras":
+                            found.append(p_win)
         return found
 
     if comfy_dir:
@@ -3541,13 +3539,23 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
             item["installed"] = found
             item["in_comfy"] = in_comfy
             item["comfy_name"] = exact_paths.get(item["subdir"], {}).get(item["name"], item["name"])
+        def _is_lora_dir(p: str) -> bool:
+            b = os.path.basename(os.path.normpath(p)).lower()
+            return b in ("lora", "loras") or b.endswith("_lora") or b.endswith("_loras")
+
+        dl_roots = [r for r in roots if not _is_lora_dir(r)]
         target_root = ""
-        for r in reversed(roots):
-            if any(os.path.isdir(os.path.join(r, sub)) for sub in ("diffusion_models", "text_encoders", "vae", "loras")):
+        for r in reversed(dl_roots):
+            if any(os.path.isdir(os.path.join(r, sub)) for sub in ("diffusion_models", "text_encoders", "vae")):
                 target_root = r
                 break
-        if not target_root and roots:
-            target_root = roots[0]
+        if not target_root:
+            for r in dl_roots:
+                if os.path.basename(os.path.normpath(r)).lower() == "models":
+                    target_root = r
+                    break
+        if not target_root and dl_roots:
+            target_root = dl_roots[0]
         return specs, target_root, comfy_checked
 
     def handle_ie_models_check(self, query_params: dict):
