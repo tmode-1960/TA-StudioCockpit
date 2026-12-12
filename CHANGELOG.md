@@ -2,6 +2,15 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.78] – 2026-12-12
+### New Module — Image Edit (Qwen-Image-Edit 2509 / 2511 & Qwen-Image-2.1)
+- **Dedicated Image Edit Tab (`web/index.html`, `web/app.js`, `server.py`, `StudioCockpit.spec`):**
+  - Added the **✏️ Image Edit** module with model selector (`Qwen-Image-Edit-2509`, `Qwen-Image-Edit-2511`, `Qwen-Image-2.1`, and `Qwen-Image-2.1 Turbo`), 4 image input slots (drag & drop, file browse with last-folder memory, and **Send to Image Edit** from other modules), instruction & negative prompts, Lightning LoRA speed presets (4-step / 8-step / standard), Steps, CFG, Seed, and target output size controls.
+  - Added dedicated backend endpoints (`/api/image-edit/run`, progress polling, cancel, and output folder configuration) using standalone workflows (`workflows/image_qwen_image_edit_2509.json`, `workflows/image_qwen_image_edit_2511.json`) and `TextEncodeQwenImage21` / `QwenImage21Cache` support.
+  - Added optional signature/logo overlay (`auto` contrast color & Comfyroll font loading), mouse-wheel zoom & drag-pan in the result viewer with a `🔍 XXX% ✕` reset badge (min `100%`), and `localStorage` persistence for loaded input images and prompts.
+- **Models & Status Tab (`web/index.html`, `web/app.js`, `server.py`):**
+  - Added a **Models & Status** sub-tab with ComfyUI `object_info` / `extra_model_paths` checks, per-model Hugging Face download buttons with live progress/cancel, and a blinking **Restart ComfyUI** prompt after downloads.
+
 ## [v3.77] – 2026-12-12
 ### VideoMaker — `ComfyUI_Eclipse` Fork Migration
 - **H3 Lipsync Dependency (`modules/video_comfy.py`):**

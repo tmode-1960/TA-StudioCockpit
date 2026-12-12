@@ -493,6 +493,51 @@
 
       // Modals
       nav_gallery: "🖼️ Galerie",
+      nav_image_edit: "✏️ Image Edit",
+      btn_send_to_image_edit: "✏️ An Image Edit",
+      btn_send_to_image_edit_title: "Aktuelles Bild an Image Edit übergeben",
+      ie_card_model: "Edit-Modell",
+      ie_lbl_version: "Modell-Version",
+      ie_opt_2511: "Qwen-Image-Edit-2511 (Dez. 2025)",
+      ie_opt_2509: "Qwen-Image-Edit-2509 (Sept. 2025)",
+      ie_lbl_workflow: "Workflow-Template",
+      ie_card_sampling: "Sampling & Seed",
+      ie_lbl_lora: "Lightning LoRA",
+      ie_lora_none: "Keine (Standard / 20 Steps)",
+      ie_lora_4steps: "⚡ Lightning 4-Step LoRA",
+      ie_lora_8steps: "⚡ Lightning 8-Step LoRA",
+      ie_lbl_seed: "Seed (-1 = Zufall)",
+      ie_card_input: "Eingabebild",
+      ie_lbl_img1: "Bild 1 (Pflicht)",
+      ie_lbl_img2: "Bild 2 (Optional)",
+      ie_no_image: "Kein Bild gewählt",
+      ie_drop_title: "Klicken oder Bild hierher ziehen",
+      ie_drop_sub: "PNG, JPG oder WEBP",
+      ie_ready: "✓ Bereit",
+      ie_remove: "Entfernen",
+      ie_browse: "📁 Durchsuchen…",
+      ie_card_prompt: "Edit-Anweisung",
+      ie_prompt_ph: "Beschreibe die gewünschte Bildbearbeitung (z. B. 'Change the background to a sunset beach')...",
+      ie_lbl_neg: "Negativ-Prompt (Optional)",
+      ie_neg_ph: "Unerwünschte Elemente...",
+      ie_btn_generate: "✨ Image Edit starten",
+      ie_chk_signature: "✒️ Mit Signatur rendern (aus Image-Modul)",
+      ie_card_result: "Ergebnis",
+      ie_status_ready: "Bereit",
+      ie_status_running: "Läuft…",
+      ie_status_done: "Fertig",
+      ie_status_no_input: "Kein Eingabebild!",
+      ie_status_error: "Fehler",
+      ie_result_empty: "Noch kein bearbeitetes Bild erzeugt.",
+      ie_tab_result: "🎨 Ergebnis",
+      ie_tab_models: "📦 Models & Status",
+      ie_btn_check_models: "🔄 Status erneut prüfen",
+      ie_restart_hint: "⚠️ Neues Modell heruntergeladen – bitte ComfyUI neu starten, damit es erkannt wird.",
+      ie_btn_download_missing: "⬇️ Fehlende Modelle laden",
+      ie_missing_models_title: "Fehlende Modelle",
+      ie_missing_models_msg: "Einige benötigte Modelle fehlen. Bitte im Tab 'Models & Status' herunterladen.",
+      ie_status_missing: "✕ Fehlt",
+      ie_btn_dl_one: "⬇️ Download",
       settings_title: "⚙️ Einstellungen & Verbindungen",
       settings_sec_general: "🌐 Allgemein",
       settings_badge_general: "Oberfläche",
@@ -1192,6 +1237,51 @@
 
       // Modals
       nav_gallery: "🖼️ Gallery",
+      nav_image_edit: "✏️ Image Edit",
+      btn_send_to_image_edit: "✏️ To Image Edit",
+      btn_send_to_image_edit_title: "Send current image to Image Edit",
+      ie_card_model: "Edit Model",
+      ie_lbl_version: "Model version",
+      ie_opt_2511: "Qwen-Image-Edit-2511 (Dec 2025)",
+      ie_opt_2509: "Qwen-Image-Edit-2509 (Sep 2025)",
+      ie_lbl_workflow: "Workflow template",
+      ie_card_sampling: "Sampling & Seed",
+      ie_lbl_lora: "Lightning LoRA",
+      ie_lora_none: "None (Standard / 20 Steps)",
+      ie_lora_4steps: "⚡ Lightning 4-Step LoRA",
+      ie_lora_8steps: "⚡ Lightning 8-Step LoRA",
+      ie_lbl_seed: "Seed (-1 = random)",
+      ie_card_input: "Input image",
+      ie_lbl_img1: "Image 1 (required)",
+      ie_lbl_img2: "Image 2 (optional)",
+      ie_no_image: "No image selected",
+      ie_drop_title: "Click or drag an image here",
+      ie_drop_sub: "PNG, JPG or WEBP",
+      ie_ready: "✓ Ready",
+      ie_remove: "Remove",
+      ie_browse: "📁 Browse…",
+      ie_card_prompt: "Edit instruction",
+      ie_prompt_ph: "Describe the desired edit (e.g. 'Change the background to a sunset beach')...",
+      ie_lbl_neg: "Negative prompt (optional)",
+      ie_neg_ph: "Unwanted elements...",
+      ie_btn_generate: "✨ Run Image Edit",
+      ie_chk_signature: "✒️ Render with signature (from Image module)",
+      ie_card_result: "Result",
+      ie_status_ready: "Ready",
+      ie_status_running: "Running…",
+      ie_status_done: "Done",
+      ie_status_no_input: "No input image!",
+      ie_status_error: "Error",
+      ie_result_empty: "No edited image yet.",
+      ie_tab_result: "🎨 Result",
+      ie_tab_models: "📦 Models & Status",
+      ie_btn_check_models: "🔄 Check Status Again",
+      ie_restart_hint: "⚠️ New model downloaded – please restart ComfyUI so it is recognized.",
+      ie_btn_download_missing: "⬇️ Download missing models",
+      ie_missing_models_title: "Missing models",
+      ie_missing_models_msg: "Some required models are missing. Please download them in the 'Models & Status' tab.",
+      ie_status_missing: "✕ Missing",
+      ie_btn_dl_one: "⬇️ Download",
       settings_title: "⚙️ Settings & Connections",
       settings_sec_general: "🌐 General",
       settings_badge_general: "Interface",
@@ -1419,6 +1509,8 @@
     return (fallback !== undefined && fallback !== null && fallback !== "") ? fallback : key;
   }
 
+  window.studioT = t;
+  window.showToast = showToast;
   function applyLanguage(lang, persist = false) {
     if (lang !== "de" && lang !== "en") lang = "en";
     currentLang = lang;
@@ -2785,6 +2877,13 @@
     updateOverlayStatusBadge();
     renderLogoPreviewOverlay();
   }
+  window.getOverlayImgState = () => ({
+    enabled: Boolean(chkOverlayImg && chkOverlayImg.checked),
+    filename: currentOverlayImgFilename || "",
+    scale: Math.max(0.05, Math.min(0.50, parseFloat(inpOverlayImgScale ? inpOverlayImgScale.value : "0.25") || 0.25)),
+    pos_x: parseInt(inpOverlayImgPosX ? inpOverlayImgPosX.value : "0", 10) || 0,
+    pos_y: parseInt(inpOverlayImgPosY ? inpOverlayImgPosY.value : "0", 10) || 0,
+  });
 
   if (btnOverlayImgUpload && inpOverlayImgFile) {
     btnOverlayImgUpload.addEventListener("click", () => inpOverlayImgFile.click());
@@ -3625,6 +3724,8 @@
   const inpComfyDir = document.getElementById("inpComfyDir");
   const btnBrowseComfyDir = document.getElementById("btnBrowseComfyDir");
   const inpVideoOutputDir = document.getElementById("inpVideoOutputDir");
+  const inpImageEditOutputDir = document.getElementById("inpImageEditOutputDir");
+  const btnBrowseImageEditOutputDir = document.getElementById("btnBrowseImageEditOutputDir");
   const btnBrowseVideoOutputDir = document.getElementById("btnBrowseVideoOutputDir");
   const inpMusicOutputDir = document.getElementById("inpMusicOutputDir");
   const btnBrowseMusicOutputDir = document.getElementById("btnBrowseMusicOutputDir");
@@ -8119,6 +8220,7 @@
     attachBrowseButton(btnBrowseOutputDir, inpOutputDir, "/api/browse_folder");
     attachBrowseButton(btnBrowseComfyDir, inpComfyDir, "/api/browse_folder");
     attachBrowseButton(btnBrowseVideoOutputDir, inpVideoOutputDir, "/api/browse_folder");
+  attachBrowseButton(btnBrowseImageEditOutputDir, inpImageEditOutputDir, "/api/browse_folder");
     attachBrowseButton(btnBrowseMusicOutputDir, inpMusicOutputDir, "/api/browse_folder");
     attachBrowseButton(btnBrowseLaunchCmd, inpComfyLaunchCmd, "/api/browse_file");
     attachBrowseButton(btnBrowseExtraModelsDir, inpExtraModelsDir, "/api/browse_folder");
@@ -8272,6 +8374,9 @@
             if (justCameOnline) {
               refreshPresetsFromComfy();
               loadLLMModelsFromComfy();
+              if (typeof window.checkIeModels === "function") {
+                window.checkIeModels();
+              }
             }
             const ok = await checkMissingNodes(false);
             if (ok) {
@@ -8464,6 +8569,7 @@
     const restartBtns = [
       btnRestartComfy,
       document.getElementById("btnRestartComfyFromModelPreset"),
+      document.getElementById("ieBtnRestartComfy"),
     ].filter(Boolean);
     const setRestartBtnsBusy = (busy) => {
       restartBtns.forEach((b) => {
@@ -8502,9 +8608,18 @@
                 clearInterval(pollRestart);
                 setRestartBtnsBusy(false);
                 updateLaunchButtonState(true);
+                const ieRst = document.getElementById("ieBtnRestartComfy");
+                if (ieRst) ieRst.classList.remove("btn-restart-blink");
+                const ieHint = document.getElementById("ieRestartHint");
+                if (ieHint) ieHint.style.display = "none";
+                window.__ieNeedsRestart = false;
                 checkComfyStatus();
-                await refreshPresetsFromComfy();
-                await loadLLMModelsFromComfy();
+                try { await refreshPresetsFromComfy(); } catch (_) {}
+                try { await loadLLMModelsFromComfy(); } catch (_) {}
+                if (typeof window.checkIeModels === "function") {
+                  window.checkIeModels();
+                  setTimeout(() => window.checkIeModels(), 2500);
+                }
               }
             }
           } catch (err) {}
@@ -8530,6 +8645,7 @@
 
   btnRestartComfy?.addEventListener("click", () => restartComfyWithConfirm(btnRestartComfy));
   document.getElementById("btnRestartComfyFromModelPreset")?.addEventListener("click", (e) => restartComfyWithConfirm(e.currentTarget));
+  document.getElementById("ieBtnRestartComfy")?.addEventListener("click", (e) => restartComfyWithConfirm(e.currentTarget));
 
   // 11. Settings & Preset Editors Management
   function getComfyUrl() {
@@ -8647,6 +8763,7 @@
         comfy_dir: inpComfyDir ? inpComfyDir.value.trim() : "",
         output_dir: inpOutputDir ? inpOutputDir.value.trim() : "",
         video_output_dir: inpVideoOutputDir ? inpVideoOutputDir.value.trim() : "",
+        image_edit_output_dir: inpImageEditOutputDir ? inpImageEditOutputDir.value.trim() : "",
         music_output_dir: inpMusicOutputDir ? inpMusicOutputDir.value.trim() : "",
         lms_url: inpLmsUrl ? inpLmsUrl.value.trim().replace(/\/+$/, "") : "",
         ollama_url: inpOllamaUrl ? inpOllamaUrl.value.trim().replace(/\/+$/, "") : "",
@@ -10015,6 +10132,7 @@
         }
         if (inpOutputDir) inpOutputDir.value = cfg.output_dir || "";
         if (inpVideoOutputDir) inpVideoOutputDir.value = cfg.video_output_dir || "";
+        if (inpImageEditOutputDir) inpImageEditOutputDir.value = cfg.image_edit_output_dir || "";
         if (inpMusicOutputDir) inpMusicOutputDir.value = cfg.music_output_dir || "";
         if (inpLmsUrl) inpLmsUrl.value = cfg.lms_url || "http://127.0.0.1:1234";
         if (inpOllamaUrl) inpOllamaUrl.value = cfg.ollama_url || "http://127.0.0.1:11434";
@@ -10513,3 +10631,742 @@
   initUpdateChecker();
 
 })();
+
+// Image Edit: persist selected Qwen-Image-Edit version (2509 / 2511) & preview input
+const initImageEditModule = () => {
+  const ieT = (k, fb) => (typeof window.studioT === "function" ? window.studioT(k, fb) : fb);
+  const sel = document.getElementById("ieModelVersion");
+  const badge = document.getElementById("ieWorkflowBadge");
+  const wfPath = document.getElementById("ieWorkflowPath");
+  const syncVersionUI = (applyPresets = false) => {
+    if (!sel) return;
+    const v = sel.value || "2511";
+    const is21 = v === "2.1" || v === "2.1-turbo";
+    if (badge) badge.textContent = v;
+    if (wfPath) {
+      wfPath.textContent = is21
+        ? `TextEncodeQwenImage21 (${v})`
+        : `workflows/image_qwen_image_edit_${v}.json`;
+    }
+    const loraEl = document.getElementById("ieLoraMode");
+    if (loraEl) {
+      if (is21) {
+        loraEl.value = "none";
+        loraEl.disabled = true;
+        loraEl.style.opacity = "0.45";
+      } else {
+        loraEl.disabled = false;
+        loraEl.style.opacity = "";
+      }
+    }
+    const sizeGroup = document.getElementById("ieTargetSizeGroup");
+    if (sizeGroup) sizeGroup.style.display = is21 ? "" : "none";
+    document.querySelectorAll(".ie-slot-21").forEach((el) => {
+      el.style.display = is21 ? "" : "none";
+    });
+    if (applyPresets) {
+      const stepsEl = document.getElementById("ieSteps");
+      const stepsValEl = document.getElementById("ieStepsVal");
+      const cfgEl = document.getElementById("ieCfg");
+      const cfgValEl = document.getElementById("ieCfgVal");
+      if (v === "2.1-turbo") {
+        if (stepsEl) stepsEl.value = "8";
+        if (stepsValEl) stepsValEl.textContent = "8";
+        if (cfgEl) cfgEl.value = "1";
+        if (cfgValEl) cfgValEl.textContent = "1.0";
+      } else if (v === "2.1") {
+        if (stepsEl) stepsEl.value = "25";
+        if (stepsValEl) stepsValEl.textContent = "25";
+        if (cfgEl) cfgEl.value = "1";
+        if (cfgValEl) cfgValEl.textContent = "1.0";
+      } else if (!loraEl || loraEl.value === "none") {
+        if (stepsEl) stepsEl.value = "20";
+        if (stepsValEl) stepsValEl.textContent = "20";
+        if (cfgEl) cfgEl.value = "4";
+        if (cfgValEl) cfgValEl.textContent = "4.0";
+      }
+    }
+  };
+  if (sel) {
+    const storageKey = "ta_ie_model_version";
+    const saved = localStorage.getItem(storageKey);
+    if (saved && Array.from(sel.options).some((o) => o.value === saved)) {
+      sel.value = saved;
+    }
+    syncVersionUI(false);
+    sel.addEventListener("change", () => {
+      localStorage.setItem(storageKey, sel.value);
+      syncVersionUI(true);
+    });
+  }
+
+  // Image slots (drag & drop, click, browse)
+  const ieImages = { 1: "", 2: "", 3: "", 4: "" };
+  const ieImageNames = { 1: "", 2: "", 3: "", 4: "" };
+  const IE_STATE_KEY = "ta_ie_state_v1";
+  const IE_IMAGES_KEY = "ta_ie_images_v1";
+  let ieRestoring = false;
+  const saveIeState = () => {
+    if (ieRestoring) return;
+    try {
+      const state = {
+        prompt: (document.getElementById("iePrompt") || {}).value || "",
+        neg_prompt: (document.getElementById("ieNegPrompt") || {}).value || "",
+      };
+      localStorage.setItem(IE_STATE_KEY, JSON.stringify(state));
+    } catch (_) {}
+  };
+  const saveIeImages = () => {
+    if (ieRestoring) return;
+    try {
+      const payload = {};
+      for (const k of [1, 2, 3, 4]) {
+        if (ieImages[k]) payload[k] = { dataUrl: ieImages[k], name: ieImageNames[k] || "bild.png" };
+      }
+      localStorage.setItem(IE_IMAGES_KEY, JSON.stringify(payload));
+    } catch (_) {}
+  };
+
+  // Mouse-wheel zoom & drag-pan for ieResultStage / ieResultImg
+  (() => {
+    const stage = document.getElementById("ieResultStage");
+    const img = document.getElementById("ieResultImg");
+    const badge = document.getElementById("ieZoomBadge");
+    if (!stage || !img) return;
+    let scale = 1, panX = 0, panY = 0, dragging = false, startX = 0, startY = 0;
+    const apply = () => {
+      img.style.transform = scale > 1 ? `translate(${panX}px, ${panY}px) scale(${scale})` : "";
+      stage.style.cursor = scale > 1 ? (dragging ? "grabbing" : "grab") : "default";
+      if (badge) {
+        if (scale > 1) {
+          badge.textContent = `🔍 ${Math.round(scale * 100)}% ✕`;
+          badge.style.display = "inline-flex";
+        } else {
+          badge.style.display = "none";
+        }
+      }
+    };
+    const reset = () => { scale = 1; panX = 0; panY = 0; apply(); };
+    if (badge) {
+      badge.addEventListener("mousedown", (e) => e.stopPropagation());
+      badge.addEventListener("click", reset);
+    }
+    img.addEventListener("load", reset);
+    stage.addEventListener("wheel", (e) => {
+      if (img.style.display === "none") return;
+      e.preventDefault();
+      const factor = e.deltaY < 0 ? 1.12 : 0.89;
+      scale = Math.min(8, Math.max(1, scale * factor));
+      if (scale <= 1.02) { scale = 1; panX = 0; panY = 0; }
+      apply();
+    }, { passive: false });
+    stage.addEventListener("mousedown", (e) => {
+      if (scale <= 1 || img.style.display === "none") return;
+      dragging = true; startX = e.clientX - panX; startY = e.clientY - panY; apply();
+    });
+    window.addEventListener("mousemove", (e) => {
+      if (!dragging) return;
+      panX = e.clientX - startX; panY = e.clientY - startY; apply();
+    });
+    window.addEventListener("mouseup", () => { if (dragging) { dragging = false; apply(); } });
+    stage.addEventListener("dblclick", reset);
+  })();
+  const setSlot = (slotEl, dataUrl, name) => {
+    const n = slotEl.dataset.slot;
+    ieImages[n] = dataUrl || "";
+    ieImageNames[n] = dataUrl ? (name || "bild.png") : "";
+    const empty = slotEl.querySelector(".ie-empty");
+    const prev = slotEl.querySelector(".ie-preview");
+    const thumb = slotEl.querySelector(".ie-thumb");
+    const fname = slotEl.querySelector(".ie-filename");
+    const badgeEl = slotEl.querySelector(".ie-name-badge");
+    if (dataUrl) {
+      thumb.src = dataUrl;
+      fname.textContent = name || "bild.png";
+      if (badgeEl) { badgeEl.textContent = name || "bild.png"; badgeEl.removeAttribute("data-i18n"); }
+      empty.style.display = "none";
+      prev.style.display = "flex";
+    } else {
+      thumb.src = "";
+      if (badgeEl) { badgeEl.setAttribute("data-i18n", "ie_no_image"); badgeEl.textContent = ieT("ie_no_image", "Kein Bild gewählt"); }
+      empty.style.display = "";
+      prev.style.display = "none";
+    }
+    saveIeImages();
+  };
+  const loadFileIntoSlot = (slotEl, file) => {
+    if (!file || !file.type.startsWith("image/")) return;
+    const r = new FileReader();
+    r.onload = (e) => setSlot(slotEl, e.target.result, file.name);
+    r.readAsDataURL(file);
+  };
+  // Restore persisted prompts & images
+  (() => {
+    ieRestoring = true;
+    try {
+      const rawState = localStorage.getItem(IE_STATE_KEY);
+      if (rawState) {
+        const s = JSON.parse(rawState);
+        const pEl = document.getElementById("iePrompt");
+        const nEl = document.getElementById("ieNegPrompt");
+        if (pEl && typeof s.prompt === "string") pEl.value = s.prompt;
+        if (nEl && typeof s.neg_prompt === "string") nEl.value = s.neg_prompt;
+      }
+      const rawImgs = localStorage.getItem(IE_IMAGES_KEY);
+      if (rawImgs) {
+        const imgs = JSON.parse(rawImgs);
+        for (const k of [1, 2, 3, 4]) {
+          const entry = imgs && imgs[k];
+          if (entry && entry.dataUrl) {
+            const slotEl = document.querySelector(`#moduleImageEditView .ie-slot[data-slot="${k}"]`);
+            if (slotEl) setSlot(slotEl, entry.dataUrl, entry.name);
+          }
+        }
+      }
+    } catch (_) {}
+    ieRestoring = false;
+    const pEl = document.getElementById("iePrompt");
+    const nEl = document.getElementById("ieNegPrompt");
+    if (pEl) pEl.addEventListener("input", saveIeState);
+    if (nEl) nEl.addEventListener("input", saveIeState);
+  })();
+  document.querySelectorAll("#moduleImageEditView .ie-slot").forEach((slotEl) => {
+    const input = slotEl.querySelector(".ie-file");
+    const zone = slotEl.querySelector(".ie-dropzone");
+    slotEl.querySelector(".ie-empty").addEventListener("click", () => input.click());
+    slotEl.querySelector(".ie-browse").addEventListener("click", async () => {
+      try {
+        const resp = await fetch("/api/browse_i2i_image");
+        if (!resp.ok) return;
+        const data = await resp.json();
+        if (!data || !data.b64 || !data.name) return;
+        setSlot(slotEl, `data:${data.mime || "image/png"};base64,${data.b64}`, data.name);
+      } catch (err) {
+        console.warn("Image Edit browse failed:", err);
+      }
+    });
+    slotEl.querySelector(".ie-remove").addEventListener("click", (e) => {
+      e.stopPropagation();
+      input.value = "";
+      setSlot(slotEl, "", "");
+    });
+    input.addEventListener("change", () => loadFileIntoSlot(slotEl, input.files && input.files[0]));
+    zone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      zone.classList.add("dragover");
+    });
+    zone.addEventListener("dragleave", (e) => {
+      e.preventDefault();
+      zone.classList.remove("dragover");
+    });
+    zone.addEventListener("drop", async (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      zone.classList.remove("dragover");
+      const f = e.dataTransfer.files && e.dataTransfer.files[0];
+      if (f) {
+        loadFileIntoSlot(slotEl, f);
+        return;
+      }
+      const url = e.dataTransfer.getData("text/uri-list") || e.dataTransfer.getData("text/plain");
+      if (url) await setSlotFromUrl(slotEl, url.trim());
+    });
+  });
+
+  const setSlotFromUrl = async (slotEl, url) => {
+    if (url.startsWith("data:")) {
+      setSlot(slotEl, url, "bild.png");
+      return;
+    }
+    const resp = await fetch(url);
+    const blob = await resp.blob();
+    const dataUrl = await new Promise((res, rej) => {
+      const r = new FileReader();
+      r.onload = (ev) => res(ev.target.result);
+      r.onerror = rej;
+      r.readAsDataURL(blob);
+    });
+    let name = "bild.png";
+    try {
+      const u = new URL(url, location.href);
+      name = decodeURIComponent(u.searchParams.get("filename") || u.pathname.split("/").pop() || name);
+    } catch (_) {}
+    setSlot(slotEl, dataUrl, name);
+  };
+
+  window.sendImageToImageEdit = async (src) => {
+    const slot1 = document.querySelector('#moduleImageEditView .ie-slot[data-slot="1"]');
+    if (!slot1 || !src) return;
+    if (typeof window.switchStudioModule === "function") window.switchStudioModule("image-edit");
+    try {
+      await setSlotFromUrl(slot1, src);
+    } catch (err) {
+      console.error("sendImageToImageEdit failed", err);
+    }
+  };
+
+  const btnSendIE = document.getElementById("btnSendToImageEdit");
+  if (btnSendIE) {
+    btnSendIE.addEventListener("click", () => {
+      const mainImg = document.getElementById("mainPreview");
+      const cmpImg = document.getElementById("compareAfterImg");
+      const imgEl = mainImg && mainImg.style.display !== "none" && mainImg.src ? mainImg : cmpImg;
+      if (imgEl && imgEl.src) window.sendImageToImageEdit(imgEl.src);
+    });
+  }
+
+  const ieAlertModal = document.getElementById("ieAlertModal");
+  const ieAlertIcon = document.getElementById("ieAlertIcon");
+  const ieAlertTitle = document.getElementById("ieAlertTitle");
+  const ieAlertMessage = document.getElementById("ieAlertMessage");
+  const ieAlertOkBtn = document.getElementById("ieAlertOkBtn");
+  const ieAlertCloseBtn = document.getElementById("ieAlertCloseBtn");
+  const closeIeAlert = () => { if (ieAlertModal) ieAlertModal.style.display = "none"; };
+  const showIeAlert = (title, message, icon = "⚠️") => {
+    if (!ieAlertModal) return;
+    if (ieAlertIcon) ieAlertIcon.textContent = icon;
+    if (ieAlertTitle) ieAlertTitle.textContent = title;
+    if (ieAlertMessage) ieAlertMessage.textContent = message;
+    ieAlertModal.style.display = "flex";
+    if (ieAlertOkBtn) ieAlertOkBtn.focus();
+  };
+  if (ieAlertOkBtn) ieAlertOkBtn.addEventListener("click", closeIeAlert);
+  if (ieAlertCloseBtn) ieAlertCloseBtn.addEventListener("click", closeIeAlert);
+  if (ieAlertModal) ieAlertModal.addEventListener("click", (e) => { if (e.target === ieAlertModal) closeIeAlert(); });
+
+  const btnGen = document.getElementById("ieBtnGenerate");
+  const statusBadge = document.getElementById("ieStatusBadge");
+  const setStatus = (txt) => {
+    if (statusBadge) {
+      statusBadge.removeAttribute("data-i18n");
+      statusBadge.textContent = txt;
+    }
+  };
+
+  // Column 3 Tabs: Result vs Models & Status
+  const ieTabResult = document.getElementById("ieTabResult");
+  const ieTabModels = document.getElementById("ieTabModels");
+  const ieModelsList = document.getElementById("ieModelsList");
+  const ieDlWrap = document.getElementById("ieDownloadProgressWrap");
+  const ieDlFile = document.getElementById("ieDownloadFile");
+  const ieDlPct = document.getElementById("ieDownloadPct");
+  const ieDlBar = document.getElementById("ieDownloadBar");
+
+  const switchIeTab = (tabName) => {
+    document.querySelectorAll("#moduleImageEditView .ie-tab-btn").forEach((b) => {
+      b.classList.toggle("active", b.dataset.ieTab === tabName);
+    });
+    if (ieTabResult) ieTabResult.style.display = tabName === "result" ? "flex" : "none";
+    if (ieTabModels) ieTabModels.style.display = tabName === "models" ? "flex" : "none";
+  };
+
+  const startIeDownload = async (keys, triggerBtn) => {
+    if (triggerBtn) triggerBtn.disabled = true;
+    const v = sel ? sel.value : "2511";
+    try {
+      const resp = await fetch("/api/image-edit/models/download", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ version: v, keys }),
+      });
+      const data = await resp.json();
+      if (!resp.ok || !data.ok) throw new Error(data.error || `HTTP ${resp.status}`);
+      if (data.message && !data.started) {
+        showIeAlert("Models & Status", data.message, "✅");
+        checkIeModels();
+        if (triggerBtn) triggerBtn.disabled = false;
+        return;
+      }
+      if (ieDlWrap) ieDlWrap.style.display = "block";
+      const timer = setInterval(async () => {
+        try {
+          const pr = await fetch("/api/image-edit/models/download_progress");
+          const p = await pr.json();
+          if (ieDlFile) ieDlFile.textContent = p.current_file || "...";
+          if (ieDlPct) ieDlPct.textContent = `${p.percent || 0}%`;
+          if (ieDlBar) ieDlBar.style.width = `${p.percent || 0}%`;
+          if (!p.active) {
+            clearInterval(timer);
+            if (ieDlWrap) ieDlWrap.style.display = "none";
+            if (triggerBtn) triggerBtn.disabled = false;
+            if (p.error) {
+              showIeAlert(ieT("ie_status_error", "Fehler"), p.error, "❌");
+            } else {
+              window.__ieNeedsRestart = true;
+              checkIeModels();
+              if (typeof window.showToast === "function") {
+                window.showToast(ieT("ie_restart_hint", "⚠️ Neues Modell heruntergeladen – bitte ComfyUI neu starten, damit es erkannt wird."), "warning", 5000);
+              }
+            }
+          }
+        } catch (_) {}
+      }, 600);
+    } catch (err) {
+      if (triggerBtn) triggerBtn.disabled = false;
+      showIeAlert(ieT("ie_status_error", "Fehler"), err.message, "❌");
+    }
+  };
+
+  const checkIeModels = async () => {
+    if (!ieModelsList) return;
+    const v = sel ? sel.value : "2511";
+    const isDe = (document.documentElement.lang || "en") === "de";
+    try {
+      const resp = await fetch(`/api/image-edit/models/check?version=${encodeURIComponent(v)}`);
+      const data = await resp.json();
+      if (!data.ok) return;
+      const items = data.items || [];
+      const reqMissing = items.filter((it) => it.required && !it.installed);
+      const reqItems = items.filter((it) => it.required);
+      const optItems = items.filter((it) => !it.required);
+
+      const renderRow = (it) => {
+        const badgeHtml = it.installed
+          ? `<span style="background:rgba(51,214,166,0.15); color:var(--accent2); padding:3px 8px; border-radius:4px; font-size:11px; font-weight:600; white-space:nowrap;">${isDe ? "Installiert ✅" : "Installed ✅"}</span>`
+          : `<button type="button" class="btn-action ie-dl-one" data-key="${it.key}" style="padding:4px 10px; font-size:11px; white-space:nowrap;">⬇ Download</button>`;
+        return `
+          <div class="model-item" style="display:flex; align-items:center; justify-content:space-between; gap:12px; padding:8px 10px; border-bottom:1px solid var(--border, #2a2f3a);">
+            <div style="min-width:0;">
+              <b>${it.category}</b><br>
+              <span style="font-size:11px; color:var(--mute);">${it.name}</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
+              <span class="model-size" style="font-size:12px; color:var(--accent2); white-space:nowrap;">${it.size}</span>
+              ${badgeHtml}
+            </div>
+          </div>
+        `;
+      };
+
+      const bannerHtml = reqMissing.length === 0
+        ? `<div style="color:var(--accent2); font-weight:600; padding:12px; background:rgba(51,214,166,0.1); border-radius:8px; border:1px solid var(--accent2);">✅ ${isDe ? "Alle benötigten Modelle sind vorhanden und bereit!" : "All required models are present and ready to render!"}</div>`
+        : `<div style="color:var(--warn, #f59e0b); font-weight:600; padding:12px; background:rgba(245,158,11,0.08); border-radius:8px; border:1px solid var(--warn, #f59e0b);">⚠️ ${isDe ? `${reqMissing.length} von ${reqItems.length} benötigten Modellen fehlen.` : `${reqMissing.length} of ${reqItems.length} required models are missing.`}</div>`;
+
+      const rootHtml = data.models_root
+        ? `<p style="font-size:12px; color:var(--mute); margin:8px 0 0 0;">${isDe ? "Modell-Ordner:" : "All checkpoints are available in:"}<br><code>${data.models_root}</code></p>`
+        : "";
+
+      ieModelsList.innerHTML = `
+        ${bannerHtml}
+        ${rootHtml}
+        <div class="model-list" style="border:1px solid var(--border, #2a2f3a); border-radius:8px; overflow:hidden; background:var(--panel2, #1b2029); margin-top:6px;">
+          ${reqItems.map(renderRow).join("")}
+        </div>
+        ${optItems.length ? `
+          <div style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border, #2a2f3a);">
+            <div style="font-size:12px; font-weight:600; color:var(--text); margin-bottom:8px;">${isDe ? "Optionale Addons &amp; LoRAs" : "Optional Addons &amp; LoRAs"}</div>
+            <div class="model-list" style="border:1px solid var(--border, #2a2f3a); border-radius:8px; overflow:hidden; background:var(--panel2, #1b2029);">
+              ${optItems.map(renderRow).join("")}
+            </div>
+          </div>
+        ` : ""}
+      `;
+
+      const ieRstBtn = document.getElementById("ieBtnRestartComfy");
+      const ieRstHint = document.getElementById("ieRestartHint");
+      const isComfyOnline = Boolean(data.comfy_checked);
+      const anyNotInComfy = isComfyOnline && items.some((it) => it.installed && it.in_comfy === false);
+      if (isComfyOnline && !anyNotInComfy) {
+        window.__ieNeedsRestart = false;
+      }
+      const showRestartBlink = Boolean(window.__ieNeedsRestart || anyNotInComfy);
+      if (ieRstBtn) ieRstBtn.classList.toggle("btn-restart-blink", showRestartBlink);
+      if (ieRstHint) ieRstHint.style.display = showRestartBlink ? "block" : "none";
+
+      ieModelsList.querySelectorAll(".ie-dl-one").forEach((btn) => {
+        btn.addEventListener("click", () => startIeDownload([btn.dataset.key], btn));
+      });
+    } catch (e) {
+      console.warn("checkIeModels failed", e);
+    }
+  };
+  window.checkIeModels = checkIeModels;
+
+  document.querySelectorAll("#moduleImageEditView .ie-tab-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      switchIeTab(btn.dataset.ieTab);
+      if (btn.dataset.ieTab === "models") checkIeModels();
+    });
+  });
+
+  if (sel) sel.addEventListener("change", () => { checkIeModels(); });
+  document.getElementById("ieBtnCheckModels")?.addEventListener("click", checkIeModels);
+  checkIeModels();
+  const resImg = document.getElementById("ieResultImg");
+  const resPlaceholder = document.getElementById("ieResultPlaceholder");
+
+  const ieBtnProgressFill = document.getElementById("ieBtnProgressFill");
+  const ieBtnGenerateText = document.getElementById("ieBtnGenerateText");
+  const ieBtnCancel = document.getElementById("ieBtnCancelGenerate");
+  const ieChkSig = document.getElementById("ieWithSignature");
+
+  if (ieChkSig) {
+    try {
+      const savedSig = localStorage.getItem("sc_ie_with_signature");
+      if (savedSig === "1") ieChkSig.checked = true;
+    } catch (_) {}
+    ieChkSig.addEventListener("change", () => {
+      try { localStorage.setItem("sc_ie_with_signature", ieChkSig.checked ? "1" : "0"); } catch (_) {}
+    });
+  }
+
+  const collectIeSignatureOverlays = () => {
+    if (!ieChkSig || !ieChkSig.checked) return [];
+    const overlays = [];
+    const readOverlay = (prefix, forceText = false) => {
+      const chk = document.getElementById(`chk${prefix}`);
+      const txtEl = document.getElementById(`txt${prefix}`);
+      const txt = txtEl ? txtEl.value.trim() : "";
+      if (!txt) return;
+      if (!forceText && chk && !chk.checked) return;
+      overlays.push({
+        type: "text",
+        text: txt,
+        font_name: (document.getElementById(`sel${prefix}Font`) || {}).value || "Caveat-VariableFont_wght.ttf",
+        font_size: parseInt((document.getElementById(`inp${prefix}Size`) || {}).value || "18", 10),
+        font_color: (document.getElementById(`sel${prefix}Color`) || {}).value || "white",
+        align: (document.getElementById(`sel${prefix}Align`) || {}).value || "bottom",
+        justify: (document.getElementById(`sel${prefix}Justify`) || {}).value || "right",
+        pos_x: parseInt((document.getElementById(`inp${prefix}PosX`) || {}).value || "-15", 10),
+        pos_y: parseInt((document.getElementById(`inp${prefix}PosY`) || {}).value || "-15", 10),
+        rotation: parseFloat((document.getElementById(`inp${prefix}Rotation`) || {}).value || "0"),
+        margins: parseInt((document.getElementById(`inp${prefix}Margins`) || {}).value || "0", 10),
+      });
+    };
+    readOverlay("OverlaySig", true);
+    readOverlay("OverlayAI", false);
+    if (typeof window.getOverlayImgState === "function") {
+      const imgSig = window.getOverlayImgState();
+      if (imgSig && imgSig.enabled && imgSig.filename) {
+        overlays.push({
+          type: "image",
+          filename: imgSig.filename,
+          scale: imgSig.scale,
+          pos_x: imgSig.pos_x,
+          pos_y: imgSig.pos_y,
+        });
+      }
+    }
+    return overlays;
+  };
+
+  if (ieBtnCancel) {
+    ieBtnCancel.addEventListener("click", async () => {
+      ieBtnCancel.disabled = true;
+      ieBtnCancel.innerHTML = `<span class="icon">⏳</span><span>${ieT("btn_cancel_cancelling", "Breche ab...")}</span>`;
+      try {
+        await fetch("/api/cancel_generation", { method: "POST" });
+        if (typeof window.showToast === "function") {
+          window.showToast(ieT("toast_cancel_request", "Generierung wird abgebrochen..."), "info", 2000);
+        }
+      } catch (e) {
+        if (typeof window.showToast === "function") {
+          window.showToast(ieT("toast_cancel_error", "Fehler beim Abbrechen: ") + e.message, "error", 3000);
+        }
+      }
+    });
+  }
+
+  const resetIeGenerateBtn = () => {
+    if (ieBtnProgressFill) ieBtnProgressFill.style.width = "0%";
+    if (ieBtnGenerateText) ieBtnGenerateText.textContent = ieT("ie_btn_generate", "✨ Image Edit starten");
+    if (btnGen) {
+      btnGen.disabled = false;
+      btnGen.classList.remove("generating");
+    }
+    if (ieBtnCancel) {
+      ieBtnCancel.style.display = "none";
+      ieBtnCancel.disabled = false;
+      ieBtnCancel.innerHTML = `<span class="icon">🛑</span><span>${ieT("btn_cancel_generate", "Aktion abbrechen")}</span>`;
+    }
+  };
+
+  const loraSel = document.getElementById("ieLoraMode");
+  const applyIeLoraDefaults = (mode) => {
+    const stepsEl = document.getElementById("ieSteps");
+    const stepsValEl = document.getElementById("ieStepsVal");
+    const cfgEl = document.getElementById("ieCfg");
+    const cfgValEl = document.getElementById("ieCfgVal");
+    if (mode === "4steps") {
+      if (stepsEl) stepsEl.value = "4";
+      if (stepsValEl) stepsValEl.textContent = "4";
+      if (cfgEl) cfgEl.value = "1";
+      if (cfgValEl) cfgValEl.textContent = "1.0";
+    } else if (mode === "8steps") {
+      if (stepsEl) stepsEl.value = "8";
+      if (stepsValEl) stepsValEl.textContent = "8";
+      if (cfgEl) cfgEl.value = "1";
+      if (cfgValEl) cfgValEl.textContent = "1.0";
+    } else {
+      if (stepsEl) stepsEl.value = "20";
+      if (stepsValEl) stepsValEl.textContent = "20";
+      if (cfgEl) cfgEl.value = "4";
+      if (cfgValEl) cfgValEl.textContent = "4.0";
+    }
+  };
+  if (loraSel) {
+    try {
+      const savedLora = localStorage.getItem("sc_ie_lora_mode");
+      if (savedLora && ["none", "4steps", "8steps"].includes(savedLora)) {
+        loraSel.value = savedLora;
+        applyIeLoraDefaults(savedLora);
+      }
+    } catch (_) {}
+    loraSel.addEventListener("change", () => {
+      try { localStorage.setItem("sc_ie_lora_mode", loraSel.value); } catch (_) {}
+      applyIeLoraDefaults(loraSel.value);
+    });
+  }
+
+  if (btnGen) {
+    btnGen.addEventListener("click", async () => {
+      if (!ieImages[1]) {
+        const msg = ieT("ie_status_no_input", "Kein Eingabebild!");
+        setStatus(msg, "#f59e0b");
+        showIeAlert(ieT("ie_card_input", "Eingabebild"), msg, "⚠️");
+        return;
+      }
+
+      btnGen.disabled = true;
+      btnGen.classList.add("generating");
+      if (ieBtnCancel) {
+        ieBtnCancel.style.display = "flex";
+        ieBtnCancel.disabled = false;
+        ieBtnCancel.innerHTML = `<span class="icon">🛑</span><span>${ieT("btn_cancel_generate", "Aktion abbrechen")}</span>`;
+      }
+      const runMsg = ieT("ie_status_running", "Läuft…");
+      setStatus(runMsg, "var(--accent2)");
+      if (ieBtnProgressFill) ieBtnProgressFill.style.width = "5%";
+      if (ieBtnGenerateText) ieBtnGenerateText.textContent = ieT("btn_generate_sending", "Sende an ComfyUI...");
+      if (typeof window.showToast === "function") window.showToast(runMsg, "info", 2500);
+      try {
+        const image1_b64 = ieImages[1];
+        const image2_b64 = ieImages[2] || "";
+        const image3_b64 = ieImages[3] || "";
+        const image4_b64 = ieImages[4] || "";
+        const targetSizeEl = document.getElementById("ieTargetSize");
+        const target_size = targetSizeEl ? targetSizeEl.value : "original";
+        const payload = {
+          version: sel ? sel.value : "2511",
+          lora_mode: loraSel ? loraSel.value : "none",
+          prompt: (document.getElementById("iePrompt") || {}).value || "",
+          neg_prompt: (document.getElementById("ieNegPrompt") || {}).value || "",
+          steps: parseInt((document.getElementById("ieSteps") || {}).value || "20", 10),
+          cfg: parseFloat((document.getElementById("ieCfg") || {}).value || "4.0"),
+          seed: parseInt((document.getElementById("ieSeed") || {}).value || "-1", 10),
+          image1_b64,
+          image2_b64,
+          image3_b64,
+          image4_b64,
+          target_size,
+          signature: collectIeSignatureOverlays(),
+        };
+        const resp = await fetch("/api/image-edit/run", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await resp.json();
+        if (!resp.ok || !data.ok) {
+          const errStr = data.error || `HTTP ${resp.status}`;
+          if (data.missing_models || /Value not in list/i.test(errStr)) {
+            switchIeTab("models");
+            checkIeModels();
+            setStatus(ieT("ie_missing_models_title", "Fehlende Modelle"));
+            showIeAlert(
+              ieT("ie_missing_models_title", "Fehlende Modelle"),
+              data.missing_models ? errStr : `${ieT("ie_missing_models_msg", "Einige benötigte Modelle fehlen. Bitte im Tab 'Models & Status' herunterladen.")}\n\n(${errStr})`,
+              "⚠️"
+            );
+            return;
+          }
+          throw new Error(errStr);
+        }
+
+        const promptId = data.prompt_id;
+        if (!promptId) {
+          if (resImg && data.image_url) {
+            resImg.src = data.image_url;
+            resImg.style.display = "block";
+          }
+          if (resPlaceholder) resPlaceholder.style.display = "none";
+          const doneMsg = ieT("ie_status_done", "Fertig");
+          setStatus(doneMsg, "#22c55e");
+          if (ieBtnProgressFill) ieBtnProgressFill.style.width = "100%";
+          if (typeof window.showToast === "function") window.showToast(doneMsg, "success", 3000);
+          return;
+        }
+
+        if (ieBtnProgressFill) ieBtnProgressFill.style.width = "15%";
+        if (ieBtnGenerateText) ieBtnGenerateText.textContent = ieT("btn_generate_computing", "ComfyUI rechnet...");
+
+        const jobResult = await new Promise((resolve, reject) => {
+          let pollCount = 0;
+          const pollTimer = setInterval(async () => {
+            pollCount++;
+            const elapsedSec = (pollCount * 0.6).toFixed(1);
+            try {
+              const pr = await fetch(`/api/poll_generation?prompt_id=${encodeURIComponent(promptId)}`);
+              if (!pr.ok) return;
+              const job = await pr.json();
+
+              if (job.progress && job.status === "running") {
+                const val = Number(job.progress.value || 0);
+                const max = Number(job.progress.max || 0);
+                if (max > 0) {
+                  const pct = Math.min(95, Math.round(15 + (val / max) * 80));
+                  const lbl = `Step ${val}/${max} (${elapsedSec}s)`;
+                  if (ieBtnProgressFill) ieBtnProgressFill.style.width = `${pct}%`;
+                  if (ieBtnGenerateText) ieBtnGenerateText.textContent = `${ieT("btn_generate_step", "Generiere... Step")} ${val}/${max} (${elapsedSec}s)`;
+                  setStatus(lbl, "var(--accent2)");
+                }
+              } else if (job.status === "running") {
+                const estPct = Math.min(20 + pollCount * 1.5, 90);
+                if (ieBtnProgressFill) ieBtnProgressFill.style.width = `${estPct}%`;
+                if (ieBtnGenerateText) ieBtnGenerateText.textContent = `${ieT("btn_generate_running", "Generiere...")} (${elapsedSec}s)`;
+              }
+
+              if (job.status === "done") {
+                clearInterval(pollTimer);
+                if (ieBtnProgressFill) ieBtnProgressFill.style.width = "100%";
+                resolve(job);
+              } else if (job.status === "interrupted" || job.status === "cancelled") {
+                clearInterval(pollTimer);
+                reject(new Error(ieT("toast_cancelled", "Generierung wurde abgebrochen.")));
+              } else if (job.status === "error") {
+                clearInterval(pollTimer);
+                reject(new Error(job.error || ieT("toast_gen_error", "Fehler bei der Generierung in ComfyUI.")));
+              }
+            } catch (_) {}
+          }, 600);
+        });
+
+        if (resImg && jobResult.image_url) {
+          resImg.src = jobResult.image_url;
+          resImg.style.display = "block";
+        }
+        if (resPlaceholder) resPlaceholder.style.display = "none";
+        const doneMsg = ieT("ie_status_done", "Fertig");
+        setStatus(doneMsg, "#22c55e");
+        if (typeof window.showToast === "function") window.showToast(doneMsg, "success", 3000);
+      } catch (err) {
+        const isCancelled = err.message === ieT("toast_cancelled", "Generierung wurde abgebrochen.");
+        const errMsg = isCancelled ? err.message : `${ieT("ie_status_error", "Fehler")}: ${err.message}`;
+        setStatus(errMsg, isCancelled ? "#f59e0b" : "#ef4444");
+        if (isCancelled) {
+          if (typeof window.showToast === "function") window.showToast(errMsg, "warning", 3000);
+        } else {
+          showIeAlert(ieT("ie_status_error", "Fehler"), err.message, "❌");
+        }
+      } finally {
+        resetIeGenerateBtn();
+      }
+    });
+  }
+};
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", initImageEditModule);
+} else {
+  initImageEditModule();
+}

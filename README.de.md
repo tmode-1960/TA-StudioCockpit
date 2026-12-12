@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v3.77 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.78 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -185,6 +185,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v3.78:**
+  * **Neues Modul — Image Edit (`web/index.html`, `web/app.js`, `server.py`, `workflows/image_qwen_image_edit_*.json`):** Neues **✏️ Image Edit**-Modul für `Qwen-Image-Edit-2509`, `Qwen-Image-Edit-2511`, `Qwen-Image-2.1` und `Qwen-Image-2.1 Turbo` mit 4 Bild-Slots, Lightning-LoRA-Presets (4/8 Steps), optionalem Signatur-Overlay, Zoom-/Pan-Viewer mit `🔍 XXX% ✕`-Reset-Badge, `localStorage`-Speicherung für Bilder & Prompts sowie **Models & Status**-Tab mit Hugging-Face-Modell-Downloads.
+
 * **v3.77:**
   * **VideoMaker — `ComfyUI_Eclipse`-Fork-Migration (`modules/video_comfy.py`):** Die `ComfyUI_Eclipse`-Abhängigkeits-URL vom veralteten Repository `r-vage/ComfyUI_Eclipse` auf den Fork `tmode-1960/ComfyUI_Eclipse` umgestellt, um eine zuverlässige H3-Lipsync-Installation sicherzustellen.
 
@@ -198,11 +201,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v3.73:**
   * **UI-Fix — Dark-Theme-Styling für Zahlenfelder & `Ideogram 4 Scheduler` (`web/style.css`, `web/index.html`):** `input[type="number"]` in die globalen Dark-Theme-Eingaberegeln (`--panel-alt`, `--line`, `--accent`-Fokus) aufgenommen und die **Ideogram 4 Scheduler**-Felder (`mu`, `std`, `alpha`) auf `.overlay-mini-field` umgestellt.
 
+<details>
+<summary>Ältere Releases (v1.21 – v3.72)</summary>
+
 * **v3.72:**
   * **Image Studio — `Ideogram 4.6 Dev (20 Steps)`-Preset & Scheduler-Steuerung (`server.py`, `comfy_client.py`, `web/index.html`, `web/app.js`):** Zusätzliches Sampler-Preset `"Ideogram 4.6 Dev (20 Steps)"` (`20` Steps, `euler`/`simple`, `CFG 1.0`) neben dem bestehenden 12-Step-Preset ergänzt sowie einen nur bei Ideogram-Modellen sichtbaren **Ideogram 4 Scheduler**-Bereich (`mu`, `std`, `alpha` mit Defaults `1.25 / 2.25 / 0.25` und Reset) für `Ideogram4Scheduler` (`2146`) eingebaut.
-
-<details>
-<summary>Ältere Releases (v1.21 – v3.71)</summary>
 
 * **v3.71:**
   * **Workflow-Layout-Bereinigung & neuer Standard (`workflows/TA-FLEXMOD-LLM_v2.96.json`, `server.py`, `StudioCockpit.spec`):** `TA-FLEXMOD-LLM_v2.96.json` erstellt – alle Node- und Titelleisten-Überlappungen in **Model Loader / Attention / LORA Manager**, **Prompting**, **SVE & KSampler & VAE Decode** sowie **SeedVR2 Upscaler** behoben (bei unveränderten Überschriften, Verbindungen, Werten und versteckten `SetNode`/`GetNode`-Positionen), die Copyright-Logo-Overlay-Nodes (`2131`–`2138`) bündig ausgerichtet und farblich an `CR Overlay Text` angeglichen, `v2.96` als neuen Standard-Workflow (`WORKFLOW_VERSION = "v2.96"`) aktiviert und die veralteten Workflow-Dateien `v2.93`–`v2.95` entfernt.

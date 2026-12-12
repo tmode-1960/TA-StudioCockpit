@@ -41,7 +41,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "3.77"
+APP_VERSION = "3.78"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -347,7 +347,7 @@ def sanitize_config_for_client(cfg: dict) -> dict:
 
 
 ALLOWED_CONFIG_KEYS = {
-    "comfy_url", "comfy_launch_cmd", "extra_models_dir", "output_dir", "video_output_dir", "music_output_dir",
+    "comfy_url", "comfy_launch_cmd", "extra_models_dir", "output_dir", "video_output_dir", "music_output_dir", "image_edit_output_dir",
     "lms_url", "ollama_url",
     "language", "theme_base", "theme_accent", "theme_custom_accent", "confirm_close",
     "deleted_default_model_presets", "deleted_default_sampler_presets",
@@ -1943,6 +1943,12 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
         elif path == "/api/config":
             self.send_json(sanitize_config_for_client(load_config()))
             return
+        elif path == "/api/image-edit/models/check":
+            self.handle_ie_models_check(urllib.parse.parse_qs(parsed.query))
+            return
+        elif path == "/api/image-edit/models/download_progress":
+            self.handle_ie_models_progress()
+            return
         elif path == "/api/history":
             self.handle_history()
             return
@@ -2066,6 +2072,12 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
             return
         elif path == "/api/generate":
             self.handle_generate(post_body)
+            return
+        elif path == "/api/image-edit/run":
+            self.handle_image_edit_run(post_body)
+            return
+        elif path == "/api/image-edit/models/download":
+            self.handle_ie_models_download(post_body)
             return
         elif path == "/api/cancel_generation":
             self.handle_cancel_generation()
@@ -3349,6 +3361,723 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
             })
         except Exception as e:
             self.send_json({"success": False, "error": str(e), "loras": []}, status=500)
+
+    _IE_DL_STATE = {"active": False, "current_file": "", "percent": 0, "done": False, "error": ""}
+
+    def _ie_lora_filename(self, version: str, lora_mode: str) -> str:
+        v = "2509" if str(version) == "2509" else "2511"
+        steps_tag = "8steps" if str(lora_mode) == "8steps" else "4steps"
+        return f"Qwen-Image-Edit-{v}-Lightning-{steps_tag}-V1.0-bf16.safetensors"
+
+    def _ie_lora_url(self, version: str, lora_file: str) -> str:
+        v = "2509" if str(version) == "2509" else "2511"
+        if v == "2509":
+            return f"https://huggingface.co/lightx2v/Qwen-Image-Lightning/resolve/main/Qwen-Image-Edit-2509/{lora_file}"
+        return f"https://huggingface.co/lightx2v/Qwen-Image-Edit-2511-Lightning/resolve/main/{lora_file}"
+
+    def _ie_model_specs(self, version: str) -> list[dict]:
+        raw_v = str(version or "2511")
+        if raw_v in ("2.1", "2.1-turbo"):
+            unet_file = (
+                "qwen_image_2.1_turbo_int8_convrot.safetensors"
+                if raw_v == "2.1-turbo"
+                else "qwen_image_2.1_int8_convrot.safetensors"
+            )
+            return [
+                {
+                    "key": "unet",
+                    "category": "Model (UNET)",
+                    "name": unet_file,
+                    "subdir": "diffusion_models",
+                    "required": True,
+                    "size": "~7.5 GB",
+                    "url": f"https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/main/diffusion_models/{unet_file}",
+                },
+                {
+                    "key": "clip",
+                    "category": "Text Encoder",
+                    "name": "qwen3vl_8b_int8_convrot.safetensors",
+                    "subdir": "text_encoders",
+                    "required": True,
+                    "size": "~8.5 GB",
+                    "url": "https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/main/text_encoders/qwen3vl_8b_int8_convrot.safetensors",
+                },
+                {
+                    "key": "vae",
+                    "category": "VAE",
+                    "name": "qwen_image_2.1_vae_bf16.safetensors",
+                    "subdir": "vae",
+                    "required": True,
+                    "size": "~254 MB",
+                    "url": "https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/main/vae/qwen_image_2.1_vae_bf16.safetensors",
+                },
+            ]
+        v = "2509" if raw_v == "2509" else "2511"
+        unet_file = "qwen_image_edit_2509_fp8_e4m3fn.safetensors" if v == "2509" else "qwen_image_edit_2511_fp8mixed.safetensors"
+        lora_4_file = self._ie_lora_filename(v, "4steps")
+        lora_8_file = self._ie_lora_filename(v, "8steps")
+        return [
+            {
+                "key": "unet",
+                "category": "Model (UNET)",
+                "name": unet_file,
+                "subdir": "diffusion_models",
+                "required": True,
+                "size": "~20.4 GB",
+                "url": f"https://huggingface.co/Comfy-Org/Qwen-Image-Edit_ComfyUI/resolve/main/split_files/diffusion_models/{unet_file}",
+            },
+            {
+                "key": "clip",
+                "category": "Text Encoder",
+                "name": "qwen_2.5_vl_7b_fp8_scaled.safetensors",
+                "subdir": "text_encoders",
+                "required": True,
+                "size": "~9.4 GB",
+                "url": "https://huggingface.co/Comfy-Org/Qwen-Image_ComfyUI/resolve/main/split_files/text_encoders/qwen_2.5_vl_7b_fp8_scaled.safetensors",
+            },
+            {
+                "key": "vae",
+                "category": "VAE",
+                "name": "qwen_image_vae.safetensors",
+                "subdir": "vae",
+                "required": True,
+                "size": "~254 MB",
+                "url": "https://huggingface.co/Comfy-Org/Qwen-Image_ComfyUI/resolve/main/split_files/vae/qwen_image_vae.safetensors",
+            },
+            {
+                "key": "lora",
+                "category": "LoRA (Optional 4-Step)",
+                "name": lora_4_file,
+                "subdir": "loras",
+                "required": False,
+                "size": "~850 MB",
+                "url": self._ie_lora_url(v, lora_4_file),
+            },
+            {
+                "key": "lora8",
+                "category": "LoRA (Optional 8-Step)",
+                "name": lora_8_file,
+                "subdir": "loras",
+                "required": False,
+                "size": "~850 MB",
+                "url": self._ie_lora_url(v, lora_8_file),
+            },
+        ]
+
+    def _ie_find_models_roots(self) -> list[str]:
+        return _candidate_model_base_dirs()
+
+    def _ie_comfy_available_files(self) -> tuple[dict[str, set[str]], dict[str, dict[str, str]], bool]:
+        """Query ComfyUI /object_info for installed UNET, CLIP, VAE and LoRA filenames."""
+        found: dict[str, set[str]] = {"diffusion_models": set(), "text_encoders": set(), "vae": set(), "loras": set()}
+        exact_paths: dict[str, dict[str, str]] = {"diffusion_models": {}, "text_encoders": {}, "vae": {}, "loras": {}}
+        checked = True
+        try:
+            cfg_data = load_config()
+            comfy_url = str(cfg_data.get("comfy_url") or "http://127.0.0.1:8188").rstrip("/")
+            mapping = [
+                ("UNETLoader", "unet_name", "diffusion_models"),
+                ("CLIPLoader", "clip_name", "text_encoders"),
+                ("VAELoader", "vae_name", "vae"),
+                ("LoraLoaderModelOnly", "lora_name", "loras"),
+            ]
+            for node_name, field_name, subdir in mapping:
+                req = urllib.request.Request(f"{comfy_url}/object_info/{node_name}")
+                with urllib.request.urlopen(req, timeout=5.0) as resp:
+                    info = json.loads(resp.read().decode("utf-8"))
+                vals = (
+                    info.get(node_name, {})
+                    .get("input", {})
+                    .get("required", {})
+                    .get(field_name, [[]])[0]
+                )
+                if isinstance(vals, list):
+                    for v in vals:
+                        raw_v = str(v)
+                        base = os.path.basename(raw_v.replace("\\", "/"))
+                        found[subdir].add(base)
+                        if base not in exact_paths[subdir] or raw_v == base:
+                            exact_paths[subdir][base] = raw_v
+        except Exception:
+            checked = False
+        return found, exact_paths, checked
+
+    def _ie_check_models(self, version: str) -> tuple[list[dict], str, bool]:
+        roots = self._ie_find_models_roots()
+        comfy_files, exact_paths, comfy_checked = self._ie_comfy_available_files()
+        specs = self._ie_model_specs(version)
+        for item in specs:
+            in_comfy = item["name"] in comfy_files.get(item["subdir"], set())
+            found = in_comfy
+            if not found:
+                for r in roots:
+                    if os.path.isfile(os.path.join(r, item["subdir"], item["name"])):
+                        found = True
+                        break
+            item["installed"] = found
+            item["in_comfy"] = in_comfy
+            item["comfy_name"] = exact_paths.get(item["subdir"], {}).get(item["name"], item["name"])
+        target_root = ""
+        for r in reversed(roots):
+            if any(os.path.isdir(os.path.join(r, sub)) for sub in ("diffusion_models", "text_encoders", "vae", "loras")):
+                target_root = r
+                break
+        if not target_root and roots:
+            target_root = roots[0]
+        return specs, target_root, comfy_checked
+
+    def handle_ie_models_check(self, query_params: dict):
+        version = (query_params.get("version") or ["2511"])[0]
+        items, models_root, comfy_checked = self._ie_check_models(version)
+        self.send_json({
+            "ok": True,
+            "version": version,
+            "models_root": models_root,
+            "comfy_checked": comfy_checked,
+            "items": items,
+        })
+
+    def handle_ie_models_progress(self):
+        self.send_json({"ok": True, **self._IE_DL_STATE})
+
+    def handle_ie_models_download(self, post_body: bytes | None):
+        if self._IE_DL_STATE.get("active"):
+            self.send_json({"ok": False, "error": "Download läuft bereits."}, status=409)
+            return
+        try:
+            data = json.loads((post_body or b"{}").decode("utf-8"))
+        except Exception as e:
+            self.send_json({"ok": False, "error": str(e)}, status=400)
+            return
+        version = str(data.get("version") or "2511")
+        keys = set(data.get("keys") or [])
+        items, models_root, _comfy_checked = self._ie_check_models(version)
+        if not models_root:
+            self.send_json({"ok": False, "error": "ComfyUI-Ordner (comfy_dir) ist in den Einstellungen nicht konfiguriert."}, status=400)
+            return
+        targets = [it for it in items if (not keys or it["key"] in keys) and not it["installed"]]
+        if not targets:
+            self._IE_DL_STATE.update({"active": False, "current_file": "", "percent": 100, "done": True, "error": ""})
+            self.send_json({"ok": True, "message": "Alle ausgewählten Modelle sind bereits vorhanden."})
+            return
+
+        self._IE_DL_STATE.update({"active": True, "current_file": targets[0]["name"], "percent": 0, "done": False, "error": ""})
+
+        def _worker():
+            import urllib.request
+            try:
+                for idx, it in enumerate(targets):
+                    dest_dir = os.path.join(models_root, it["subdir"])
+                    os.makedirs(dest_dir, exist_ok=True)
+                    dest = os.path.join(dest_dir, it["name"])
+                    part = dest + ".part"
+                    self._IE_DL_STATE["current_file"] = f"({idx + 1}/{len(targets)}) {it['name']}"
+                    self._IE_DL_STATE["percent"] = 0
+                    req = urllib.request.Request(it["url"], headers={"User-Agent": "tA-Studio-Cockpit"})
+                    with urllib.request.urlopen(req, timeout=60) as resp:
+                        total = int(resp.headers.get("Content-Length") or 0)
+                        read_bytes = 0
+                        with open(part, "wb") as f:
+                            while True:
+                                chunk = resp.read(1024 * 512)
+                                if not chunk:
+                                    break
+                                f.write(chunk)
+                                read_bytes += len(chunk)
+                                if total > 0:
+                                    self._IE_DL_STATE["percent"] = min(99, int(read_bytes * 100 / total))
+                    os.replace(part, dest)
+                self._IE_DL_STATE.update({"active": False, "percent": 100, "done": True, "error": ""})
+            except Exception as ex:
+                self._IE_DL_STATE.update({"active": False, "done": False, "error": str(ex)})
+
+        threading.Thread(target=_worker, daemon=True).start()
+        self.send_json({"ok": True, "started": len(targets)})
+
+    def handle_image_edit_run(self, post_body: bytes | None):
+        """Run Qwen-Image-Edit (2509 or 2511) workflow via ComfyUI."""
+        try:
+            data = json.loads((post_body or b"{}").decode("utf-8"))
+        except Exception as e:
+            self.send_json({"ok": False, "error": f"Invalid JSON: {e}"}, status=400)
+            return
+
+        raw_version = str(data.get("version") or "2511")
+        version = raw_version if raw_version in ("2509", "2511", "2.1", "2.1-turbo") else "2511"
+        signature_overlays = data.get("signature") if isinstance(data.get("signature"), list) else []
+        lora_mode = str(data.get("lora_mode") or "none").strip()
+        if lora_mode not in ("none", "4steps", "8steps"):
+            lora_mode = "none"
+        prompt_text = str(data.get("prompt") or "").strip()
+        neg_text = str(data.get("neg_prompt") or "").strip()
+        steps = int(data.get("steps") or 20)
+        cfg = float(data.get("cfg") or 4.0)
+        seed = int(data.get("seed") if data.get("seed") is not None else -1)
+        if seed < 0:
+            import random
+            seed = random.randint(0, 2**32 - 1)
+
+        img1_b64 = str(data.get("image1_b64") or "").strip()
+        img2_b64 = str(data.get("image2_b64") or "").strip()
+        img3_b64 = str(data.get("image3_b64") or "").strip()
+        img4_b64 = str(data.get("image4_b64") or "").strip()
+        target_size = str(data.get("target_size") or "original").strip()
+        if not img1_b64:
+            self.send_json({"ok": False, "error": "Kein Eingabebild ausgewählt."}, status=400)
+            return
+
+        items, _root, _comfy_checked = self._ie_check_models(version)
+        missing_req = [it["name"] for it in items if it["required"] and not it["installed"]]
+        if lora_mode in ("4steps", "8steps"):
+            lora_key = "lora" if lora_mode == "4steps" else "lora8"
+            for it in items:
+                if it["key"] == lora_key and not it["installed"]:
+                    missing_req.append(it["name"])
+        if missing_req:
+            self.send_json({
+                "ok": False,
+                "missing_models": True,
+                "missing": missing_req,
+                "error": "Fehlende Modelle: " + ", ".join(missing_req),
+            }, status=400)
+            return
+
+        cfg_data = load_config()
+        comfy_url = str(cfg_data.get("comfy_url") or "http://127.0.0.1:8188").rstrip("/")
+        comfy = comfy_client.ComfyClient(comfy_url)
+        if not comfy.check_online(retries=1, timeout=2.5):
+            self.send_json({"ok": False, "error": "ComfyUI ist nicht erreichbar."}, status=503)
+            return
+
+        def _upload_b64(b64_str: str, name_prefix: str) -> str:
+            import base64
+            import uuid
+            import urllib.request
+            raw_b64 = b64_str.split(",", 1)[1] if "," in b64_str else b64_str
+            img_bytes = base64.b64decode(raw_b64)
+            filename = f"{name_prefix}_{uuid.uuid4().hex[:8]}.png"
+            boundary = f"----WebKitFormBoundary{uuid.uuid4().hex[:12]}"
+            body = (
+                f"--{boundary}\r\n"
+                f'Content-Disposition: form-data; name="image"; filename="{filename}"\r\n'
+                f"Content-Type: image/png\r\n\r\n"
+            ).encode("utf-8") + img_bytes + f"\r\n--{boundary}--\r\n".encode("utf-8")
+            req = urllib.request.Request(
+                f"{comfy_url}/upload/image",
+                data=body,
+                headers={"Content-Type": f"multipart/form-data; boundary={boundary}"},
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                res = json.loads(resp.read().decode("utf-8"))
+                return res.get("name") or filename
+
+        try:
+            uploaded_1 = _upload_b64(img1_b64, "ie_in1")
+            uploaded_2 = _upload_b64(img2_b64, "ie_in2") if img2_b64 else None
+            uploaded_3 = _upload_b64(img3_b64, "ie_in3") if img3_b64 else None
+            uploaded_4 = _upload_b64(img4_b64, "ie_in4") if img4_b64 else None
+
+            comfy_names = {it["key"]: (it.get("comfy_name") or it["name"]) for it in items}
+            if version in ("2.1", "2.1-turbo"):
+                default_unet = (
+                    "qwen_image_2.1_turbo_int8_convrot.safetensors"
+                    if version == "2.1-turbo"
+                    else "qwen_image_2.1_int8_convrot.safetensors"
+                )
+                unet_name = comfy_names.get("unet") or default_unet
+                clip_name = comfy_names.get("clip") or "qwen3vl_8b_int8_convrot.safetensors"
+                vae_name = comfy_names.get("vae") or "qwen_image_2.1_vae_bf16.safetensors"
+                save_prefix = f"Qwen_Edit_{version.replace('.', '_')}"
+                ie_out_dir = str(cfg_data.get("image_edit_output_dir") or "").strip()
+                output_node = (
+                    {"class_type": "PreviewImage", "inputs": {"images": ["12", 0]}}
+                    if ie_out_dir
+                    else {"class_type": "SaveImage", "inputs": {"images": ["12", 0], "filename_prefix": save_prefix}}
+                )
+                encode_inputs: dict = {
+                    "clip": ["2", 0],
+                    "vae": ["3", 0],
+                    "prompt": prompt_text,
+                    "negative_prompt": neg_text,
+                    "resolution": 0,
+                    "images.image_1": ["4", 0],
+                }
+                api_prompt = {
+                    "1": {"class_type": "UNETLoader", "inputs": {"unet_name": unet_name, "weight_dtype": "default"}},
+                    "2": {"class_type": "CLIPLoader", "inputs": {"clip_name": clip_name, "type": "qwen_image", "device": "default"}},
+                    "3": {"class_type": "VAELoader", "inputs": {"vae_name": vae_name}},
+                    "4": {"class_type": "LoadImage", "inputs": {"image": uploaded_1}},
+                    "20": {"class_type": "QwenImage21Cache", "inputs": {"model": ["1", 0], "device": "auto", "dtype": "default"}},
+                    "21": {"class_type": "ModelAttentionBackend", "inputs": {"model": ["20", 0], "attention": "comfy kitchen attention"}},
+                    "7": {"class_type": "ModelSamplingAuraFlow", "inputs": {"model": ["21", 0], "shift": 3.1}},
+                    "8": {"class_type": "CFGNorm", "inputs": {"model": ["7", 0], "strength": 1.0}},
+                    "9": {"class_type": "TextEncodeQwenImage21", "inputs": encode_inputs},
+                    "11": {
+                        "class_type": "KSampler",
+                        "inputs": {
+                            "model": ["8", 0],
+                            "positive": ["9", 0],
+                            "negative": ["9", 1],
+                            "latent_image": ["9", 2],
+                            "seed": seed,
+                            "steps": steps,
+                            "cfg": cfg,
+                            "sampler_name": "euler",
+                            "scheduler": "simple",
+                            "denoise": 1.0,
+                        },
+                    },
+                    "12": {"class_type": "VAEDecode", "inputs": {"samples": ["11", 0], "vae": ["3", 0]}},
+                    "13": output_node,
+                }
+                if uploaded_2:
+                    api_prompt["14"] = {"class_type": "LoadImage", "inputs": {"image": uploaded_2}}
+                    api_prompt["9"]["inputs"]["images.image_2"] = ["14", 0]
+                if uploaded_3:
+                    api_prompt["15"] = {"class_type": "LoadImage", "inputs": {"image": uploaded_3}}
+                    api_prompt["9"]["inputs"]["images.image_3"] = ["15", 0]
+                if uploaded_4:
+                    api_prompt["16"] = {"class_type": "LoadImage", "inputs": {"image": uploaded_4}}
+                    api_prompt["9"]["inputs"]["images.image_4"] = ["16", 0]
+                if target_size and target_size != "original" and "x" in target_size:
+                    try:
+                        tw_s, th_s = target_size.lower().split("x", 1)
+                        tw, th = int(tw_s), int(th_s)
+                        if tw >= 256 and th >= 256:
+                            api_prompt["19"] = {"class_type": "EmptyLatentImage", "inputs": {"width": tw, "height": th, "batch_size": 1}}
+                            api_prompt["11"]["inputs"]["latent_image"] = ["19", 0]
+                    except Exception:
+                        pass
+            else:
+                unet_name = comfy_names.get("unet") or ("qwen_image_edit_2509_fp8_e4m3fn.safetensors" if version == "2509" else "qwen_image_edit_2511_fp8mixed.safetensors")
+                clip_name = comfy_names.get("clip") or "qwen_2.5_vl_7b_fp8_scaled.safetensors"
+                vae_name = comfy_names.get("vae") or "qwen_image_vae.safetensors"
+                shift_val = 3.0 if version == "2509" else 3.1
+                save_prefix = f"Qwen_Edit_{version}"
+                ie_out_dir = str(cfg_data.get("image_edit_output_dir") or "").strip()
+                # Use PreviewImage when a dedicated image_edit_output_dir is configured so ComfyUI
+                # does not also write an unsigned duplicate into its default output/ directory.
+                output_node = (
+                    {"class_type": "PreviewImage", "inputs": {"images": ["12", 0]}}
+                    if ie_out_dir
+                    else {"class_type": "SaveImage", "inputs": {"images": ["12", 0], "filename_prefix": save_prefix}}
+                )
+
+                api_prompt = {
+                    "1": {"class_type": "UNETLoader", "inputs": {"unet_name": unet_name, "weight_dtype": "default"}},
+                    "2": {"class_type": "CLIPLoader", "inputs": {"clip_name": clip_name, "type": "qwen_image", "device": "default"}},
+                    "3": {"class_type": "VAELoader", "inputs": {"vae_name": vae_name}},
+                    "4": {"class_type": "LoadImage", "inputs": {"image": uploaded_1}},
+                    "5": {"class_type": "FluxKontextImageScale", "inputs": {"image": ["4", 0]}},
+                    "6": {"class_type": "VAEEncode", "inputs": {"pixels": ["5", 0], "vae": ["3", 0]}},
+                    "7": {"class_type": "ModelSamplingAuraFlow", "inputs": {"model": ["1", 0], "shift": shift_val}},
+                    "8": {"class_type": "CFGNorm", "inputs": {"model": ["7", 0], "strength": 1.0}},
+                    "9": {
+                        "class_type": "TextEncodeQwenImageEditPlus",
+                        "inputs": {"clip": ["2", 0], "vae": ["3", 0], "image1": ["5", 0], "prompt": prompt_text},
+                    },
+                    "10": {
+                        "class_type": "TextEncodeQwenImageEditPlus",
+                        "inputs": {"clip": ["2", 0], "vae": ["3", 0], "image1": ["5", 0], "prompt": neg_text},
+                    },
+                    "11": {
+                        "class_type": "KSampler",
+                        "inputs": {
+                            "model": ["8", 0],
+                            "positive": ["9", 0],
+                            "negative": ["10", 0],
+                            "latent_image": ["6", 0],
+                            "seed": seed,
+                            "steps": steps,
+                            "cfg": cfg,
+                            "sampler_name": "euler",
+                            "scheduler": "simple",
+                            "denoise": 1.0,
+                        },
+                    },
+                    "12": {"class_type": "VAEDecode", "inputs": {"samples": ["11", 0], "vae": ["3", 0]}},
+                    "13": output_node,
+                }
+                if uploaded_2:
+                    api_prompt["14"] = {"class_type": "LoadImage", "inputs": {"image": uploaded_2}}
+                    api_prompt["9"]["inputs"]["image2"] = ["14", 0]
+                    api_prompt["10"]["inputs"]["image2"] = ["14", 0]
+                if version == "2511":
+                    # Qwen-Image-Edit-2511 uses index_timestep_zero for multi-reference latent alignment
+                    api_prompt["17"] = {
+                        "class_type": "FluxKontextMultiReferenceLatentMethod",
+                        "inputs": {"conditioning": ["9", 0], "reference_latents_method": "index_timestep_zero"},
+                    }
+                    api_prompt["18"] = {
+                        "class_type": "FluxKontextMultiReferenceLatentMethod",
+                        "inputs": {"conditioning": ["10", 0], "reference_latents_method": "index_timestep_zero"},
+                    }
+                    api_prompt["11"]["inputs"]["positive"] = ["17", 0]
+                    api_prompt["11"]["inputs"]["negative"] = ["18", 0]
+                if lora_mode in ("4steps", "8steps"):
+                    lora_key = "lora" if lora_mode == "4steps" else "lora8"
+                    lora_file = comfy_names.get(lora_key) or self._ie_lora_filename(version, lora_mode)
+                    api_prompt["15"] = {
+                        "class_type": "LoraLoaderModelOnly",
+                        "inputs": {"model": ["1", 0], "lora_name": lora_file, "strength_model": 1.0},
+                    }
+                    api_prompt["7"]["inputs"]["model"] = ["15", 0]
+
+            prompt_id = comfy.queue_prompt(api_prompt)
+            if not prompt_id:
+                self.send_json({"ok": False, "error": "ComfyUI hat keine prompt_id zurückgegeben."}, status=500)
+                return
+
+            with ACTIVE_JOBS_LOCK:
+                _prune_active_jobs_locked()
+                ACTIVE_JOBS[prompt_id] = {
+                    "status": "running",
+                    "prompt_id": prompt_id,
+                    "type": "image_edit",
+                    "start_time": time.time(),
+                }
+
+            def _apply_signature(img_bytes: bytes, overlays: list[dict]) -> bytes:
+                if not overlays:
+                    return img_bytes
+                try:
+                    import io
+                    from PIL import Image, ImageDraw, ImageFont
+                    im = Image.open(io.BytesIO(img_bytes)).convert("RGBA")
+                    w, h = im.size
+                    font_dirs = [
+                        os.path.join(BASE_DIR, "web", "fonts"),
+                        os.path.join(os.environ.get("WINDIR", "C:\\Windows"), "Fonts"),
+                    ]
+                    comfy_dir = str(cfg_data.get("comfy_dir") or "").strip()
+                    if comfy_dir:
+                        font_dirs.insert(0, os.path.join(comfy_dir, "custom_nodes", "ComfyUI_Comfyroll_CustomNodes", "fonts"))
+                    for model_root in _candidate_model_base_dirs():
+                        cn_fonts = os.path.join(os.path.dirname(model_root), "custom_nodes", "ComfyUI_Comfyroll_CustomNodes", "fonts")
+                        if cn_fonts not in font_dirs and os.path.isdir(cn_fonts):
+                            font_dirs.insert(0, cn_fonts)
+                    for ov in overlays:
+                        if ov.get("type") == "image":
+                            logo_fn = str(ov.get("filename") or "").strip()
+                            if not logo_fn:
+                                continue
+                            try:
+                                import urllib.parse
+                                import urllib.request
+                                lqs = urllib.parse.urlencode({"filename": logo_fn, "type": "input"})
+                                with urllib.request.urlopen(f"{comfy_url}/view?{lqs}", timeout=10) as lresp:
+                                    logo_bytes = lresp.read()
+                                logo_im = Image.open(io.BytesIO(logo_bytes)).convert("RGBA")
+                                scale = max(0.05, min(0.50, float(ov.get("scale") or 0.25)))
+                                nw = max(1, int(logo_im.width * scale))
+                                nh = max(1, int(logo_im.height * scale))
+                                logo_im = logo_im.resize((nw, nh), Image.Resampling.LANCZOS)
+                                lx = int(ov.get("pos_x") or 0)
+                                ly = int(ov.get("pos_y") or 0)
+                                layer = Image.new("RGBA", im.size, (0, 0, 0, 0))
+                                layer.paste(logo_im, (lx, ly), logo_im)
+                                im = Image.alpha_composite(im, layer)
+                            except Exception:
+                                pass
+                            continue
+                        txt = str(ov.get("text") or "").strip()
+                        if not txt:
+                            continue
+                        font_size = max(8, int(ov.get("font_size") or 18))
+                        font_name = str(ov.get("font_name") or "").strip()
+                        font_obj = None
+                        for fd in font_dirs:
+                            cand = os.path.join(fd, font_name) if font_name else ""
+                            if cand and os.path.isfile(cand):
+                                try:
+                                    font_obj = ImageFont.truetype(cand, font_size)
+                                    break
+                                except Exception:
+                                    pass
+                        if font_obj is None:
+                            for fallback in ("segoeui.ttf", "arial.ttf", "DejaVuSans.ttf"):
+                                for fd in font_dirs:
+                                    cand = os.path.join(fd, fallback)
+                                    if os.path.isfile(cand):
+                                        try:
+                                            font_obj = ImageFont.truetype(cand, font_size)
+                                            break
+                                        except Exception:
+                                            pass
+                                if font_obj is not None:
+                                    break
+                        if font_obj is None:
+                            font_obj = ImageFont.load_default()
+                        color_str = str(ov.get("font_color") or "white").strip()
+                        align = str(ov.get("align") or "bottom").lower()
+                        justify = str(ov.get("justify") or "right").lower()
+                        margins = max(0, int(ov.get("margins") or 0))
+                        pos_x = int(ov.get("pos_x") or 0)
+                        pos_y = int(ov.get("pos_y") or 0)
+
+                        tmp_draw = ImageDraw.Draw(im)
+                        bbox = tmp_draw.textbbox((0, 0), txt, font=font_obj)
+                        tw = bbox[2] - bbox[0]
+                        th = bbox[3] - bbox[1]
+
+                        if justify == "left":
+                            x = margins + pos_x
+                        elif justify == "center":
+                            x = (w - tw) // 2 + pos_x
+                        else:
+                            x = w - tw - margins + pos_x
+
+                        if align == "top":
+                            y = margins + pos_y
+                        elif align == "middle" or align == "center":
+                            y = (h - th) // 2 + pos_y
+                        else:
+                            y = h - th - margins + pos_y
+
+                        overlay_layer = Image.new("RGBA", im.size, (0, 0, 0, 0))
+                        odraw = ImageDraw.Draw(overlay_layer)
+                        if color_str.lower() == "auto":
+                            rx0 = max(0, min(w - 1, x))
+                            ry0 = max(0, min(h - 1, y))
+                            rx1 = max(rx0 + 1, min(w, x + max(1, tw)))
+                            ry1 = max(ry0 + 1, min(h, y + max(1, th)))
+                            region = im.crop((rx0, ry0, rx1, ry1)).convert("L")
+                            px = list(region.getdata())
+                            avg_lum = (sum(px) / len(px)) if px else 0
+                            color_str = "black" if avg_lum > 140 else "white"
+                        shadow_col = (255, 255, 255, 140) if color_str.lower() == "black" else (0, 0, 0, 140)
+                        try:
+                            odraw.text((x + 1, y + 1), txt, font=font_obj, fill=shadow_col)
+                            odraw.text((x, y), txt, font=font_obj, fill=color_str)
+                        except Exception:
+                            odraw.text((x + 1, y + 1), txt, font=font_obj, fill=(0, 0, 0, 140))
+                            odraw.text((x, y), txt, font=font_obj, fill="white")
+                        im = Image.alpha_composite(im, overlay_layer)
+
+                    out_buf = io.BytesIO()
+                    im.convert("RGB").save(out_buf, format="PNG")
+                    return out_buf.getvalue()
+                except Exception:
+                    return img_bytes
+
+            def watch_image_edit(pid: str, cid: str):
+                ws_url = comfy_url.replace("http://", "ws://").replace("https://", "wss://").rstrip("/") + f"/ws?clientId={cid}"
+                try:
+                    from websockets.sync.client import connect
+                    with connect(ws_url, close_timeout=2) as ws:
+                        start_ts = time.time()
+                        while time.time() - start_ts < 240.0:
+                            with ACTIVE_JOBS_LOCK:
+                                if ACTIVE_JOBS.get(pid, {}).get("status") in ("cancelled", "interrupted"):
+                                    return
+                            try:
+                                raw = ws.recv(timeout=0.8)
+                            except TimeoutError:
+                                continue
+                            except Exception:
+                                break
+                            if not isinstance(raw, str):
+                                continue
+                            try:
+                                msg = json.loads(raw)
+                            except Exception:
+                                continue
+                            m_type = msg.get("type")
+                            m_data = msg.get("data", {})
+                            m_pid = m_data.get("prompt_id")
+                            if m_type == "progress" and (m_pid == pid or not m_pid):
+                                val = m_data.get("value")
+                                max_val = m_data.get("max")
+                                if val is not None and max_val is not None:
+                                    with ACTIVE_JOBS_LOCK:
+                                        if pid in ACTIVE_JOBS:
+                                            ACTIVE_JOBS[pid]["progress"] = {"value": val, "max": max_val}
+                            elif m_type == "execution_interrupted" and (m_pid == pid or not m_pid):
+                                with ACTIVE_JOBS_LOCK:
+                                    if pid in ACTIVE_JOBS:
+                                        ACTIVE_JOBS[pid]["status"] = "interrupted"
+                                        ACTIVE_JOBS[pid]["finished_at"] = time.time()
+                                return
+                            elif m_type == "execution_error" and (m_pid == pid or not m_pid):
+                                err_msg = str(m_data.get("exception_message") or "ComfyUI Fehler").strip()
+                                with ACTIVE_JOBS_LOCK:
+                                    if pid in ACTIVE_JOBS:
+                                        ACTIVE_JOBS[pid]["status"] = "error"
+                                        ACTIVE_JOBS[pid]["error"] = err_msg
+                                        ACTIVE_JOBS[pid]["finished_at"] = time.time()
+                                return
+                            elif m_type == "execution_success" and (m_pid == pid or not m_pid):
+                                break
+                except Exception:
+                    pass
+
+                try:
+                    history = comfy.get_history(pid, timeout=180.0)
+                    status_obj = history.get("status") or {}
+                    if status_obj.get("status_str") == "error":
+                        err_msg = "ComfyUI Fehler bei Image Edit."
+                        for msg_item in status_obj.get("messages") or []:
+                            if isinstance(msg_item, list) and len(msg_item) >= 2 and msg_item[0] == "execution_error":
+                                if isinstance(msg_item[1], dict) and msg_item[1].get("exception_message"):
+                                    err_msg = str(msg_item[1]["exception_message"]).strip()
+                                    break
+                        with ACTIVE_JOBS_LOCK:
+                            if pid in ACTIVE_JOBS:
+                                ACTIVE_JOBS[pid]["status"] = "error"
+                                ACTIVE_JOBS[pid]["error"] = err_msg
+                                ACTIVE_JOBS[pid]["finished_at"] = time.time()
+                        return
+
+                    outputs = history.get("outputs", {})
+                    for _nid, out in outputs.items():
+                        imgs = out.get("images") or []
+                        if imgs:
+                            info = imgs[0]
+                            import urllib.parse
+                            import urllib.request
+                            import base64
+                            qs = urllib.parse.urlencode({
+                                "filename": info["filename"],
+                                "subfolder": info.get("subfolder", ""),
+                                "type": info.get("type", "output"),
+                            })
+                            with urllib.request.urlopen(f"{comfy_url}/view?{qs}", timeout=20) as resp:
+                                out_bytes = resp.read()
+                            if signature_overlays:
+                                out_bytes = _apply_signature(out_bytes, signature_overlays)
+                            saved_filename = info["filename"]
+                            if ie_out_dir:
+                                if info.get("type") == "temp" or saved_filename.startswith("ComfyUI_temp_"):
+                                    saved_filename = f"{save_prefix}_{time.strftime('%Y%m%d_%H%M%S')}_{seed}.png"
+                                os.makedirs(ie_out_dir, exist_ok=True)
+                                with open(os.path.join(ie_out_dir, saved_filename), "wb") as out_f:
+                                    out_f.write(out_bytes)
+                            out_b64 = base64.b64encode(out_bytes).decode("ascii")
+                            with ACTIVE_JOBS_LOCK:
+                                if pid in ACTIVE_JOBS and ACTIVE_JOBS[pid].get("status") not in ("cancelled", "interrupted"):
+                                    ACTIVE_JOBS[pid]["image_url"] = f"data:image/png;base64,{out_b64}"
+                                    ACTIVE_JOBS[pid]["filename"] = saved_filename
+                                    ACTIVE_JOBS[pid]["status"] = "done"
+                                    ACTIVE_JOBS[pid]["finished_at"] = time.time()
+                            return
+
+                    with ACTIVE_JOBS_LOCK:
+                        if pid in ACTIVE_JOBS and ACTIVE_JOBS[pid].get("status") not in ("cancelled", "interrupted"):
+                            ACTIVE_JOBS[pid]["status"] = "error"
+                            ACTIVE_JOBS[pid]["error"] = "Kein Ausgabebild von ComfyUI erhalten."
+                            ACTIVE_JOBS[pid]["finished_at"] = time.time()
+                except Exception as exc:
+                    with ACTIVE_JOBS_LOCK:
+                        if pid in ACTIVE_JOBS and ACTIVE_JOBS[pid].get("status") not in ("cancelled", "interrupted"):
+                            ACTIVE_JOBS[pid]["status"] = "error"
+                            ACTIVE_JOBS[pid]["error"] = str(exc)
+                            ACTIVE_JOBS[pid]["finished_at"] = time.time()
+
+            threading.Thread(target=watch_image_edit, args=(prompt_id, comfy.client_id), daemon=True).start()
+            self.send_json({"ok": True, "prompt_id": prompt_id})
+        except Exception as e:
+            self.send_json({"ok": False, "error": str(e)}, status=500)
 
     def handle_generate(self, post_body: bytes | None):
         if not post_body:

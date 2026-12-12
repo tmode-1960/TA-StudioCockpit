@@ -5641,6 +5641,7 @@ input[type="range"] {
 
 }
 
+.btn-restart-blink,
 .studio-layout-video .btn-restart-blink {
 
   animation: pulseRestartBtn 1.2s ease-in-out infinite;
