@@ -41,7 +41,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "4.10"
+APP_VERSION = "4.11"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -3391,7 +3391,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                     "subdir": "diffusion_models",
                     "required": True,
                     "size": "~7.5 GB",
-                    "url": f"https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/main/split_files/diffusion_models/{unet_file}",
+                    "url": f"https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/main/diffusion_models/{unet_file}",
                 },
                 {
                     "key": "clip",
@@ -3400,7 +3400,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                     "subdir": "text_encoders",
                     "required": True,
                     "size": "~8.5 GB",
-                    "url": "https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/main/split_files/text_encoders/qwen3vl_8b_int8_convrot.safetensors",
+                    "url": "https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/main/text_encoders/qwen3vl_8b_int8_convrot.safetensors",
                 },
                 {
                     "key": "vae",
@@ -3409,7 +3409,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                     "subdir": "vae",
                     "required": True,
                     "size": "~254 MB",
-                    "url": "https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/main/split_files/vae/qwen_image_2.1_vae_bf16.safetensors",
+                    "url": "https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/main/vae/qwen_image_2.1_vae_bf16.safetensors",
                 },
             ]
         v = "2509" if raw_v == "2509" else "2511"
