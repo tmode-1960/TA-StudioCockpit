@@ -10724,6 +10724,17 @@ const initImageEditModule = () => {
 
   const btnGen = document.getElementById("ieBtnGenerate");
   const statusBadge = document.getElementById("ieStatusBadge");
+  const inlineStatus = document.getElementById("ieInlineStatus");
+  const setStatus = (txt, color = "") => {
+    if (statusBadge) {
+      statusBadge.removeAttribute("data-i18n");
+      statusBadge.textContent = txt;
+    }
+    if (inlineStatus) {
+      inlineStatus.textContent = txt;
+      inlineStatus.style.color = color || "var(--text-muted)";
+    }
+  };
   const resImg = document.getElementById("ieResultImg");
   const resPlaceholder = document.getElementById("ieResultPlaceholder");
 
@@ -10731,14 +10742,15 @@ const initImageEditModule = () => {
     btnGen.addEventListener("click", async () => {
       if (!ieImages[1]) {
         const msg = ieT("ie_status_no_input", "Kein Eingabebild!");
-        if (statusBadge) statusBadge.textContent = msg;
-        if (typeof showToast === "function") showToast(msg, "warn");
+        setStatus(msg, "#f59e0b");
+        if (typeof window.showToast === "function") window.showToast(msg, "warn");
         return;
       }
 
       btnGen.disabled = true;
-      if (statusBadge) { statusBadge.removeAttribute("data-i18n"); statusBadge.textContent = ieT("ie_status_running", "Läuft…"); }
-      if (typeof window.showToast === "function") window.showToast(ieT("ie_status_running", "Läuft…"), "info", 2500);
+      const runMsg = ieT("ie_status_running", "Läuft…");
+      setStatus(runMsg, "var(--accent2)");
+      if (typeof window.showToast === "function") window.showToast(runMsg, "info", 2500);
       try {
         const image1_b64 = ieImages[1];
         const image2_b64 = ieImages[2] || "";
@@ -10766,11 +10778,12 @@ const initImageEditModule = () => {
           resImg.style.display = "block";
         }
         if (resPlaceholder) resPlaceholder.style.display = "none";
-        if (statusBadge) statusBadge.textContent = ieT("ie_status_done", "Fertig");
-        if (typeof window.showToast === "function") window.showToast(ieT("ie_status_done", "Fertig"), "success", 3000);
+        const doneMsg = ieT("ie_status_done", "Fertig");
+        setStatus(doneMsg, "#22c55e");
+        if (typeof window.showToast === "function") window.showToast(doneMsg, "success", 3000);
       } catch (err) {
         const errMsg = `${ieT("ie_status_error", "Fehler")}: ${err.message}`;
-        if (statusBadge) statusBadge.textContent = errMsg;
+        setStatus(errMsg, "#ef4444");
         if (typeof window.showToast === "function") window.showToast(errMsg, "error", 6000);
       } finally {
         btnGen.disabled = false;
