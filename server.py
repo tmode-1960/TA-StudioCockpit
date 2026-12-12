@@ -41,7 +41,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "3.92"
+APP_VERSION = "3.93"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -1943,6 +1943,12 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
         elif path == "/api/config":
             self.send_json(sanitize_config_for_client(load_config()))
             return
+        elif path == "/api/image-edit/models/check":
+            self.handle_ie_models_check(urllib.parse.parse_qs(parsed.query))
+            return
+        elif path == "/api/image-edit/models/download_progress":
+            self.handle_ie_models_progress()
+            return
         elif path == "/api/history":
             self.handle_history()
             return
@@ -2069,6 +2075,9 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
             return
         elif path == "/api/image-edit/run":
             self.handle_image_edit_run(post_body)
+            return
+        elif path == "/api/image-edit/models/download":
+            self.handle_ie_models_download(post_body)
             return
         elif path == "/api/cancel_generation":
             self.handle_cancel_generation()
@@ -3353,6 +3362,143 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
         except Exception as e:
             self.send_json({"success": False, "error": str(e), "loras": []}, status=500)
 
+    _IE_DL_STATE = {"active": False, "current_file": "", "percent": 0, "done": False, "error": ""}
+
+    def _ie_model_specs(self, version: str) -> list[dict]:
+        v = "2509" if str(version) == "2509" else "2511"
+        unet_file = "qwen_image_edit_2509_fp8_e4m3fn.safetensors" if v == "2509" else "qwen_image_edit_2511_fp8mixed.safetensors"
+        lora_file = (
+            "Qwen-Image-Edit-2509-Lightning-4steps-V1.0-bf16.safetensors"
+            if v == "2509"
+            else "Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors"
+        )
+        lora_url = (
+            f"https://huggingface.co/lightx2v/Qwen-Image-Lightning/resolve/main/Qwen-Image-Edit-{v}/{lora_file}"
+        )
+        return [
+            {
+                "key": "unet",
+                "category": "Model (UNET)",
+                "name": unet_file,
+                "subdir": "diffusion_models",
+                "required": True,
+                "size": "~20.4 GB",
+                "url": f"https://huggingface.co/Comfy-Org/Qwen-Image-Edit_ComfyUI/resolve/main/split_files/diffusion_models/{unet_file}",
+            },
+            {
+                "key": "clip",
+                "category": "Text Encoder",
+                "name": "qwen_2.5_vl_7b_fp8_scaled.safetensors",
+                "subdir": "text_encoders",
+                "required": True,
+                "size": "~9.4 GB",
+                "url": "https://huggingface.co/Comfy-Org/Qwen-Image_ComfyUI/resolve/main/split_files/text_encoders/qwen_2.5_vl_7b_fp8_scaled.safetensors",
+            },
+            {
+                "key": "vae",
+                "category": "VAE",
+                "name": "qwen_image_vae.safetensors",
+                "subdir": "vae",
+                "required": True,
+                "size": "~254 MB",
+                "url": "https://huggingface.co/Comfy-Org/Qwen-Image_ComfyUI/resolve/main/split_files/vae/qwen_image_vae.safetensors",
+            },
+            {
+                "key": "lora",
+                "category": "LoRA (Optional 4-Step)",
+                "name": lora_file,
+                "subdir": "loras",
+                "required": False,
+                "size": "~850 MB",
+                "url": lora_url,
+            },
+        ]
+
+    def _ie_find_models_roots(self) -> list[str]:
+        cfg_data = load_config()
+        roots = []
+        comfy_dir = str(cfg_data.get("comfy_dir") or "").strip()
+        if comfy_dir and os.path.isdir(comfy_dir):
+            roots.append(os.path.join(comfy_dir, "models"))
+        extra_dir = str(cfg_data.get("extra_models_dir") or "").strip()
+        if extra_dir and os.path.isdir(extra_dir):
+            roots.append(extra_dir)
+        return roots
+
+    def _ie_check_models(self, version: str) -> tuple[list[dict], str]:
+        roots = self._ie_find_models_roots()
+        specs = self._ie_model_specs(version)
+        for item in specs:
+            found = False
+            for r in roots:
+                if os.path.isfile(os.path.join(r, item["subdir"], item["name"])):
+                    found = True
+                    break
+            item["installed"] = found
+        return specs, (roots[0] if roots else "")
+
+    def handle_ie_models_check(self, query_params: dict):
+        version = (query_params.get("version") or ["2511"])[0]
+        items, models_root = self._ie_check_models(version)
+        self.send_json({"ok": True, "version": version, "models_root": models_root, "items": items})
+
+    def handle_ie_models_progress(self):
+        self.send_json({"ok": True, **self._IE_DL_STATE})
+
+    def handle_ie_models_download(self, post_body: bytes | None):
+        if self._IE_DL_STATE.get("active"):
+            self.send_json({"ok": False, "error": "Download läuft bereits."}, status=409)
+            return
+        try:
+            data = json.loads((post_body or b"{}").decode("utf-8"))
+        except Exception as e:
+            self.send_json({"ok": False, "error": str(e)}, status=400)
+            return
+        version = str(data.get("version") or "2511")
+        keys = set(data.get("keys") or [])
+        items, models_root = self._ie_check_models(version)
+        if not models_root:
+            self.send_json({"ok": False, "error": "ComfyUI-Ordner (comfy_dir) ist in den Einstellungen nicht konfiguriert."}, status=400)
+            return
+        targets = [it for it in items if (not keys or it["key"] in keys) and not it["installed"]]
+        if not targets:
+            self._IE_DL_STATE.update({"active": False, "current_file": "", "percent": 100, "done": True, "error": ""})
+            self.send_json({"ok": True, "message": "Alle ausgewählten Modelle sind bereits vorhanden."})
+            return
+
+        self._IE_DL_STATE.update({"active": True, "current_file": targets[0]["name"], "percent": 0, "done": False, "error": ""})
+
+        def _worker():
+            import urllib.request
+            try:
+                for idx, it in enumerate(targets):
+                    dest_dir = os.path.join(models_root, it["subdir"])
+                    os.makedirs(dest_dir, exist_ok=True)
+                    dest = os.path.join(dest_dir, it["name"])
+                    part = dest + ".part"
+                    self._IE_DL_STATE["current_file"] = f"({idx + 1}/{len(targets)}) {it['name']}"
+                    self._IE_DL_STATE["percent"] = 0
+                    req = urllib.request.Request(it["url"], headers={"User-Agent": "tA-Studio-Cockpit"})
+                    with urllib.request.urlopen(req, timeout=60) as resp:
+                        total = int(resp.headers.get("Content-Length") or 0)
+                        read_bytes = 0
+                        with open(part, "wb") as f:
+                            while True:
+                                chunk = resp.read(1024 * 512)
+                                if not chunk:
+                                    break
+                                f.write(chunk)
+                                read_bytes += len(chunk)
+                                if total > 0:
+                                    self._IE_DL_STATE["percent"] = min(99, int(read_bytes * 100 / total))
+                    os.replace(part, dest)
+                self._IE_DL_STATE.update({"active": False, "percent": 100, "done": True, "error": ""})
+            except Exception as ex:
+                self._IE_DL_STATE.update({"active": False, "done": False, "error": str(ex)})
+
+        threading.Thread(target=_worker, daemon=True).start()
+        self.send_json({"ok": True, "started": len(targets)})
+
     def handle_image_edit_run(self, post_body: bytes | None):
         """Run Qwen-Image-Edit (2509 or 2511) workflow via ComfyUI."""
         try:
@@ -3375,6 +3521,17 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
         img2_b64 = str(data.get("image2_b64") or "").strip()
         if not img1_b64:
             self.send_json({"ok": False, "error": "Kein Eingabebild ausgewählt."}, status=400)
+            return
+
+        items, _root = self._ie_check_models(version)
+        missing_req = [it["name"] for it in items if it["required"] and not it["installed"]]
+        if missing_req:
+            self.send_json({
+                "ok": False,
+                "missing_models": True,
+                "missing": missing_req,
+                "error": "Fehlende Modelle: " + ", ".join(missing_req),
+            }, status=400)
             return
 
         cfg_data = load_config()

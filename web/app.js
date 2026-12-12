@@ -524,6 +524,12 @@
       ie_status_no_input: "Kein Eingabebild!",
       ie_status_error: "Fehler",
       ie_result_empty: "Noch kein bearbeitetes Bild erzeugt.",
+      ie_tab_result: "🎨 Ergebnis",
+      ie_tab_models: "📦 Models & Status",
+      ie_btn_check_models: "🔄 Status prüfen",
+      ie_btn_download_missing: "⬇️ Fehlende Modelle laden",
+      ie_missing_models_title: "Fehlende Modelle",
+      ie_missing_models_msg: "Einige benötigte Modelle fehlen. Bitte im Tab 'Models & Status' herunterladen.",
       settings_title: "⚙️ Einstellungen & Verbindungen",
       settings_sec_general: "🌐 Allgemein",
       settings_badge_general: "Oberfläche",
@@ -1254,6 +1260,12 @@
       ie_status_no_input: "No input image!",
       ie_status_error: "Error",
       ie_result_empty: "No edited image yet.",
+      ie_tab_result: "🎨 Result",
+      ie_tab_models: "📦 Models & Status",
+      ie_btn_check_models: "🔄 Check status",
+      ie_btn_download_missing: "⬇️ Download missing models",
+      ie_missing_models_title: "Missing models",
+      ie_missing_models_msg: "Some required models are missing. Please download them in the 'Models & Status' tab.",
       settings_title: "⚙️ Settings & Connections",
       settings_sec_general: "🌐 General",
       settings_badge_general: "Interface",
@@ -10742,17 +10754,110 @@ const initImageEditModule = () => {
 
   const btnGen = document.getElementById("ieBtnGenerate");
   const statusBadge = document.getElementById("ieStatusBadge");
-  const inlineStatus = document.getElementById("ieInlineStatus");
-  const setStatus = (txt, color = "") => {
+  const setStatus = (txt) => {
     if (statusBadge) {
       statusBadge.removeAttribute("data-i18n");
       statusBadge.textContent = txt;
     }
-    if (inlineStatus) {
-      inlineStatus.textContent = txt;
-      inlineStatus.style.color = color || "var(--text-muted)";
+  };
+
+  // Column 3 Tabs: Result vs Models & Status
+  const ieTabResult = document.getElementById("ieTabResult");
+  const ieTabModels = document.getElementById("ieTabModels");
+  const ieModelsList = document.getElementById("ieModelsList");
+  const ieDlWrap = document.getElementById("ieDownloadProgressWrap");
+  const ieDlFile = document.getElementById("ieDownloadFile");
+  const ieDlPct = document.getElementById("ieDownloadPct");
+  const ieDlBar = document.getElementById("ieDownloadBar");
+
+  const switchIeTab = (tabName) => {
+    document.querySelectorAll("#moduleImageEditView .ie-tab-btn").forEach((b) => {
+      b.classList.toggle("active", b.dataset.ieTab === tabName);
+    });
+    if (ieTabResult) ieTabResult.style.display = tabName === "result" ? "flex" : "none";
+    if (ieTabModels) ieTabModels.style.display = tabName === "models" ? "flex" : "none";
+  };
+
+  const checkIeModels = async () => {
+    if (!ieModelsList) return;
+    const v = sel ? sel.value : "2511";
+    try {
+      const resp = await fetch(`/api/image-edit/models/check?version=${encodeURIComponent(v)}`);
+      const data = await resp.json();
+      if (!data.ok) return;
+      ieModelsList.innerHTML = "";
+      (data.items || []).forEach((it) => {
+        const row = document.createElement("div");
+        row.style.cssText = "display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 10px; border:1px solid var(--border, #2a2f3a); border-radius:8px; background:var(--panel2, #1b2029);";
+        const okColor = it.installed ? "#22c55e" : (it.required ? "#ef4444" : "#f59e0b");
+        const statusTxt = it.installed ? "✓ OK" : (it.required ? "✕ Fehlt" : "○ Optional");
+        row.innerHTML = `
+          <div style="min-width:0; flex:1;">
+            <div style="font-size:12px; font-weight:600;">${it.category} <span style="opacity:0.65; font-weight:400;">(${it.size})</span></div>
+            <div style="font-size:11px; opacity:0.8; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${it.name}">${it.name}</div>
+          </div>
+          <span class="value-badge" style="color:${okColor}; border-color:${okColor}; flex-shrink:0;">${statusTxt}</span>
+        `;
+        ieModelsList.appendChild(row);
+      });
+    } catch (e) {
+      console.warn("checkIeModels failed", e);
     }
   };
+
+  document.querySelectorAll("#moduleImageEditView .ie-tab-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      switchIeTab(btn.dataset.ieTab);
+      if (btn.dataset.ieTab === "models") checkIeModels();
+    });
+  });
+
+  if (sel) sel.addEventListener("change", () => { checkIeModels(); });
+  document.getElementById("ieBtnCheckModels")?.addEventListener("click", checkIeModels);
+  document.getElementById("ieBtnDownloadMissing")?.addEventListener("click", async () => {
+    const v = sel ? sel.value : "2511";
+    const btnDl = document.getElementById("ieBtnDownloadMissing");
+    if (btnDl) btnDl.disabled = true;
+    try {
+      const resp = await fetch("/api/image-edit/models/download", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ version: v, keys: ["unet", "clip", "vae", "lora"] }),
+      });
+      const data = await resp.json();
+      if (!resp.ok || !data.ok) throw new Error(data.error || `HTTP ${resp.status}`);
+      if (data.message && !data.started) {
+        showIeAlert("Models & Status", data.message, "✅");
+        checkIeModels();
+        if (btnDl) btnDl.disabled = false;
+        return;
+      }
+      if (ieDlWrap) ieDlWrap.style.display = "block";
+      const timer = setInterval(async () => {
+        try {
+          const pr = await fetch("/api/image-edit/models/download_progress");
+          const p = await pr.json();
+          if (ieDlFile) ieDlFile.textContent = p.current_file || "...";
+          if (ieDlPct) ieDlPct.textContent = `${p.percent || 0}%`;
+          if (ieDlBar) ieDlBar.style.width = `${p.percent || 0}%`;
+          if (!p.active) {
+            clearInterval(timer);
+            if (btnDl) btnDl.disabled = false;
+            if (p.error) {
+              showIeAlert(ieT("ie_status_error", "Fehler"), p.error, "❌");
+            } else {
+              checkIeModels();
+              showIeAlert("Models & Status", "Download abgeschlossen!", "✅");
+            }
+          }
+        } catch (_) {}
+      }, 600);
+    } catch (err) {
+      if (btnDl) btnDl.disabled = false;
+      showIeAlert(ieT("ie_status_error", "Fehler"), err.message, "❌");
+    }
+  });
+  checkIeModels();
   const resImg = document.getElementById("ieResultImg");
   const resPlaceholder = document.getElementById("ieResultPlaceholder");
 
@@ -10789,7 +10894,19 @@ const initImageEditModule = () => {
         });
         const data = await resp.json();
         if (!resp.ok || !data.ok) {
-          throw new Error(data.error || `HTTP ${resp.status}`);
+          const errStr = data.error || `HTTP ${resp.status}`;
+          if (data.missing_models || /Value not in list/i.test(errStr)) {
+            switchIeTab("models");
+            checkIeModels();
+            setStatus(ieT("ie_missing_models_title", "Fehlende Modelle"));
+            showIeAlert(
+              ieT("ie_missing_models_title", "Fehlende Modelle"),
+              data.missing_models ? errStr : ieT("ie_missing_models_msg", "Einige benötigte Modelle fehlen. Bitte im Tab 'Models & Status' herunterladen."),
+              "⚠️"
+            );
+            return;
+          }
+          throw new Error(errStr);
         }
         if (resImg && data.image_url) {
           resImg.src = data.image_url;
