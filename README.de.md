@@ -185,6 +185,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v3.77:**
+  * **VideoMaker — `ComfyUI_Eclipse`-Fork-Migration (`modules/video_comfy.py`):** Die `ComfyUI_Eclipse`-Abhängigkeits-URL vom veralteten Repository `r-vage/ComfyUI_Eclipse` auf den Fork `tmode-1960/ComfyUI_Eclipse` umgestellt, um eine zuverlässige H3-Lipsync-Installation sicherzustellen.
+
 * **v3.75:**
   * **UI-Feinschliff — `↺ Default`-Button für `Ideogram 4 Scheduler` (`web/index.html`):** Das `Reset`-Badge im **Ideogram 4 Scheduler** durch einen `.btn-action`-Button `↺ Default` im Stil von `Additional Prompt / Style Booster` ersetzt, um `1.25 / 2.25 / 0.25` wiederherzustellen.
   * **VideoMaker Modell-Download-URLs (`modules/video_models.py`):** 4 defekte Hugging-Face-Download-URLs (`HTTP 404`) für `wan2.1_t2v_1.3b_bf16.safetensors`, `wan2.1_t2v_14B_bf16.safetensors`, `wan2.1_i2v_480p_14B_bf16.safetensors` und `wan2.1_infiniteTalk_single_fp16.safetensors` auf die aktiven `Comfy-Org`-Repositories umgestellt.
@@ -198,11 +201,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v3.72:**
   * **Image Studio — `Ideogram 4.6 Dev (20 Steps)`-Preset & Scheduler-Steuerung (`server.py`, `comfy_client.py`, `web/index.html`, `web/app.js`):** Zusätzliches Sampler-Preset `"Ideogram 4.6 Dev (20 Steps)"` (`20` Steps, `euler`/`simple`, `CFG 1.0`) neben dem bestehenden 12-Step-Preset ergänzt sowie einen nur bei Ideogram-Modellen sichtbaren **Ideogram 4 Scheduler**-Bereich (`mu`, `std`, `alpha` mit Defaults `1.25 / 2.25 / 0.25` und Reset) für `Ideogram4Scheduler` (`2146`) eingebaut.
 
+<details>
+<summary>Ältere Releases (v1.21 – v3.71)</summary>
+
 * **v3.71:**
   * **Workflow-Layout-Bereinigung & neuer Standard (`workflows/TA-FLEXMOD-LLM_v2.96.json`, `server.py`, `StudioCockpit.spec`):** `TA-FLEXMOD-LLM_v2.96.json` erstellt – alle Node- und Titelleisten-Überlappungen in **Model Loader / Attention / LORA Manager**, **Prompting**, **SVE & KSampler & VAE Decode** sowie **SeedVR2 Upscaler** behoben (bei unveränderten Überschriften, Verbindungen, Werten und versteckten `SetNode`/`GetNode`-Positionen), die Copyright-Logo-Overlay-Nodes (`2131`–`2138`) bündig ausgerichtet und farblich an `CR Overlay Text` angeglichen, `v2.96` als neuen Standard-Workflow (`WORKFLOW_VERSION = "v2.96"`) aktiviert und die veralteten Workflow-Dateien `v2.93`–`v2.95` entfernt.
-
-<details>
-<summary>Ältere Releases (v1.21 – v3.69)</summary>
 
 * **v3.69:**
   * **ComfyUI-Neustart-Erkennung & längeres Timeout (`modules/video_comfy.py`, `server.py`):** `VideoComfyClient.restart_comfyui()` und `POST /api/comfy/restart` prüfen nun `/api/manager/reboot`, `/manager/reboot` und `/manager/restart`, erkennen `RemoteDisconnected` / `ConnectionResetError` / `ConnectionAbortedError` (auch verpackt in `URLError`) zuverlässig als ausgelösten Neustart und warten bis zu **120 Sekunden** auf die Rückmeldung von ComfyUI, damit langsamere Neustarts mit vielen Custom Nodes nicht mehr vorzeitig als Fehler gemeldet werden.

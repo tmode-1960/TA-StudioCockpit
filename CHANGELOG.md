@@ -2,6 +2,11 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.77] – 2026-12-12
+### VideoMaker — `ComfyUI_Eclipse` Fork Migration
+- **H3 Lipsync Dependency (`modules/video_comfy.py`):**
+  - Switched the `ComfyUI_Eclipse` repository URL from the deprecated `r-vage/ComfyUI_Eclipse` to the maintained fork `tmode-1960/ComfyUI_Eclipse` (`https://github.com/tmode-1960/ComfyUI_Eclipse.git`) to ensure reliable H3 Lipsync installation.
+
 ## [v3.75] – 2026-12-11 (includes v3.72–v3.75)
 ### Image Studio — Ideogram 4.6 Dev Presets, Scheduler Controls & UI Polish
 - **Ideogram 4.6 Dev Presets (`server.py`, `comfy_client.py`, `web/app.js`):**

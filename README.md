@@ -185,6 +185,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v3.77:**
+  * **VideoMaker — `ComfyUI_Eclipse` Fork Migration (`modules/video_comfy.py`):** Switched the `ComfyUI_Eclipse` dependency URL from the deprecated `r-vage/ComfyUI_Eclipse` repository to `tmode-1960/ComfyUI_Eclipse` to ensure reliable H3 Lipsync installation.
+
 * **v3.75:**
   * **UI Polish — `↺ Default` Button for Ideogram 4 Scheduler (`web/index.html`):** Replaced the `Reset` badge in **Ideogram 4 Scheduler** with a `.btn-action` `↺ Default` button matching `Additional Prompt / Style Booster` to restore `1.25 / 2.25 / 0.25`.
   * **VideoMaker Model Download URLs (`modules/video_models.py`):** Fixed 4 broken Hugging Face download URLs (`HTTP 404`) for `wan2.1_t2v_1.3b_bf16.safetensors`, `wan2.1_t2v_14B_bf16.safetensors`, `wan2.1_i2v_480p_14B_bf16.safetensors`, and `wan2.1_infiniteTalk_single_fp16.safetensors` by pointing them to the active `Comfy-Org` repositories.
@@ -198,11 +201,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v3.72:**
   * **Image Studio — Ideogram 4.6 Dev (20 Steps) Preset & Scheduler Controls (`server.py`, `comfy_client.py`, `web/index.html`, `web/app.js`):** Added `"Ideogram 4.6 Dev (20 Steps)"` (`20` steps, `euler`/`simple`, `CFG 1.0`) alongside the existing `12`-step `"Ideogram 4.6 Dev"` preset, and added an Ideogram-only **Ideogram 4 Scheduler** UI control (`mu`, `std`, `alpha` with defaults `1.25 / 2.25 / 0.25` and Reset) wired to `Ideogram4Scheduler` (`2146`).
 
+<details>
+<summary>Older releases (v1.21 – v3.71)</summary>
+
 * **v3.71:**
   * **Workflow Layout Cleanup & New Default (`workflows/TA-FLEXMOD-LLM_v2.96.json`, `server.py`, `StudioCockpit.spec`):** Created `TA-FLEXMOD-LLM_v2.96.json` with all node and title-bar overlaps resolved across **Model Loader / Attention / LORA Manager**, **Prompting**, **SVE & KSampler & VAE Decode**, and **SeedVR2 Upscaler** while preserving all headers, connections, values, and hidden `SetNode`/`GetNode` placements; aligned and recolored the copyright logo overlay nodes (`2131`–`2138`) to match `CR Overlay Text`, set `v2.96` as the active default workflow (`WORKFLOW_VERSION = "v2.96"`), and removed the obsolete `v2.93`–`v2.95` workflow files.
-
-<details>
-<summary>Older releases (v1.21 – v3.69)</summary>
 
 * **v3.69:**
   * **ComfyUI Restart Detection & Timeout Fix (`modules/video_comfy.py`, `server.py`):** Updated `VideoComfyClient.restart_comfyui()` and `POST /api/comfy/restart` to try `/api/manager/reboot`, `/manager/reboot`, and `/manager/restart`, recognize `RemoteDisconnected` / `ConnectionResetError` / `ConnectionAbortedError` (even when wrapped in `URLError`) as a valid reboot trigger, and wait up to **120 seconds** for ComfyUI to come back online so slower startups with many custom nodes no longer fail prematurely.
