@@ -41,7 +41,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "3.84"
+APP_VERSION = "3.85"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -3419,7 +3419,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
             with open(wf_path, "r", encoding="utf-8") as f:
                 wf = json.load(f)
 
-            save_ids = [n["id"] for n in wf.get("nodes", []) if n.get("type") == "SaveImage"]
+            save_ids = [n["id"] for n in wf.get("nodes", []) if str(n.get("type", "")).startswith("SaveImage")]
             if not save_ids:
                 save_ids = [n["id"] for n in wf.get("nodes", [])][-1:]
             api_prompt = comfy_client._WorkflowConverter(wf).convert(outputs=save_ids)

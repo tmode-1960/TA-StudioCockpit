@@ -496,6 +496,34 @@
       nav_image_edit: "✏️ Image Edit",
       btn_send_to_image_edit: "✏️ An Image Edit",
       btn_send_to_image_edit_title: "Aktuelles Bild an Image Edit übergeben",
+      ie_card_model: "Qwen-Image-Edit",
+      ie_lbl_version: "Modell-Version",
+      ie_opt_2511: "Qwen-Image-Edit-2511 (Dez. 2025)",
+      ie_opt_2509: "Qwen-Image-Edit-2509 (Sept. 2025)",
+      ie_lbl_workflow: "Workflow-Template",
+      ie_card_sampling: "Sampling & Seed",
+      ie_lbl_seed: "Seed (-1 = Zufall)",
+      ie_card_input: "Eingabebild",
+      ie_lbl_img1: "Bild 1 (Pflicht)",
+      ie_lbl_img2: "Bild 2 (Optional)",
+      ie_no_image: "Kein Bild gewählt",
+      ie_drop_title: "Klicken oder Bild hierher ziehen",
+      ie_drop_sub: "PNG, JPG oder WEBP",
+      ie_ready: "✓ Bereit",
+      ie_remove: "Entfernen",
+      ie_browse: "📁 Durchsuchen…",
+      ie_card_prompt: "Edit-Anweisung",
+      ie_prompt_ph: "Beschreibe die gewünschte Bildbearbeitung (z. B. 'Change the background to a sunset beach')...",
+      ie_lbl_neg: "Negativ-Prompt (Optional)",
+      ie_neg_ph: "Unerwünschte Elemente...",
+      ie_btn_generate: "✨ Image Edit starten",
+      ie_card_result: "Ergebnis",
+      ie_status_ready: "Bereit",
+      ie_status_running: "Läuft…",
+      ie_status_done: "Fertig",
+      ie_status_no_input: "Kein Eingabebild!",
+      ie_status_error: "Fehler",
+      ie_result_empty: "Noch kein bearbeitetes Bild erzeugt.",
       settings_title: "⚙️ Einstellungen & Verbindungen",
       settings_sec_general: "🌐 Allgemein",
       settings_badge_general: "Oberfläche",
@@ -1198,6 +1226,34 @@
       nav_image_edit: "✏️ Image Edit",
       btn_send_to_image_edit: "✏️ To Image Edit",
       btn_send_to_image_edit_title: "Send current image to Image Edit",
+      ie_card_model: "Qwen-Image-Edit",
+      ie_lbl_version: "Model version",
+      ie_opt_2511: "Qwen-Image-Edit-2511 (Dec 2025)",
+      ie_opt_2509: "Qwen-Image-Edit-2509 (Sep 2025)",
+      ie_lbl_workflow: "Workflow template",
+      ie_card_sampling: "Sampling & Seed",
+      ie_lbl_seed: "Seed (-1 = random)",
+      ie_card_input: "Input image",
+      ie_lbl_img1: "Image 1 (required)",
+      ie_lbl_img2: "Image 2 (optional)",
+      ie_no_image: "No image selected",
+      ie_drop_title: "Click or drag an image here",
+      ie_drop_sub: "PNG, JPG or WEBP",
+      ie_ready: "✓ Ready",
+      ie_remove: "Remove",
+      ie_browse: "📁 Browse…",
+      ie_card_prompt: "Edit instruction",
+      ie_prompt_ph: "Describe the desired edit (e.g. 'Change the background to a sunset beach')...",
+      ie_lbl_neg: "Negative prompt (optional)",
+      ie_neg_ph: "Unwanted elements...",
+      ie_btn_generate: "✨ Run Image Edit",
+      ie_card_result: "Result",
+      ie_status_ready: "Ready",
+      ie_status_running: "Running…",
+      ie_status_done: "Done",
+      ie_status_no_input: "No input image!",
+      ie_status_error: "Error",
+      ie_result_empty: "No edited image yet.",
       settings_title: "⚙️ Settings & Connections",
       settings_sec_general: "🌐 General",
       settings_badge_general: "Interface",
@@ -1425,6 +1481,7 @@
     return (fallback !== undefined && fallback !== null && fallback !== "") ? fallback : key;
   }
 
+  window.studioT = t;
   function applyLanguage(lang, persist = false) {
     if (lang !== "de" && lang !== "en") lang = "en";
     currentLang = lang;
@@ -10557,12 +10614,12 @@ document.addEventListener("DOMContentLoaded", () => {
     if (dataUrl) {
       thumb.src = dataUrl;
       fname.textContent = name || "bild.png";
-      if (badgeEl) badgeEl.textContent = name || "bild.png";
+      if (badgeEl) { badgeEl.textContent = name || "bild.png"; badgeEl.removeAttribute("data-i18n"); }
       empty.style.display = "none";
       prev.style.display = "flex";
     } else {
       thumb.src = "";
-      if (badgeEl) badgeEl.textContent = "Kein Bild gewählt";
+      if (badgeEl) { badgeEl.setAttribute("data-i18n", "ie_no_image"); badgeEl.textContent = ieT("ie_no_image", "Kein Bild gewählt"); }
       empty.style.display = "";
       prev.style.display = "none";
     }
@@ -10667,12 +10724,12 @@ document.addEventListener("DOMContentLoaded", () => {
   if (btnGen) {
     btnGen.addEventListener("click", async () => {
       if (!ieImages[1]) {
-        if (statusBadge) statusBadge.textContent = "Kein Eingabebild!";
+        if (statusBadge) statusBadge.textContent = ieT("ie_status_no_input", "Kein Eingabebild!");
         return;
       }
 
       btnGen.disabled = true;
-      if (statusBadge) statusBadge.textContent = "Läuft…";
+      if (statusBadge) { statusBadge.removeAttribute("data-i18n"); statusBadge.textContent = ieT("ie_status_running", "Läuft…"); }
       try {
         const image1_b64 = ieImages[1];
         const image2_b64 = ieImages[2] || "";
@@ -10700,9 +10757,9 @@ document.addEventListener("DOMContentLoaded", () => {
           resImg.style.display = "block";
         }
         if (resPlaceholder) resPlaceholder.style.display = "none";
-        if (statusBadge) statusBadge.textContent = "Fertig";
+        if (statusBadge) statusBadge.textContent = ieT("ie_status_done", "Fertig");
       } catch (err) {
-        if (statusBadge) statusBadge.textContent = `Fehler: ${err.message}`;
+        if (statusBadge) statusBadge.textContent = `${ieT("ie_status_error", "Fehler")}: ${err.message}`;
       } finally {
         btnGen.disabled = false;
       }

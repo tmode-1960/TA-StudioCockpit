@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>thomo.ART StudioCockpit v3.84 (FLEXMOD Edition)</title>
+  <title>thomo.ART StudioCockpit v3.85 (FLEXMOD Edition)</title>
   <link rel="icon" type="image/png" href="/logo.png?v=1.45">
   <link rel="icon" href="/favicon.ico?v=1.45">
   <script>
@@ -3302,21 +3302,21 @@
     <aside class="controls-col col-setup">
       <section class="card">
         <div class="card-header">
-          <span class="card-title"><span class="icon">🧠</span> <span>Qwen-Image-Edit</span></span>
+          <span class="card-title"><span class="icon">🧠</span> <span data-i18n="ie_card_model">Qwen-Image-Edit</span></span>
           <span class="value-badge" id="ieWorkflowBadge">2511</span>
         </div>
         <div class="field-group">
           <div class="field-label">
-            <span>Modell-Version</span>
+            <span data-i18n="ie_lbl_version">Modell-Version</span>
           </div>
           <select id="ieModelVersion">
-            <option value="2511">Qwen-Image-Edit-2511 (Dez. 2025)</option>
-            <option value="2509">Qwen-Image-Edit-2509 (Sept. 2025)</option>
+            <option value="2511" data-i18n="ie_opt_2511">Qwen-Image-Edit-2511 (Dez. 2025)</option>
+            <option value="2509" data-i18n="ie_opt_2509">Qwen-Image-Edit-2509 (Sept. 2025)</option>
           </select>
         </div>
         <div class="field-group" style="margin-top:8px;">
           <div class="field-label">
-            <span>Workflow-Template</span>
+            <span data-i18n="ie_lbl_workflow">Workflow-Template</span>
           </div>
           <div class="value-badge" id="ieWorkflowPath" style="width:100%; text-align:left; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">workflows/image_qwen_image_edit_2511.json</div>
         </div>
@@ -3324,7 +3324,7 @@
 
       <section class="card">
         <div class="card-header">
-          <span class="card-title"><span class="icon">⚙️</span> <span>Sampling &amp; Seed</span></span>
+          <span class="card-title"><span class="icon">⚙️</span> <span data-i18n="ie_card_sampling">Sampling &amp; Seed</span></span>
         </div>
         <div class="field-group">
           <div class="field-label" style="display:flex; justify-content:space-between;">
@@ -3341,7 +3341,7 @@
           <input type="range" id="ieCfg" min="1" max="12" step="0.5" value="4.0" oninput="document.getElementById('ieCfgVal').textContent=parseFloat(this.value).toFixed(1)">
         </div>
         <div class="field-group">
-          <div class="field-label"><span>Seed (-1 = Zufall)</span></div>
+          <div class="field-label"><span data-i18n="ie_lbl_seed">Seed (-1 = Zufall)</span></div>
           <input type="number" id="ieSeed" value="-1">
         </div>
       </section>
@@ -3351,72 +3351,72 @@
     <aside class="controls-col col-prompt">
       <section class="card">
         <div class="card-header">
-          <span class="card-title"><span class="icon">🖼️</span> <span>Eingabebild</span></span>
+          <span class="card-title"><span class="icon">🖼️</span> <span data-i18n="ie_card_input">Eingabebild</span></span>
         </div>
         <div class="field-group ie-slot" data-slot="1">
           <div class="field-label i2i-ref-label-row">
-            <span style="white-space:nowrap; flex-shrink:0;">Bild 1 (Pflicht)</span>
-            <span class="value-badge ie-name-badge" style="max-width:155px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Kein Bild gewählt</span>
+            <span style="white-space:nowrap; flex-shrink:0;" data-i18n="ie_lbl_img1">Bild 1 (Pflicht)</span>
+            <span class="value-badge ie-name-badge" style="max-width:155px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" data-i18n="ie_no_image">Kein Bild gewählt</span>
           </div>
           <div class="i2i-dropzone ie-dropzone" style="border:2px dashed var(--accent2); background:rgba(168,85,247,0.05);">
             <input type="file" class="ie-file" accept="image/*" style="display:none;">
             <div class="ie-empty" style="text-align:center; padding:14px 6px; cursor:pointer;">
               <span style="font-size:24px;">📷</span>
-              <div style="font-size:13px; color:var(--accent2); margin-top:4px; font-weight:600;">Klicken oder Bild hierher ziehen</div>
-              <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">PNG, JPG oder WEBP</div>
+              <div style="font-size:13px; color:var(--accent2); margin-top:4px; font-weight:600;" data-i18n="ie_drop_title">Klicken oder Bild hierher ziehen</div>
+              <div style="font-size:11px; color:var(--text-muted); margin-top:2px;" data-i18n="ie_drop_sub">PNG, JPG oder WEBP</div>
             </div>
             <div class="ie-preview" style="display:none; align-items:center; gap:10px; padding:8px;">
               <img class="ie-thumb" src="" alt="Bild 1" style="width:56px; height:56px; object-fit:cover; border-radius:6px; border:1px solid var(--accent2);">
               <div style="flex:1; min-width:0;">
                 <div class="ie-filename" style="font-size:12px; font-weight:600; text-overflow:ellipsis; overflow:hidden; white-space:nowrap;">bild.png</div>
-                <div style="font-size:11px; color:var(--accent2); margin-top:2px;">✓ Bereit</div>
+                <div style="font-size:11px; color:var(--accent2); margin-top:2px;" data-i18n="ie_ready">✓ Bereit</div>
               </div>
-              <button type="button" class="btn-action ie-remove" style="padding:4px 8px; font-size:11px;">Entfernen</button>
+              <button type="button" class="btn-action ie-remove" style="padding:4px 8px; font-size:11px;" data-i18n="ie_remove">Entfernen</button>
             </div>
           </div>
           <div style="display:flex; justify-content:flex-end; gap:6px; margin-top:4px;">
-            <button type="button" class="btn-action ie-browse" style="font-size:11px; padding:3px 8px;">📁 Durchsuchen…</button>
+            <button type="button" class="btn-action ie-browse" style="font-size:11px; padding:3px 8px;" data-i18n="ie_browse">📁 Durchsuchen…</button>
           </div>
         </div>
         <div class="field-group ie-slot" data-slot="2" style="margin-top:8px;">
           <div class="field-label i2i-ref-label-row">
-            <span style="white-space:nowrap; flex-shrink:0;">Bild 2 (Optional)</span>
-            <span class="value-badge ie-name-badge" style="max-width:155px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Kein Bild gewählt</span>
+            <span style="white-space:nowrap; flex-shrink:0;" data-i18n="ie_lbl_img2">Bild 2 (Optional)</span>
+            <span class="value-badge ie-name-badge" style="max-width:155px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" data-i18n="ie_no_image">Kein Bild gewählt</span>
           </div>
           <div class="i2i-dropzone ie-dropzone" style="border:2px dashed var(--accent2); background:rgba(168,85,247,0.05);">
             <input type="file" class="ie-file" accept="image/*" style="display:none;">
             <div class="ie-empty" style="text-align:center; padding:14px 6px; cursor:pointer;">
               <span style="font-size:24px;">📷</span>
-              <div style="font-size:13px; color:var(--accent2); margin-top:4px; font-weight:600;">Klicken oder Referenzbild hierher ziehen</div>
-              <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">PNG, JPG oder WEBP</div>
+              <div style="font-size:13px; color:var(--accent2); margin-top:4px; font-weight:600;" data-i18n="ie_drop_title">Klicken oder Bild hierher ziehen</div>
+              <div style="font-size:11px; color:var(--text-muted); margin-top:2px;" data-i18n="ie_drop_sub">PNG, JPG oder WEBP</div>
             </div>
             <div class="ie-preview" style="display:none; align-items:center; gap:10px; padding:8px;">
               <img class="ie-thumb" src="" alt="Bild 2" style="width:56px; height:56px; object-fit:cover; border-radius:6px; border:1px solid var(--accent2);">
               <div style="flex:1; min-width:0;">
                 <div class="ie-filename" style="font-size:12px; font-weight:600; text-overflow:ellipsis; overflow:hidden; white-space:nowrap;">bild.png</div>
-                <div style="font-size:11px; color:var(--accent2); margin-top:2px;">✓ Bereit</div>
+                <div style="font-size:11px; color:var(--accent2); margin-top:2px;" data-i18n="ie_ready">✓ Bereit</div>
               </div>
-              <button type="button" class="btn-action ie-remove" style="padding:4px 8px; font-size:11px;">Entfernen</button>
+              <button type="button" class="btn-action ie-remove" style="padding:4px 8px; font-size:11px;" data-i18n="ie_remove">Entfernen</button>
             </div>
           </div>
           <div style="display:flex; justify-content:flex-end; gap:6px; margin-top:4px;">
-            <button type="button" class="btn-action ie-browse" style="font-size:11px; padding:3px 8px;">📁 Durchsuchen…</button>
+            <button type="button" class="btn-action ie-browse" style="font-size:11px; padding:3px 8px;" data-i18n="ie_browse">📁 Durchsuchen…</button>
           </div>
         </div>
       </section>
 
       <section class="card">
         <div class="card-header">
-          <span class="card-title"><span class="icon">✏️</span> <span>Edit-Anweisung</span></span>
+          <span class="card-title"><span class="icon">✏️</span> <span data-i18n="ie_card_prompt">Edit-Anweisung</span></span>
         </div>
         <div class="field-group">
-          <textarea id="iePrompt" rows="4" placeholder="Beschreibe die gewünschte Bildbearbeitung (z. B. 'Change the background to a sunset beach')..."></textarea>
+          <textarea id="iePrompt" rows="4" data-i18n-placeholder="ie_prompt_ph" placeholder="Beschreibe die gewünschte Bildbearbeitung (z. B. 'Change the background to a sunset beach')..."></textarea>
         </div>
         <div class="field-group">
-          <div class="field-label"><span>Negativ-Prompt (Optional)</span></div>
-          <textarea id="ieNegPrompt" rows="2" placeholder="Unerwünschte Elemente..."></textarea>
+          <div class="field-label"><span data-i18n="ie_lbl_neg">Negativ-Prompt (Optional)</span></div>
+          <textarea id="ieNegPrompt" rows="2" data-i18n-placeholder="ie_neg_ph" placeholder="Unerwünschte Elemente..."></textarea>
         </div>
-        <button type="button" class="btn-generate" id="ieBtnGenerate" style="width:100%; margin-top:8px;">✨ Image Edit starten</button>
+        <button type="button" class="btn-generate" id="ieBtnGenerate" style="width:100%; margin-top:8px;" data-i18n="ie_btn_generate">✨ Image Edit starten</button>
       </section>
     </aside>
 
@@ -3424,11 +3424,11 @@
     <main class="viewer-col">
       <section class="card" style="height:100%; display:flex; flex-direction:column;">
         <div class="card-header">
-          <span class="card-title"><span class="icon">🎨</span> <span>Ergebnis</span></span>
-          <span class="value-badge" id="ieStatusBadge">Bereit</span>
+          <span class="card-title"><span class="icon">🎨</span> <span data-i18n="ie_card_result">Ergebnis</span></span>
+          <span class="value-badge" id="ieStatusBadge" data-i18n="ie_status_ready">Bereit</span>
         </div>
         <div id="ieResultStage" style="flex:1; display:flex; align-items:center; justify-content:center; min-height:300px; border:1px dashed var(--border, #2a2f3a); border-radius:10px; overflow:hidden;">
-          <span id="ieResultPlaceholder" style="color:var(--mute, #9aa4b2);">Noch kein bearbeitetes Bild erzeugt.</span>
+          <span id="ieResultPlaceholder" data-i18n="ie_result_empty" style="color:var(--mute, #9aa4b2);">Noch kein bearbeitetes Bild erzeugt.</span>
           <img id="ieResultImg" alt="Ergebnis" style="display:none; max-width:100%; max-height:100%; object-fit:contain;">
         </div>
       </section>
@@ -4136,7 +4136,7 @@
   <!-- Toast Notification Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="/app.js?v=3.84"></script>
+  <script src="/app.js?v=3.85"></script>
   <script src="/gif_module.js?v=0.79"></script>
   <script src="/gallery_module.js?v=6"></script>
   <script src="/video_module.js?v=1.00"></script>
