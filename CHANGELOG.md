@@ -2,6 +2,11 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.80] – 2026-12-12
+### Image Studio — Subfolder Image Deletion Fix
+- **Filmstrip Gallery Delete (`server.py`):**
+  - Updated `handle_delete_image()` (`POST /api/delete_image`) to resolve relative subfolder paths inside `output_dir` (instead of stripping directories via `os.path.basename()`), so images located in subfolders such as `image-edit/` (shown by the recursive `scan_output_images()` history scan) can be deleted directly from the Image Studio filmstrip without returning `404 Datei nicht gefunden`.
+
 ## [v3.78] – 2026-12-12
 ### New Module — Image Edit (Qwen-Image-Edit 2509 / 2511 & Qwen-Image-2.1)
 - **Dedicated Image Edit Tab (`web/index.html`, `web/app.js`, `server.py`, `StudioCockpit.spec`):**

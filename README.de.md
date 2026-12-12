@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v3.78 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.80 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -185,6 +185,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v3.80:**
+  * **Image Studio — Fix für das Löschen von Bildern in Unterordnern (`server.py`):** `handle_delete_image()` (`POST /api/delete_image`) so angepasst, dass relative Unterordner-Pfade innerhalb von `output_dir` aufgelöst werden statt Verzeichnisnamen per `os.path.basename()` abzuschneiden – dadurch lassen sich Bilder aus Unterordnern (z. B. `image-edit/`), die im Filmstreifen angezeigt werden, direkt löschen statt `404 Datei nicht gefunden` zu melden.
+
 * **v3.78:**
   * **Neues Modul — Image Edit (`web/index.html`, `web/app.js`, `server.py`, `workflows/image_qwen_image_edit_*.json`):** Neues **✏️ Image Edit**-Modul für `Qwen-Image-Edit-2509`, `Qwen-Image-Edit-2511`, `Qwen-Image-2.1` und `Qwen-Image-2.1 Turbo` mit 4 Bild-Slots, Lightning-LoRA-Presets (4/8 Steps), optionalem Signatur-Overlay, Zoom-/Pan-Viewer mit `🔍 XXX% ✕`-Reset-Badge, `localStorage`-Speicherung für Bilder & Prompts sowie **Models & Status**-Tab mit Hugging-Face-Modell-Downloads.
 
@@ -198,11 +201,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v3.74:**
   * **Image Studio — `Ideogram 4.6 Dev (BF16)`-Preset-Vorlage (`server.py`, `web/app.js`):** `"Ideogram 4.6 Dev (BF16)"` (`ideogram/ideogram_4.6_bf16.safetensors`, `ideogram/qwen3vl_8b_bf16.safetensors`, `clip_type="ideogram4"`, `ideogram/flux2-vae.safetensors`) als BF16-Vorlage neben dem bestehenden INT8-Preset `"Ideogram 4.6 Dev"` ergänzt.
 
+<details>
+<summary>Ältere Releases (v1.21 – v3.73)</summary>
+
 * **v3.73:**
   * **UI-Fix — Dark-Theme-Styling für Zahlenfelder & `Ideogram 4 Scheduler` (`web/style.css`, `web/index.html`):** `input[type="number"]` in die globalen Dark-Theme-Eingaberegeln (`--panel-alt`, `--line`, `--accent`-Fokus) aufgenommen und die **Ideogram 4 Scheduler**-Felder (`mu`, `std`, `alpha`) auf `.overlay-mini-field` umgestellt.
-
-<details>
-<summary>Ältere Releases (v1.21 – v3.72)</summary>
 
 * **v3.72:**
   * **Image Studio — `Ideogram 4.6 Dev (20 Steps)`-Preset & Scheduler-Steuerung (`server.py`, `comfy_client.py`, `web/index.html`, `web/app.js`):** Zusätzliches Sampler-Preset `"Ideogram 4.6 Dev (20 Steps)"` (`20` Steps, `euler`/`simple`, `CFG 1.0`) neben dem bestehenden 12-Step-Preset ergänzt sowie einen nur bei Ideogram-Modellen sichtbaren **Ideogram 4 Scheduler**-Bereich (`mu`, `std`, `alpha` mit Defaults `1.25 / 2.25 / 0.25` und Reset) für `Ideogram4Scheduler` (`2146`) eingebaut.

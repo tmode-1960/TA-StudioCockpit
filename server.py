@@ -41,7 +41,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "3.78"
+APP_VERSION = "3.80"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -2209,11 +2209,18 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
             if not out_dir or not os.path.isdir(out_dir):
                 self.send_json({"error": "Ausgabeordner nicht konfiguriert."}, status=400)
                 return
-            bname = os.path.basename(fname)
-            target = os.path.join(out_dir, bname)
+            clean = urllib.parse.unquote(str(fname)).split("?", 1)[0]
+            if clean.startswith("/output/"):
+                clean = clean[len("/output/"):]
+            rel = clean.lstrip("/\\").replace("/", os.sep).replace("\\", os.sep)
+            if not rel:
+                self.send_json({"error": "Kein Dateiname angegeben."}, status=400)
+                return
+            target = os.path.normpath(os.path.join(out_dir, rel))
             if not _is_path_within(out_dir, target):
                 self.send_json({"error": "Ungültiger Dateipfad."}, status=403)
                 return
+            bname = rel.replace("\\", "/")
             deleted = False
             if os.path.isfile(target):
                 os.remove(target)
