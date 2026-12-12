@@ -2,6 +2,11 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.82] – 2026-12-12
+### Native File Picker — Fix Second Dialog Opening on Cancel
+- **Browse Dialog (`server.py`):**
+  - Updated `_pick_native_path()` to track whether `pywebview`'s `create_file_dialog()` ran cleanly (`webview_handled = True`), so cancelling the first native file/folder dialog no longer triggers the `tkinter` fallback dialog as a second window.
+
 ## [v3.81] – 2026-12-12
 ### Image Studio — Exclude Module Output Subfolders & Auto-Detected Output Dir Delete Fix
 - **Filmstrip Gallery & Delete (`server.py`):**

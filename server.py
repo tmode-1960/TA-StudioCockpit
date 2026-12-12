@@ -41,7 +41,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "3.81"
+APP_VERSION = "3.82"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -5680,6 +5680,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
 
     def _pick_native_path(self, is_file: bool, initial_dir: str = "", kind: str = "script") -> str:
         selected = ""
+        webview_handled = False
         try:
             import webview
             if webview.windows:
@@ -5699,12 +5700,13 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                     if initial_dir:
                         kwargs["directory"] = initial_dir
                     res = webview.windows[0].create_file_dialog(dialog_type, **kwargs)
+                webview_handled = True
                 if res and len(res) > 0:
                     selected = str(res[0])
         except Exception:
             pass
 
-        if not selected:
+        if not webview_handled:
             try:
                 import tkinter as tk
                 from tkinter import filedialog
