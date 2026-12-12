@@ -41,7 +41,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "4.06"
+APP_VERSION = "4.07"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -3680,8 +3680,9 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
             }
             if uploaded_2:
                 api_prompt["14"] = {"class_type": "LoadImage", "inputs": {"image": uploaded_2}}
-                api_prompt["9"]["inputs"]["image2"] = ["14", 0]
-                api_prompt["10"]["inputs"]["image2"] = ["14", 0]
+                api_prompt["16"] = {"class_type": "FluxKontextImageScale", "inputs": {"image": ["14", 0]}}
+                api_prompt["9"]["inputs"]["image2"] = ["16", 0]
+                api_prompt["10"]["inputs"]["image2"] = ["16", 0]
             if lora_mode in ("4steps", "8steps"):
                 lora_key = "lora" if lora_mode == "4steps" else "lora8"
                 lora_file = comfy_names.get(lora_key) or self._ie_lora_filename(version, lora_mode)
@@ -3722,6 +3723,10 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                     comfy_dir = str(cfg_data.get("comfy_dir") or "").strip()
                     if comfy_dir:
                         font_dirs.insert(0, os.path.join(comfy_dir, "custom_nodes", "ComfyUI_Comfyroll_CustomNodes", "fonts"))
+                    for model_root in _candidate_model_base_dirs():
+                        cn_fonts = os.path.join(os.path.dirname(model_root), "custom_nodes", "ComfyUI_Comfyroll_CustomNodes", "fonts")
+                        if cn_fonts not in font_dirs and os.path.isdir(cn_fonts):
+                            font_dirs.insert(0, cn_fonts)
                     for ov in overlays:
                         if ov.get("type") == "image":
                             logo_fn = str(ov.get("filename") or "").strip()
