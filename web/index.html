@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>thomo.ART StudioCockpit v3.98 (FLEXMOD Edition)</title>
+  <title>thomo.ART StudioCockpit v3.99 (FLEXMOD Edition)</title>
   <link rel="icon" type="image/png" href="/logo.png?v=1.45">
   <link rel="icon" href="/favicon.ico?v=1.45">
   <script>
@@ -3342,6 +3342,16 @@
           <span class="card-title"><span class="icon">⚙️</span> <span data-i18n="ie_card_sampling">Sampling &amp; Seed</span></span>
         </div>
         <div class="field-group">
+          <div class="field-label">
+            <span data-i18n="ie_lbl_lora">Lightning LoRA</span>
+          </div>
+          <select id="ieLoraMode">
+            <option value="none" data-i18n="ie_lora_none">Keine (Standard / 20 Steps)</option>
+            <option value="4steps" data-i18n="ie_lora_4steps">⚡ Lightning 4-Step LoRA</option>
+            <option value="8steps" data-i18n="ie_lora_8steps">⚡ Lightning 8-Step LoRA</option>
+          </select>
+        </div>
+        <div class="field-group">
           <div class="field-label" style="display:flex; justify-content:space-between;">
             <span>Steps</span>
             <span class="value-badge" id="ieStepsVal">20</span>
@@ -4204,7 +4214,7 @@
   <!-- Toast Notification Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="/app.js?v=3.98"></script>
+  <script src="/app.js?v=3.99"></script>
   <script src="/gif_module.js?v=0.79"></script>
   <script src="/gallery_module.js?v=6"></script>
   <script src="/video_module.js?v=1.00"></script>

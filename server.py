@@ -41,7 +41,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "3.98"
+APP_VERSION = "3.99"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -3364,17 +3364,22 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
 
     _IE_DL_STATE = {"active": False, "current_file": "", "percent": 0, "done": False, "error": ""}
 
+    def _ie_lora_filename(self, version: str, lora_mode: str) -> str:
+        v = "2509" if str(version) == "2509" else "2511"
+        steps_tag = "8steps" if str(lora_mode) == "8steps" else "4steps"
+        return f"Qwen-Image-Edit-{v}-Lightning-{steps_tag}-V1.0-bf16.safetensors"
+
+    def _ie_lora_url(self, version: str, lora_file: str) -> str:
+        v = "2509" if str(version) == "2509" else "2511"
+        if v == "2509":
+            return f"https://huggingface.co/lightx2v/Qwen-Image-Lightning/resolve/main/Qwen-Image-Edit-2509/{lora_file}"
+        return f"https://huggingface.co/lightx2v/Qwen-Image-Edit-2511-Lightning/resolve/main/{lora_file}"
+
     def _ie_model_specs(self, version: str) -> list[dict]:
         v = "2509" if str(version) == "2509" else "2511"
         unet_file = "qwen_image_edit_2509_fp8_e4m3fn.safetensors" if v == "2509" else "qwen_image_edit_2511_fp8mixed.safetensors"
-        lora_file = (
-            "Qwen-Image-Edit-2509-Lightning-4steps-V1.0-bf16.safetensors"
-            if v == "2509"
-            else "Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors"
-        )
-        lora_url = (
-            f"https://huggingface.co/lightx2v/Qwen-Image-Lightning/resolve/main/Qwen-Image-Edit-{v}/{lora_file}"
-        )
+        lora_4_file = self._ie_lora_filename(v, "4steps")
+        lora_8_file = self._ie_lora_filename(v, "8steps")
         return [
             {
                 "key": "unet",
@@ -3406,11 +3411,20 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
             {
                 "key": "lora",
                 "category": "LoRA (Optional 4-Step)",
-                "name": lora_file,
+                "name": lora_4_file,
                 "subdir": "loras",
                 "required": False,
                 "size": "~850 MB",
-                "url": lora_url,
+                "url": self._ie_lora_url(v, lora_4_file),
+            },
+            {
+                "key": "lora8",
+                "category": "LoRA (Optional 8-Step)",
+                "name": lora_8_file,
+                "subdir": "loras",
+                "required": False,
+                "size": "~850 MB",
+                "url": self._ie_lora_url(v, lora_8_file),
             },
         ]
 
@@ -3537,6 +3551,9 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
             return
 
         version = "2509" if str(data.get("version") or "2511") == "2509" else "2511"
+        lora_mode = str(data.get("lora_mode") or "none").strip()
+        if lora_mode not in ("none", "4steps", "8steps"):
+            lora_mode = "none"
         prompt_text = str(data.get("prompt") or "").strip()
         neg_text = str(data.get("neg_prompt") or "").strip()
         steps = int(data.get("steps") or 20)
@@ -3554,6 +3571,11 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
 
         items, _root = self._ie_check_models(version)
         missing_req = [it["name"] for it in items if it["required"] and not it["installed"]]
+        if lora_mode in ("4steps", "8steps"):
+            lora_key = "lora" if lora_mode == "4steps" else "lora8"
+            for it in items:
+                if it["key"] == lora_key and not it["installed"]:
+                    missing_req.append(it["name"])
         if missing_req:
             self.send_json({
                 "ok": False,
@@ -3640,6 +3662,13 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                 api_prompt["14"] = {"class_type": "LoadImage", "inputs": {"image": uploaded_2}}
                 api_prompt["9"]["inputs"]["image2"] = ["14", 0]
                 api_prompt["10"]["inputs"]["image2"] = ["14", 0]
+            if lora_mode in ("4steps", "8steps"):
+                lora_file = self._ie_lora_filename(version, lora_mode)
+                api_prompt["15"] = {
+                    "class_type": "LoraLoaderModelOnly",
+                    "inputs": {"model": ["1", 0], "lora_name": lora_file, "strength_model": 1.0},
+                }
+                api_prompt["7"]["inputs"]["model"] = ["15", 0]
 
             prompt_id = comfy.queue_prompt(api_prompt)
             if not prompt_id:

@@ -502,6 +502,10 @@
       ie_opt_2509: "Qwen-Image-Edit-2509 (Sept. 2025)",
       ie_lbl_workflow: "Workflow-Template",
       ie_card_sampling: "Sampling & Seed",
+      ie_lbl_lora: "Lightning LoRA",
+      ie_lora_none: "Keine (Standard / 20 Steps)",
+      ie_lora_4steps: "⚡ Lightning 4-Step LoRA",
+      ie_lora_8steps: "⚡ Lightning 8-Step LoRA",
       ie_lbl_seed: "Seed (-1 = Zufall)",
       ie_card_input: "Eingabebild",
       ie_lbl_img1: "Bild 1 (Pflicht)",
@@ -1240,6 +1244,10 @@
       ie_opt_2509: "Qwen-Image-Edit-2509 (Sep 2025)",
       ie_lbl_workflow: "Workflow template",
       ie_card_sampling: "Sampling & Seed",
+      ie_lbl_lora: "Lightning LoRA",
+      ie_lora_none: "None (Standard / 20 Steps)",
+      ie_lora_4steps: "⚡ Lightning 4-Step LoRA",
+      ie_lora_8steps: "⚡ Lightning 8-Step LoRA",
       ie_lbl_seed: "Seed (-1 = random)",
       ie_card_input: "Input image",
       ie_lbl_img1: "Image 1 (required)",
@@ -10918,6 +10926,37 @@ const initImageEditModule = () => {
     if (ieGenProgressLabel && label !== undefined) ieGenProgressLabel.textContent = label;
   };
 
+  const loraSel = document.getElementById("ieLoraMode");
+  if (loraSel) {
+    try {
+      const savedLora = localStorage.getItem("sc_ie_lora_mode");
+      if (savedLora && ["none", "4steps", "8steps"].includes(savedLora)) loraSel.value = savedLora;
+    } catch (_) {}
+    loraSel.addEventListener("change", () => {
+      try { localStorage.setItem("sc_ie_lora_mode", loraSel.value); } catch (_) {}
+      const stepsEl = document.getElementById("ieSteps");
+      const stepsValEl = document.getElementById("ieStepsVal");
+      const cfgEl = document.getElementById("ieCfg");
+      const cfgValEl = document.getElementById("ieCfgVal");
+      if (loraSel.value === "4steps") {
+        if (stepsEl) stepsEl.value = "4";
+        if (stepsValEl) stepsValEl.textContent = "4";
+        if (cfgEl) cfgEl.value = "1";
+        if (cfgValEl) cfgValEl.textContent = "1.0";
+      } else if (loraSel.value === "8steps") {
+        if (stepsEl) stepsEl.value = "8";
+        if (stepsValEl) stepsValEl.textContent = "8";
+        if (cfgEl) cfgEl.value = "1";
+        if (cfgValEl) cfgValEl.textContent = "1.0";
+      } else {
+        if (stepsEl) stepsEl.value = "20";
+        if (stepsValEl) stepsValEl.textContent = "20";
+        if (cfgEl) cfgEl.value = "4";
+        if (cfgValEl) cfgValEl.textContent = "4.0";
+      }
+    });
+  }
+
   if (btnGen) {
     btnGen.addEventListener("click", async () => {
       if (!ieImages[1]) {
@@ -10938,6 +10977,7 @@ const initImageEditModule = () => {
         const image2_b64 = ieImages[2] || "";
         const payload = {
           version: sel ? sel.value : "2511",
+          lora_mode: loraSel ? loraSel.value : "none",
           prompt: (document.getElementById("iePrompt") || {}).value || "",
           neg_prompt: (document.getElementById("ieNegPrompt") || {}).value || "",
           steps: parseInt((document.getElementById("ieSteps") || {}).value || "20", 10),
