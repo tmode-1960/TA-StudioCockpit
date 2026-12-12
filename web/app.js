@@ -10707,20 +10707,33 @@ const initImageEditModule = () => {
   (() => {
     const stage = document.getElementById("ieResultStage");
     const img = document.getElementById("ieResultImg");
+    const badge = document.getElementById("ieZoomBadge");
     if (!stage || !img) return;
     let scale = 1, panX = 0, panY = 0, dragging = false, startX = 0, startY = 0;
     const apply = () => {
-      img.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
+      img.style.transform = scale > 1 ? `translate(${panX}px, ${panY}px) scale(${scale})` : "";
       stage.style.cursor = scale > 1 ? (dragging ? "grabbing" : "grab") : "default";
+      if (badge) {
+        if (scale > 1) {
+          badge.textContent = `🔍 ${Math.round(scale * 100)}% ✕`;
+          badge.style.display = "inline-flex";
+        } else {
+          badge.style.display = "none";
+        }
+      }
     };
     const reset = () => { scale = 1; panX = 0; panY = 0; apply(); };
+    if (badge) {
+      badge.addEventListener("mousedown", (e) => e.stopPropagation());
+      badge.addEventListener("click", reset);
+    }
     img.addEventListener("load", reset);
     stage.addEventListener("wheel", (e) => {
       if (img.style.display === "none") return;
       e.preventDefault();
       const factor = e.deltaY < 0 ? 1.12 : 0.89;
-      scale = Math.min(8, Math.max(0.25, scale * factor));
-      if (Math.abs(scale - 1) < 0.04) { scale = 1; panX = 0; panY = 0; }
+      scale = Math.min(8, Math.max(1, scale * factor));
+      if (scale <= 1.02) { scale = 1; panX = 0; panY = 0; }
       apply();
     }, { passive: false });
     stage.addEventListener("mousedown", (e) => {
