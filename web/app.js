@@ -10577,7 +10577,17 @@ document.addEventListener("DOMContentLoaded", () => {
     const input = slotEl.querySelector(".ie-file");
     const zone = slotEl.querySelector(".ie-dropzone");
     slotEl.querySelector(".ie-empty").addEventListener("click", () => input.click());
-    slotEl.querySelector(".ie-browse").addEventListener("click", () => input.click());
+    slotEl.querySelector(".ie-browse").addEventListener("click", async () => {
+      try {
+        const resp = await fetch("/api/browse_i2i_image");
+        if (!resp.ok) return;
+        const data = await resp.json();
+        if (!data || !data.b64 || !data.name) return;
+        setSlot(slotEl, `data:${data.mime || "image/png"};base64,${data.b64}`, data.name);
+      } catch (err) {
+        console.warn("Image Edit browse failed:", err);
+      }
+    });
     slotEl.querySelector(".ie-remove").addEventListener("click", (e) => {
       e.stopPropagation();
       input.value = "";
