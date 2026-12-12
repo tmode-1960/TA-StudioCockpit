@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>thomo.ART StudioCockpit v3.90 (FLEXMOD Edition)</title>
+  <title>thomo.ART StudioCockpit v3.91 (FLEXMOD Edition)</title>
   <link rel="icon" type="image/png" href="/logo.png?v=1.45">
   <link rel="icon" href="/favicon.ico?v=1.45">
   <script>
@@ -4149,10 +4149,22 @@
     </div>
   </div>
 
+  <!-- Image Edit Alert Modal -->
+  <div class="modal-overlay" id="ieAlertModal" style="display:none;">
+    <div class="studio-alert-card">
+      <div class="studio-alert-icon" id="ieAlertIcon">⚠️</div>
+      <div class="studio-alert-title" id="ieAlertTitle">Hinweis</div>
+      <div class="studio-alert-message" id="ieAlertMessage"></div>
+      <div style="display:flex; justify-content:center;">
+        <button type="button" class="primary" id="ieAlertOkBtn" style="min-width:110px;">OK</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Notification Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="/app.js?v=3.90"></script>
+  <script src="/app.js?v=3.91"></script>
   <script src="/gif_module.js?v=0.79"></script>
   <script src="/gallery_module.js?v=6"></script>
   <script src="/video_module.js?v=1.00"></script>

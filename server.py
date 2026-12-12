@@ -41,7 +41,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "3.90"
+APP_VERSION = "3.91"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -3375,11 +3375,6 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
         img2_b64 = str(data.get("image2_b64") or "").strip()
         if not img1_b64:
             self.send_json({"ok": False, "error": "Kein Eingabebild ausgewählt."}, status=400)
-            return
-
-        wf_path = os.path.join(BASE_DIR, "workflows", f"image_qwen_image_edit_{version}.json")
-        if not os.path.isfile(wf_path):
-            self.send_json({"ok": False, "error": f"Workflow nicht gefunden: {wf_path}"}, status=404)
             return
 
         cfg_data = load_config()

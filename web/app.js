@@ -10723,6 +10723,23 @@ const initImageEditModule = () => {
     });
   }
 
+  const ieAlertModal = document.getElementById("ieAlertModal");
+  const ieAlertIcon = document.getElementById("ieAlertIcon");
+  const ieAlertTitle = document.getElementById("ieAlertTitle");
+  const ieAlertMessage = document.getElementById("ieAlertMessage");
+  const ieAlertOkBtn = document.getElementById("ieAlertOkBtn");
+  const closeIeAlert = () => { if (ieAlertModal) ieAlertModal.style.display = "none"; };
+  const showIeAlert = (title, message, icon = "⚠️") => {
+    if (!ieAlertModal) return;
+    if (ieAlertIcon) ieAlertIcon.textContent = icon;
+    if (ieAlertTitle) ieAlertTitle.textContent = title;
+    if (ieAlertMessage) ieAlertMessage.textContent = message;
+    ieAlertModal.style.display = "flex";
+    if (ieAlertOkBtn) ieAlertOkBtn.focus();
+  };
+  if (ieAlertOkBtn) ieAlertOkBtn.addEventListener("click", closeIeAlert);
+  if (ieAlertModal) ieAlertModal.addEventListener("click", (e) => { if (e.target === ieAlertModal) closeIeAlert(); });
+
   const btnGen = document.getElementById("ieBtnGenerate");
   const statusBadge = document.getElementById("ieStatusBadge");
   const inlineStatus = document.getElementById("ieInlineStatus");
@@ -10744,7 +10761,7 @@ const initImageEditModule = () => {
       if (!ieImages[1]) {
         const msg = ieT("ie_status_no_input", "Kein Eingabebild!");
         setStatus(msg, "#f59e0b");
-        if (typeof window.showToast === "function") window.showToast(msg, "warn");
+        showIeAlert(ieT("ie_card_input", "Eingabebild"), msg, "⚠️");
         return;
       }
 
@@ -10785,7 +10802,7 @@ const initImageEditModule = () => {
       } catch (err) {
         const errMsg = `${ieT("ie_status_error", "Fehler")}: ${err.message}`;
         setStatus(errMsg, "#ef4444");
-        if (typeof window.showToast === "function") window.showToast(errMsg, "error", 6000);
+        showIeAlert(ieT("ie_status_error", "Fehler"), err.message, "❌");
       } finally {
         btnGen.disabled = false;
       }
