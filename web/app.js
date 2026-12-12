@@ -10640,9 +10640,13 @@ const initImageEditModule = () => {
   const wfPath = document.getElementById("ieWorkflowPath");
   const syncVersionUI = () => {
     if (!sel) return;
-    const v = sel.value === "2509" ? "2509" : "2511";
+    const v = sel.value || "2511";
     if (badge) badge.textContent = v;
-    if (wfPath) wfPath.textContent = `workflows/image_qwen_image_edit_${v}.json`;
+    if (wfPath) {
+      wfPath.textContent = (v === "2.1" || v === "2.1-turbo")
+        ? `TextEncodeQwenImage21 (${v})`
+        : `workflows/image_qwen_image_edit_${v}.json`;
+    }
   };
   if (sel) {
     const storageKey = "ta_ie_model_version";

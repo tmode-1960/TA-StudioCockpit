@@ -41,7 +41,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "4.09"
+APP_VERSION = "4.10"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -3376,7 +3376,43 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
         return f"https://huggingface.co/lightx2v/Qwen-Image-Edit-2511-Lightning/resolve/main/{lora_file}"
 
     def _ie_model_specs(self, version: str) -> list[dict]:
-        v = "2509" if str(version) == "2509" else "2511"
+        raw_v = str(version or "2511")
+        if raw_v in ("2.1", "2.1-turbo"):
+            unet_file = (
+                "qwen_image_2.1_turbo_int8_convrot.safetensors"
+                if raw_v == "2.1-turbo"
+                else "qwen_image_2.1_int8_convrot.safetensors"
+            )
+            return [
+                {
+                    "key": "unet",
+                    "category": "Model (UNET)",
+                    "name": unet_file,
+                    "subdir": "diffusion_models",
+                    "required": True,
+                    "size": "~7.5 GB",
+                    "url": f"https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/main/split_files/diffusion_models/{unet_file}",
+                },
+                {
+                    "key": "clip",
+                    "category": "Text Encoder",
+                    "name": "qwen3vl_8b_int8_convrot.safetensors",
+                    "subdir": "text_encoders",
+                    "required": True,
+                    "size": "~8.5 GB",
+                    "url": "https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/main/split_files/text_encoders/qwen3vl_8b_int8_convrot.safetensors",
+                },
+                {
+                    "key": "vae",
+                    "category": "VAE",
+                    "name": "qwen_image_2.1_vae_bf16.safetensors",
+                    "subdir": "vae",
+                    "required": True,
+                    "size": "~254 MB",
+                    "url": "https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/main/split_files/vae/qwen_image_2.1_vae_bf16.safetensors",
+                },
+            ]
+        v = "2509" if raw_v == "2509" else "2511"
         unet_file = "qwen_image_edit_2509_fp8_e4m3fn.safetensors" if v == "2509" else "qwen_image_edit_2511_fp8mixed.safetensors"
         lora_4_file = self._ie_lora_filename(v, "4steps")
         lora_8_file = self._ie_lora_filename(v, "8steps")
@@ -3566,7 +3602,8 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
             self.send_json({"ok": False, "error": f"Invalid JSON: {e}"}, status=400)
             return
 
-        version = "2509" if str(data.get("version") or "2511") == "2509" else "2511"
+        raw_version = str(data.get("version") or "2511")
+        version = raw_version if raw_version in ("2509", "2511", "2.1", "2.1-turbo") else "2511"
         signature_overlays = data.get("signature") if isinstance(data.get("signature"), list) else []
         lora_mode = str(data.get("lora_mode") or "none").strip()
         if lora_mode not in ("none", "4steps", "8steps"):
@@ -3636,80 +3673,134 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
             uploaded_1 = _upload_b64(img1_b64, "ie_in1")
             uploaded_2 = _upload_b64(img2_b64, "ie_in2") if img2_b64 else None
 
-            comfy_names = {it["key"]: (it.get("comfy_name") or it["name"]) for it in items}
-            unet_name = comfy_names.get("unet") or ("qwen_image_edit_2509_fp8_e4m3fn.safetensors" if version == "2509" else "qwen_image_edit_2511_fp8mixed.safetensors")
-            clip_name = comfy_names.get("clip") or "qwen_2.5_vl_7b_fp8_scaled.safetensors"
-            vae_name = comfy_names.get("vae") or "qwen_image_vae.safetensors"
-            shift_val = 3.0 if version == "2509" else 3.1
-            save_prefix = f"Qwen_Edit_{version}"
-            ie_out_dir = str(cfg_data.get("image_edit_output_dir") or "").strip()
-            # Use PreviewImage when a dedicated image_edit_output_dir is configured so ComfyUI
-            # does not also write an unsigned duplicate into its default output/ directory.
-            output_node = (
-                {"class_type": "PreviewImage", "inputs": {"images": ["12", 0]}}
-                if ie_out_dir
-                else {"class_type": "SaveImage", "inputs": {"images": ["12", 0], "filename_prefix": save_prefix}}
-            )
-
-            api_prompt = {
-                "1": {"class_type": "UNETLoader", "inputs": {"unet_name": unet_name, "weight_dtype": "default"}},
-                "2": {"class_type": "CLIPLoader", "inputs": {"clip_name": clip_name, "type": "qwen_image", "device": "default"}},
-                "3": {"class_type": "VAELoader", "inputs": {"vae_name": vae_name}},
-                "4": {"class_type": "LoadImage", "inputs": {"image": uploaded_1}},
-                "5": {"class_type": "FluxKontextImageScale", "inputs": {"image": ["4", 0]}},
-                "6": {"class_type": "VAEEncode", "inputs": {"pixels": ["5", 0], "vae": ["3", 0]}},
-                "7": {"class_type": "ModelSamplingAuraFlow", "inputs": {"model": ["1", 0], "shift": shift_val}},
-                "8": {"class_type": "CFGNorm", "inputs": {"model": ["7", 0], "strength": 1.0}},
-                "9": {
-                    "class_type": "TextEncodeQwenImageEditPlus",
-                    "inputs": {"clip": ["2", 0], "vae": ["3", 0], "image1": ["5", 0], "prompt": prompt_text},
-                },
-                "10": {
-                    "class_type": "TextEncodeQwenImageEditPlus",
-                    "inputs": {"clip": ["2", 0], "vae": ["3", 0], "image1": ["5", 0], "prompt": neg_text},
-                },
-                "11": {
-                    "class_type": "KSampler",
-                    "inputs": {
-                        "model": ["8", 0],
-                        "positive": ["9", 0],
-                        "negative": ["10", 0],
-                        "latent_image": ["6", 0],
-                        "seed": seed,
-                        "steps": steps,
-                        "cfg": cfg,
-                        "sampler_name": "euler",
-                        "scheduler": "simple",
-                        "denoise": 1.0,
+            if version in ("2.1", "2.1-turbo"):
+                default_unet = (
+                    "qwen_image_2.1_turbo_int8_convrot.safetensors"
+                    if version == "2.1-turbo"
+                    else "qwen_image_2.1_int8_convrot.safetensors"
+                )
+                unet_name = comfy_names.get("unet") or default_unet
+                clip_name = comfy_names.get("clip") or "qwen3vl_8b_int8_convrot.safetensors"
+                vae_name = comfy_names.get("vae") or "qwen_image_2.1_vae_bf16.safetensors"
+                save_prefix = f"Qwen_Edit_{version.replace('.', '_')}"
+                ie_out_dir = str(cfg_data.get("image_edit_output_dir") or "").strip()
+                output_node = (
+                    {"class_type": "PreviewImage", "inputs": {"images": ["12", 0]}}
+                    if ie_out_dir
+                    else {"class_type": "SaveImage", "inputs": {"images": ["12", 0], "filename_prefix": save_prefix}}
+                )
+                encode_inputs: dict = {
+                    "clip": ["2", 0],
+                    "vae": ["3", 0],
+                    "prompt": prompt_text,
+                    "negative_prompt": neg_text,
+                    "resolution": 1024,
+                    "images.image_1": ["4", 0],
+                }
+                api_prompt = {
+                    "1": {"class_type": "UNETLoader", "inputs": {"unet_name": unet_name, "weight_dtype": "default"}},
+                    "2": {"class_type": "CLIPLoader", "inputs": {"clip_name": clip_name, "type": "qwen_image", "device": "default"}},
+                    "3": {"class_type": "VAELoader", "inputs": {"vae_name": vae_name}},
+                    "4": {"class_type": "LoadImage", "inputs": {"image": uploaded_1}},
+                    "7": {"class_type": "ModelSamplingAuraFlow", "inputs": {"model": ["1", 0], "shift": 3.1}},
+                    "8": {"class_type": "CFGNorm", "inputs": {"model": ["7", 0], "strength": 1.0}},
+                    "9": {"class_type": "TextEncodeQwenImage21", "inputs": encode_inputs},
+                    "11": {
+                        "class_type": "KSampler",
+                        "inputs": {
+                            "model": ["8", 0],
+                            "positive": ["9", 0],
+                            "negative": ["9", 1],
+                            "latent_image": ["9", 2],
+                            "seed": seed,
+                            "steps": steps,
+                            "cfg": cfg,
+                            "sampler_name": "euler",
+                            "scheduler": "simple",
+                            "denoise": 1.0,
+                        },
                     },
-                },
-                "12": {"class_type": "VAEDecode", "inputs": {"samples": ["11", 0], "vae": ["3", 0]}},
-                "13": output_node,
-            }
-            if uploaded_2:
-                api_prompt["14"] = {"class_type": "LoadImage", "inputs": {"image": uploaded_2}}
-                api_prompt["9"]["inputs"]["image2"] = ["14", 0]
-                api_prompt["10"]["inputs"]["image2"] = ["14", 0]
-            if version == "2511":
-                # Qwen-Image-Edit-2511 uses index_timestep_zero for multi-reference latent alignment
-                api_prompt["17"] = {
-                    "class_type": "FluxKontextMultiReferenceLatentMethod",
-                    "inputs": {"conditioning": ["9", 0], "reference_latents_method": "index_timestep_zero"},
+                    "12": {"class_type": "VAEDecode", "inputs": {"samples": ["11", 0], "vae": ["3", 0]}},
+                    "13": output_node,
                 }
-                api_prompt["18"] = {
-                    "class_type": "FluxKontextMultiReferenceLatentMethod",
-                    "inputs": {"conditioning": ["10", 0], "reference_latents_method": "index_timestep_zero"},
+                if uploaded_2:
+                    api_prompt["14"] = {"class_type": "LoadImage", "inputs": {"image": uploaded_2}}
+                    api_prompt["9"]["inputs"]["images.image_2"] = ["14", 0]
+            else:
+                comfy_names = {it["key"]: (it.get("comfy_name") or it["name"]) for it in items}
+                unet_name = comfy_names.get("unet") or ("qwen_image_edit_2509_fp8_e4m3fn.safetensors" if version == "2509" else "qwen_image_edit_2511_fp8mixed.safetensors")
+                clip_name = comfy_names.get("clip") or "qwen_2.5_vl_7b_fp8_scaled.safetensors"
+                vae_name = comfy_names.get("vae") or "qwen_image_vae.safetensors"
+                shift_val = 3.0 if version == "2509" else 3.1
+                save_prefix = f"Qwen_Edit_{version}"
+                ie_out_dir = str(cfg_data.get("image_edit_output_dir") or "").strip()
+                # Use PreviewImage when a dedicated image_edit_output_dir is configured so ComfyUI
+                # does not also write an unsigned duplicate into its default output/ directory.
+                output_node = (
+                    {"class_type": "PreviewImage", "inputs": {"images": ["12", 0]}}
+                    if ie_out_dir
+                    else {"class_type": "SaveImage", "inputs": {"images": ["12", 0], "filename_prefix": save_prefix}}
+                )
+
+                api_prompt = {
+                    "1": {"class_type": "UNETLoader", "inputs": {"unet_name": unet_name, "weight_dtype": "default"}},
+                    "2": {"class_type": "CLIPLoader", "inputs": {"clip_name": clip_name, "type": "qwen_image", "device": "default"}},
+                    "3": {"class_type": "VAELoader", "inputs": {"vae_name": vae_name}},
+                    "4": {"class_type": "LoadImage", "inputs": {"image": uploaded_1}},
+                    "5": {"class_type": "FluxKontextImageScale", "inputs": {"image": ["4", 0]}},
+                    "6": {"class_type": "VAEEncode", "inputs": {"pixels": ["5", 0], "vae": ["3", 0]}},
+                    "7": {"class_type": "ModelSamplingAuraFlow", "inputs": {"model": ["1", 0], "shift": shift_val}},
+                    "8": {"class_type": "CFGNorm", "inputs": {"model": ["7", 0], "strength": 1.0}},
+                    "9": {
+                        "class_type": "TextEncodeQwenImageEditPlus",
+                        "inputs": {"clip": ["2", 0], "vae": ["3", 0], "image1": ["5", 0], "prompt": prompt_text},
+                    },
+                    "10": {
+                        "class_type": "TextEncodeQwenImageEditPlus",
+                        "inputs": {"clip": ["2", 0], "vae": ["3", 0], "image1": ["5", 0], "prompt": neg_text},
+                    },
+                    "11": {
+                        "class_type": "KSampler",
+                        "inputs": {
+                            "model": ["8", 0],
+                            "positive": ["9", 0],
+                            "negative": ["10", 0],
+                            "latent_image": ["6", 0],
+                            "seed": seed,
+                            "steps": steps,
+                            "cfg": cfg,
+                            "sampler_name": "euler",
+                            "scheduler": "simple",
+                            "denoise": 1.0,
+                        },
+                    },
+                    "12": {"class_type": "VAEDecode", "inputs": {"samples": ["11", 0], "vae": ["3", 0]}},
+                    "13": output_node,
                 }
-                api_prompt["11"]["inputs"]["positive"] = ["17", 0]
-                api_prompt["11"]["inputs"]["negative"] = ["18", 0]
-            if lora_mode in ("4steps", "8steps"):
-                lora_key = "lora" if lora_mode == "4steps" else "lora8"
-                lora_file = comfy_names.get(lora_key) or self._ie_lora_filename(version, lora_mode)
-                api_prompt["15"] = {
-                    "class_type": "LoraLoaderModelOnly",
-                    "inputs": {"model": ["1", 0], "lora_name": lora_file, "strength_model": 1.0},
-                }
-                api_prompt["7"]["inputs"]["model"] = ["15", 0]
+                if uploaded_2:
+                    api_prompt["14"] = {"class_type": "LoadImage", "inputs": {"image": uploaded_2}}
+                    api_prompt["9"]["inputs"]["image2"] = ["14", 0]
+                    api_prompt["10"]["inputs"]["image2"] = ["14", 0]
+                if version == "2511":
+                    # Qwen-Image-Edit-2511 uses index_timestep_zero for multi-reference latent alignment
+                    api_prompt["17"] = {
+                        "class_type": "FluxKontextMultiReferenceLatentMethod",
+                        "inputs": {"conditioning": ["9", 0], "reference_latents_method": "index_timestep_zero"},
+                    }
+                    api_prompt["18"] = {
+                        "class_type": "FluxKontextMultiReferenceLatentMethod",
+                        "inputs": {"conditioning": ["10", 0], "reference_latents_method": "index_timestep_zero"},
+                    }
+                    api_prompt["11"]["inputs"]["positive"] = ["17", 0]
+                    api_prompt["11"]["inputs"]["negative"] = ["18", 0]
+                if lora_mode in ("4steps", "8steps"):
+                    lora_key = "lora" if lora_mode == "4steps" else "lora8"
+                    lora_file = comfy_names.get(lora_key) or self._ie_lora_filename(version, lora_mode)
+                    api_prompt["15"] = {
+                        "class_type": "LoraLoaderModelOnly",
+                        "inputs": {"model": ["1", 0], "lora_name": lora_file, "strength_model": 1.0},
+                    }
+                    api_prompt["7"]["inputs"]["model"] = ["15", 0]
 
             prompt_id = comfy.queue_prompt(api_prompt)
             if not prompt_id:
