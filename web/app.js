@@ -8604,7 +8604,10 @@
                 const ieHint = document.getElementById("ieRestartHint");
                 if (ieHint) ieHint.style.display = "none";
                 window.__ieNeedsRestart = false;
-                if (typeof window.checkIeModels === "function") window.checkIeModels();
+                if (typeof window.checkIeModels === "function") {
+                  window.checkIeModels();
+                  setTimeout(() => window.checkIeModels(), 2500);
+                }
               }
             }
           } catch (err) {}
@@ -10906,7 +10909,7 @@ const initImageEditModule = () => {
 
       const ieRstBtn = document.getElementById("ieBtnRestartComfy");
       const ieRstHint = document.getElementById("ieRestartHint");
-      const isComfyOnline = Boolean(document.getElementById("btnLaunchComfy")?.classList.contains("is-online"));
+      const isComfyOnline = Boolean(data.comfy_checked);
       const anyNotInComfy = isComfyOnline && items.some((it) => it.installed && it.in_comfy === false);
       const showRestartBlink = Boolean(window.__ieNeedsRestart || anyNotInComfy);
       if (ieRstBtn) ieRstBtn.classList.toggle("btn-restart-blink", showRestartBlink);

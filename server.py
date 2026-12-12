@@ -41,7 +41,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "4.00"
+APP_VERSION = "4.01"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -3431,9 +3431,10 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
     def _ie_find_models_roots(self) -> list[str]:
         return _candidate_model_base_dirs()
 
-    def _ie_comfy_available_files(self) -> dict[str, set[str]]:
+    def _ie_comfy_available_files(self) -> tuple[dict[str, set[str]], bool]:
         """Query ComfyUI /object_info for installed UNET, CLIP, VAE and LoRA filenames."""
         found: dict[str, set[str]] = {"diffusion_models": set(), "text_encoders": set(), "vae": set(), "loras": set()}
+        checked = True
         try:
             cfg_data = load_config()
             comfy_url = str(cfg_data.get("comfy_url") or "http://127.0.0.1:8188").rstrip("/")
@@ -3445,7 +3446,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
             ]
             for node_name, field_name, subdir in mapping:
                 req = urllib.request.Request(f"{comfy_url}/object_info/{node_name}")
-                with urllib.request.urlopen(req, timeout=2.0) as resp:
+                with urllib.request.urlopen(req, timeout=5.0) as resp:
                     info = json.loads(resp.read().decode("utf-8"))
                 vals = (
                     info.get(node_name, {})
@@ -3456,12 +3457,12 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                 if isinstance(vals, list):
                     found[subdir] = {os.path.basename(str(v).replace("\\", "/")) for v in vals}
         except Exception:
-            pass
-        return found
+            checked = False
+        return found, checked
 
-    def _ie_check_models(self, version: str) -> tuple[list[dict], str]:
+    def _ie_check_models(self, version: str) -> tuple[list[dict], str, bool]:
         roots = self._ie_find_models_roots()
-        comfy_files = self._ie_comfy_available_files()
+        comfy_files, comfy_checked = self._ie_comfy_available_files()
         specs = self._ie_model_specs(version)
         for item in specs:
             in_comfy = item["name"] in comfy_files.get(item["subdir"], set())
@@ -3480,12 +3481,18 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                 break
         if not target_root and roots:
             target_root = roots[0]
-        return specs, target_root
+        return specs, target_root, comfy_checked
 
     def handle_ie_models_check(self, query_params: dict):
         version = (query_params.get("version") or ["2511"])[0]
-        items, models_root = self._ie_check_models(version)
-        self.send_json({"ok": True, "version": version, "models_root": models_root, "items": items})
+        items, models_root, comfy_checked = self._ie_check_models(version)
+        self.send_json({
+            "ok": True,
+            "version": version,
+            "models_root": models_root,
+            "comfy_checked": comfy_checked,
+            "items": items,
+        })
 
     def handle_ie_models_progress(self):
         self.send_json({"ok": True, **self._IE_DL_STATE})
@@ -3501,7 +3508,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
             return
         version = str(data.get("version") or "2511")
         keys = set(data.get("keys") or [])
-        items, models_root = self._ie_check_models(version)
+        items, models_root, _comfy_checked = self._ie_check_models(version)
         if not models_root:
             self.send_json({"ok": False, "error": "ComfyUI-Ordner (comfy_dir) ist in den Einstellungen nicht konfiguriert."}, status=400)
             return
@@ -3571,7 +3578,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
             self.send_json({"ok": False, "error": "Kein Eingabebild ausgewählt."}, status=400)
             return
 
-        items, _root = self._ie_check_models(version)
+        items, _root, _comfy_checked = self._ie_check_models(version)
         missing_req = [it["name"] for it in items if it["required"] and not it["installed"]]
         if lora_mode in ("4steps", "8steps"):
             lora_key = "lora" if lora_mode == "4steps" else "lora8"
