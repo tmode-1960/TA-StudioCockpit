@@ -41,7 +41,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "3.97"
+APP_VERSION = "3.98"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -3642,36 +3642,131 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                 api_prompt["10"]["inputs"]["image2"] = ["14", 0]
 
             prompt_id = comfy.queue_prompt(api_prompt)
-            history = comfy.get_history(prompt_id, timeout=240.0)
-            outputs = history.get("outputs", {})
-            for _nid, out in outputs.items():
-                imgs = out.get("images") or []
-                if imgs:
-                    info = imgs[0]
-                    import urllib.parse
-                    import urllib.request
-                    import base64
-                    qs = urllib.parse.urlencode({
-                        "filename": info["filename"],
-                        "subfolder": info.get("subfolder", ""),
-                        "type": info.get("type", "output"),
-                    })
-                    with urllib.request.urlopen(f"{comfy_url}/view?{qs}", timeout=20) as resp:
-                        out_bytes = resp.read()
-                    ie_out_dir = str(cfg_data.get("image_edit_output_dir") or "").strip()
-                    if ie_out_dir:
-                        os.makedirs(ie_out_dir, exist_ok=True)
-                        with open(os.path.join(ie_out_dir, info["filename"]), "wb") as out_f:
-                            out_f.write(out_bytes)
-                    out_b64 = base64.b64encode(out_bytes).decode("ascii")
-                    self.send_json({
-                        "ok": True,
-                        "image_url": f"data:image/png;base64,{out_b64}",
-                        "filename": info["filename"],
-                    })
-                    return
+            if not prompt_id:
+                self.send_json({"ok": False, "error": "ComfyUI hat keine prompt_id zurückgegeben."}, status=500)
+                return
 
-            self.send_json({"ok": False, "error": "Kein Ausgabebild von ComfyUI erhalten."}, status=500)
+            ie_out_dir = str(cfg_data.get("image_edit_output_dir") or "").strip()
+
+            with ACTIVE_JOBS_LOCK:
+                _prune_active_jobs_locked()
+                ACTIVE_JOBS[prompt_id] = {
+                    "status": "running",
+                    "prompt_id": prompt_id,
+                    "type": "image_edit",
+                    "start_time": time.time(),
+                }
+
+            def watch_image_edit(pid: str, cid: str):
+                ws_url = comfy_url.replace("http://", "ws://").replace("https://", "wss://").rstrip("/") + f"/ws?clientId={cid}"
+                try:
+                    from websockets.sync.client import connect
+                    with connect(ws_url, close_timeout=2) as ws:
+                        start_ts = time.time()
+                        while time.time() - start_ts < 240.0:
+                            with ACTIVE_JOBS_LOCK:
+                                if ACTIVE_JOBS.get(pid, {}).get("status") in ("cancelled", "interrupted"):
+                                    return
+                            try:
+                                raw = ws.recv(timeout=0.8)
+                            except TimeoutError:
+                                continue
+                            except Exception:
+                                break
+                            if not isinstance(raw, str):
+                                continue
+                            try:
+                                msg = json.loads(raw)
+                            except Exception:
+                                continue
+                            m_type = msg.get("type")
+                            m_data = msg.get("data", {})
+                            m_pid = m_data.get("prompt_id")
+                            if m_type == "progress" and (m_pid == pid or not m_pid):
+                                val = m_data.get("value")
+                                max_val = m_data.get("max")
+                                if val is not None and max_val is not None:
+                                    with ACTIVE_JOBS_LOCK:
+                                        if pid in ACTIVE_JOBS:
+                                            ACTIVE_JOBS[pid]["progress"] = {"value": val, "max": max_val}
+                            elif m_type == "execution_interrupted" and (m_pid == pid or not m_pid):
+                                with ACTIVE_JOBS_LOCK:
+                                    if pid in ACTIVE_JOBS:
+                                        ACTIVE_JOBS[pid]["status"] = "interrupted"
+                                        ACTIVE_JOBS[pid]["finished_at"] = time.time()
+                                return
+                            elif m_type == "execution_error" and (m_pid == pid or not m_pid):
+                                err_msg = str(m_data.get("exception_message") or "ComfyUI Fehler").strip()
+                                with ACTIVE_JOBS_LOCK:
+                                    if pid in ACTIVE_JOBS:
+                                        ACTIVE_JOBS[pid]["status"] = "error"
+                                        ACTIVE_JOBS[pid]["error"] = err_msg
+                                        ACTIVE_JOBS[pid]["finished_at"] = time.time()
+                                return
+                            elif m_type == "execution_success" and (m_pid == pid or not m_pid):
+                                break
+                except Exception:
+                    pass
+
+                try:
+                    history = comfy.get_history(pid, timeout=180.0)
+                    status_obj = history.get("status") or {}
+                    if status_obj.get("status_str") == "error":
+                        err_msg = "ComfyUI Fehler bei Image Edit."
+                        for msg_item in status_obj.get("messages") or []:
+                            if isinstance(msg_item, list) and len(msg_item) >= 2 and msg_item[0] == "execution_error":
+                                if isinstance(msg_item[1], dict) and msg_item[1].get("exception_message"):
+                                    err_msg = str(msg_item[1]["exception_message"]).strip()
+                                    break
+                        with ACTIVE_JOBS_LOCK:
+                            if pid in ACTIVE_JOBS:
+                                ACTIVE_JOBS[pid]["status"] = "error"
+                                ACTIVE_JOBS[pid]["error"] = err_msg
+                                ACTIVE_JOBS[pid]["finished_at"] = time.time()
+                        return
+
+                    outputs = history.get("outputs", {})
+                    for _nid, out in outputs.items():
+                        imgs = out.get("images") or []
+                        if imgs:
+                            info = imgs[0]
+                            import urllib.parse
+                            import urllib.request
+                            import base64
+                            qs = urllib.parse.urlencode({
+                                "filename": info["filename"],
+                                "subfolder": info.get("subfolder", ""),
+                                "type": info.get("type", "output"),
+                            })
+                            with urllib.request.urlopen(f"{comfy_url}/view?{qs}", timeout=20) as resp:
+                                out_bytes = resp.read()
+                            if ie_out_dir:
+                                os.makedirs(ie_out_dir, exist_ok=True)
+                                with open(os.path.join(ie_out_dir, info["filename"]), "wb") as out_f:
+                                    out_f.write(out_bytes)
+                            out_b64 = base64.b64encode(out_bytes).decode("ascii")
+                            with ACTIVE_JOBS_LOCK:
+                                if pid in ACTIVE_JOBS and ACTIVE_JOBS[pid].get("status") not in ("cancelled", "interrupted"):
+                                    ACTIVE_JOBS[pid]["image_url"] = f"data:image/png;base64,{out_b64}"
+                                    ACTIVE_JOBS[pid]["filename"] = info["filename"]
+                                    ACTIVE_JOBS[pid]["status"] = "done"
+                                    ACTIVE_JOBS[pid]["finished_at"] = time.time()
+                            return
+
+                    with ACTIVE_JOBS_LOCK:
+                        if pid in ACTIVE_JOBS and ACTIVE_JOBS[pid].get("status") not in ("cancelled", "interrupted"):
+                            ACTIVE_JOBS[pid]["status"] = "error"
+                            ACTIVE_JOBS[pid]["error"] = "Kein Ausgabebild von ComfyUI erhalten."
+                            ACTIVE_JOBS[pid]["finished_at"] = time.time()
+                except Exception as exc:
+                    with ACTIVE_JOBS_LOCK:
+                        if pid in ACTIVE_JOBS and ACTIVE_JOBS[pid].get("status") not in ("cancelled", "interrupted"):
+                            ACTIVE_JOBS[pid]["status"] = "error"
+                            ACTIVE_JOBS[pid]["error"] = str(exc)
+                            ACTIVE_JOBS[pid]["finished_at"] = time.time()
+
+            threading.Thread(target=watch_image_edit, args=(prompt_id, comfy.client_id), daemon=True).start()
+            self.send_json({"ok": True, "prompt_id": prompt_id})
         except Exception as e:
             self.send_json({"ok": False, "error": str(e)}, status=500)
 

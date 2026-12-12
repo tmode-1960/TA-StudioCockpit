@@ -496,7 +496,7 @@
       nav_image_edit: "✏️ Image Edit",
       btn_send_to_image_edit: "✏️ An Image Edit",
       btn_send_to_image_edit_title: "Aktuelles Bild an Image Edit übergeben",
-      ie_card_model: "Qwen-Image-Edit",
+      ie_card_model: "Edit-Modell",
       ie_lbl_version: "Modell-Version",
       ie_opt_2511: "Qwen-Image-Edit-2511 (Dez. 2025)",
       ie_opt_2509: "Qwen-Image-Edit-2509 (Sept. 2025)",
@@ -1234,7 +1234,7 @@
       nav_image_edit: "✏️ Image Edit",
       btn_send_to_image_edit: "✏️ To Image Edit",
       btn_send_to_image_edit_title: "Send current image to Image Edit",
-      ie_card_model: "Qwen-Image-Edit",
+      ie_card_model: "Edit Model",
       ie_lbl_version: "Model version",
       ie_opt_2511: "Qwen-Image-Edit-2511 (Dec 2025)",
       ie_opt_2509: "Qwen-Image-Edit-2509 (Sep 2025)",
@@ -10903,6 +10903,21 @@ const initImageEditModule = () => {
   const resImg = document.getElementById("ieResultImg");
   const resPlaceholder = document.getElementById("ieResultPlaceholder");
 
+  const ieGenProgressWrap = document.getElementById("ieGenProgressWrap");
+  const ieGenProgressLabel = document.getElementById("ieGenProgressLabel");
+  const ieGenProgressPct = document.getElementById("ieGenProgressPct");
+  const ieGenProgressBar = document.getElementById("ieGenProgressBar");
+  const ieBtnProgressFill = document.getElementById("ieBtnProgressFill");
+
+  const setIeGenProgress = (pct, label, show = true) => {
+    const clamped = Math.max(0, Math.min(100, Math.round(pct || 0)));
+    if (ieGenProgressWrap) ieGenProgressWrap.style.display = show ? "block" : "none";
+    if (ieGenProgressBar) ieGenProgressBar.style.width = `${clamped}%`;
+    if (ieBtnProgressFill) ieBtnProgressFill.style.width = show ? `${clamped}%` : "0%";
+    if (ieGenProgressPct) ieGenProgressPct.textContent = `${clamped}%`;
+    if (ieGenProgressLabel && label !== undefined) ieGenProgressLabel.textContent = label;
+  };
+
   if (btnGen) {
     btnGen.addEventListener("click", async () => {
       if (!ieImages[1]) {
@@ -10913,8 +10928,10 @@ const initImageEditModule = () => {
       }
 
       btnGen.disabled = true;
+      btnGen.classList.add("generating");
       const runMsg = ieT("ie_status_running", "Läuft…");
       setStatus(runMsg, "var(--accent2)");
+      setIeGenProgress(5, runMsg, true);
       if (typeof window.showToast === "function") window.showToast(runMsg, "info", 2500);
       try {
         const image1_b64 = ieImages[1];
@@ -10941,6 +10958,7 @@ const initImageEditModule = () => {
             switchIeTab("models");
             checkIeModels();
             setStatus(ieT("ie_missing_models_title", "Fehlende Modelle"));
+            setIeGenProgress(0, "", false);
             showIeAlert(
               ieT("ie_missing_models_title", "Fehlende Modelle"),
               data.missing_models ? errStr : ieT("ie_missing_models_msg", "Einige benötigte Modelle fehlen. Bitte im Tab 'Models & Status' herunterladen."),
@@ -10950,20 +10968,79 @@ const initImageEditModule = () => {
           }
           throw new Error(errStr);
         }
-        if (resImg && data.image_url) {
-          resImg.src = data.image_url;
+
+        const promptId = data.prompt_id;
+        if (!promptId) {
+          if (resImg && data.image_url) {
+            resImg.src = data.image_url;
+            resImg.style.display = "block";
+          }
+          if (resPlaceholder) resPlaceholder.style.display = "none";
+          const doneMsg = ieT("ie_status_done", "Fertig");
+          setStatus(doneMsg, "#22c55e");
+          setIeGenProgress(100, doneMsg, true);
+          if (typeof window.showToast === "function") window.showToast(doneMsg, "success", 3000);
+          return;
+        }
+
+        setIeGenProgress(10, t("btn_generate_computing", "ComfyUI rechnet..."), true);
+
+        const jobResult = await new Promise((resolve, reject) => {
+          let pollCount = 0;
+          const pollTimer = setInterval(async () => {
+            pollCount++;
+            const elapsedSec = (pollCount * 0.6).toFixed(1);
+            try {
+              const pr = await fetch(`/api/poll_generation?prompt_id=${encodeURIComponent(promptId)}`);
+              if (!pr.ok) return;
+              const job = await pr.json();
+
+              if (job.progress && job.status === "running") {
+                const val = Number(job.progress.value || 0);
+                const max = Number(job.progress.max || 0);
+                if (max > 0) {
+                  const pct = Math.min(95, Math.round(15 + (val / max) * 80));
+                  const lbl = `Step ${val}/${max} (${elapsedSec}s)`;
+                  setIeGenProgress(pct, lbl, true);
+                  setStatus(lbl, "var(--accent2)");
+                }
+              } else if (job.status === "running") {
+                const estPct = Math.min(12 + pollCount * 1.5, 90);
+                const lbl = `${runMsg} (${elapsedSec}s)`;
+                setIeGenProgress(estPct, lbl, true);
+              }
+
+              if (job.status === "done") {
+                clearInterval(pollTimer);
+                resolve(job);
+              } else if (job.status === "interrupted" || job.status === "cancelled") {
+                clearInterval(pollTimer);
+                reject(new Error(t("toast_cancelled", "Generierung wurde abgebrochen.")));
+              } else if (job.status === "error") {
+                clearInterval(pollTimer);
+                reject(new Error(job.error || t("toast_gen_error", "Fehler bei der Generierung in ComfyUI.")));
+              }
+            } catch (_) {}
+          }, 600);
+        });
+
+        if (resImg && jobResult.image_url) {
+          resImg.src = jobResult.image_url;
           resImg.style.display = "block";
         }
         if (resPlaceholder) resPlaceholder.style.display = "none";
         const doneMsg = ieT("ie_status_done", "Fertig");
         setStatus(doneMsg, "#22c55e");
+        setIeGenProgress(100, doneMsg, true);
         if (typeof window.showToast === "function") window.showToast(doneMsg, "success", 3000);
       } catch (err) {
         const errMsg = `${ieT("ie_status_error", "Fehler")}: ${err.message}`;
         setStatus(errMsg, "#ef4444");
+        setIeGenProgress(0, "", false);
         showIeAlert(ieT("ie_status_error", "Fehler"), err.message, "❌");
       } finally {
         btnGen.disabled = false;
+        btnGen.classList.remove("generating");
       }
     });
   }
