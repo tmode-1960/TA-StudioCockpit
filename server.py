@@ -41,7 +41,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "3.81"
+APP_VERSION = "3.82"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -2067,6 +2067,9 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
         elif path == "/api/generate":
             self.handle_generate(post_body)
             return
+        elif path == "/api/image-edit/run":
+            self.handle_image_edit_run(post_body)
+            return
         elif path == "/api/cancel_generation":
             self.handle_cancel_generation()
             return
@@ -3349,6 +3352,126 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
             })
         except Exception as e:
             self.send_json({"success": False, "error": str(e), "loras": []}, status=500)
+
+    def handle_image_edit_run(self, post_body: bytes | None):
+        """Run Qwen-Image-Edit (2509 or 2511) workflow via ComfyUI."""
+        try:
+            data = json.loads((post_body or b"{}").decode("utf-8"))
+        except Exception as e:
+            self.send_json({"ok": False, "error": f"Invalid JSON: {e}"}, status=400)
+            return
+
+        version = "2509" if str(data.get("version") or "2511") == "2509" else "2511"
+        prompt_text = str(data.get("prompt") or "").strip()
+        neg_text = str(data.get("neg_prompt") or "").strip()
+        steps = int(data.get("steps") or 20)
+        cfg = float(data.get("cfg") or 4.0)
+        seed = int(data.get("seed") if data.get("seed") is not None else -1)
+        if seed < 0:
+            import random
+            seed = random.randint(0, 2**32 - 1)
+
+        img1_b64 = str(data.get("image1_b64") or "").strip()
+        img2_b64 = str(data.get("image2_b64") or "").strip()
+        if not img1_b64:
+            self.send_json({"ok": False, "error": "Kein Eingabebild ausgewählt."}, status=400)
+            return
+
+        wf_path = os.path.join(BASE_DIR, "workflows", f"image_qwen_image_edit_{version}.json")
+        if not os.path.isfile(wf_path):
+            self.send_json({"ok": False, "error": f"Workflow nicht gefunden: {wf_path}"}, status=404)
+            return
+
+        cfg_data = load_config()
+        comfy_url = str(cfg_data.get("comfy_url") or "http://127.0.0.1:8188").rstrip("/")
+        comfy = comfy_client.ComfyClient(comfy_url)
+        if not comfy.check_online(retries=1, timeout=2.5):
+            self.send_json({"ok": False, "error": "ComfyUI ist nicht erreichbar."}, status=503)
+            return
+
+        def _upload_b64(b64_str: str, name_prefix: str) -> str:
+            import base64
+            import uuid
+            import urllib.request
+            raw_b64 = b64_str.split(",", 1)[1] if "," in b64_str else b64_str
+            img_bytes = base64.b64decode(raw_b64)
+            filename = f"{name_prefix}_{uuid.uuid4().hex[:8]}.png"
+            boundary = f"----WebKitFormBoundary{uuid.uuid4().hex[:12]}"
+            body = (
+                f"--{boundary}\r\n"
+                f'Content-Disposition: form-data; name="image"; filename="{filename}"\r\n'
+                f"Content-Type: image/png\r\n\r\n"
+            ).encode("utf-8") + img_bytes + f"\r\n--{boundary}--\r\n".encode("utf-8")
+            req = urllib.request.Request(
+                f"{comfy_url}/upload/image",
+                data=body,
+                headers={"Content-Type": f"multipart/form-data; boundary={boundary}"},
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                res = json.loads(resp.read().decode("utf-8"))
+                return res.get("name") or filename
+
+        try:
+            uploaded_1 = _upload_b64(img1_b64, "ie_in1")
+            uploaded_2 = _upload_b64(img2_b64, "ie_in2") if img2_b64 else None
+
+            with open(wf_path, "r", encoding="utf-8") as f:
+                wf = json.load(f)
+
+            save_ids = [n["id"] for n in wf.get("nodes", []) if n.get("type") == "SaveImage"]
+            if not save_ids:
+                save_ids = [n["id"] for n in wf.get("nodes", [])][-1:]
+            api_prompt = comfy_client._WorkflowConverter(wf).convert(outputs=save_ids)
+
+            load_idx = 0
+            for _nid, node in api_prompt.items():
+                ctype = node.get("class_type", "")
+                inputs = node.get("inputs", {})
+                if ctype == "LoadImage":
+                    inputs["image"] = uploaded_2 if (load_idx == 1 and uploaded_2) else uploaded_1
+                    load_idx += 1
+                elif ctype == "TextEncodeQwenImageEditPlus":
+                    if "prompt" in inputs:
+                        if inputs.get("prompt") == "" and neg_text:
+                            inputs["prompt"] = neg_text
+                        elif prompt_text:
+                            inputs["prompt"] = prompt_text
+                elif ctype == "KSampler":
+                    if "steps" in inputs:
+                        inputs["steps"] = steps
+                    if "cfg" in inputs:
+                        inputs["cfg"] = cfg
+                    if "seed" in inputs:
+                        inputs["seed"] = seed
+
+            prompt_id = comfy.queue_prompt(api_prompt, workflow=wf)
+            history = comfy.get_history(prompt_id, timeout=240.0)
+            outputs = history.get("outputs", {})
+            for _nid, out in outputs.items():
+                imgs = out.get("images") or []
+                if imgs:
+                    info = imgs[0]
+                    import urllib.parse
+                    import urllib.request
+                    import base64
+                    qs = urllib.parse.urlencode({
+                        "filename": info["filename"],
+                        "subfolder": info.get("subfolder", ""),
+                        "type": info.get("type", "output"),
+                    })
+                    with urllib.request.urlopen(f"{comfy_url}/view?{qs}", timeout=20) as resp:
+                        out_b64 = base64.b64encode(resp.read()).decode("ascii")
+                    self.send_json({
+                        "ok": True,
+                        "image_url": f"data:image/png;base64,{out_b64}",
+                        "filename": info["filename"],
+                    })
+                    return
+
+            self.send_json({"ok": False, "error": "Kein Ausgabebild von ComfyUI erhalten."}, status=500)
+        except Exception as e:
+            self.send_json({"ok": False, "error": str(e)}, status=500)
 
     def handle_generate(self, post_body: bytes | None):
         if not post_body:

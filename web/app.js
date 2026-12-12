@@ -10558,4 +10558,65 @@ document.addEventListener("DOMContentLoaded", () => {
       reader.readAsDataURL(f);
     });
   }
+
+  const readFileAsDataURL = (file) =>
+    new Promise((resolve, reject) => {
+      const r = new FileReader();
+      r.onload = (e) => resolve(e.target.result);
+      r.onerror = reject;
+      r.readAsDataURL(file);
+    });
+
+  const btnGen = document.getElementById("ieBtnGenerate");
+  const statusBadge = document.getElementById("ieStatusBadge");
+  const resImg = document.getElementById("ieResultImg");
+  const resPlaceholder = document.getElementById("ieResultPlaceholder");
+
+  if (btnGen) {
+    btnGen.addEventListener("click", async () => {
+      const f1 = file1 && file1.files && file1.files[0];
+      if (!f1) {
+        if (statusBadge) statusBadge.textContent = "Kein Eingabebild!";
+        return;
+      }
+      const file2 = document.getElementById("ieInputImage2");
+      const f2 = file2 && file2.files && file2.files[0];
+
+      btnGen.disabled = true;
+      if (statusBadge) statusBadge.textContent = "Läuft…";
+      try {
+        const image1_b64 = await readFileAsDataURL(f1);
+        const image2_b64 = f2 ? await readFileAsDataURL(f2) : "";
+        const payload = {
+          version: sel ? sel.value : "2511",
+          prompt: (document.getElementById("iePrompt") || {}).value || "",
+          neg_prompt: (document.getElementById("ieNegPrompt") || {}).value || "",
+          steps: parseInt((document.getElementById("ieSteps") || {}).value || "20", 10),
+          cfg: parseFloat((document.getElementById("ieCfg") || {}).value || "4.0"),
+          seed: parseInt((document.getElementById("ieSeed") || {}).value || "-1", 10),
+          image1_b64,
+          image2_b64,
+        };
+        const resp = await fetch("/api/image-edit/run", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await resp.json();
+        if (!resp.ok || !data.ok) {
+          throw new Error(data.error || `HTTP ${resp.status}`);
+        }
+        if (resImg && data.image_url) {
+          resImg.src = data.image_url;
+          resImg.style.display = "block";
+        }
+        if (resPlaceholder) resPlaceholder.style.display = "none";
+        if (statusBadge) statusBadge.textContent = "Fertig";
+      } catch (err) {
+        if (statusBadge) statusBadge.textContent = `Fehler: ${err.message}`;
+      } finally {
+        btnGen.disabled = false;
+      }
+    });
+  }
 });
