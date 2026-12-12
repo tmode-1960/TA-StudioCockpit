@@ -3688,6 +3688,8 @@
   const inpComfyDir = document.getElementById("inpComfyDir");
   const btnBrowseComfyDir = document.getElementById("btnBrowseComfyDir");
   const inpVideoOutputDir = document.getElementById("inpVideoOutputDir");
+  const inpImageEditOutputDir = document.getElementById("inpImageEditOutputDir");
+  const btnBrowseImageEditOutputDir = document.getElementById("btnBrowseImageEditOutputDir");
   const btnBrowseVideoOutputDir = document.getElementById("btnBrowseVideoOutputDir");
   const inpMusicOutputDir = document.getElementById("inpMusicOutputDir");
   const btnBrowseMusicOutputDir = document.getElementById("btnBrowseMusicOutputDir");
@@ -8182,6 +8184,7 @@
     attachBrowseButton(btnBrowseOutputDir, inpOutputDir, "/api/browse_folder");
     attachBrowseButton(btnBrowseComfyDir, inpComfyDir, "/api/browse_folder");
     attachBrowseButton(btnBrowseVideoOutputDir, inpVideoOutputDir, "/api/browse_folder");
+  attachBrowseButton(btnBrowseImageEditOutputDir, inpImageEditOutputDir, "/api/browse_folder");
     attachBrowseButton(btnBrowseMusicOutputDir, inpMusicOutputDir, "/api/browse_folder");
     attachBrowseButton(btnBrowseLaunchCmd, inpComfyLaunchCmd, "/api/browse_file");
     attachBrowseButton(btnBrowseExtraModelsDir, inpExtraModelsDir, "/api/browse_folder");
@@ -8710,6 +8713,7 @@
         comfy_dir: inpComfyDir ? inpComfyDir.value.trim() : "",
         output_dir: inpOutputDir ? inpOutputDir.value.trim() : "",
         video_output_dir: inpVideoOutputDir ? inpVideoOutputDir.value.trim() : "",
+        image_edit_output_dir: inpImageEditOutputDir ? inpImageEditOutputDir.value.trim() : "",
         music_output_dir: inpMusicOutputDir ? inpMusicOutputDir.value.trim() : "",
         lms_url: inpLmsUrl ? inpLmsUrl.value.trim().replace(/\/+$/, "") : "",
         ollama_url: inpOllamaUrl ? inpOllamaUrl.value.trim().replace(/\/+$/, "") : "",
@@ -10078,6 +10082,7 @@
         }
         if (inpOutputDir) inpOutputDir.value = cfg.output_dir || "";
         if (inpVideoOutputDir) inpVideoOutputDir.value = cfg.video_output_dir || "";
+        if (inpImageEditOutputDir) inpImageEditOutputDir.value = cfg.image_edit_output_dir || "";
         if (inpMusicOutputDir) inpMusicOutputDir.value = cfg.music_output_dir || "";
         if (inpLmsUrl) inpLmsUrl.value = cfg.lms_url || "http://127.0.0.1:1234";
         if (inpOllamaUrl) inpOllamaUrl.value = cfg.ollama_url || "http://127.0.0.1:11434";

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>thomo.ART StudioCockpit v3.85 (FLEXMOD Edition)</title>
+  <title>thomo.ART StudioCockpit v3.86 (FLEXMOD Edition)</title>
   <link rel="icon" type="image/png" href="/logo.png?v=1.45">
   <link rel="icon" href="/favicon.ico?v=1.45">
   <script>
@@ -2909,6 +2909,21 @@
           </div>
         </div>
 
+        <!-- 6. Image Edit -->
+        <div class="settings-section">
+          <div class="settings-section-header">
+            <span class="settings-section-title" data-i18n="settings_sec_image_edit">✏️ Image Edit</span>
+            <span class="settings-badge" data-i18n="settings_badge_image_edit">Image Edit Tab</span>
+          </div>
+          <div class="field-group">
+            <label class="field-label" data-i18n="settings_image_edit_dir">Image Edit Output Folder (optional)</label>
+            <div class="settings-conn-row">
+              <input type="text" id="inpImageEditOutputDir" value="" placeholder="Default: ComfyUI Output Folder" data-i18n-placeholder="settings_image_edit_dir_ph">
+              <button type="button" class="btn-action" id="btnBrowseImageEditOutputDir" style="padding:7px 12px; font-size:12px; white-space:nowrap;" data-i18n="btn_browse">📁 Browse</button>
+            </div>
+          </div>
+        </div>
+
         <!-- 6. DiscordGIF -->
         <div class="settings-section settings-section--gif">
           <div class="settings-section-header">
@@ -4136,7 +4151,7 @@
   <!-- Toast Notification Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="/app.js?v=3.85"></script>
+  <script src="/app.js?v=3.86"></script>
   <script src="/gif_module.js?v=0.79"></script>
   <script src="/gallery_module.js?v=6"></script>
   <script src="/video_module.js?v=1.00"></script>

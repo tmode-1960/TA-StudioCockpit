@@ -41,7 +41,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "3.85"
+APP_VERSION = "3.86"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -347,7 +347,7 @@ def sanitize_config_for_client(cfg: dict) -> dict:
 
 
 ALLOWED_CONFIG_KEYS = {
-    "comfy_url", "comfy_launch_cmd", "extra_models_dir", "output_dir", "video_output_dir", "music_output_dir",
+    "comfy_url", "comfy_launch_cmd", "extra_models_dir", "output_dir", "video_output_dir", "music_output_dir", "image_edit_output_dir",
     "lms_url", "ollama_url",
     "language", "theme_base", "theme_accent", "theme_custom_accent", "confirm_close",
     "deleted_default_model_presets", "deleted_default_sampler_presets",
@@ -3461,7 +3461,13 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                         "type": info.get("type", "output"),
                     })
                     with urllib.request.urlopen(f"{comfy_url}/view?{qs}", timeout=20) as resp:
-                        out_b64 = base64.b64encode(resp.read()).decode("ascii")
+                        out_bytes = resp.read()
+                    ie_out_dir = str(cfg_data.get("image_edit_output_dir") or "").strip()
+                    if ie_out_dir:
+                        os.makedirs(ie_out_dir, exist_ok=True)
+                        with open(os.path.join(ie_out_dir, info["filename"]), "wb") as out_f:
+                            out_f.write(out_bytes)
+                    out_b64 = base64.b64encode(out_bytes).decode("ascii")
                     self.send_json({
                         "ok": True,
                         "image_url": f"data:image/png;base64,{out_b64}",
