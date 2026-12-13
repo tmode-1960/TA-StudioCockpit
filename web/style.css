@@ -827,7 +827,7 @@ header {
 
 /* Col 1: Setup (Modelle, Sampler, LoRAs, Feintuning) */
 .col-setup {
-  width: 380px;
+  width: 405px;
   min-width: 280px;
   max-width: 620px;
   flex-shrink: 0;
@@ -835,7 +835,7 @@ header {
 
 /* Col 2: Prompt-Hub & KI-Engine (Prompts, Controller, LLM, Generate) */
 .col-prompt {
-  width: 500px;
+  width: 510px;
   min-width: 360px;
   max-width: 780px;
   flex-shrink: 0;
