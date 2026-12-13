@@ -41,7 +41,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "4.06"
+APP_VERSION = "4.08"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -7870,6 +7870,18 @@ MODEL_DOWNLOAD_CATALOG = [
             {"role": "model", "label": "Wan 2.1 T2V 1.3B (bf16)", "repo": "Comfy-Org/Wan_2.1_ComfyUI_repackaged", "file": "split_files/diffusion_models/wan2.1_t2v_1.3B_bf16.safetensors", "subdir": "diffusion_models", "size": "2.8 GB"},
             {"role": "text_encoder", "label": "UMT5-XXL (fp8_e4m3fn)", "repo": "Comfy-Org/Wan_2.1_ComfyUI_repackaged", "file": "split_files/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors", "subdir": "text_encoders", "size": "6.7 GB"},
             {"role": "vae", "label": "Wan 2.1 VAE", "repo": "Comfy-Org/Wan_2.1_ComfyUI_repackaged", "file": "split_files/vae/wan_2.1_vae.safetensors", "subdir": "vae", "size": "254 MB"},
+        ],
+    },
+    {
+        "id": "moss_image",
+        "name": "MOSS-Image (Base & SFT)",
+        "desc": "MOSS-Image Diffusion Model (Comfy-Org/MOSS-Image)",
+        "gated": False,
+        "items": [
+            {"role": "model", "label": "MOSS-Image Base (bf16)", "repo": "Comfy-Org/MOSS-Image", "file": "diffusion_models/moss_image_base_bf16.safetensors", "subdir": "diffusion_models", "size": ""},
+            {"role": "model", "label": "MOSS-Image SFT (bf16)", "repo": "Comfy-Org/MOSS-Image", "file": "diffusion_models/moss_image_sft_bf16.safetensors", "subdir": "diffusion_models", "size": ""},
+            {"role": "text_encoder", "label": "Qwen 3.5 9B (bf16)", "repo": "Comfy-Org/MOSS-Image", "file": "text_encoders/qwen3.5_9b_bf16.safetensors", "subdir": "text_encoders", "size": ""},
+            {"role": "vae", "label": "FLUX2 VAE", "repo": "Comfy-Org/MOSS-Image", "file": "vae/flux2-vae.safetensors", "subdir": "vae", "size": ""},
         ],
     },
 ]
