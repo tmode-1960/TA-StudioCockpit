@@ -9770,6 +9770,7 @@
       if (!res.ok) return;
       const data = await res.json();
       lastPlatoKeysMeta = data;
+      window.dispatchEvent(new CustomEvent("plato-keys-updated", { detail: data }));
       const h3Keys = Array.isArray(data.h3_keys) ? data.h3_keys : [];
       const nynxzKeys = Array.isArray(data.nynxz_keys) ? data.nynxz_keys : [];
       const h3Inst = Boolean(data.h3_installed);

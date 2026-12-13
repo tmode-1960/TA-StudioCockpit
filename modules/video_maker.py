@@ -1338,6 +1338,7 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
                 keep_base_audio=keep_base_audio,
                 h3_chunk_ffn=h3_chunk_ffn,
                 h3_fused_mod=h3_fused_mod,
+                plato_key=str(body.get("plato_key", "") or "").strip(),
                 progress_callback=_retake_progress,
                 cancel_check=_retake_cancel,
             )
@@ -1412,6 +1413,7 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
                     music_style=music_style,
                     turbo=turbo,
                     refpacks=refpacks,
+                    plato_key=str(body.get("plato_key", "") or "").strip(),
                 )
         else:
             ok, out_path = generate_preview_clip(
@@ -1532,6 +1534,7 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
                         refpacks=refpacks,
                         h3_chunk_ffn=bool(body.get("h3_chunk_ffn", False)),
                         h3_fused_mod=bool(body.get("h3_fused_mod", False)),
+                        plato_key=str(body.get("plato_key", "") or "").strip(),
                         progress_callback=_quick_progress,
                         cancel_check=_quick_cancel,
                     )
@@ -1717,6 +1720,7 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
                         refpacks=refpacks,
                         h3_chunk_ffn=bool(body.get("h3_chunk_ffn", False)),
                         h3_fused_mod=bool(body.get("h3_fused_mod", False)),
+                        plato_key=str(body.get("plato_key", "") or "").strip(),
                         progress_callback=_long_progress,
                         cancel_check=_long_cancel,
                     )
@@ -1822,9 +1826,10 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
         active_job["elapsed_sec"] = 0
         active_job["duration_formatted"] = ""
 
+        plato_key = str(body.get("plato_key", "") or "").strip()
         t = threading.Thread(
             target=_render_storyboard_worker,
-            args=(scenes, resolution, fps, seed, auto_upscale, bgm_path, engine, title, music_style, turbo, lut, upscale_engine, upscale_target),
+            args=(scenes, resolution, fps, seed, auto_upscale, bgm_path, engine, title, music_style, turbo, lut, upscale_engine, upscale_target, plato_key),
             daemon=True,
         )
         t.start()
@@ -1953,6 +1958,7 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
         active_job["elapsed_sec"] = 0
         active_job["duration_formatted"] = ""
 
+        plato_key = str(body.get("plato_key", "") or "").strip()
         t = threading.Thread(
             target=_render_lipsync_worker,
             args=(
@@ -1981,6 +1987,7 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
                 bgm_path,
                 bgm_volume,
                 turbo,
+                plato_key,
             ),
             daemon=True,
         )
@@ -2837,6 +2844,7 @@ def _render_lipsync_worker(
     bgm_path: Optional[str] = None,
     bgm_volume: float = 0.25,
     turbo: bool = True,
+    plato_key: str = "",
 ):
     global active_job
     t_start = time.time()
@@ -2890,6 +2898,7 @@ def _render_lipsync_worker(
                 camera_preset=camera_preset,
                 align_to_activity_gap=align_to_activity_gap,
                 turbo=turbo,
+                plato_key=plato_key,
                 progress_callback=comfy_progress,
                 cancel_check=lambda: bool(active_job.get("cancel_requested")),
             )
@@ -3139,6 +3148,7 @@ def _render_storyboard_worker(
     lut: str = "",
     upscale_engine: str = "ffmpeg",
     upscale_target: str = "1080p",
+    plato_key: str = "",
 ):
     global active_job
     lut_path = resolve_lut_file(lut)
@@ -3193,6 +3203,7 @@ def _render_storyboard_worker(
                 dest_path=film_path,
                 music_style=music_style,
                 turbo=turbo,
+                plato_key=plato_key,
                 progress_callback=comfy_progress,
                 cancel_check=lambda: bool(active_job.get("cancel_requested")),
             )

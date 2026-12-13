@@ -2,6 +2,14 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.88] – 2026-12-13
+### VideoMaker — Opt-In Plato's Keys Support for MiniMax H3
+- **Workflow Routing & Pre-Flight Checks (`modules/video_comfy.py`, `modules/video_maker.py`):**
+  - Added `_resolve_h3_plato_donor_clip()` and `_inject_h3_plato_key_patch()` (`PlatosKeyPatchCLIP` from `ComfyUI-H3-Text-Encoders`) across MiniMax H3 video workflows (`build_director_storyboard_workflow()`, `build_native_quick_clip_workflow()`, `build_native_long_clip_workflow()`, `build_lipsync_workflow()`, and `build_minimax_image_workflow()`).
+  - Updated `resolve_minimax_models()`, `resolve_minimax_image_models()`, and `check_minimax_render_prerequisites()` to resolve the matching smaller donor text encoder (`Qwen 3.5 9B/4B/2B/0.8B` or `Gemma 4 E4B/E2B`) when an H3 Plato's Key is selected instead of requiring the 32B encoder, and wired `plato_key` through `/api/video/render`, `/api/video/render_scene`, `/api/video/render_quick_clip`, `/api/video/render_long_clip`, `/api/video/retake_clip`, and `/api/video/render_lipsync`.
+- **VideoMaker UI (`web/index.html`, `web/video_module.js`, `web/app.js`):**
+  - Added the opt-in **🔑 Plato's Key (H3 Opt-in)** selector (`#vm_selPlatoKey`), status badge (`#vm_platoKeyBadge`), **Nodes installieren** (`#vm_btnInstallPlatoH3`), and **Keys laden** (`#vm_btnPlatoKeySettings`) controls in VideoMaker's left sidebar, persisted in UI state and synced with Settings via `plato-keys-updated`.
+
 ## [v3.87] – 2026-12-13
 ### VideoMaker — Fix `SpokenLine` `schema_version` Error in MiniMax H3 Director
 - **Director Storyboard Workflow (`modules/video_comfy.py`):**

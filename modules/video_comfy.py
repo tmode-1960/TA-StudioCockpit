@@ -1987,7 +1987,7 @@ class ComfyClient:
 
         return res
 
-    def resolve_minimax_models(self) -> dict:
+    def resolve_minimax_models(self, plato_key: str = "") -> dict:
         """Resolves the exact installed filenames for MiniMax H3 models from ComfyUI."""
         avail = self.get_available_models()
 
@@ -2056,12 +2056,18 @@ class ComfyClient:
                 "qwen3vl_32b_minimax_h3_bf16.safetensors",
             ]
         )
-        chosen_clip = _pick(
-            clip_candidates,
-            avail.get("clips", []),
-            "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
-            fallback_keywords=["qwen3vl", "minimax"],
-        )
+        pk_val = str(plato_key or "").strip()
+        plato_donor_label = ""
+        if pk_val and not pk_val.startswith("nynxz:"):
+            donor_clip, plato_donor_label = self._resolve_h3_plato_donor_clip(avail.get("clips", []), pk_val)
+            chosen_clip = donor_clip or ""
+        else:
+            chosen_clip = _pick(
+                clip_candidates,
+                avail.get("clips", []),
+                "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+                fallback_keywords=["qwen3vl", "minimax"],
+            )
 
         chosen_vae = _pick(
             [
@@ -2131,6 +2137,8 @@ class ComfyClient:
             "pika_flex_lora": pika_flex_lora,
             "audio_encoder": chosen_audio_enc,
             "is_8step_unet": is_8step_unet,
+            "plato_key": pk_val,
+            "plato_donor_label": plato_donor_label,
         }
 
     def _resolve_turbo_config(self, resolved: dict, turbo: bool = True, turbo_mode: str = "") -> Tuple[bool, str, int]:
@@ -2183,6 +2191,60 @@ class ComfyClient:
             }
             current = ["h3_fused_mod", 0]
         return current
+
+    @staticmethod
+    def _normalize_h3_plato_key(plato_key: str = "") -> str:
+        val = str(plato_key or "").strip()
+        if val.startswith("h3:"):
+            return val[3:].strip()
+        if val.startswith("nynxz:"):
+            return ""
+        return val
+
+    def _resolve_h3_plato_donor_clip(self, avail_clips: List[str], plato_key: str) -> Tuple[Optional[str], str]:
+        """Find the matching smaller donor text encoder in ComfyUI for a MiniMax H3 Plato's Key."""
+        key_file = self._normalize_h3_plato_key(plato_key)
+        if not key_file:
+            return None, ""
+        key_norm = re.sub(r"[^a-z0-9]", "", os.path.basename(key_file).lower())
+        rules = [
+            ("qwen359b", ("qwen359b",), "Qwen 3.5 9B"),
+            ("qwen354b", ("qwen354b",), "Qwen 3.5 4B"),
+            ("qwen352b", ("qwen352b",), "Qwen 3.5 2B"),
+            ("qwen3508b", ("qwen3508b",), "Qwen 3.5 0.8B"),
+            ("gemma4e4b", ("gemma4e4b",), "Gemma 4 E4B"),
+            ("gemma4e2b", ("gemma4e2b",), "Gemma 4 E2B"),
+        ]
+        matched_tokens: tuple = ()
+        matched_label = "passenden Donor-Encoder (z. B. Qwen 3.5 / Gemma 4)"
+        for key_tok, req_toks, label in rules:
+            if key_tok in key_norm:
+                matched_tokens = req_toks
+                matched_label = label
+                break
+        if not matched_tokens:
+            matched_tokens = ("qwen35", "gemma4")
+        for clip_name in avail_clips or []:
+            c_norm = re.sub(r"[^a-z0-9]", "", str(clip_name).lower())
+            if any(tok in c_norm for tok in matched_tokens):
+                return clip_name, matched_label
+        return None, matched_label
+
+    def _inject_h3_plato_key_patch(self, wf: dict, clip_ref: list, plato_key: str = "") -> list:
+        """Optionally chain PlatosKeyPatchCLIP (ComfyUI-H3-Text-Encoders) onto a MiniMax H3 CLIP output."""
+        key_file = self._normalize_h3_plato_key(plato_key)
+        if not key_file:
+            return clip_ref
+        wf["h3_plato_key"] = {
+            "class_type": "PlatosKeyPatchCLIP",
+            "inputs": {
+                "clip": clip_ref,
+                "key_file": key_file,
+                "strength": 1.0,
+                "inject_token0_sink": True,
+            },
+        }
+        return ["h3_plato_key", 0]
 
     def ensure_minimax_vaes(
         self,
@@ -2294,6 +2356,7 @@ class ComfyClient:
     def check_minimax_render_prerequisites(
         self,
         progress_callback: Optional[Callable[[int, str], None]] = None,
+        plato_key: str = "",
     ) -> Tuple[bool, str, dict]:
         """
         Validates that required MiniMax H3 models (UNET, CLIP, VAE, Audio VAE)
@@ -2301,7 +2364,7 @@ class ComfyClient:
         Automatically downloads missing VAEs if absent.
         Returns: (is_ok, error_message, resolved_dict)
         """
-        resolved = self.resolve_minimax_models()
+        resolved = self.resolve_minimax_models(plato_key=plato_key)
         avail = self.get_available_models()
 
         avail_vaes = [os.path.basename(str(v).replace("\\", "/")).lower() for v in avail.get("vaes", [])]
@@ -2324,7 +2387,7 @@ class ComfyClient:
             # Re-fetch models after download attempt
             avail = self.get_available_models()
             avail_vaes = [os.path.basename(str(v).replace("\\", "/")).lower() for v in avail.get("vaes", [])]
-            resolved = self.resolve_minimax_models()
+            resolved = self.resolve_minimax_models(plato_key=plato_key)
             chosen_vae = resolved.get("vae", "")
             chosen_vae_base = os.path.basename(chosen_vae).lower()
             chosen_audio_vae = resolved.get("audio_vae", "")
@@ -2359,9 +2422,23 @@ class ComfyClient:
                     f"  -> Behebung: Im Modell-Manager herunterladen"
                 )
 
+        pk_file = self._normalize_h3_plato_key(plato_key)
         chosen_clip = resolved.get("clip", "")
         chosen_clip_base = os.path.basename(chosen_clip).lower()
-        if avail.get("clips") is not None and len(avail.get("clips", [])) > 0:
+        if pk_file:
+            if not self.check_node_exists("PlatosKeyPatchCLIP"):
+                missing.append(
+                    f"• Custom Node 'ComfyUI-H3-Text-Encoders' (PlatosKeyPatchCLIP) fehlt für Plato's Key '{pk_file}'.\n"
+                    f"  -> Behebung: In den Einstellungen unter '🔑 Plato's Keys' auf '📥 Nodes installieren' klicken und ComfyUI neu starten."
+                )
+            elif not chosen_clip:
+                donor_label = resolved.get("plato_donor_label") or "passenden Text-Encoder"
+                missing.append(
+                    f"• Passender Text-Encoder für Plato's Key '{pk_file}' ({donor_label}) fehlt in ComfyUI.\n"
+                    f"  -> Speicherort: ComfyUI/models/text_encoders/ oder models/clip/\n"
+                    f"  -> Behebung: {donor_label} Text-Encoder herunterladen oder Plato's Key auf 'Aus' stellen."
+                )
+        elif avail.get("clips") is not None and len(avail.get("clips", [])) > 0:
             if chosen_clip_base not in avail_clips:
                 missing.append(
                     f"• Text-Encoder (CLIP) fehlt: '{chosen_clip}'\n"
@@ -2392,9 +2469,10 @@ class ComfyClient:
         music_style: str = "",
         turbo: bool = True,
         turbo_mode: str = "",
+        plato_key: str = "",
     ) -> dict:
         """Constructs an official MiniMax H3 Director storyboard workflow."""
-        resolved = self.resolve_minimax_models()
+        resolved = self.resolve_minimax_models(plato_key=plato_key)
         chosen_unet = resolved["unet"]
         chosen_clip = resolved["clip"]
         chosen_vae = resolved["vae"]
@@ -2560,21 +2638,24 @@ class ComfyClient:
                     "vae_name": chosen_audio_vae,
                 }
             },
-            "5": {
-                "class_type": "NGContextConnector",
-                "inputs": {
-                    "clip": ["2", 0],
-                    "vae": ["3", 0],
-                    "video_vae": ["3", 0],
-                    "vae_video": ["3", 0],
-                    "audio_vae": ["4", 0],
-                    "vae_audio": ["4", 0],
-                    "model": ["1", 0],
-                    "model_fl2va": ["1", 0],
-                    "model_ref2va": ["1", 0],
-                    **image_connector_links,
-                }
-            },
+        }
+        director_clip_out = self._inject_h3_plato_key_patch(wf, ["2", 0], plato_key=plato_key)
+        wf["5"] = {
+            "class_type": "NGContextConnector",
+            "inputs": {
+                "clip": director_clip_out,
+                "vae": ["3", 0],
+                "video_vae": ["3", 0],
+                "vae_video": ["3", 0],
+                "audio_vae": ["4", 0],
+                "vae_audio": ["4", 0],
+                "model": ["1", 0],
+                "model_fl2va": ["1", 0],
+                "model_ref2va": ["1", 0],
+                **image_connector_links,
+            }
+        }
+        wf.update({
             "6": {
                 "class_type": "NGH3Director",
                 "inputs": {
@@ -2619,7 +2700,7 @@ class ComfyClient:
                 }
             },
             **context_image_nodes,
-        }
+        })
         return wf
 
     def render_storyboard_ai(
@@ -2632,6 +2713,7 @@ class ComfyClient:
         music_style: str = "",
         turbo: bool = True,
         turbo_mode: str = "",
+        plato_key: str = "",
         progress_callback: Optional[Callable[[int, str], None]] = None,
         cancel_check: Optional[Callable[[], bool]] = None,
     ) -> Tuple[bool, str]:
@@ -2639,7 +2721,10 @@ class ComfyClient:
         if not self.is_alive():
             return False, "ComfyUI ist nicht erreichbar unter http://127.0.0.1:8188."
 
-        is_ok, err_msg, _ = self.check_minimax_render_prerequisites(progress_callback=progress_callback)
+        is_ok, err_msg, _ = self.check_minimax_render_prerequisites(
+            progress_callback=progress_callback,
+            plato_key=plato_key,
+        )
         if not is_ok:
             return False, err_msg
 
@@ -2677,6 +2762,7 @@ class ComfyClient:
             music_style=music_style,
             turbo=turbo,
             turbo_mode=turbo_mode,
+            plato_key=plato_key,
         )
 
         if progress_callback:
@@ -2862,7 +2948,7 @@ class ComfyClient:
             except Exception:
                 chosen_vae = None
         if not chosen_vae:
-            resolved = self.resolve_minimax_models()
+            resolved = self.resolve_minimax_models(plato_key=plato_key)
             chosen_vae = resolved.get("vae")
         if not chosen_vae:
             return False, "Kein MiniMax H3 VAE in ComfyUI gefunden."
@@ -3022,9 +3108,10 @@ class ComfyClient:
         h3_chunk_ffn: bool = False,
         h3_fused_mod: bool = False,
         retake_stitch: Optional[dict] = None,
+        plato_key: str = "",
     ) -> dict:
         """Constructs a native ComfyUI MiniMax H3 image/text-to-video workflow."""
-        resolved = self.resolve_minimax_models()
+        resolved = self.resolve_minimax_models(plato_key=plato_key)
         chosen_unet = resolved["unet"]
         chosen_clip = resolved["clip"]
         chosen_vae = resolved["vae"]
@@ -3068,7 +3155,7 @@ class ComfyClient:
         }
 
         model_out = ["1", 0]
-        clip_out = ["2", 0]
+        clip_out = self._inject_h3_plato_key_patch(wf, ["2", 0], plato_key=plato_key)
         if use_turbo_lora:
             wf["1_lora"] = {
                 "class_type": "LoraLoader",
@@ -3323,6 +3410,7 @@ class ComfyClient:
         h3_chunk_ffn: bool = False,
         h3_fused_mod: bool = False,
         retake_stitch: Optional[dict] = None,
+        plato_key: str = "",
         progress_callback: Optional[Callable[[int, str], None]] = None,
         cancel_check: Optional[Callable[[], bool]] = None,
     ) -> Tuple[bool, str]:
@@ -3330,7 +3418,10 @@ class ComfyClient:
         if not self.is_alive():
             return False, "ComfyUI ist nicht erreichbar unter http://127.0.0.1:8188."
 
-        is_ok, err_msg, _ = self.check_minimax_render_prerequisites(progress_callback=progress_callback)
+        is_ok, err_msg, _ = self.check_minimax_render_prerequisites(
+            progress_callback=progress_callback,
+            plato_key=plato_key,
+        )
         if not is_ok:
             return False, err_msg
 
@@ -3370,6 +3461,7 @@ class ComfyClient:
                 h3_chunk_ffn=h3_chunk_ffn,
                 h3_fused_mod=h3_fused_mod,
                 retake_stitch=retake_stitch,
+                plato_key=plato_key,
             )
         except Exception as ex:
             return False, f"Fehler beim Erstellen des Quick-Clip-Workflows: {ex}"
@@ -3471,6 +3563,7 @@ class ComfyClient:
         keep_base_audio: bool = False,
         h3_chunk_ffn: bool = False,
         h3_fused_mod: bool = False,
+        plato_key: str = "",
         progress_callback: Optional[Callable[[int, str], None]] = None,
         cancel_check: Optional[Callable[[], bool]] = None,
     ) -> Tuple[bool, str]:
@@ -3548,6 +3641,7 @@ class ComfyClient:
                 turbo_mode=turbo_mode,
                 h3_chunk_ffn=h3_chunk_ffn,
                 h3_fused_mod=h3_fused_mod,
+                plato_key=plato_key,
                 retake_stitch={
                     "base_video": uploaded_video,
                     "timeline_fps": tl_fps,
@@ -3582,9 +3676,10 @@ class ComfyClient:
         h3_chunk_ffn: bool = False,
         h3_fused_mod: bool = False,
         retake_stitch: Optional[dict] = None,
+        plato_key: str = "",
     ) -> dict:
         """Constructs a native MiniMax H3 Long Clip workflow with optional audio-sync and turbo acceleration."""
-        resolved = self.resolve_minimax_models()
+        resolved = self.resolve_minimax_models(plato_key=plato_key)
         chosen_unet = resolved["unet"]
         chosen_clip = resolved["clip"]
         chosen_vae = resolved["vae"]
@@ -3629,7 +3724,7 @@ class ComfyClient:
         }
 
         model_out = ["1", 0]
-        clip_out = ["2", 0]
+        clip_out = self._inject_h3_plato_key_patch(wf, ["2", 0], plato_key=plato_key)
         if use_turbo_lora:
             wf["1_lora"] = {
                 "class_type": "LoraLoader",
@@ -3906,6 +4001,7 @@ class ComfyClient:
         h3_chunk_ffn: bool = False,
         h3_fused_mod: bool = False,
         retake_stitch: Optional[dict] = None,
+        plato_key: str = "",
         progress_callback: Optional[Callable[[int, str], None]] = None,
         cancel_check: Optional[Callable[[], bool]] = None,
     ) -> Tuple[bool, str]:
@@ -3913,7 +4009,10 @@ class ComfyClient:
         if not self.is_alive():
             return False, "ComfyUI ist nicht erreichbar unter http://127.0.0.1:8188."
 
-        is_ok, err_msg, _ = self.check_minimax_render_prerequisites(progress_callback=progress_callback)
+        is_ok, err_msg, _ = self.check_minimax_render_prerequisites(
+            progress_callback=progress_callback,
+            plato_key=plato_key,
+        )
         if not is_ok:
             return False, err_msg
 
@@ -3952,6 +4051,7 @@ class ComfyClient:
                     refpacks=refpacks,
                     h3_chunk_ffn=h3_chunk_ffn,
                     h3_fused_mod=h3_fused_mod,
+                    plato_key=plato_key,
                 )
             except Exception as ex:
                 return False, f"Fehler beim Erstellen des Long-Clip-Workflows: {ex}"
@@ -4077,6 +4177,7 @@ class ComfyClient:
         refpacks: Optional[List[dict]] = None,
         h3_chunk_ffn: bool = False,
         h3_fused_mod: bool = False,
+        plato_key: str = "",
         progress_callback: Optional[Callable[[int, str], None]] = None,
         cancel_check: Optional[Callable[[], bool]] = None,
     ) -> Tuple[bool, str]:
@@ -4106,6 +4207,7 @@ class ComfyClient:
                 refpacks=refpacks,
                 h3_chunk_ffn=h3_chunk_ffn,
                 h3_fused_mod=h3_fused_mod,
+                plato_key=plato_key,
                 progress_callback=progress_callback,
                 cancel_check=cancel_check,
             )
@@ -4128,6 +4230,7 @@ class ComfyClient:
             dest_path=dest_path,
             music_style=music_style,
             turbo=turbo,
+            plato_key=plato_key,
             progress_callback=progress_callback,
             cancel_check=cancel_check,
         )
@@ -4170,6 +4273,7 @@ class ComfyClient:
         camera_preset: str = "",
         align_to_activity_gap: bool = True,
         turbo: bool = True,
+        plato_key: str = "",
     ) -> dict:
         """Builds the headless API prompt for MiniMax H3 Lipsync (via media/minimaxH3Lipsync_v41.json or fallback)."""
         if not os.path.isfile(portrait_image_path):
@@ -4203,7 +4307,7 @@ class ComfyClient:
             music_style=music_style,
         )
 
-        resolved = self.resolve_minimax_models()
+        resolved = self.resolve_minimax_models(plato_key=plato_key)
         chosen_unet = resolved["unet"]
         chosen_clip = resolved["clip"]
         chosen_vae = resolved["vae"]
@@ -4343,6 +4447,25 @@ class ComfyClient:
                     "inputs": {"image": comfy_img1},
                 }
 
+            pk_file = self._normalize_h3_plato_key(plato_key)
+            if pk_file:
+                for node_obj in api_prompt.values():
+                    inps = node_obj.get("inputs") if isinstance(node_obj, dict) else None
+                    if not isinstance(inps, dict):
+                        continue
+                    for k, v in list(inps.items()):
+                        if isinstance(v, list) and len(v) == 2 and str(v[0]) == "1" and v[1] == 1:
+                            inps[k] = ["h3_plato_key", 0]
+                api_prompt["h3_plato_key"] = {
+                    "class_type": "PlatosKeyPatchCLIP",
+                    "inputs": {
+                        "clip": ["1", 1],
+                        "key_file": pk_file,
+                        "strength": 1.0,
+                        "inject_token0_sink": True,
+                    },
+                }
+
             return api_prompt
 
         # Fallback: MiniMax H3 Director with uploaded portrait + audio reference
@@ -4364,6 +4487,7 @@ class ComfyClient:
             seed=seed,
             steps=12,
             music_style=music_style,
+            plato_key=plato_key,
         )
 
     def render_lipsync_ai(
@@ -4390,6 +4514,7 @@ class ComfyClient:
         camera_preset: str = "",
         align_to_activity_gap: bool = True,
         turbo: bool = True,
+        plato_key: str = "",
         progress_callback: Optional[Callable[[int, str], None]] = None,
         cancel_check: Optional[Callable[[], bool]] = None,
     ) -> Tuple[bool, str]:
@@ -4397,7 +4522,10 @@ class ComfyClient:
         if not self.is_alive():
             return False, "ComfyUI ist nicht erreichbar unter http://127.0.0.1:8188."
 
-        is_ok, err_msg, _ = self.check_minimax_render_prerequisites(progress_callback=progress_callback)
+        is_ok, err_msg, _ = self.check_minimax_render_prerequisites(
+            progress_callback=progress_callback,
+            plato_key=plato_key,
+        )
         if not is_ok:
             return False, err_msg
 
@@ -4450,6 +4578,7 @@ class ComfyClient:
                 music_style=music_style,
                 camera_preset=camera_preset,
                 align_to_activity_gap=align_to_activity_gap,
+                plato_key=plato_key,
             )
         except Exception as ex:
             return False, f"Fehler beim Erstellen des Lipsync-Workflows: {ex}"
@@ -4543,7 +4672,7 @@ class ComfyClient:
         except Exception as ex:
             return False, f"Download des fertigen Lipsync-Videos fehlgeschlagen: {ex}"
 
-    def resolve_minimax_image_models(self) -> dict:
+    def resolve_minimax_image_models(self, plato_key: str = "") -> dict:
         """Resolves UNet, CLIP, VAE, and optional Seedream style LoRA for MiniMax H3 Image."""
         avail = self.get_available_models()
         unets = avail.get("unets", [])
@@ -4564,13 +4693,16 @@ class ComfyClient:
             "minimax_h3_image_pruned_bf16",
             "minimax_h3_image",
         ])
-        clip = _pick(clips, [
-            "qwen3vl_32b_minimax_h3_nvfp4_awq",
-            "qwen3vl_32b_minimax_h3_int4",
-            "qwen3vl_32b_minimax_h3_int8",
-            "qwen3vl_32b_minimax_h3",
-            "qwen3.5_9b",
-        ])
+        if self._normalize_h3_plato_key(plato_key):
+            clip, _ = self._resolve_h3_plato_donor_clip(clips, plato_key)
+        else:
+            clip = _pick(clips, [
+                "qwen3vl_32b_minimax_h3_nvfp4_awq",
+                "qwen3vl_32b_minimax_h3_int4",
+                "qwen3vl_32b_minimax_h3_int8",
+                "qwen3vl_32b_minimax_h3",
+                "qwen3.5_9b",
+            ])
         vae = _pick(vaes, [
             "minimax_h3_image_vae_fp16",
             "minimax_h3_image_vae",
@@ -4592,9 +4724,10 @@ class ComfyClient:
         models: Optional[dict] = None,
         use_style_lora: bool = True,
         refpacks: Optional[List[dict]] = None,
+        plato_key: str = "",
     ) -> dict:
         """Builds a ComfyUI API workflow for MiniMax H3 Image start-frame / character-sheet generation."""
-        resolved = models or self.resolve_minimax_image_models()
+        resolved = models or self.resolve_minimax_image_models(plato_key=plato_key)
         eff_seed = int(seed) if seed is not None else int(time.time() * 1000) % 2147483647
         w = max(512, (int(width) // 16) * 16)
         h = max(512, (int(height) // 16) * 16)
@@ -4629,27 +4762,28 @@ class ComfyClient:
                     "vae_name": resolved["vae"],
                 },
             },
-            "4": {
-                "class_type": "CLIPTextEncode",
-                "inputs": {
-                    "text": eff_prompt,
-                    "clip": ["2", 0],
-                },
+        }
+        img_clip_out = self._inject_h3_plato_key_patch(wf, ["2", 0], plato_key=plato_key)
+        wf["4"] = {
+            "class_type": "CLIPTextEncode",
+            "inputs": {
+                "text": eff_prompt,
+                "clip": img_clip_out,
             },
-            "5": {
-                "class_type": "CLIPTextEncode",
-                "inputs": {
-                    "text": "",
-                    "clip": ["2", 0],
-                },
+        }
+        wf["5"] = {
+            "class_type": "CLIPTextEncode",
+            "inputs": {
+                "text": "",
+                "clip": img_clip_out,
             },
-            "6": {
-                "class_type": "EmptySD3LatentImage",
-                "inputs": {
-                    "width": w,
-                    "height": h,
-                    "batch_size": 1,
-                },
+        }
+        wf["6"] = {
+            "class_type": "EmptySD3LatentImage",
+            "inputs": {
+                "width": w,
+                "height": h,
+                "batch_size": 1,
             },
         }
         model_ref: list = ["1", 0]
@@ -4668,7 +4802,7 @@ class ComfyClient:
             model_ref, pos_ref, neg_ref, lat_ref, vae_ref = self._attach_refpacks_to_h3_workflow(
                 wf=wf,
                 model_out=model_ref,
-                clip_out=["2", 0],
+                clip_out=img_clip_out,
                 vae_out=["3", 0],
                 refpacks=refpacks,
                 prompt=eff_prompt,
@@ -4723,12 +4857,13 @@ class ComfyClient:
         seed: Optional[int] = None,
         steps: int = 6,
         refpacks: Optional[List[dict]] = None,
+        plato_key: str = "",
     ) -> Tuple[bool, str]:
         """Generates a start image / keyframe via MiniMax H3 Image in ComfyUI."""
         if not self.is_alive():
             return False, "ComfyUI ist nicht erreichbar unter http://127.0.0.1:8188."
 
-        models = self.resolve_minimax_image_models()
+        models = self.resolve_minimax_image_models(plato_key=plato_key)
         missing = [k for k in ("unet", "clip", "vae") if not models.get(k)]
         if missing:
             return (
@@ -4746,6 +4881,7 @@ class ComfyClient:
             steps=steps,
             models=models,
             refpacks=refpacks,
+            plato_key=plato_key,
         )
         try:
             prompt_id = self.queue_prompt(wf)

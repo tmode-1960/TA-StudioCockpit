@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v3.87 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.88 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -185,6 +185,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v3.88:**
+  * **VideoMaker — Opt-In Plato's Keys Support for MiniMax H3 (`modules/video_comfy.py`, `modules/video_maker.py`, `web/index.html`, `web/video_module.js`, `web/app.js`):** Added opt-in `PlatosKeyPatchCLIP` (`ComfyUI-H3-Text-Encoders`) support across MiniMax H3 Director, Quick Clip, Long Clip, Retake Stitch, Lipsync, and MiniMax H3 Image workflows, automatically resolving the matching smaller donor encoder (`Qwen 3.5` / `Gemma 4`) in pre-flight checks and adding `#vm_selPlatoKey` with **Nodes installieren** / **Keys laden** shortcuts in VideoMaker.
+
 * **v3.87:**
   * **VideoMaker — Fix `SpokenLine` `schema_version` Error (`modules/video_comfy.py`):** Added `"schema_version": 1` to `spoken_entries` in `build_director_storyboard_workflow()`, fixing `SchemaError: shots.shots[0].spoken[0].schema_version: expected 1, got None` in `ComfyUI-MiniMaxH3-Director` when scenes include spoken dialogue.
 
@@ -197,11 +200,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v3.82:**
   * **Native File Picker — Fix Second Dialog on Cancel (`server.py`):** Updated `_pick_native_path()` so cancelling `pywebview`'s `create_file_dialog()` no longer falls through to the `tkinter` fallback and opens a second file dialog.
 
+<details>
+<summary>Older releases (v1.21 – v3.81)</summary>
+
 * **v3.81:**
   * **Image Studio — Exclude Module Subfolders & Auto-Detected Output Dir Delete Fix (`server.py`):** Updated `scan_output_images()` to skip dedicated `image_edit_output_dir`, `video_output_dir`, and `music_output_dir` subfolders inside `output_dir` so Image Edit images no longer appear in the Image Studio filmstrip, and updated `handle_delete_image()` to use `get_output_dir()` (including ComfyUI auto-detection).
-
-<details>
-<summary>Older releases (v1.21 – v3.80)</summary>
 
 * **v3.80:**
   * **Image Studio — Subfolder Image Deletion Fix (`server.py`):** Updated `handle_delete_image()` (`POST /api/delete_image`) to resolve relative subfolder paths within `output_dir` instead of stripping directory names via `os.path.basename()`, allowing images in subfolders (such as `image-edit/`) shown in the filmstrip gallery to be deleted without a `404 Datei nicht gefunden` error.

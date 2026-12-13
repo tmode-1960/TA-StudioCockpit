@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v3.87 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.88 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -185,6 +185,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v3.88:**
+  * **VideoMaker — Opt-In Plato's Keys Support für MiniMax H3 (`modules/video_comfy.py`, `modules/video_maker.py`, `web/index.html`, `web/video_module.js`, `web/app.js`):** Opt-In-Unterstützung für `PlatosKeyPatchCLIP` (`ComfyUI-H3-Text-Encoders`) in allen MiniMax-H3-Video-Workflows (Director, Quick Clip, Long Clip, Retake Stitch, Lipsync und MiniMax H3 Image) ergänzt – inklusive automatischer Auflösung des passenden kleineren Donor-Encoders (`Qwen 3.5` / `Gemma 4`) im Pre-Flight-Check sowie `#vm_selPlatoKey` mit **Nodes installieren** / **Keys laden** in der VideoMaker-Seitenleiste.
+
 * **v3.87:**
   * **VideoMaker — `SpokenLine`-`schema_version`-Fehler behoben (`modules/video_comfy.py`):** `"schema_version": 1` in `spoken_entries` innerhalb von `build_director_storyboard_workflow()` ergänzt, um `SchemaError: shots.shots[0].spoken[0].schema_version: expected 1, got None` in `ComfyUI-MiniMaxH3-Director` bei Szenen mit gesprochenem Dialog zu beheben.
 
@@ -197,11 +200,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v3.82:**
   * **Nativer Datei-Dialog — Zweites Fenster beim Abbrechen behoben (`server.py`):** `_pick_native_path()` prüft nun, ob `pywebview.windows[0].create_file_dialog()` ausgeführt wurde, sodass beim Klick auf **Abbrechen** kein zweiter `tkinter`-Fallback-Dialog mehr geöffnet wird.
 
+<details>
+<summary>Ältere Releases (v1.21 – v3.81)</summary>
+
 * **v3.81:**
   * **Image Studio — Modul-Unterordner ausblenden & Lösch-Fix bei auto-erkanntem Ausgabeordner (`server.py`):** `scan_output_images()` überspringt nun konfigurierte `image_edit_output_dir`-, `video_output_dir`- und `music_output_dir`-Unterordner innerhalb von `output_dir`, sodass Image-Edit-Bilder nicht mehr im Image-Studio-Filmstreifen erscheinen; zudem verwendet `handle_delete_image()` jetzt `get_output_dir()` (inkl. ComfyUI-Auto-Erkennung).
-
-<details>
-<summary>Ältere Releases (v1.21 – v3.80)</summary>
 
 * **v3.80:**
   * **Image Studio — Fix für das Löschen von Bildern in Unterordnern (`server.py`):** `handle_delete_image()` (`POST /api/delete_image`) so angepasst, dass relative Unterordner-Pfade innerhalb von `output_dir` aufgelöst werden statt Verzeichnisnamen per `os.path.basename()` abzuschneiden – dadurch lassen sich Bilder aus Unterordnern (z. B. `image-edit/`), die im Filmstreifen angezeigt werden, direkt löschen statt `404 Datei nicht gefunden` zu melden.

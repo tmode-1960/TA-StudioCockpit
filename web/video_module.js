@@ -858,10 +858,66 @@ function getTurboMode() {
   return vmGetEl("selTurboMode")?.value || "turbo";
 }
 
+function getH3PlatoKey() {
+  return (vmGetEl("selPlatoKey")?.value || "").trim();
+}
+
+function updateVmPlatoKeyBadge() {
+  const sel = vmGetEl("selPlatoKey");
+  const badge = vmGetEl("platoKeyBadge");
+  if (!sel || !badge) return;
+  const val = (sel.value || "").trim();
+  badge.textContent = val ? "Aktiv" : "Aus";
+}
+
+function applyVmPlatoKeysData(data) {
+  if (!data || typeof data !== "object") return;
+  const sel = vmGetEl("selPlatoKey");
+  const btnInst = vmGetEl("btnInstallPlatoH3");
+  const h3Inst = Boolean(data.h3_installed);
+  if (btnInst) {
+    btnInst.style.display = h3Inst ? "none" : "";
+  }
+  if (!sel) return;
+  const target = sel.dataset.pendingValue ?? sel.value ?? "";
+  const h3Keys = Array.isArray(data.h3_keys) ? data.h3_keys : [];
+  sel.innerHTML = '<option value="">Aus (Standard 32B-Encoder)</option>';
+  if (h3Keys.length > 0) {
+    const grp = document.createElement("optgroup");
+    grp.label = "MiniMax H3 (ComfyUI-H3-Text-Encoders)";
+    h3Keys.forEach((k) => {
+      const opt = document.createElement("option");
+      opt.value = `h3:${k}`;
+      opt.textContent = k;
+      if (opt.value === target) opt.selected = true;
+      grp.appendChild(opt);
+    });
+    sel.appendChild(grp);
+  }
+  if (target && !Array.from(sel.options).some((o) => o.value === target)) {
+    const opt = document.createElement("option");
+    opt.value = target;
+    opt.textContent = `${target} (nicht gefunden)`;
+    opt.selected = true;
+    sel.appendChild(opt);
+  }
+  updateVmPlatoKeyBadge();
+}
+
+async function refreshVmPlatoKeys() {
+  try {
+    const res = await fetch("/api/plato_keys");
+    if (!res.ok) return;
+    const data = await res.json();
+    applyVmPlatoKeysData(data);
+  } catch (e) {}
+}
+
 function getH3MemPatchFlags() {
   return {
     h3_chunk_ffn: !!vmGetEl("chkH3ChunkFfn")?.checked,
     h3_fused_mod: !!vmGetEl("chkH3FusedMod")?.checked,
+    plato_key: getH3PlatoKey(),
   };
 }
 
@@ -1316,6 +1372,7 @@ function collectUiState() {
     turboMode: vmGetEl("selTurboMode")?.value || "turbo",
     h3ChunkFfn: !!vmGetEl("chkH3ChunkFfn")?.checked,
     h3FusedMod: !!vmGetEl("chkH3FusedMod")?.checked,
+    h3PlatoKey: getH3PlatoKey(),
     videoSeed: vmGetEl("videoSeed")?.value || "424242",
     randomSeed: !!vmGetEl("chkRandomSeed")?.checked,
     storyboardTitle: vmGetEl("storyboardTitleInput")?.value || "",
@@ -1506,6 +1563,13 @@ function restoreUiState(customUi = null) {
     }
     if (typeof ui.h3FusedMod === "boolean" && vmGetEl("chkH3FusedMod")) {
       vmGetEl("chkH3FusedMod").checked = ui.h3FusedMod;
+    }
+    if (typeof ui.h3PlatoKey === "string" && vmGetEl("selPlatoKey")) {
+      const selPk = vmGetEl("selPlatoKey");
+      selPk.dataset.pendingValue = ui.h3PlatoKey;
+      const pkOpt = Array.from(selPk.options).find((o) => o.value === ui.h3PlatoKey);
+      if (pkOpt) selPk.value = pkOpt.value;
+      updateVmPlatoKeyBadge();
     }
     if (ui.videoSeed !== undefined && vmGetEl("videoSeed")) {
       vmGetEl("videoSeed").value = ui.videoSeed;
@@ -2999,6 +3063,7 @@ async function renderSingleScene(idx) {
         camera_preset: sc.camera_preset || "",
         music_style: musicStyle,
         turbo: isTurboMode(),
+        ...getH3MemPatchFlags(),
       })
     });
     const data = await res.json();
@@ -4591,6 +4656,7 @@ async function renderLipsyncVideo(engine = "comfyui") {
         bgm_volume: state.lipsync.bgm_volume ?? 0.25,
         turbo: isTurboMode(),
         engine: engine,
+        plato_key: getH3PlatoKey(),
       })
     });
     const data = await res.json();
@@ -5471,6 +5537,7 @@ function initEventListeners() {
     "selTurboMode",
     "chkH3ChunkFfn",
     "chkH3FusedMod",
+    "selPlatoKey",
     "videoSeed",
     "chkRandomSeed",
     "storyboardTitleInput",
@@ -5949,8 +6016,30 @@ async function renderMorphClip() {
       initVideoModuleOnce();
       syncStudioLang();
       refreshRefPacksCatalog();
+      refreshVmPlatoKeys();
     }
   });
+
+  if (vmGetEl("selPlatoKey")) {
+    vmGetEl("selPlatoKey").addEventListener("change", () => {
+      vmGetEl("selPlatoKey").dataset.pendingValue = vmGetEl("selPlatoKey").value;
+      updateVmPlatoKeyBadge();
+    });
+  }
+  if (vmGetEl("btnInstallPlatoH3")) {
+    vmGetEl("btnInstallPlatoH3").addEventListener("click", () => {
+      document.getElementById("btnInstallH3Node")?.click();
+    });
+  }
+  if (vmGetEl("btnPlatoKeySettings")) {
+    vmGetEl("btnPlatoKeySettings").addEventListener("click", () => {
+      document.getElementById("btnOpenPlatoKeySettings")?.click();
+    });
+  }
+  window.addEventListener("plato-keys-updated", (ev) => {
+    applyVmPlatoKeysData(ev?.detail);
+  });
+  refreshVmPlatoKeys();
 
   window.addEventListener("studio-language-changed", (ev) => {
     const l = (ev?.detail?.lang || localStorage.getItem("studio_lang") || "de").toLowerCase();

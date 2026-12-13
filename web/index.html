@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>thomo.ART StudioCockpit v3.87 (FLEXMOD Edition)</title>
+  <title>thomo.ART StudioCockpit v3.88 (FLEXMOD Edition)</title>
   <link rel="icon" type="image/png" href="/logo.png?v=1.45">
   <link rel="icon" href="/favicon.ico?v=1.45">
   <script>
@@ -1571,6 +1571,19 @@
           <input type="checkbox" id="vm_chkH3FusedMod">
           <span style="font-size:11px;" data-video-i18n="h3FusedModLabel">H3 Fused Modulation (Triton)</span>
         </label>
+        <div id="vm_platoKeyBox" style="margin-top:6px; padding-top:6px; border-top:1px dashed var(--line); display:flex; flex-direction:column; gap:5px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+            <span style="font-size:11px; opacity:0.9;">🔑 Plato's Key (H3 Opt-in)</span>
+            <span class="value-badge" id="vm_platoKeyBadge" style="font-size:10px;">Aus</span>
+          </div>
+          <select id="vm_selPlatoKey" title="Optional: Kleineren Text-Encoder (Qwen 3.5 / Gemma 4) per Plato's Key auf MiniMax H3 projizieren">
+            <option value="">Aus (Standard 32B-Encoder)</option>
+          </select>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="btn-action" id="vm_btnInstallPlatoH3" style="display:none; font-size:11px; padding:3px 8px;" title="Optionale Node ComfyUI-H3-Text-Encoders installieren">📥 Nodes installieren</button>
+            <button type="button" class="btn-action" id="vm_btnPlatoKeySettings" style="font-size:11px; padding:3px 8px;" title="Plato's Key .safetensors von Hugging Face herunterladen">⬇️ Keys laden</button>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -4284,7 +4297,7 @@
   <!-- Toast Notification Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="/app.js?v=3.87"></script>
+  <script src="/app.js?v=3.88"></script>
   <script src="/gif_module.js?v=0.79"></script>
   <script src="/gallery_module.js?v=6"></script>
   <script src="/video_module.js?v=1.00"></script>
