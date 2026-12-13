@@ -55,6 +55,23 @@
 }
 
 /* Base Stage Themes */
+:root[data-theme="midnight"] {
+  --bg: #0f1117;
+  --bg-deep: #0b0d13;
+  --stage-bg: radial-gradient(circle at 50% 35%, rgba(var(--accent-rgb), 0.08), transparent 72%), #121624;
+  --panel: #171a23;
+  --panel-alt: #12141c;
+  --panel2: #1e2230;
+  --panel-hover: #252b3d;
+  --glass-bg: rgba(23, 26, 35, 0.92);
+  --line: #2a2f42;
+  --line-hover: #3b425c;
+  --text: #e7e9f0;
+  --text-strong: #ffffff;
+  --mute: #9097ad;
+  color-scheme: dark;
+}
+
 :root[data-theme="obsidian"] {
   --bg: #09090c;
   --bg-deep: #060608;
