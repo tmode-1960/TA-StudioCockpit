@@ -6569,12 +6569,12 @@ input[type="range"] {
 }
 
 
-/* === HammelArt Atelier Button, Tab & Chip Polish === */
-:root[data-theme="obsidian"] button:not(.btn-primary):not(.theme-accent-dot):not(.card-help-btn):not(.gal-lb-close):not(.gal-lb-nav),
-:root[data-theme="obsidian"] .btn:not(.btn-primary),
-:root[data-theme="obsidian"] .tab-btn,
-:root[data-theme="obsidian"] .chip,
-:root[data-theme="obsidian"] .preset-chip {
+/* === HammelArt Atelier Button, Tab & Chip Polish (All Themes) === */
+button:not(.btn-primary):not(.theme-accent-dot):not(.card-help-btn):not(.gal-lb-close):not(.gal-lb-nav),
+.btn:not(.btn-primary),
+.tab-btn,
+.chip,
+.preset-chip {
   background: rgba(255, 255, 255, 0.045);
   border: 1px solid rgba(255, 255, 255, 0.09);
   border-radius: 10px;
@@ -6583,34 +6583,34 @@ input[type="range"] {
   transition: background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, transform 0.15s ease;
 }
 
-:root[data-theme="obsidian"] button:not(.btn-primary):not(.theme-accent-dot):not(.card-help-btn):not(.gal-lb-close):not(.gal-lb-nav):hover,
-:root[data-theme="obsidian"] .btn:not(.btn-primary):hover,
-:root[data-theme="obsidian"] .tab-btn:hover,
-:root[data-theme="obsidian"] .chip:hover,
-:root[data-theme="obsidian"] .preset-chip:hover {
+button:not(.btn-primary):not(.theme-accent-dot):not(.card-help-btn):not(.gal-lb-close):not(.gal-lb-nav):hover,
+.btn:not(.btn-primary):hover,
+.tab-btn:hover,
+.chip:hover,
+.preset-chip:hover {
   background: rgba(var(--accent-rgb), 0.18) !important;
   border-color: var(--accent) !important;
   color: var(--text-strong) !important;
   box-shadow: 0 0 22px rgba(var(--accent-rgb), 0.55), 0 0 8px rgba(var(--accent-rgb), 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.2) !important;
 }
 
-:root[data-theme="obsidian"] button:not(.btn-primary):not(.theme-accent-dot):not(.card-help-btn):is(.active, .is-active, .selected, .on, [aria-pressed="true"], [aria-selected="true"]),
-:root[data-theme="obsidian"] .btn:not(.btn-primary):is(.active, .is-active, .selected, .on, [aria-pressed="true"], [aria-selected="true"]),
-:root[data-theme="obsidian"] .tab-btn:is(.active, .is-active, .selected),
-:root[data-theme="obsidian"] .chip:is(.active, .is-active, .selected),
-:root[data-theme="obsidian"] .preset-chip:is(.active, .is-active, .selected) {
+button:not(.btn-primary):not(.theme-accent-dot):not(.card-help-btn):is(.active, .is-active, .selected, .on, [aria-pressed="true"], [aria-selected="true"]),
+.btn:not(.btn-primary):is(.active, .is-active, .selected, .on, [aria-pressed="true"], [aria-selected="true"]),
+.tab-btn:is(.active, .is-active, .selected),
+.chip:is(.active, .is-active, .selected),
+.preset-chip:is(.active, .is-active, .selected) {
   background: rgba(var(--accent-rgb), 0.22) !important;
   border-color: var(--accent) !important;
   color: var(--text-strong) !important;
   box-shadow: 0 0 18px var(--accent-glow), inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
 }
 
-/* === Subtle Accent-Tinted Card Surfaces in Obsidian === */
-:root[data-theme="obsidian"] .card {
-  background: linear-gradient(180deg, rgba(var(--accent-rgb), 0.065) 0%, rgba(18, 18, 26, 0.88) 100%);
+/* === Subtle Accent-Tinted Card Surfaces (All Themes) === */
+.card {
+  background: linear-gradient(180deg, rgba(var(--accent-rgb), 0.065) 0%, var(--glass-bg, var(--panel2)) 100%);
   border-color: rgba(var(--accent-rgb), 0.16);
 }
 
-:root[data-theme="obsidian"] .card:hover {
+.card:hover {
   border-color: rgba(var(--accent-rgb), 0.30);
 }
