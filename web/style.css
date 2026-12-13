@@ -1,26 +1,57 @@
 :root {
-  --bg: #0f1117;
-  --bg-deep: #0b0d13;
-  --stage-bg: radial-gradient(circle at 50% 35%, rgba(var(--accent-rgb), 0.08), transparent 72%), #121624;
-  --panel: #171a23;
-  --panel-alt: #12141c;
-  --panel2: #1e2230;
-  --panel-hover: #252b3d;
-  --line: #2a2f42;
-  --line-hover: #3b425c;
-  --text: #e7e9f0;
+  --bg: #09090c;
+  --bg-deep: #060608;
+  --stage-bg: radial-gradient(circle at 50% 35%, rgba(var(--accent-rgb), 0.08), transparent 72%), #09090c;
+  --panel: #14141b;
+  --panel-alt: #111116;
+  --panel2: #1a1a24;
+  --panel-hover: #22222f;
+  --glass-bg: rgba(14, 14, 20, 0.84);
+  --line: rgba(255, 255, 255, 0.08);
+  --line-hover: rgba(255, 255, 255, 0.16);
+  --text: #f4f4f7;
   --text-strong: #ffffff;
-  --mute: #9097ad;
-  --accent: #8b5cf6;
-  --accent-bright: #c4b5fd;
-  --accent-rgb: 139, 92, 246;
-  --accent-glow: rgba(var(--accent-rgb), 0.25);
+  --mute: #a1a1b5;
+  --text-muted: #6e6e82;
+  --shadow-atelier: 0 18px 42px rgba(0, 0, 0, 0.65);
+  --input-bg: rgba(255, 255, 255, 0.05);
+  --font-display: "Space Grotesk", "Inter", system-ui, -apple-system, sans-serif;
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --accent: #a855f7;
+  --accent-bright: #d8a6ff;
+  --accent-rgb: 168, 85, 247;
+  --accent-glow: rgba(var(--accent-rgb), 0.38);
   --accent-soft: rgba(var(--accent-rgb), 0.14);
-  --accent-border: rgba(var(--accent-rgb), 0.4);
-  --accent2: #33d6a6;
+  --accent-border: rgba(var(--accent-rgb), 0.45);
+  --accent2: #10b981;
   --danger: #ff5d6c;
-  --warn: #ffb84d;
+  --warn: #f59e0b;
   color-scheme: dark;
+}
+
+/* Atelier-style sleek scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(var(--accent-rgb), 0.34);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(var(--accent-rgb), 0.55);
 }
 
 /* Base Stage Themes */
