@@ -3,9 +3,9 @@
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
 ## [v3.92] – 2026-12-13
-### Atelier UI, HuggingFace Model Downloader & VideoMaker Plato's Keys Update (v3.88 – v3.92)
-- **Atelier UI & Universal Windows DWM Titlebar Sync (`web/style.css`, `web/index.html`, `web/app.js`, `web/gallery_module.js`, `web/gif_module.js`, `server.py`):**
-  - Merged `feature/atelier-ui`: set **Obsidian** as default theme with distinct **Midnight** tokens, unified accent-tinted `.card` surfaces (`--panel2` + 7% accent gradient/border) across Image Studio and VideoMaker (`.studio-layout-video .card`), sleek scrollbars, draggable Atelier SVG icon pill bar for preview actions, grayed-out disabled toolbar icons, unified T2I/I2I active badge, standalone card-header titles with `?` at the end, Gallery & DiscordGIF Atelier UI polish, and adjusted `col-setup` / `col-prompt` column widths.
+### Gallery UI, HuggingFace Model Downloader & VideoMaker Plato's Keys Update (v3.88 – v3.92)
+- **Gallery UI & Universal Windows DWM Titlebar Sync (`web/style.css`, `web/index.html`, `web/app.js`, `web/gallery_module.js`, `web/gif_module.js`, `server.py`):**
+  - Updated **Obsidian** as default theme with distinct **Midnight** tokens, unified accent-tinted `.card` surfaces (`--panel2` + 7% accent gradient/border) across Image Studio and VideoMaker (`.studio-layout-video .card`), sleek scrollbars, draggable Gallery SVG icon pill bar for preview actions, grayed-out disabled toolbar icons, unified T2I/I2I active badge, standalone card-header titles with `?` at the end, Gallery & DiscordGIF UI polish, and adjusted `col-setup` / `col-prompt` column widths.
   - Updated `_THEME_TITLEBAR_COLORS`, `_apply_windows_titlebar_theme()`, and `applyTheme()` so the Windows DWM titlebar matches the tinted `--panel2` card background across **all** themes and custom accent colors, and restored explicit green (`is-online`) / red (`is-offline`) styling on `.btn-launch-comfy`.
 - **HuggingFace Model, Text Encoder & VAE Downloader (`server.py`, `web/index.html`, `web/app.js`):**
   - Added the localized (DE/EN) HuggingFace Model Downloader modal (`#modelDownloaderModal`) with automatic `models` directory & `extra_model_paths.yaml` detection (including WSL UNC path translation), recursive subfolder scanning, basename matching for subfolder model presets, and support/aliases for MOSS-Image (`Comfy-Org/MOSS-Image`), Krea 2 (`sickOllie`), Qwen-Image 2.1, and Z-Image.
