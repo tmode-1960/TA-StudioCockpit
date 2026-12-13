@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>thomo.ART StudioCockpit v4.10 (FLEXMOD Edition)</title>
+  <title>thomo.ART StudioCockpit v4.11 (FLEXMOD Edition)</title>
   <link rel="icon" type="image/png" href="/logo.png?v=1.45">
   <link rel="icon" href="/favicon.ico?v=1.45">
   <script>
@@ -4289,7 +4289,7 @@
   <!-- Toast Notification Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="/app.js?v=4.10"></script>
+  <script src="/app.js?v=4.11"></script>
   <script src="/gif_module.js?v=0.79"></script>
   <script src="/gallery_module.js?v=6"></script>
   <script src="/video_module.js?v=1.00"></script>
@@ -4299,14 +4299,14 @@
   <div id="modelDownloaderModal" style="display:none; position:fixed; inset:0; z-index:9999; background:rgba(0,0,0,0.72); backdrop-filter:blur(8px); align-items:center; justify-content:center; padding:20px;">
     <div class="card" style="width:min(760px, 96vw); max-height:86vh; display:flex; flex-direction:column; gap:12px; padding:18px; overflow:hidden;">
       <div class="card-header" style="justify-content:space-between;">
-        <span class="card-title" style="font-size:15px;">⬇ HuggingFace Model-Downloader</span>
+        <span class="card-title" id="hfModalTitle" style="font-size:15px;">⬇ HuggingFace Model-Downloader</span>
         <button type="button" id="btnCloseModelDownloader" style="padding:4px 10px;">✕</button>
       </div>
       <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
         <input type="password" id="hfTokenInput" placeholder="Optional: HuggingFace Token (für Gated Models wie FLUX.1 Dev)" style="flex:1; min-width:240px; padding:7px 10px; border-radius:8px; background:var(--input-bg, rgba(255,255,255,0.05)); border:1px solid var(--line); color:var(--text);">
         <span id="hfModelsDirLabel" style="font-size:11px; color:var(--mute);"></span>
       </div>
-      <div style="font-size:11.5px; color:var(--mute); padding:7px 10px; border-radius:8px; background:rgba(255,255,255,0.03); border:1px solid var(--line);">
+      <div id="hfModalNote" style="font-size:11.5px; color:var(--mute); padding:7px 10px; border-radius:8px; background:rgba(255,255,255,0.03); border:1px solid var(--line);">
         ℹ️ <b>Hinweis:</b> Aufgrund der Vielzahl an Community-Finetunes und Varianten werden hier nur ausgewählte Base-Modelle angeboten und automatisch erkannt. Eigene oder umbenannte Modelle können weiterhin direkt im ComfyUI-Ordner abgelegt werden.
       </div>
       <div id="hfCatalogList" style="flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:10px; padding-right:4px;"></div>

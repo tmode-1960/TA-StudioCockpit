@@ -5141,7 +5141,7 @@
     if (llmStatusBadge) {
       if (mode === "t2i") {
         llmStatusBadge.textContent = t("badge_llm_t2i", "✨ Text2Prompt (T2I) Aktiv");
-        llmStatusBadge.style.color = "var(--accent)";
+        llmStatusBadge.style.color = "var(--accent2)";
       } else if (mode === "i2i") {
         llmStatusBadge.textContent = t("badge_llm_i2i", "🖼️ Image2Prompt (I2I) Aktiv");
         llmStatusBadge.style.color = "var(--accent2)";
@@ -11389,7 +11389,38 @@ if (document.readyState === "loading") {
     const progBar = document.getElementById("hfDownloadProgressBar");
     const statusText = document.getElementById("hfDownloadStatusText");
     const statsText = document.getElementById("hfDownloadStatsText");
+    const titleEl = document.getElementById("hfModalTitle");
+    const noteEl = document.getElementById("hfModalNote");
     if (!modal || !btnOpen) return;
+
+    function isDe() {
+      const l = (localStorage.getItem("tAStudio.language") || document.documentElement.lang || "en").toLowerCase();
+      return l.startsWith("de");
+    }
+
+    function applyModalI18n() {
+      const de = isDe();
+      btnOpen.textContent = de ? "⬇ Modelle" : "⬇ Models";
+      btnOpen.title = de
+        ? "Modelle, Textencoder & VAE von HuggingFace laden"
+        : "Download Models, Text Encoders & VAEs from HuggingFace";
+      if (titleEl) titleEl.textContent = de ? "⬇ HuggingFace Model-Downloader" : "⬇ HuggingFace Model Downloader";
+      if (tokenInput) {
+        tokenInput.placeholder = de
+          ? "Optional: HuggingFace Token (für Gated Models wie FLUX.1 Dev)"
+          : "Optional: HuggingFace Token (for gated models like FLUX.1 Dev)";
+      }
+      if (noteEl) {
+        noteEl.innerHTML = de
+          ? "ℹ️ <b>Hinweis:</b> Aufgrund der Vielzahl an Community-Finetunes und Varianten werden hier nur ausgewählte Base-Modelle angeboten und automatisch erkannt. Eigene oder umbenannte Modelle können weiterhin direkt im ComfyUI-Ordner abgelegt werden."
+          : "ℹ️ <b>Note:</b> Due to the large variety of community fine-tunes and variants, only selected base models are listed and auto-detected here. Custom or renamed models can still be placed directly in your ComfyUI folder.";
+      }
+      if (btnStart) btnStart.textContent = de ? "⬇ Ausgewählte laden" : "⬇ Download Selected";
+      if (btnCancel) btnCancel.textContent = de ? "Abbrechen" : "Cancel";
+    }
+    applyModalI18n();
+    const langSel = document.getElementById("selLanguage");
+    if (langSel) langSel.addEventListener("change", applyModalI18n);
 
   let pollTimer = null;
   try {
@@ -11398,11 +11429,12 @@ if (document.readyState === "loading") {
   } catch (_) {}
 
   async function loadCatalog() {
-    listEl.innerHTML = "<div style='color:var(--mute); padding:12px;'>Lade Modell-Katalog...</div>";
+    const de = isDe();
+    listEl.innerHTML = `<div style='color:var(--mute); padding:12px;'>${de ? "Lade Modell-Katalog..." : "Loading model catalog..."}</div>`;
     try {
       const res = await fetch("/api/models/catalog");
       const data = await res.json();
-      if (dirLabel) dirLabel.textContent = "Ziel: " + (data.models_dir || "");
+      if (dirLabel) dirLabel.textContent = (de ? "Ziel: " : "Target: ") + (data.models_dir || "");
       listEl.innerHTML = "";
       (data.catalog || []).forEach((group) => {
         const box = document.createElement("div");
@@ -11416,7 +11448,7 @@ if (document.readyState === "loading") {
           const row = document.createElement("label");
           row.style.cssText = `display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:12px; padding:4px 6px; border-radius:6px; cursor:${it.installed ? "not-allowed" : "pointer"}; opacity:${it.installed ? "0.48" : "1"};`;
           const badge = it.installed
-            ? `<span style="color:#10b981; font-weight:600;">✓ Bereits installiert</span>`
+            ? `<span style="color:#10b981; font-weight:600;">${de ? "✓ Bereits installiert" : "✓ Already installed"}</span>`
             : `<span style="color:var(--mute);">${it.size || ""} · ${it.subdir}</span>`;
           row.innerHTML = `
             <span style="display:flex; align-items:center; gap:8px;">
@@ -11462,6 +11494,7 @@ if (document.readyState === "loading") {
   }
 
   btnOpen.addEventListener("click", () => {
+    applyModalI18n();
     modal.style.display = "flex";
     loadCatalog();
   });
