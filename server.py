@@ -41,7 +41,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "4.01"
+APP_VERSION = "4.02"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -7866,7 +7866,21 @@ _HF_DL_STATE = {
 }
 
 
-def _parse_extra_model_paths_base(yaml_path):
+def _wsl_translate_path(p, comfy_unc=""):
+    if not p:
+        return ""
+    if os.path.isdir(p):
+        return p
+    if p.startswith("/") and comfy_unc:
+        m = re.match(r"^(\\\\wsl(?:\.localhost|\$)\\[^\\]+)", comfy_unc, re.I)
+        if m:
+            cand = m.group(1) + p.replace("/", "\\")
+            if os.path.isdir(cand):
+                return cand
+    return ""
+
+
+def _parse_extra_model_paths_base(yaml_path, comfy_unc=""):
     if not yaml_path or not os.path.isfile(yaml_path):
         return ""
     try:
@@ -7877,8 +7891,8 @@ def _parse_extra_model_paths_base(yaml_path):
                     continue
                 k, v = s.split(":", 1)
                 if k.strip() == "base_path":
-                    p = v.strip().strip('"').strip("'")
-                    if p and os.path.isdir(p):
+                    p = _wsl_translate_path(v.strip().strip('"').strip("'"), comfy_unc)
+                    if p:
                         return os.path.join(p, "models") if os.path.isdir(os.path.join(p, "models")) else p
     except Exception:
         pass
@@ -7893,7 +7907,7 @@ def _get_models_base_dir():
 
     comfy = str(cfg.get("comfy_dir") or "").strip()
     if comfy:
-        yc = _parse_extra_model_paths_base(os.path.join(comfy, "extra_model_paths.yaml"))
+        yc = _parse_extra_model_paths_base(os.path.join(comfy, "extra_model_paths.yaml"), comfy)
         if yc:
             return yc
         m = os.path.join(comfy, "models")
@@ -7902,7 +7916,7 @@ def _get_models_base_dir():
         if os.path.isdir(comfy):
             return m
 
-    # Auto-detect common ComfyUI locations
+    # Auto-detect common Windows & WSL ComfyUI locations
     candidates = [
         os.path.join(os.path.dirname(BASE_DIR), "ComfyUI", "models"),
         os.path.join(os.path.dirname(BASE_DIR), "ComfyUI_windows_portable", "ComfyUI", "models"),
@@ -7910,6 +7924,10 @@ def _get_models_base_dir():
         r"D:\ComfyUI_windows_portable\ComfyUI\models",
         r"C:\ComfyUI\models",
     ]
+    for distro in ("Ubuntu", "Ubuntu-24.04", "Ubuntu-22.04", "Debian"):
+        for prefix in (rf"\\wsl$\{distro}", rf"\\wsl.localhost\{distro}"):
+            candidates.append(rf"{prefix}\home\thomas\models\comfyui")
+            candidates.append(rf"{prefix}\home\thomas\ComfyUI\models")
     for c in candidates:
         if os.path.isdir(c):
             return c
