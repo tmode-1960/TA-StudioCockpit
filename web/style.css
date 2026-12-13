@@ -56,18 +56,20 @@
 
 /* Base Stage Themes */
 :root[data-theme="obsidian"] {
-  --bg: #0c0d0f;
-  --bg-deep: #07080a;
-  --stage-bg: #15171b;
-  --panel: #141619;
-  --panel-alt: #101215;
-  --panel2: #1c1e22;
-  --panel-hover: #26292f;
-  --line: #2b2e35;
-  --line-hover: #3d414a;
-  --text: #e4e6eb;
+  --bg: #09090c;
+  --bg-deep: #060608;
+  --stage-bg: radial-gradient(circle at 50% 35%, rgba(var(--accent-rgb), 0.07), transparent 72%), #09090c;
+  --panel: #111116;
+  --panel-alt: #0e0e13;
+  --panel2: #14141b;
+  --panel-hover: #1c1c26;
+  --glass-bg: rgba(14, 14, 20, 0.84);
+  --line: rgba(255, 255, 255, 0.08);
+  --line-hover: rgba(255, 255, 255, 0.16);
+  --text: #f4f4f7;
   --text-strong: #ffffff;
-  --mute: #8e939e;
+  --mute: #a1a1b5;
+  --text-muted: #6e6e82;
   color-scheme: dark;
 }
 
