@@ -11376,19 +11376,20 @@ if (document.readyState === "loading") {
 // HuggingFace Model Downloader UI
 // ==============================================================================
 (function () {
-  const modal = document.getElementById("modelDownloaderModal");
-  const btnOpen = document.getElementById("btnOpenModelDownloader");
-  const btnClose = document.getElementById("btnCloseModelDownloader");
-  const listEl = document.getElementById("hfCatalogList");
-  const dirLabel = document.getElementById("hfModelsDirLabel");
-  const tokenInput = document.getElementById("hfTokenInput");
-  const btnStart = document.getElementById("btnStartHfDownload");
-  const btnCancel = document.getElementById("btnCancelHfDownload");
-  const progWrap = document.getElementById("hfDownloadProgressWrap");
-  const progBar = document.getElementById("hfDownloadProgressBar");
-  const statusText = document.getElementById("hfDownloadStatusText");
-  const statsText = document.getElementById("hfDownloadStatsText");
-  if (!modal || !btnOpen) return;
+  function initModelDownloader() {
+    const modal = document.getElementById("modelDownloaderModal");
+    const btnOpen = document.getElementById("btnOpenModelDownloader");
+    const btnClose = document.getElementById("btnCloseModelDownloader");
+    const listEl = document.getElementById("hfCatalogList");
+    const dirLabel = document.getElementById("hfModelsDirLabel");
+    const tokenInput = document.getElementById("hfTokenInput");
+    const btnStart = document.getElementById("btnStartHfDownload");
+    const btnCancel = document.getElementById("btnCancelHfDownload");
+    const progWrap = document.getElementById("hfDownloadProgressWrap");
+    const progBar = document.getElementById("hfDownloadProgressBar");
+    const statusText = document.getElementById("hfDownloadStatusText");
+    const statsText = document.getElementById("hfDownloadStatsText");
+    if (!modal || !btnOpen) return;
 
   let pollTimer = null;
   try {
@@ -11497,4 +11498,10 @@ if (document.readyState === "loading") {
   btnCancel.addEventListener("click", async () => {
     await fetch("/api/models/download/cancel", { method: "POST" });
   });
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initModelDownloader);
+  } else {
+    initModelDownloader();
+  }
 })();
