@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v3.95 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.96 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -185,6 +185,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v3.96:**
+  * **Modelle-Tab — Deutsche Sprachsynchronisation behoben (`web/models_module.js`):** `isDe()` prüft nun primär `document.documentElement.lang`, `updateTopNotice()` wurde ausgelagert und ein `studio-language-changed`-Listener ergänzt, sodass alle Hinweise, Badges, Buttons und Karten im **📦 Modelle**-Tab bei deutscher Spracheinstellung sofort auf Deutsch erscheinen.
+
 * **v3.95 (v3.93 – v3.95):**
   * **Zentraler `📦 Modelle`-Tab, Modellerkennung & thematisiertes Header-Dropdown (`web/models_module.js`, `web/index.html`, `web/style.css`, `web/gif_module.js`, `web/app.js`, `web/video_module.js`, `server.py`, `StudioCockpit.spec`):** Alle Modell-Downloads, Status-Prüfungen, Plato's Keys und optionalen Custom-Node-Installer in einem eigenen Haupt-Tab (`#moduleModelsView`) nach Modulen (**Image Studio**, **Image Edit**, **VideoMaker**) gebündelt — inkl. direkter VideoMaker-Paketkarten, `Pflicht`-/Variante-Badges mit automatischer Abhängigkeits-Auswahl, **Ideogram 4.6 dev** + quantisierten/FP8-Aliasen (FLUX, MOSS, Qwen 2.1, Krea 2), Anzeige gefundener Dateinamen & lokaler Finetunes, eigenem Theme-Dropdown (`#studioNavDropdownMenu`) bei Überlauf sowie WSL-/`extra_model_paths.yaml`-Zielordnererkennung im VideoMaker.
 
@@ -196,11 +199,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v3.87:**
   * **VideoMaker — `SpokenLine`-`schema_version`-Fehler behoben (`modules/video_comfy.py`):** `"schema_version": 1` in `spoken_entries` innerhalb von `build_director_storyboard_workflow()` ergänzt, um `SchemaError: shots.shots[0].spoken[0].schema_version: expected 1, got None` in `ComfyUI-MiniMaxH3-Director` bei Szenen mit gesprochenem Dialog zu beheben.
 
+<details>
+<summary>Ältere Releases (v1.21 – v3.85)</summary>
+
 * **v3.85:**
   * **Header — Responsiver Überlaufschutz (`web/style.css`, `web/index.html`):** Responsive Header-Regeln (`<= 1760px` / `<= 1520px`) und `flex-shrink: 0`-Schutz ergänzt, sodass `#btnSettings` (`⚙️`) und `#btnThemePicker` (`🎨`) auf `1680×1050`-Monitoren oder bei aktiver Skalierung nicht mehr aus dem sichtbaren Bereich rutschen (kompakter Icon-Modus für `#btnRestartComfy` / `#btnReloadApp` und horizontales Scrollen für `.studio-nav` bei schmaleren Fenstern).
-
-<details>
-<summary>Ältere Releases (v1.21 – v3.84)</summary>
 
 * **v3.84:**
   * **Image Edit — Modell-Downloader vor benutzerdefinierten LoRA-Ordnern schützen (`server.py`):** `_candidate_model_base_dirs()` und `_ie_check_models()` so angepasst, dass eigene `loras:`-Ordner (z. B. `LORA`) aus `extra_model_paths.yaml` oder `extra_models_dir` beim Image-Edit-Download (`diffusion_models`, `text_encoders`, `vae`, `loras`) nicht mehr als `models_root` gewählt werden.

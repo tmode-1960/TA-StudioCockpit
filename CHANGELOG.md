@@ -2,6 +2,11 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.96] – 2026-12-13
+### Models Tab — Fix German Language Synchronization
+- **Dynamic Language Updates (`web/models_module.js`):**
+  - Updated `isDe()` to check `document.documentElement.lang` first (with `localStorage.getItem("tAStudio.language")` fallback), extracted `updateTopNotice()`, and added a `studio-language-changed` event listener so all labels, badges, notices, and preset cards in the **📦 Models** tab immediately render in German when German is active or switched in Settings.
+
 ## [v3.95] – 2026-12-13
 ### Central Models, Plato's Keys & Custom Nodes Tab, Model Detection & Responsive Header Dropdown (v3.93 – v3.95)
 - **New Main Tab `📦 Models` (`web/models_module.js`, `web/index.html`, `web/style.css`, `web/gif_module.js`, `web/app.js`, `web/video_module.js`, `StudioCockpit.spec`):**

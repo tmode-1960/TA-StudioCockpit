@@ -15,7 +15,7 @@
   };
 
   function isDe() {
-    const l = (localStorage.getItem("tAStudio.language") || document.documentElement.lang || "en").toLowerCase();
+    const l = (document.documentElement.lang || localStorage.getItem("tAStudio.language") || "en").toLowerCase();
     return l.startsWith("de");
   }
 
@@ -771,16 +771,20 @@
     else if (state.activeSubTab === "video") renderVideoTab(content);
   }
 
-  function initModelsModule() {
-    if (state.initialized) return;
-    state.initialized = true;
-
+  function updateTopNotice() {
     const topNotice = $("mmTopNotice");
     if (topNotice) {
       topNotice.innerHTML = isDe()
         ? "ℹ️ <b>Hinweis:</b> Modelle, Text-Encoder und VAEs, die hier nicht aufgeführt sind (z. B. eigene Checkpoints oder Community-Finetunes), können natürlich wie gewohnt direkt in den entsprechenden ComfyUI-Ordnern installiert werden."
         : "ℹ️ <b>Note:</b> Models, Text Encoders, and VAEs not listed here (such as custom checkpoints or community fine-tunes) can of course still be placed directly in your ComfyUI folders as usual.";
     }
+  }
+
+  function initModelsModule() {
+    if (state.initialized) return;
+    state.initialized = true;
+
+    updateTopNotice();
 
     const tokInp = $("mmHfTokenInput");
     if (tokInp) {
@@ -849,6 +853,13 @@
   window.addEventListener("plato-keys-updated", (e) => {
     if (e.detail) state.lastPlato = e.detail;
     if (document.getElementById("moduleModelsView")?.style.display !== "none") {
+      renderActiveSubTab();
+    }
+  });
+
+  window.addEventListener("studio-language-changed", () => {
+    updateTopNotice();
+    if (state.initialized && document.getElementById("moduleModelsView")?.style.display !== "none") {
       renderActiveSubTab();
     }
   });
