@@ -37,7 +37,7 @@
       aria_custom_accent: "Eigene Akzentfarbe",
       aria_resize_setup: "Setup-Spaltenbreite anpassen",
       aria_resize_prompt: "Prompt-Spaltenbreite anpassen",
-      nav_images: "🎨 Bilder",
+      nav_images: "Bilder",
       brand_version_title: "Klicken, um auf GitHub nach Updates zu suchen",
       update_badge_text: "⬆️ Update",
       update_badge_title: "Neues Update verfügbar – zum Installieren klicken",
@@ -471,12 +471,12 @@
       bg_remove_cancelled: "Hintergrundentfernung abgebrochen.",
       bg_remove_error: "Fehler beim Freistellen: ",
       bg_remove_no_image: "Kein Bild in der Vorschau ausgewählt.",
-      btn_clear_gallery: "🧹 Galerie leeren",
+      btn_clear_gallery: "Galerie leeren",
       btn_clear_gallery_title: "Galerieansicht leeren (Dateien auf der Festplatte bleiben sicher erhalten)",
-      btn_refresh_gallery: "🔄 Neu laden",
+      btn_refresh_gallery: "Neu laden",
       btn_refresh_gallery_title: "Bilder aus Ausgabeordner neu laden",
-      btn_collapse_gallery: "▼ Galerie einklappen",
-      btn_expand_gallery: "▲ Galerie anzeigen",
+      btn_collapse_gallery: "Galerie einklappen",
+      btn_expand_gallery: "Galerie anzeigen",
       btn_collapse_gallery_title: "Galerieleiste ein- oder ausklappen",
       btn_expand_gallery_title: "Galerieleiste ausklappen",
       btn_open_folder: "📁 Im Ordner zeigen",
@@ -492,8 +492,8 @@
       delete_confirm_prompt: 'Soll das Bild "{filename}" wirklich von der Festplatte und aus der Galerie gelöscht werden?',
 
       // Modals
-      nav_gallery: "🖼️ Galerie",
-      nav_image_edit: "✏️ Image Edit",
+      nav_gallery: "Galerie",
+      nav_image_edit: "Image Edit",
       btn_send_to_image_edit: "✏️ An Image Edit",
       btn_send_to_image_edit_title: "Aktuelles Bild an Image Edit übergeben",
       ie_card_model: "Edit-Modell",
@@ -781,7 +781,7 @@
       aria_custom_accent: "Custom Accent Color",
       aria_resize_setup: "Resize setup column",
       aria_resize_prompt: "Resize prompt column",
-      nav_images: "🎨 Images",
+      nav_images: "Images",
       brand_version_title: "Click to check for updates on GitHub",
       update_badge_text: "⬆️ Update",
       update_badge_title: "New update available – click to install",
@@ -1215,12 +1215,12 @@
       bg_remove_cancelled: "Background removal cancelled.",
       bg_remove_error: "Background removal failed: ",
       bg_remove_no_image: "No image selected in preview.",
-      btn_clear_gallery: "🧹 Clear Gallery",
+      btn_clear_gallery: "Clear Gallery",
       btn_clear_gallery_title: "Clear gallery view (files remain safely preserved on disk)",
-      btn_refresh_gallery: "🔄 Reload",
+      btn_refresh_gallery: "Reload",
       btn_refresh_gallery_title: "Reload images from output directory",
-      btn_collapse_gallery: "▼ Collapse Gallery",
-      btn_expand_gallery: "▲ Expand Gallery",
+      btn_collapse_gallery: "Collapse Gallery",
+      btn_expand_gallery: "Expand Gallery",
       btn_collapse_gallery_title: "Collapse or expand gallery filmstrip",
       btn_expand_gallery_title: "Expand gallery filmstrip",
       btn_open_folder: "📁 Show in Folder",
@@ -1236,8 +1236,8 @@
       delete_confirm_prompt: 'Do you really want to permanently delete "{filename}" from disk and gallery?',
 
       // Modals
-      nav_gallery: "🖼️ Gallery",
-      nav_image_edit: "✏️ Image Edit",
+      nav_gallery: "Gallery",
+      nav_image_edit: "Image Edit",
       btn_send_to_image_edit: "✏️ To Image Edit",
       btn_send_to_image_edit_title: "Send current image to Image Edit",
       ie_card_model: "Edit Model",
@@ -7894,16 +7894,18 @@
   function updateGalleryToggleUI(isCollapsed) {
     if (!btnToggleGallery) return;
     const labelEl = btnToggleGallery.querySelector(".btn-label") || btnToggleGallery;
-    const shortWord = t("nav_gallery", "🖼️ Galerie").replace(/^[^\s]+\s+/, "");
+    const shortWord = t("nav_gallery", "Galerie");
     if (isCollapsed) {
-      labelEl.textContent = t("btn_expand_gallery", "▲ Galerie anzeigen");
-      btnToggleGallery.dataset.compactLabel = `▲ ${shortWord}`;
+      labelEl.textContent = t("btn_expand_gallery", "Galerie anzeigen");
+      btnToggleGallery.dataset.compactLabel = shortWord;
       btnToggleGallery.title = t("btn_expand_gallery_title", "Galerieleiste ausklappen");
     } else {
-      labelEl.textContent = t("btn_collapse_gallery", "▼ Galerie einklappen");
-      btnToggleGallery.dataset.compactLabel = `▼ ${shortWord}`;
+      labelEl.textContent = t("btn_collapse_gallery", "Galerie einklappen");
+      btnToggleGallery.dataset.compactLabel = shortWord;
       btnToggleGallery.title = t("btn_collapse_gallery_title", "Galerieleiste einklappen");
     }
+    const svg = btnToggleGallery.querySelector("svg");
+    if (svg) svg.style.transform = isCollapsed ? "rotate(180deg)" : "";
   }
 
   if (btnToggleGallery && filmstripGallery) {
@@ -7930,7 +7932,7 @@
       }
       const lbl = btnClearGallery.querySelector(".btn-label") || btnClearGallery;
       lbl.textContent = t("toast_cleared", "✓ Geleert!");
-      setTimeout(() => { lbl.textContent = t("btn_clear_gallery", "🧹 Galerie leeren"); }, 1500);
+      setTimeout(() => { lbl.textContent = t("btn_clear_gallery", "Galerie leeren"); }, 1500);
     });
   }
 
@@ -7940,7 +7942,7 @@
       lbl.textContent = t("loading_status", "Lade...");
       await loadHistoryGallery();
       lbl.textContent = t("toast_loaded", "✓ Geladen!");
-      setTimeout(() => { lbl.textContent = t("btn_refresh_gallery", "🔄 Neu laden"); }, 1200);
+      setTimeout(() => { lbl.textContent = t("btn_refresh_gallery", "Neu laden"); }, 1200);
     });
   }
 
