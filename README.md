@@ -185,11 +185,8 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
-* **v3.94:**
-  * **Central `📦 Models` Tab & Responsive Header Dropdown (`web/models_module.js`, `web/index.html`, `web/style.css`, `web/gif_module.js`, `web/app.js`, `web/video_module.js`):** Consolidated all model downloads, status checks, Plato's Keys, and optional Custom Node installers into a dedicated main tab (`#moduleModelsView`), separated by module (**Image Studio**, **Image Edit**, **VideoMaker**) and sorted by **Models**, **Text-Encoder**, **VAE**, **Plato's Keys**, and **Custom Nodes**, slimmed down Settings with a direct link, and added an automatic `ResizeObserver` dropdown fallback (`#studioNavSelect`) when top-bar tabs would overflow.
-
-* **v3.93:**
-  * **VideoMaker — Plato's Keys Donor Text Encoders & WSL/`extra_model_paths.yaml` Target Directory Fix (`modules/video_models.py`, `modules/video_comfy.py`, `modules/video_maker.py`):** Added optional **Qwen 3.5 (2B/4B/9B)** and **Gemma 4 (E4B)** donor text encoders (with Hugging Face downloads and alternatives) to **Models & Status**, and fixed `Target Models Directory` detection to natively resolve `extra_models_dir`, WSL UNC paths (`wslpath -w`), and `extra_model_paths.yaml` `base_path` on both Windows and WSL.
+* **v3.94 (v3.93 – v3.94):**
+  * **Central `📦 Models` Tab, Model Detection & Responsive Themed Header Dropdown (`web/models_module.js`, `web/index.html`, `web/style.css`, `web/gif_module.js`, `web/app.js`, `web/video_module.js`, `server.py`, `StudioCockpit.spec`):** Consolidated all model downloads, status checks, Plato's Keys, and optional Custom Node installers into a dedicated main tab (`#moduleModelsView`) separated by module (**Image Studio**, **Image Edit**, **VideoMaker**) with per-package VideoMaker cards, `Required` / `Variant` badges + auto-selected dependencies, **Ideogram 4.6 dev** + quantized/FP8 aliases (FLUX, MOSS, Qwen 2.1, Krea 2), exact matched-filename & local fine-tune detection, a custom theme-matched header dropdown (`#studioNavDropdownMenu`) on overflow, and WSL / `extra_model_paths.yaml` VideoMaker target directory resolution.
 
 * **v3.92 (v3.88 – v3.92):**
   * **Gallery UI, Universal DWM Titlebar & ComfyUI Status Colors (`web/style.css`, `web/index.html`, `web/app.js`, `web/gallery_module.js`, `web/gif_module.js`, `server.py`):** Set Obsidian as default theme, unified accent-tinted `.card` surfaces across Image Studio & VideoMaker, universal Windows DWM titlebar sync matching `--panel2` + accent across all themes, draggable Gallery preview pill bar, and restored green/red ComfyUI header status colors.

@@ -3,20 +3,19 @@
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
 ## [v3.94] – 2026-12-13
-### Central Models, Plato's Keys & Custom Nodes Tab + Responsive Header Dropdown
-- **New Main Tab `📦 Models` (`web/models_module.js`, `web/index.html`, `web/style.css`, `web/gif_module.js`, `web/app.js`, `web/video_module.js`):**
+### Central Models, Plato's Keys & Custom Nodes Tab, Model Detection & Responsive Header Dropdown (v3.93 – v3.94)
+- **New Main Tab `📦 Models` (`web/models_module.js`, `web/index.html`, `web/style.css`, `web/gif_module.js`, `web/app.js`, `web/video_module.js`, `StudioCockpit.spec`):**
   - Consolidated model downloads, status checks, Plato's Keys, and optional ComfyUI Custom Node installers into a dedicated main navigation tab (`#moduleModelsView`), organized by module (**Image Studio**, **Image Edit**, **VideoMaker**) and sorted by role (**Models**, **Text-Encoder**, **VAE**, **Plato's Keys**, **Custom Nodes**).
+  - Replaced VideoMaker's hidden `Model Tier` dropdown inside **📦 Models** with direct per-package cards (`MiniMax H3 Video`, `Morph & Transform LoRA`, `RelayVSR AI 2x Upscaler`, `Wan 2.2`, `Wan 2.1`) plus deduplicated optional donor encoders/LoRAs.
+  - Added `Required` / `Variant` badges and automatic selection of missing required Text-Encoder & VAE files when checking an Image Studio model (with an inline warning if manually unchecked), plus a top notice that unlisted models, text encoders, and VAEs can still be installed directly in ComfyUI.
   - Linked module shortcuts (`⬇ Modelle`, `⬇️ Keys laden`, `vm_btnPlatoKeySettings`) directly to the corresponding module sub-tab and section, and streamlined the Settings modal (`#settingsPlatoKeysSection`) into a compact redirect button (`#btnOpenModelsFromSettings`).
-- **Responsive Top Navigation Dropdown Fallback (`web/index.html`, `web/style.css`, `web/gif_module.js`):**
-  - Added an automatic `ResizeObserver`-based overflow check on `.studio-header` that switches `.studio-nav` into a compact `#studioNavSelect` dropdown (`.is-nav-compact`) whenever the module tabs would overflow or collide with right-side header controls, and switches back when enough horizontal space is available.
-
-## [v3.93] – 2026-12-13
-### VideoMaker — Plato's Keys Donor Text Encoders & WSL / `extra_model_paths.yaml` Target Directory Fix
-- **Optional Plato's Keys Donor Text Encoders in Models & Status (`modules/video_models.py`):**
-  - Added `qwen3.5_2b_bf16.safetensors` (`4.55 GB`), `qwen3.5_4b_bf16.safetensors` (`9.32 GB`), `qwen3.5_9b_int8_convrot.safetensors` (`9.75 GB`, with `w4a8_gptq` / `moss_image_sft` / `bf16` alternatives), and `gemma4_e4b_it_int8_convrot.safetensors` (`8.09 GB`, with `fp8_scaled` / `bf16` alternatives) as optional (`"optional": True`) entries for `minimax_h3` and `minimax_h3_image` so users can download and verify Plato's Keys donor encoders directly in **Models & Status**.
-- **Target Models Directory & WSL / `extra_model_paths.yaml` Resolution (`modules/video_models.py`, `modules/video_comfy.py`, `modules/video_maker.py`):**
-  - Synced `extra_models_dir` from StudioCockpit's global config into VideoMaker's `load_config()` and `/api/video/models/check` / `/api/video/models/download`.
-  - Added WSL-to-Windows UNC path translation (`_wsl_to_win_path` via `/mnt/<drive>/` and `wsl wslpath -w`), UNC-safe `get_disk_free_gb()`, and WSL `extra_model_paths.yaml` discovery (`~/ComfyUI`, `~/comfyui`, and `wsl find /home -maxdepth 4 -name extra_model_paths.yaml`) in `check_models_status()` and `get_comfy_base_dir()`, prioritizing `extra_model_paths.yaml` `base_path` over `comfy_base_dir/models` and the local `models/` fallback.
+- **Expanded Model Catalog, Aliases & Local Detection (`server.py`):**
+  - Added **Ideogram 4.6 dev** (`ideogram-ai/Ideogram-4.6-dev-Comfy`, gated) to `MODEL_DOWNLOAD_CATALOG`, plus quantized/FP8/VAE aliases for **FLUX.1 Dev / Schnell** (`flux1-dev-fp8`, `FLUX_VAE`), **MOSS-Image** (`qwen3.5_9b_moss_image_sft_w4a8_gptq`, `int8_convrot`, `fp8_scaled`), **Qwen-Image 2.1** (`int8_convrot`, `fp8_scaled`, `w4a8_gptq`), and **Krea 2**.
+  - Updated `_find_installed_model_file()` and `_scan_local_diffusion_models()` so installed items display their exact detected relative filename/path and local community fine-tunes (e.g. `Jib_Mix_Moss_V2_H_int8_00001_.safetensors`) are shown directly in their matching preset card.
+- **Responsive Themed Header Navigation Dropdown (`web/index.html`, `web/style.css`, `web/gif_module.js`):**
+  - Added a `ResizeObserver` overflow check across both `.studio-header` and `#studioNav` (`nav.scrollWidth > nav.clientWidth`) that automatically switches the top navigation into a custom theme-matched dropdown (`#studioNavDropdownBtn` / `#studioNavDropdownMenu`) when horizontal space runs out.
+- **VideoMaker — Plato's Keys Donor Text Encoders & WSL / `extra_model_paths.yaml` Target Directory Fix (`modules/video_models.py`, `modules/video_comfy.py`, `modules/video_maker.py`):**
+  - Added optional Plato's Keys donor text encoders (`Qwen 3.5 2B/4B/9B` and `Gemma 4 E4B` with quantized alternatives) to **Models & Status**, synced `extra_models_dir` into VideoMaker, and added WSL-to-Windows UNC path translation (`_wsl_to_win_path`) and `extra_model_paths.yaml` discovery across Windows and WSL.
 
 ## [v3.92] – 2026-12-13
 ### Gallery UI, HuggingFace Model Downloader & VideoMaker Plato's Keys Update (v3.88 – v3.92)
