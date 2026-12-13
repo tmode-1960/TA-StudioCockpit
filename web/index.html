@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>thomo.ART StudioCockpit v4.09 (FLEXMOD Edition)</title>
+  <title>thomo.ART StudioCockpit v4.10 (FLEXMOD Edition)</title>
   <link rel="icon" type="image/png" href="/logo.png?v=1.45">
   <link rel="icon" href="/favicon.ico?v=1.45">
   <script>
@@ -204,16 +204,18 @@
       <section class="card collapsible" id="cardLora">
         <div class="card-header" title="Klicken zum Ein-/Ausklappen" data-i18n-title="card_lora_title">
           <span class="card-title"><span class="icon">🎭</span> <span data-i18n="card_lora">LoRA-Stack</span></span>
-          <div style="display:flex; gap:6px; align-items:center;" onclick="event.stopPropagation();">
-            <span class="value-badge" id="activeLorasCount">0 aktiv</span>
+          <button type="button" class="card-help-btn" data-help-target="helpLora" title="Hilfe zu diesem Bereich ein-/ausblenden" data-i18n-title="help_btn_title" aria-expanded="false" aria-controls="helpLora" onclick="event.stopPropagation();">?</button>
+        </div>
+        <div class="card-help-box" id="helpLora" hidden data-i18n-html="help_lora_html"></div>
+        <div style="display:flex; gap:6px; align-items:center; justify-content:space-between; flex-wrap:wrap;">
+          <span class="value-badge" id="activeLorasCount">0 aktiv</span>
+          <div style="display:flex; gap:6px; align-items:center;">
             <button class="btn-action btn-lora-mgr" id="btnOpenLoraManager" title="LoRA Manager in ComfyUI aufrufen (http://127.0.0.1:8188/loras)" data-i18n-title="btn_lora_manager_title" style="padding: 2px 6px; font-size: 11px; display: inline-flex; align-items: center; justify-content: center;">
               <span class="lm-icon">L</span>
             </button>
             <button class="btn-action" id="btnSyncLoras" title="LoRAs aus aktuellem Workflow neu synchronisieren" data-i18n-title="btn_sync_loras_title" style="padding: 2px 7px; font-size: 11px;" data-i18n="btn_sync_loras">🔄 Sync</button>
-            <button type="button" class="card-help-btn" data-help-target="helpLora" title="Hilfe zu diesem Bereich ein-/ausblenden" data-i18n-title="help_btn_title" aria-expanded="false" aria-controls="helpLora">?</button>
           </div>
         </div>
-        <div class="card-help-box" id="helpLora" hidden data-i18n-html="help_lora_html"></div>
 
         <!-- LoRA Filter Bar & Quick Controls -->
         <div class="lora-filter-bar">
@@ -248,12 +250,12 @@
       <section class="card collapsible" id="cardTuning">
         <div class="card-header" title="Klicken zum Ein-/Ausklappen" data-i18n-title="card_lora_title">
           <span class="card-title"><span class="icon">⚙️</span> <span data-i18n="card_tuning">Feintuning & Finish</span></span>
-          <div style="display:flex; gap:6px; align-items:center;" onclick="event.stopPropagation();">
-            <span class="value-badge" id="overlayStatusBadge" title="Status der Signatur/Wasserzeichen" data-i18n-title="overlay_status_title" style="font-size: 11px;">Aus</span>
-            <button type="button" class="card-help-btn" data-help-target="helpTuning" title="Hilfe zu diesem Bereich ein-/ausblenden" data-i18n-title="help_btn_title" aria-expanded="false" aria-controls="helpTuning">?</button>
-          </div>
+          <button type="button" class="card-help-btn" data-help-target="helpTuning" title="Hilfe zu diesem Bereich ein-/ausblenden" data-i18n-title="help_btn_title" aria-expanded="false" aria-controls="helpTuning" onclick="event.stopPropagation();">?</button>
         </div>
         <div class="card-help-box" id="helpTuning" hidden data-i18n-html="help_tuning_html"></div>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <span class="value-badge" id="overlayStatusBadge" title="Status der Signatur/Wasserzeichen" data-i18n-title="overlay_status_title" style="font-size: 11px;">Aus</span>
+        </div>
         <!-- Secondary Controls Tabs -->
         <nav class="tabs-nav">
           <button class="tab-btn active" data-tab="tabSampling" data-i18n="tab_sampling" title="Sampling & Seed" data-i18n-title="tab_sampling_title">⚙️ Sampling</button>
@@ -920,12 +922,12 @@
       <section class="card" id="cardPrompt">
         <div class="card-header">
           <span class="card-title"><span class="icon">✍️</span> <span data-i18n="card_prompthub">Prompt-Hub</span></span>
-          <div style="display:flex; gap:6px; align-items:center;">
-            <span class="value-badge" style="font-size: 11px;">TAPromptHub</span>
-            <button type="button" class="card-help-btn" data-help-target="helpPromptHub" title="Hilfe zu diesem Bereich ein-/ausblenden" data-i18n-title="help_btn_title" aria-expanded="false" aria-controls="helpPromptHub">?</button>
-          </div>
+          <button type="button" class="card-help-btn" data-help-target="helpPromptHub" title="Hilfe zu diesem Bereich ein-/ausblenden" data-i18n-title="help_btn_title" aria-expanded="false" aria-controls="helpPromptHub">?</button>
         </div>
         <div class="card-help-box" id="helpPromptHub" hidden data-i18n-html="help_prompthub_html"></div>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <span class="value-badge" style="font-size: 11px;">TAPromptHub</span>
+        </div>
         <div class="field-group">
           <div class="field-label">
             <span data-i18n="lbl_positive_prompt">Haupt-Bildidee (Positive Prompt)</span>
@@ -1202,12 +1204,12 @@
       <section class="card" id="cardPromptController">
         <div class="card-header">
           <span class="card-title"><span class="icon">🎛️</span> <span data-i18n="card_prompt_controller">Prompt-Controller</span></span>
-          <div style="display:flex; gap:6px; align-items:center;">
-            <span class="value-badge" id="promptControllerBadge">Manual Only</span>
-            <button type="button" class="card-help-btn" data-help-target="helpPromptController" title="Hilfe zu diesem Bereich ein-/ausblenden" data-i18n-title="help_btn_title" aria-expanded="false" aria-controls="helpPromptController">?</button>
-          </div>
+          <button type="button" class="card-help-btn" data-help-target="helpPromptController" title="Hilfe zu diesem Bereich ein-/ausblenden" data-i18n-title="help_btn_title" aria-expanded="false" aria-controls="helpPromptController">?</button>
         </div>
         <div class="card-help-box" id="helpPromptController" hidden data-i18n-html="help_prompt_controller_html"></div>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <span class="value-badge" id="promptControllerBadge">Manual Only</span>
+        </div>
         <div class="field-group">
           <div class="field-label">
             <span data-i18n="lbl_controller_mode">Controller-Modus (mode)</span>
@@ -1233,12 +1235,12 @@
       <section class="card" id="cardLLM">
         <div class="card-header">
           <span class="card-title"><span class="icon">🧠</span> <span data-i18n="card_llm">LLM (LM Studio / Ollama) – T2I & I2I</span></span>
-          <div style="display:flex; gap:6px; align-items:center;">
-            <span class="value-badge" id="llmStatusBadge" data-i18n="badge_llm_off">Aus (Manuell)</span>
-            <button type="button" class="card-help-btn" data-help-target="helpLLM" title="Hilfe zu diesem Bereich ein-/ausblenden" data-i18n-title="help_btn_title" aria-expanded="false" aria-controls="helpLLM">?</button>
-          </div>
+          <button type="button" class="card-help-btn" data-help-target="helpLLM" title="Hilfe zu diesem Bereich ein-/ausblenden" data-i18n-title="help_btn_title" aria-expanded="false" aria-controls="helpLLM">?</button>
         </div>
         <div class="card-help-box" id="helpLLM" hidden data-i18n-html="help_llm_html"></div>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <span class="value-badge" id="llmStatusBadge" data-i18n="badge_llm_off">Aus (Manuell)</span>
+        </div>
 
         <!-- Mode Selector Pills -->
         <div class="pills-group" id="llmModePills" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px;">
@@ -4287,7 +4289,7 @@
   <!-- Toast Notification Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="/app.js?v=4.09"></script>
+  <script src="/app.js?v=4.10"></script>
   <script src="/gif_module.js?v=0.79"></script>
   <script src="/gallery_module.js?v=6"></script>
   <script src="/video_module.js?v=1.00"></script>
