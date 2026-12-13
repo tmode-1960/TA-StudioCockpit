@@ -41,7 +41,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "4.02"
+APP_VERSION = "4.03"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -7866,86 +7866,46 @@ _HF_DL_STATE = {
 }
 
 
-def _wsl_translate_path(p, comfy_unc=""):
-    if not p:
-        return ""
-    if os.path.isdir(p):
-        return p
-    if p.startswith("/") and comfy_unc:
-        m = re.match(r"^(\\\\wsl(?:\.localhost|\$)\\[^\\]+)", comfy_unc, re.I)
-        if m:
-            cand = m.group(1) + p.replace("/", "\\")
-            if os.path.isdir(cand):
-                return cand
-    return ""
-
-
-def _parse_extra_model_paths_base(yaml_path, comfy_unc=""):
-    if not yaml_path or not os.path.isfile(yaml_path):
-        return ""
-    try:
-        with open(yaml_path, "r", encoding="utf-8", errors="ignore") as f:
-            for line in f:
-                s = line.strip()
-                if s.startswith("#") or ":" not in s:
-                    continue
-                k, v = s.split(":", 1)
-                if k.strip() == "base_path":
-                    p = _wsl_translate_path(v.strip().strip('"').strip("'"), comfy_unc)
-                    if p:
-                        return os.path.join(p, "models") if os.path.isdir(os.path.join(p, "models")) else p
-    except Exception:
-        pass
-    return ""
-
-
 def _get_models_base_dir():
-    cfg = load_config()
-    extra = str(cfg.get("extra_models_dir") or "").strip()
-    if extra and os.path.isdir(extra):
-        return extra
-
-    comfy = str(cfg.get("comfy_dir") or "").strip()
-    if comfy:
-        yc = _parse_extra_model_paths_base(os.path.join(comfy, "extra_model_paths.yaml"), comfy)
-        if yc:
-            return yc
-        m = os.path.join(comfy, "models")
-        if os.path.isdir(m):
-            return m
-        if os.path.isdir(comfy):
-            return m
-
-    # Auto-detect common Windows & WSL ComfyUI locations
-    candidates = [
-        os.path.join(os.path.dirname(BASE_DIR), "ComfyUI", "models"),
-        os.path.join(os.path.dirname(BASE_DIR), "ComfyUI_windows_portable", "ComfyUI", "models"),
-        r"D:\ComfyUI\models",
-        r"D:\ComfyUI_windows_portable\ComfyUI\models",
-        r"C:\ComfyUI\models",
-    ]
-    for distro in ("Ubuntu", "Ubuntu-24.04", "Ubuntu-22.04", "Debian"):
-        for prefix in (rf"\\wsl$\{distro}", rf"\\wsl.localhost\{distro}"):
-            candidates.append(rf"{prefix}\home\thomas\models\comfyui")
-            candidates.append(rf"{prefix}\home\thomas\ComfyUI\models")
-    for c in candidates:
-        if os.path.isdir(c):
-            return c
+    bases = _candidate_model_base_dirs()
+    # Prefer a base directory that already contains ComfyUI model subfolders
+    for b in bases:
+        for sub in ("diffusion_models", "checkpoints", "text_encoders", "vae"):
+            if os.path.isdir(os.path.join(b, sub)):
+                return b
+    if bases:
+        return bases[0]
     return os.path.join(BASE_DIR, "models")
 
 
+def _is_model_file_installed(subdir, fname, bases):
+    sub_aliases = {
+        "diffusion_models": ("diffusion_models", "unet", "checkpoints"),
+        "text_encoders": ("text_encoders", "clip"),
+        "vae": ("vae",),
+    }.get(subdir, (subdir,))
+    for b in bases:
+        for s in sub_aliases:
+            p = os.path.join(b, s, fname)
+            if os.path.isfile(p) and os.path.getsize(p) > 1024:
+                return True
+    return False
+
+
 def _handle_models_catalog(handler):
+    bases = _candidate_model_base_dirs()
     base = _get_models_base_dir()
+    if base not in bases:
+        bases = [base] + bases
     out = []
     for entry in MODEL_DOWNLOAD_CATALOG:
         items = []
         for it in entry["items"]:
             fname = os.path.basename(it["file"])
-            dest = os.path.join(base, it["subdir"], fname)
             items.append({
                 **it,
                 "filename": fname,
-                "installed": os.path.isfile(dest) and os.path.getsize(dest) > 1024,
+                "installed": _is_model_file_installed(it["subdir"], fname, bases),
             })
         out.append({**entry, "items": items})
     handler.send_json({"models_dir": base, "catalog": out})

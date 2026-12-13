@@ -11414,9 +11414,9 @@ if (document.readyState === "loading") {
 
         (group.items || []).forEach((it) => {
           const row = document.createElement("label");
-          row.style.cssText = "display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:12px; padding:4px 6px; border-radius:6px; cursor:pointer;";
+          row.style.cssText = `display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:12px; padding:4px 6px; border-radius:6px; cursor:${it.installed ? "not-allowed" : "pointer"}; opacity:${it.installed ? "0.48" : "1"};`;
           const badge = it.installed
-            ? `<span style="color:#10b981; font-weight:600;">✓ Installiert</span>`
+            ? `<span style="color:#10b981; font-weight:600;">✓ Bereits installiert</span>`
             : `<span style="color:var(--mute);">${it.size || ""} · ${it.subdir}</span>`;
           row.innerHTML = `
             <span style="display:flex; align-items:center; gap:8px;">
