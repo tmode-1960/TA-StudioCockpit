@@ -357,16 +357,22 @@
     const galView = $("moduleGalleryView");
     const videoView = $("moduleVideoView");
     const musicView = $("moduleMusicView");
+    const modelsView = $("moduleModelsView");
     if (imgView) imgView.style.display = moduleName === "image" ? "" : "none";
     if (imgEditView) imgEditView.style.display = moduleName === "image-edit" ? "" : "none";
     if (gifView) gifView.style.display = moduleName === "gif" ? "flex" : "none";
     if (galView) galView.style.display = moduleName === "gallery" ? "flex" : "none";
     if (videoView) videoView.style.display = moduleName === "video" ? "grid" : "none";
     if (musicView) musicView.style.display = moduleName === "music" ? "flex" : "none";
+    if (modelsView) modelsView.style.display = moduleName === "models" ? "flex" : "none";
 
     document.querySelectorAll("#studioNav .studio-nav-btn").forEach((btn) => {
       btn.classList.toggle("active", btn.dataset.module === moduleName);
     });
+    const navSel = $("studioNavSelect");
+    if (navSel && navSel.value !== moduleName) {
+      navSel.value = moduleName;
+    }
 
     if (moduleName === "gif") {
       initGifModule();
@@ -934,10 +940,47 @@
     document.querySelectorAll("#studioNav .studio-nav-btn").forEach((btn) => {
       btn.addEventListener("click", () => switchStudioModule(btn.dataset.module));
     });
+    const navSel = $("studioNavSelect");
+    if (navSel) {
+      navSel.addEventListener("change", () => switchStudioModule(navSel.value));
+    }
+
+    // Responsive header nav: switch to dropdown when tabs would overflow/collide
+    (function initResponsiveStudioNav() {
+      const header = document.querySelector(".studio-header");
+      if (!header) return;
+      let neededWidth = 0;
+      const checkOverflow = () => {
+        const isCompact = header.classList.contains("is-nav-compact");
+        if (!isCompact) {
+          if (header.scrollWidth > header.clientWidth + 2) {
+            neededWidth = header.scrollWidth;
+            header.classList.add("is-nav-compact");
+          }
+        } else if (neededWidth > 0 && header.clientWidth >= neededWidth + 16) {
+          header.classList.remove("is-nav-compact");
+          if (header.scrollWidth > header.clientWidth + 2) {
+            neededWidth = header.scrollWidth;
+            header.classList.add("is-nav-compact");
+          }
+        }
+      };
+      if (typeof ResizeObserver === "function") {
+        new ResizeObserver(() => requestAnimationFrame(checkOverflow)).observe(header);
+      } else {
+        window.addEventListener("resize", () => requestAnimationFrame(checkOverflow));
+      }
+      window.addEventListener("studio-language-changed", () => {
+        header.classList.remove("is-nav-compact");
+        neededWidth = 0;
+        requestAnimationFrame(checkOverflow);
+      });
+      requestAnimationFrame(checkOverflow);
+    })();
 
     try {
       const savedMod = localStorage.getItem("tAStudio.activeModule");
-      if (savedMod && savedMod !== "image" && ["image-edit", "gallery", "gif", "video", "music"].includes(savedMod)) {
+      if (savedMod && savedMod !== "image" && ["image-edit", "gallery", "gif", "video", "music", "models"].includes(savedMod)) {
         setTimeout(() => switchStudioModule(savedMod), 0);
       }
     } catch (_) {}

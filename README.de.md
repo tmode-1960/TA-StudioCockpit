@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v3.93 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.94 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -185,6 +185,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v3.94:**
+  * **Zentraler `📦 Modelle`-Tab & responsives Header-Dropdown (`web/models_module.js`, `web/index.html`, `web/style.css`, `web/gif_module.js`, `web/app.js`, `web/video_module.js`):** Alle Modell-Downloads, Status-Prüfungen, Plato's Keys und optionalen Custom-Node-Installer in einem eigenen Haupt-Tab (`#moduleModelsView`) gebündelt — getrennt nach Modulen (**Image Studio**, **Image Edit**, **VideoMaker**) und sortiert nach **Models**, **Text-Encoder**, **VAE**, **Plato's Keys** und **Custom Nodes**; Settings mit direktem Sprung-Button verschlankt und automatisches `ResizeObserver`-Dropdown (`#studioNavSelect`) bei drohendem Tab-Überlauf ergänzt.
+
 * **v3.93:**
   * **VideoMaker — Plato's-Keys-Donor-Text-Encoder & WSL/`extra_model_paths.yaml`-Zielordner-Fix (`modules/video_models.py`, `modules/video_comfy.py`, `modules/video_maker.py`):** Optionale **Qwen 3.5 (2B/4B/9B)**- und **Gemma 4 (E4B)**-Donor-Text-Encoder (inkl. Hugging-Face-Download und Alternativen) in **Models & Status** ergänzt sowie die Erkennung des `Target Models Directory` für `extra_models_dir`, WSL-UNC-Pfade (`wslpath -w`) und `extra_model_paths.yaml` (`base_path`) unter Windows nativ und WSL korrigiert.
 
@@ -199,11 +202,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v3.85:**
   * **Header — Responsiver Überlaufschutz (`web/style.css`, `web/index.html`):** Responsive Header-Regeln (`<= 1760px` / `<= 1520px`) und `flex-shrink: 0`-Schutz ergänzt, sodass `#btnSettings` (`⚙️`) und `#btnThemePicker` (`🎨`) auf `1680×1050`-Monitoren oder bei aktiver Skalierung nicht mehr aus dem sichtbaren Bereich rutschen (kompakter Icon-Modus für `#btnRestartComfy` / `#btnReloadApp` und horizontales Scrollen für `.studio-nav` bei schmaleren Fenstern).
 
+<details>
+<summary>Ältere Releases (v1.21 – v3.84)</summary>
+
 * **v3.84:**
   * **Image Edit — Modell-Downloader vor benutzerdefinierten LoRA-Ordnern schützen (`server.py`):** `_candidate_model_base_dirs()` und `_ie_check_models()` so angepasst, dass eigene `loras:`-Ordner (z. B. `LORA`) aus `extra_model_paths.yaml` oder `extra_models_dir` beim Image-Edit-Download (`diffusion_models`, `text_encoders`, `vae`, `loras`) nicht mehr als `models_root` gewählt werden.
-
-<details>
-<summary>Ältere Releases (v1.21 – v3.82)</summary>
 
 * **v3.82:**
   * **Nativer Datei-Dialog — Zweites Fenster beim Abbrechen behoben (`server.py`):** `_pick_native_path()` prüft nun, ob `pywebview.windows[0].create_file_dialog()` ausgeführt wurde, sodass beim Klick auf **Abbrechen** kein zweiter `tkinter`-Fallback-Dialog mehr geöffnet wird.

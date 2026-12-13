@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v3.93 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.94 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -185,6 +185,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v3.94:**
+  * **Central `📦 Models` Tab & Responsive Header Dropdown (`web/models_module.js`, `web/index.html`, `web/style.css`, `web/gif_module.js`, `web/app.js`, `web/video_module.js`):** Consolidated all model downloads, status checks, Plato's Keys, and optional Custom Node installers into a dedicated main tab (`#moduleModelsView`), separated by module (**Image Studio**, **Image Edit**, **VideoMaker**) and sorted by **Models**, **Text-Encoder**, **VAE**, **Plato's Keys**, and **Custom Nodes**, slimmed down Settings with a direct link, and added an automatic `ResizeObserver` dropdown fallback (`#studioNavSelect`) when top-bar tabs would overflow.
+
 * **v3.93:**
   * **VideoMaker — Plato's Keys Donor Text Encoders & WSL/`extra_model_paths.yaml` Target Directory Fix (`modules/video_models.py`, `modules/video_comfy.py`, `modules/video_maker.py`):** Added optional **Qwen 3.5 (2B/4B/9B)** and **Gemma 4 (E4B)** donor text encoders (with Hugging Face downloads and alternatives) to **Models & Status**, and fixed `Target Models Directory` detection to natively resolve `extra_models_dir`, WSL UNC paths (`wslpath -w`), and `extra_model_paths.yaml` `base_path` on both Windows and WSL.
 
@@ -199,11 +202,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v3.85:**
   * **Header — Responsive Overflow Fix (`web/style.css`, `web/index.html`):** Added responsive header rules (`<= 1760px` / `<= 1520px`) and `flex-shrink: 0` protection so `#btnSettings` (`⚙️`) and `#btnThemePicker` (`🎨`) are never pushed off-screen on `1680×1050` or scaled displays, with compact icon-only fallback for `#btnRestartComfy` / `#btnReloadApp` and horizontal scroll on `.studio-nav` on narrower viewports.
 
+<details>
+<summary>Older releases (v1.21 – v3.84)</summary>
+
 * **v3.84:**
   * **Image Edit — Prevent Model Downloader from Targeting Custom LoRA Folders (`server.py`):** Updated `_candidate_model_base_dirs()` and `_ie_check_models()` so custom `loras:` folders (e.g. `LORA`) from `extra_model_paths.yaml` or `extra_models_dir` are never selected as `models_root` for Image Edit downloads (`diffusion_models`, `text_encoders`, `vae`, `loras`).
-
-<details>
-<summary>Older releases (v1.21 – v3.82)</summary>
 
 * **v3.82:**
   * **Native File Picker — Fix Second Dialog on Cancel (`server.py`):** Updated `_pick_native_path()` so cancelling `pywebview`'s `create_file_dialog()` no longer falls through to the `tkinter` fallback and opens a second file dialog.

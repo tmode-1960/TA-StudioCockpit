@@ -6046,7 +6046,11 @@ async function renderMorphClip() {
   }
   if (vmGetEl("btnPlatoKeySettings")) {
     vmGetEl("btnPlatoKeySettings").addEventListener("click", () => {
-      document.getElementById("btnOpenPlatoKeySettings")?.click();
+      if (typeof window.openModelsManager === "function") {
+        window.openModelsManager("video", "plato");
+      } else {
+        document.getElementById("btnOpenPlatoKeySettings")?.click();
+      }
     });
   }
   window.addEventListener("plato-keys-updated", (ev) => {

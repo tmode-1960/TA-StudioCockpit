@@ -2,6 +2,14 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.94] – 2026-12-13
+### Central Models, Plato's Keys & Custom Nodes Tab + Responsive Header Dropdown
+- **New Main Tab `📦 Models` (`web/models_module.js`, `web/index.html`, `web/style.css`, `web/gif_module.js`, `web/app.js`, `web/video_module.js`):**
+  - Consolidated model downloads, status checks, Plato's Keys, and optional ComfyUI Custom Node installers into a dedicated main navigation tab (`#moduleModelsView`), organized by module (**Image Studio**, **Image Edit**, **VideoMaker**) and sorted by role (**Models**, **Text-Encoder**, **VAE**, **Plato's Keys**, **Custom Nodes**).
+  - Linked module shortcuts (`⬇ Modelle`, `⬇️ Keys laden`, `vm_btnPlatoKeySettings`) directly to the corresponding module sub-tab and section, and streamlined the Settings modal (`#settingsPlatoKeysSection`) into a compact redirect button (`#btnOpenModelsFromSettings`).
+- **Responsive Top Navigation Dropdown Fallback (`web/index.html`, `web/style.css`, `web/gif_module.js`):**
+  - Added an automatic `ResizeObserver`-based overflow check on `.studio-header` that switches `.studio-nav` into a compact `#studioNavSelect` dropdown (`.is-nav-compact`) whenever the module tabs would overflow or collide with right-side header controls, and switches back when enough horizontal space is available.
+
 ## [v3.93] – 2026-12-13
 ### VideoMaker — Plato's Keys Donor Text Encoders & WSL / `extra_model_paths.yaml` Target Directory Fix
 - **Optional Plato's Keys Donor Text Encoders in Models & Status (`modules/video_models.py`):**

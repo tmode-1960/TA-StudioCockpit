@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>thomo.ART StudioCockpit v3.93 (FLEXMOD Edition)</title>
+  <title>thomo.ART StudioCockpit v3.94 (FLEXMOD Edition)</title>
   <link rel="icon" type="image/png" href="/logo.png?v=1.45">
   <link rel="icon" href="/favicon.ico?v=1.45">
   <script>
@@ -65,7 +65,22 @@
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
         <span>MusicMaker</span>
       </button>
+      <button type="button" class="studio-nav-btn" data-module="models">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+        <span data-i18n="nav_models">Modelle</span>
+      </button>
     </nav>
+    <div class="studio-nav-dropdown-wrap" id="studioNavDropdownWrap">
+      <select class="studio-nav-select" id="studioNavSelect" aria-label="Studio-Modul" data-i18n-aria-label="aria_studio_nav">
+        <option value="image" data-i18n="nav_images">🖼️ Bilder</option>
+        <option value="image-edit" data-i18n="nav_image_edit">✏️ Image Edit</option>
+        <option value="gallery" data-i18n="nav_gallery">▦ Galerie</option>
+        <option value="gif" data-gif-i18n="nav_gif">👾 DiscordGIF</option>
+        <option value="video">🎬 VideoMaker</option>
+        <option value="music">🎵 MusicMaker</option>
+        <option value="models" data-i18n="nav_models">📦 Modelle</option>
+      </select>
+    </div>
 
     <div class="spacer"></div>
 
@@ -2868,34 +2883,12 @@
             <span class="field-hint" style="font-size:11px; color:var(--mute); margin-top:2px;" data-i18n="settings_extra_models_hint">Optional: Ordner auf einer anderen Festplatte (mit Unterordnern wie checkpoints, loras, unet, vae). Wird beim Start über '⚡ ComfyUI starten' separat per --extra-model-paths-config übergeben, ohne deine bestehende extra_model_paths.yaml zu überschreiben.</span>
           </div>
           <div class="cloud-keys-subsection" id="settingsPlatoKeysSection" style="margin-top:12px;">
-            <div class="cloud-keys-subtitle">🔑 Plato's Keys – Optionale ComfyUI-Nodes &amp; Key-Downloader</div>
-            <div style="display:flex; flex-direction:column; gap:6px; margin-top:6px;">
-              <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:12px;">
-                <span><strong>ComfyUI-H3-Text-Encoders</strong> <span style="color:var(--mute);">(MiniMax H3)</span></span>
-                <div style="display:flex; align-items:center; gap:6px;">
-                  <span class="value-badge" id="platoH3NodeBadge">Prüfe…</span>
-                  <button type="button" class="btn-action" id="btnInstallH3Node" style="padding:4px 10px; font-size:11px;">📥 Installieren</button>
-                </div>
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+              <div>
+                <div class="cloud-keys-subtitle" style="margin-bottom:2px;">📦 Modelle, Plato's Keys &amp; Custom Nodes</div>
+                <span style="font-size:11.5px; color:var(--mute);">Alle Modell-Downloads, Text-Encoder, VAEs, Plato's Keys und optionalen ComfyUI-Nodes werden zentral im Tab <b>Modelle</b> verwaltet.</span>
               </div>
-              <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:12px;">
-                <span><strong>ComfyUI-PlatoKeys</strong> <span style="color:var(--mute);">(Krea 2 / MOSS / Z-Image)</span></span>
-                <div style="display:flex; align-items:center; gap:6px;">
-                  <span class="value-badge" id="platoNynxzNodeBadge">Prüfe…</span>
-                  <button type="button" class="btn-action" id="btnInstallNynxzNode" style="padding:4px 10px; font-size:11px;">📥 Installieren</button>
-                </div>
-              </div>
-            </div>
-            <div class="field-group" style="margin-top:10px;">
-              <label class="field-label" style="font-size:11px;">Plato's Key (.safetensors) von Hugging Face herunterladen</label>
-              <div class="settings-conn-row">
-                <select id="selPlatoCatalogKey" style="flex:1;"></select>
-                <button type="button" class="btn-action" id="btnDownloadPlatoKey" style="padding:7px 12px; font-size:12px; white-space:nowrap;">⬇️ Herunterladen</button>
-              </div>
-              <span id="platoDownloadStatus" style="font-size:11px; color:var(--mute); margin-top:3px; display:block;"></span>
-              <div id="platoRestartBanner" style="display:none; margin-top:8px; padding:10px 12px; border-radius:8px; border:1px solid rgba(245, 158, 11, 0.55); background:rgba(245, 158, 11, 0.12); align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
-                <span id="platoRestartText" style="font-size:12px; font-weight:600; color:#fbbf24;">⚠️ ComfyUI-Neustart erforderlich, damit der neue Key geladen wird.</span>
-                <button type="button" class="btn-action" id="btnRestartComfyFromPlato" style="padding:6px 12px; font-size:12px; font-weight:600; background:rgba(245, 158, 11, 0.22); border-color:rgba(245, 158, 11, 0.65); color:#fde68a; white-space:nowrap;">🔄 ComfyUI jetzt neu starten</button>
-              </div>
+              <button type="button" class="btn-action" id="btnOpenModelsFromSettings" style="padding:6px 12px; font-size:12px; white-space:nowrap;">📦 Zum Modelle-Tab →</button>
             </div>
           </div>
         </div>
@@ -3972,6 +3965,48 @@
     <iframe id="musicMakerFrame" title="thomo.ART MusicMaker" data-src="/music/index.html?embedded=1"></iframe>
   </div>
 
+  <!-- Module: Central Models, Plato's Keys & Custom Nodes Manager -->
+  <div class="studio-layout studio-layout-models" id="moduleModelsView" style="display:none;">
+    <div class="mm-container">
+      <div class="mm-header">
+        <div class="mm-header-left">
+          <h2 class="mm-title" data-i18n="mm_title">📦 Modelle, Plato's Keys &amp; Custom Nodes</h2>
+          <span class="mm-dir-badge" id="mmModelsDirBadge"></span>
+        </div>
+        <div class="mm-header-right">
+          <input type="password" id="mmHfTokenInput" class="mm-token-input" placeholder="Optional: HuggingFace Token (Gated Models)">
+          <button type="button" class="btn-action" id="mmBtnRefresh">🔄 Status prüfen</button>
+        </div>
+      </div>
+
+      <div class="mm-restart-banner" id="mmRestartBanner" style="display:none;">
+        <span id="mmRestartText">⚠️ ComfyUI-Neustart erforderlich, damit neue Modelle/Nodes geladen werden.</span>
+        <button type="button" class="btn-action mm-restart-btn" id="mmBtnRestartComfy">🔄 ComfyUI jetzt neu starten</button>
+      </div>
+
+      <div class="mm-subtabs" id="mmSubTabs">
+        <button type="button" class="mm-subtab-btn active" data-mm-tab="image">🖼️ Image Studio</button>
+        <button type="button" class="mm-subtab-btn" data-mm-tab="image-edit">✏️ Image Edit</button>
+        <button type="button" class="mm-subtab-btn" data-mm-tab="video">🎬 VideoMaker</button>
+      </div>
+
+      <div class="mm-progress-wrap" id="mmDownloadProgressWrap" style="display:none;">
+        <div class="mm-progress-info">
+          <span id="mmDownloadStatusText">Bereit...</span>
+          <div style="display:flex; align-items:center; gap:10px;">
+            <span id="mmDownloadStatsText"></span>
+            <button type="button" class="btn-action" id="mmBtnCancelDownload" style="display:none; padding:3px 10px; font-size:11px;">Abbrechen</button>
+          </div>
+        </div>
+        <div class="mm-progress-track">
+          <div class="mm-progress-bar" id="mmDownloadProgressBar"></div>
+        </div>
+      </div>
+
+      <div class="mm-content" id="mmContent"></div>
+    </div>
+  </div>
+
   <!-- Gallery Lightbox Modal -->
   <div class="gal-lightbox" id="galLightbox" hidden>
     <div class="gal-lightbox-backdrop" id="galLightboxBackdrop"></div>
@@ -4411,12 +4446,13 @@
   <!-- Toast Notification Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="/app.js?v=3.93"></script>
+  <script src="/app.js?v=3.94"></script>
   <script src="/gif_module.js?v=0.79"></script>
   <script src="/gallery_module.js?v=6"></script>
   <script src="/video_module.js?v=1.00"></script>
   <script src="/prompt_library.js?v=1.02"></script>
   <script src="/style_library.js?v=1.02"></script>
+  <script src="/models_module.js?v=1.00"></script>
   <!-- HuggingFace Model Downloader Modal -->
   <div id="modelDownloaderModal" style="display:none; position:fixed; inset:0; z-index:9999; background:rgba(0,0,0,0.72); backdrop-filter:blur(8px); align-items:center; justify-content:center; padding:20px;">
     <div class="card" style="width:min(760px, 96vw); max-height:86vh; display:flex; flex-direction:column; gap:12px; padding:18px; overflow:hidden;">

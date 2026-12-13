@@ -38,6 +38,8 @@
       aria_resize_setup: "Setup-Spaltenbreite anpassen",
       aria_resize_prompt: "Prompt-Spaltenbreite anpassen",
       nav_images: "Bilder",
+      nav_models: "Modelle",
+      mm_title: "📦 Modelle, Plato's Keys & Custom Nodes",
       brand_version_title: "Klicken, um auf GitHub nach Updates zu suchen",
       update_badge_text: "⬆️ Update",
       update_badge_title: "Neues Update verfügbar – zum Installieren klicken",
@@ -782,6 +784,8 @@
       aria_resize_setup: "Resize setup column",
       aria_resize_prompt: "Resize prompt column",
       nav_images: "Images",
+      nav_models: "Models",
+      mm_title: "📦 Models, Plato's Keys & Custom Nodes",
       brand_version_title: "Click to check for updates on GitHub",
       update_badge_text: "⬆️ Update",
       update_badge_title: "New update available – click to install",
@@ -9786,7 +9790,10 @@
       const h3Inst = Boolean(data.h3_installed);
       const nynxzInst = Boolean(data.nynxz_installed);
 
-      if (btnInstallPlatoNodes) {
+      window.openOptionalPlatoNodeInstaller = openOptionalPlatoNodeInstaller;
+  window.refreshPlatoKeysFromComfy = refreshPlatoKeysFromComfy;
+
+  if (btnInstallPlatoNodes) {
         btnInstallPlatoNodes.style.display = (!h3Inst || !nynxzInst) ? "" : "none";
       }
       if (platoH3NodeBadge) {
@@ -9896,6 +9903,9 @@
     missingNodesModal.style.display = "flex";
   }
 
+  window.openOptionalPlatoNodeInstaller = openOptionalPlatoNodeInstaller;
+  window.refreshPlatoKeysFromComfy = refreshPlatoKeysFromComfy;
+
   if (btnInstallPlatoNodes) {
     btnInstallPlatoNodes.addEventListener("click", () => {
       const toInstall = [];
@@ -9912,11 +9922,28 @@
   }
   if (btnOpenPlatoKeySettings) {
     btnOpenPlatoKeySettings.addEventListener("click", () => {
+      if (typeof window.openModelsManager === "function") {
+        window.openModelsManager("image", "plato");
+        return;
+      }
       if (typeof openSettingsModal === "function") {
         openSettingsModal(false);
         setTimeout(() => {
           if (settingsPlatoKeysSection) settingsPlatoKeysSection.scrollIntoView({ behavior: "smooth", block: "center" });
         }, 80);
+      }
+    });
+  }
+  const btnOpenModelsFromSettings = document.getElementById("btnOpenModelsFromSettings");
+  if (btnOpenModelsFromSettings) {
+    btnOpenModelsFromSettings.addEventListener("click", () => {
+      if (typeof closeSettingsModal === "function") closeSettingsModal();
+      else {
+        const sm = document.getElementById("settingsModal");
+        if (sm) sm.classList.remove("open");
+      }
+      if (typeof window.openModelsManager === "function") {
+        window.openModelsManager("image", "plato");
       }
     });
   }
@@ -11504,7 +11531,12 @@ if (document.readyState === "loading") {
     } catch (_) {}
   }
 
+  window.triggerComfyRestartFromBanner = triggerComfyRestartFromBanner;
   btnOpen.addEventListener("click", () => {
+    if (typeof window.openModelsManager === "function") {
+      window.openModelsManager("image");
+      return;
+    }
     applyModalI18n();
     modal.style.display = "flex";
     loadCatalog();
