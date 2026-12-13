@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v3.94 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.95 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -185,7 +185,7 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
-* **v3.94 (v3.93 – v3.94):**
+* **v3.95 (v3.93 – v3.95):**
   * **Central `📦 Models` Tab, Model Detection & Responsive Themed Header Dropdown (`web/models_module.js`, `web/index.html`, `web/style.css`, `web/gif_module.js`, `web/app.js`, `web/video_module.js`, `server.py`, `StudioCockpit.spec`):** Consolidated all model downloads, status checks, Plato's Keys, and optional Custom Node installers into a dedicated main tab (`#moduleModelsView`) separated by module (**Image Studio**, **Image Edit**, **VideoMaker**) with per-package VideoMaker cards, `Required` / `Variant` badges + auto-selected dependencies, **Ideogram 4.6 dev** + quantized/FP8 aliases (FLUX, MOSS, Qwen 2.1, Krea 2), exact matched-filename & local fine-tune detection, a custom theme-matched header dropdown (`#studioNavDropdownMenu`) on overflow, and WSL / `extra_model_paths.yaml` VideoMaker target directory resolution.
 
 * **v3.92 (v3.88 – v3.92):**

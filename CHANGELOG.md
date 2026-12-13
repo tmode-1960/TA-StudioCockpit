@@ -2,8 +2,8 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
-## [v3.94] – 2026-12-13
-### Central Models, Plato's Keys & Custom Nodes Tab, Model Detection & Responsive Header Dropdown (v3.93 – v3.94)
+## [v3.95] – 2026-12-13
+### Central Models, Plato's Keys & Custom Nodes Tab, Model Detection & Responsive Header Dropdown (v3.93 – v3.95)
 - **New Main Tab `📦 Models` (`web/models_module.js`, `web/index.html`, `web/style.css`, `web/gif_module.js`, `web/app.js`, `web/video_module.js`, `StudioCockpit.spec`):**
   - Consolidated model downloads, status checks, Plato's Keys, and optional ComfyUI Custom Node installers into a dedicated main navigation tab (`#moduleModelsView`), organized by module (**Image Studio**, **Image Edit**, **VideoMaker**) and sorted by role (**Models**, **Text-Encoder**, **VAE**, **Plato's Keys**, **Custom Nodes**).
   - Replaced VideoMaker's hidden `Model Tier` dropdown inside **📦 Models** with direct per-package cards (`MiniMax H3 Video`, `Morph & Transform LoRA`, `RelayVSR AI 2x Upscaler`, `Wan 2.2`, `Wan 2.1`) plus deduplicated optional donor encoders/LoRAs.
