@@ -6604,3 +6604,13 @@ input[type="range"] {
   color: var(--text-strong) !important;
   box-shadow: 0 0 18px var(--accent-glow), inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
 }
+
+/* === Subtle Accent-Tinted Card Surfaces in Obsidian === */
+:root[data-theme="obsidian"] .card {
+  background: linear-gradient(180deg, rgba(var(--accent-rgb), 0.065) 0%, rgba(18, 18, 26, 0.88) 100%);
+  border-color: rgba(var(--accent-rgb), 0.16);
+}
+
+:root[data-theme="obsidian"] .card:hover {
+  border-color: rgba(var(--accent-rgb), 0.30);
+}
