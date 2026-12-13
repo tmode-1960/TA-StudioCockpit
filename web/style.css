@@ -6704,3 +6704,11 @@ button:not(.btn-primary):not(.theme-accent-dot):not(.card-help-btn):is(.active, 
 .atelier-icon-toolbar .atelier-icon-btn.is-dragging {
   opacity: 0.4;
 }
+
+.atelier-icon-toolbar .atelier-icon-btn:disabled,
+.atelier-icon-toolbar .atelier-icon-btn[style*="display: none"],
+.atelier-icon-toolbar .atelier-icon-btn[style*="display:none"] {
+  opacity: 0.32 !important;
+  pointer-events: none;
+  filter: grayscale(1);
+}
