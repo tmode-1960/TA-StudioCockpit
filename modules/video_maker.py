@@ -158,6 +158,7 @@ def load_config() -> dict:
         "comfy_dir": studio_comfy_dir or local_comfy_dir,
         "comfy_launch_cmd": studio.get("comfy_launch_cmd", ""),
         "models_dir": local.get("models_dir", ""),
+        "extra_models_dir": str(studio.get("extra_models_dir", "") or "").strip(),
         "output_dir": get_output_dir(),
         "language": studio.get("language", "de"),
         "llm_provider": studio.get("llm_provider", "auto"),
@@ -828,9 +829,10 @@ def handle_get(handler, path: str, parsed) -> bool:
         query = urllib.parse.parse_qs(parsed.query)
         tier = query.get("tier", ["minimax_h3"])[0]
         include_opt = query.get("include_optional", ["0"])[0] in ("1", "true", "yes")
-        custom_dir = query.get("custom_dir", [None])[0] or load_config().get("models_dir")
+        cfg = load_config()
+        custom_dir = query.get("custom_dir", [None])[0] or cfg.get("models_dir") or cfg.get("extra_models_dir")
         status = check_models_status(
-            comfy_base_dir=load_config().get("comfy_dir") or _get_comfy().get_comfy_base_dir(),
+            comfy_base_dir=cfg.get("comfy_dir") or _get_comfy().get_comfy_base_dir(),
             custom_target_dir=custom_dir,
             tier=tier,
             comfy_available=_get_comfy().get_available_models() if _get_comfy().is_alive() else None,
@@ -1074,9 +1076,10 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
 
         tier = body.get("tier", "minimax_h3")
         model_name = (body.get("model_name") or "").strip()
-        custom_dir = body.get("target_dir") or load_config().get("models_dir")
+        cfg = load_config()
+        custom_dir = body.get("target_dir") or cfg.get("models_dir") or cfg.get("extra_models_dir")
         status = check_models_status(
-            comfy_base_dir=load_config().get("comfy_dir") or _get_comfy().get_comfy_base_dir(),
+            comfy_base_dir=cfg.get("comfy_dir") or _get_comfy().get_comfy_base_dir(),
             custom_target_dir=custom_dir,
             tier=tier,
             comfy_available=_get_comfy().get_available_models() if _get_comfy().is_alive() else None,

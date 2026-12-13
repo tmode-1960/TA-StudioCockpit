@@ -1009,17 +1009,45 @@ class ComfyClient:
         return None
 
     def get_comfy_base_dir(self, configured_comfy_dir: str = "") -> Optional[str]:
-        """Resolves the physical base directory of ComfyUI (e.g. D:\\ComfyUI)."""
-        if configured_comfy_dir and os.path.isdir(configured_comfy_dir):
-            return configured_comfy_dir
+        """Resolves the physical base directory of ComfyUI (supports Windows native & WSL paths)."""
+        def _to_accessible_dir(p_str: str) -> Optional[str]:
+            s = str(p_str or "").strip()
+            if not s:
+                return None
+            if os.path.isdir(s):
+                return s
+            if sys.platform == "win32" and s.startswith("/"):
+                m = re.match(r"^/mnt/([a-zA-Z])/(.*)$", s)
+                if m:
+                    win_p = f"{m.group(1).upper()}:\\{m.group(2).replace('/', os.sep)}"
+                    if os.path.isdir(win_p):
+                        return win_p
+                try:
+                    no_win = subprocess.CREATE_NO_WINDOW if hasattr(subprocess, "CREATE_NO_WINDOW") else 0
+                    res = subprocess.run(
+                        ["wsl", "wslpath", "-w", s],
+                        capture_output=True, text=True, timeout=3, creationflags=no_win,
+                    )
+                    if res.returncode == 0 and res.stdout.strip():
+                        win_p = res.stdout.strip()
+                        if os.path.isdir(win_p):
+                            return win_p
+                except Exception:
+                    pass
+            return None
+
+        acc = _to_accessible_dir(configured_comfy_dir)
+        if acc:
+            return acc
         try:
             stats = self.system_stats()
             argv = stats.get("system", {}).get("argv", [])
             if argv and isinstance(argv, list) and argv:
                 main_py = argv[0]
                 c_dir = os.path.dirname(main_py)
-                if os.path.isdir(c_dir):
-                    return c_dir
+                acc = _to_accessible_dir(c_dir)
+                if acc:
+                    return acc
         except Exception:
             pass
         return None

@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v3.92 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.93 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -185,6 +185,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v3.93:**
+  * **VideoMaker — Plato's Keys Donor Text Encoders & WSL/`extra_model_paths.yaml` Target Directory Fix (`modules/video_models.py`, `modules/video_comfy.py`, `modules/video_maker.py`):** Added optional **Qwen 3.5 (2B/4B/9B)** and **Gemma 4 (E4B)** donor text encoders (with Hugging Face downloads and alternatives) to **Models & Status**, and fixed `Target Models Directory` detection to natively resolve `extra_models_dir`, WSL UNC paths (`wslpath -w`), and `extra_model_paths.yaml` `base_path` on both Windows and WSL.
+
 * **v3.92 (v3.88 – v3.92):**
   * **Gallery UI, Universal DWM Titlebar & ComfyUI Status Colors (`web/style.css`, `web/index.html`, `web/app.js`, `web/gallery_module.js`, `web/gif_module.js`, `server.py`):** Set Obsidian as default theme, unified accent-tinted `.card` surfaces across Image Studio & VideoMaker, universal Windows DWM titlebar sync matching `--panel2` + accent across all themes, draggable Gallery preview pill bar, and restored green/red ComfyUI header status colors.
   * **HuggingFace Model Downloader (`server.py`, `web/index.html`, `web/app.js`):** Added the DE/EN HuggingFace Model, Text Encoder & VAE Downloader with `extra_model_paths.yaml` / WSL UNC path detection and MOSS-Image / Krea 2 / Qwen-Image 2.1 / Z-Image aliases.
@@ -199,11 +202,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v3.84:**
   * **Image Edit — Prevent Model Downloader from Targeting Custom LoRA Folders (`server.py`):** Updated `_candidate_model_base_dirs()` and `_ie_check_models()` so custom `loras:` folders (e.g. `LORA`) from `extra_model_paths.yaml` or `extra_models_dir` are never selected as `models_root` for Image Edit downloads (`diffusion_models`, `text_encoders`, `vae`, `loras`).
 
+<details>
+<summary>Older releases (v1.21 – v3.82)</summary>
+
 * **v3.82:**
   * **Native File Picker — Fix Second Dialog on Cancel (`server.py`):** Updated `_pick_native_path()` so cancelling `pywebview`'s `create_file_dialog()` no longer falls through to the `tkinter` fallback and opens a second file dialog.
-
-<details>
-<summary>Older releases (v1.21 – v3.81)</summary>
 
 * **v3.81:**
   * **Image Studio — Exclude Module Subfolders & Auto-Detected Output Dir Delete Fix (`server.py`):** Updated `scan_output_images()` to skip dedicated `image_edit_output_dir`, `video_output_dir`, and `music_output_dir` subfolders inside `output_dir` so Image Edit images no longer appear in the Image Studio filmstrip, and updated `handle_delete_image()` to use `get_output_dir()` (including ComfyUI auto-detection).

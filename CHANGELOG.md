@@ -2,6 +2,14 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.93] – 2026-12-13
+### VideoMaker — Plato's Keys Donor Text Encoders & WSL / `extra_model_paths.yaml` Target Directory Fix
+- **Optional Plato's Keys Donor Text Encoders in Models & Status (`modules/video_models.py`):**
+  - Added `qwen3.5_2b_bf16.safetensors` (`4.55 GB`), `qwen3.5_4b_bf16.safetensors` (`9.32 GB`), `qwen3.5_9b_int8_convrot.safetensors` (`9.75 GB`, with `w4a8_gptq` / `moss_image_sft` / `bf16` alternatives), and `gemma4_e4b_it_int8_convrot.safetensors` (`8.09 GB`, with `fp8_scaled` / `bf16` alternatives) as optional (`"optional": True`) entries for `minimax_h3` and `minimax_h3_image` so users can download and verify Plato's Keys donor encoders directly in **Models & Status**.
+- **Target Models Directory & WSL / `extra_model_paths.yaml` Resolution (`modules/video_models.py`, `modules/video_comfy.py`, `modules/video_maker.py`):**
+  - Synced `extra_models_dir` from StudioCockpit's global config into VideoMaker's `load_config()` and `/api/video/models/check` / `/api/video/models/download`.
+  - Added WSL-to-Windows UNC path translation (`_wsl_to_win_path` via `/mnt/<drive>/` and `wsl wslpath -w`), UNC-safe `get_disk_free_gb()`, and WSL `extra_model_paths.yaml` discovery (`~/ComfyUI`, `~/comfyui`, and `wsl find /home -maxdepth 4 -name extra_model_paths.yaml`) in `check_models_status()` and `get_comfy_base_dir()`, prioritizing `extra_model_paths.yaml` `base_path` over `comfy_base_dir/models` and the local `models/` fallback.
+
 ## [v3.92] – 2026-12-13
 ### Gallery UI, HuggingFace Model Downloader & VideoMaker Plato's Keys Update (v3.88 – v3.92)
 - **Gallery UI & Universal Windows DWM Titlebar Sync (`web/style.css`, `web/index.html`, `web/app.js`, `web/gallery_module.js`, `web/gif_module.js`, `server.py`):**

@@ -7,9 +7,15 @@ checks local presence, verifies disk space, and provides download endpoints.
 from __future__ import annotations
 
 import os
+import re
 import shutil
+import subprocess
 import sys
+import time
 from typing import Dict, List, Optional
+
+_WSL_PATH_CACHE: Dict[str, str] = {}
+_WSL_YAML_CACHE: tuple = (0.0, [])
 
 # Official Hugging Face models hosted by Comfy-Org for MiniMax H3
 KNOWN_VIDEO_MODELS: Dict[str, dict] = {
@@ -56,6 +62,79 @@ KNOWN_VIDEO_MODELS: Dict[str, dict] = {
             "qwen3vl_32b_minimax_h3_int4_convrot.safetensors",
             "qwen3vl_32b_minimax_h3_int8_convrot.safetensors",
             "qwen3vl_32b_minimax_h3_bf16.safetensors",
+        ],
+    },
+
+    # 2b. Optional Plato's Keys Donor Text Encoders (Qwen 3.5 / Gemma 4 instead of 32B encoder)
+    "qwen3.5_2b_bf16.safetensors": {
+        "name": "qwen3.5_2b_bf16.safetensors",
+        "title": "Qwen 3.5 2B Text Encoder (BF16 • Plato's Key)",
+        "description": "Kompakter Donor-Text-Encoder für Plato's Keys mit MiniMax H3 (Low-VRAM, statt 32B-Encoder)",
+        "description_en": "Compact donor text encoder for Plato's Keys with MiniMax H3 (Low-VRAM, replaces 32B encoder)",
+        "directory": "text_encoders",
+        "alt_directories": ["text_encoders", "clip"],
+        "comfy_category": "clips",
+        "size_gb": 4.55,
+        "url": "https://huggingface.co/Comfy-Org/Qwen3.5/resolve/main/text_encoders/qwen3.5_2b_bf16.safetensors",
+        "tier": "minimax_h3",
+        "tiers": ["minimax_h3", "minimax_h3_image"],
+        "optional": True,
+        "recommended_for": ["8gb", "12gb"],
+    },
+    "qwen3.5_4b_bf16.safetensors": {
+        "name": "qwen3.5_4b_bf16.safetensors",
+        "title": "Qwen 3.5 4B Text Encoder (BF16 • Plato's Key)",
+        "description": "Ausgewogener Donor-Text-Encoder für Plato's Keys mit MiniMax H3 (statt 32B-Encoder)",
+        "description_en": "Balanced donor text encoder for Plato's Keys with MiniMax H3 (replaces 32B encoder)",
+        "directory": "text_encoders",
+        "alt_directories": ["text_encoders", "clip"],
+        "comfy_category": "clips",
+        "size_gb": 9.32,
+        "url": "https://huggingface.co/Comfy-Org/Qwen3.5/resolve/main/text_encoders/qwen3.5_4b_bf16.safetensors",
+        "tier": "minimax_h3",
+        "tiers": ["minimax_h3", "minimax_h3_image"],
+        "optional": True,
+        "recommended_for": ["8gb", "12gb", "16gb"],
+    },
+    "qwen3.5_9b_int8_convrot.safetensors": {
+        "name": "qwen3.5_9b_int8_convrot.safetensors",
+        "title": "Qwen 3.5 9B Text Encoder (INT8 • Plato's Key)",
+        "description": "Hochwertiger Donor-Text-Encoder für Plato's Keys mit MiniMax H3 (statt 32B-Encoder)",
+        "description_en": "High-quality donor text encoder for Plato's Keys with MiniMax H3 (replaces 32B encoder)",
+        "directory": "text_encoders",
+        "alt_directories": ["text_encoders", "clip"],
+        "comfy_category": "clips",
+        "size_gb": 9.75,
+        "url": "https://huggingface.co/Comfy-Org/Qwen3.5/resolve/main/text_encoders/qwen3.5_9b_int8_convrot.safetensors",
+        "tier": "minimax_h3",
+        "tiers": ["minimax_h3", "minimax_h3_image"],
+        "optional": True,
+        "recommended_for": ["12gb", "16gb", "24gb"],
+        "alternatives": [
+            "qwen3.5_9b_int8_convrot.safetensors",
+            "qwen3.5_9b_w4a8_gptq.safetensors",
+            "qwen3.5_9b_moss_image_sft_w4a8_gptq.safetensors",
+            "qwen3.5_9b_bf16.safetensors",
+        ],
+    },
+    "gemma4_e4b_it_int8_convrot.safetensors": {
+        "name": "gemma4_e4b_it_int8_convrot.safetensors",
+        "title": "Gemma 4 E4B Text Encoder (INT8 • Plato's Key)",
+        "description": "Alternativer Gemma-4-Donor-Text-Encoder für Plato's Keys mit MiniMax H3 (statt 32B-Encoder)",
+        "description_en": "Alternative Gemma 4 donor text encoder for Plato's Keys with MiniMax H3 (replaces 32B encoder)",
+        "directory": "text_encoders",
+        "alt_directories": ["text_encoders", "clip"],
+        "comfy_category": "clips",
+        "size_gb": 8.09,
+        "url": "https://huggingface.co/Comfy-Org/gemma-4/resolve/main/text_encoders/gemma4_e4b_it_int8_convrot.safetensors",
+        "tier": "minimax_h3",
+        "tiers": ["minimax_h3", "minimax_h3_image"],
+        "optional": True,
+        "recommended_for": ["8gb", "12gb", "16gb", "24gb"],
+        "alternatives": [
+            "gemma4_e4b_it_int8_convrot.safetensors",
+            "gemma4_e4b_it_fp8_scaled.safetensors",
+            "gemma4_e4b_it_bf16.safetensors",
         ],
     },
 
@@ -540,12 +619,55 @@ KNOWN_VIDEO_MODELS: Dict[str, dict] = {
 }
 
 
+def _wsl_to_win_path(p_str: str) -> str:
+    """Convert a WSL Linux path (/home/..., /mnt/c/...) to a Windows-accessible path when running on Windows."""
+    s = str(p_str or "").strip()
+    if not s or sys.platform != "win32" or not s.startswith("/"):
+        return s
+    if s in _WSL_PATH_CACHE:
+        return _WSL_PATH_CACHE[s]
+    m = re.match(r"^/mnt/([a-zA-Z])/(.*)$", s)
+    if m:
+        win_p = f"{m.group(1).upper()}:\\{m.group(2).replace('/', os.sep)}"
+        _WSL_PATH_CACHE[s] = win_p
+        return win_p
+    try:
+        no_win = subprocess.CREATE_NO_WINDOW if hasattr(subprocess, "CREATE_NO_WINDOW") else 0
+        res = subprocess.run(
+            ["wsl", "wslpath", "-w", s],
+            capture_output=True, text=True, timeout=3, creationflags=no_win,
+        )
+        if res.returncode == 0 and res.stdout.strip():
+            win_p = res.stdout.strip()
+            _WSL_PATH_CACHE[s] = win_p
+            return win_p
+    except Exception:
+        pass
+    return s
+
+
+def _extract_yaml_base_paths(yaml_text: str) -> List[str]:
+    """Extract non-commented base_path values from ComfyUI extra_model_paths.yaml."""
+    paths: List[str] = []
+    for raw_line in (yaml_text or "").splitlines():
+        stripped = raw_line.strip()
+        if not stripped or stripped.startswith("#"):
+            continue
+        if stripped.startswith("base_path:"):
+            pv = stripped.split(":", 1)[1].strip().strip("'\"")
+            if pv:
+                win_pv = _wsl_to_win_path(pv)
+                if win_pv not in paths:
+                    paths.append(win_pv)
+    return paths
+
+
 def get_disk_free_gb(path: str) -> float:
-    """Returns free space in GB on the drive where path is located."""
+    """Returns free space in GB on the drive/share where path is located."""
     try:
         abs_path = os.path.abspath(path)
-        drive = os.path.splitdrive(abs_path)[0] or abs_path
-        total, used, free = shutil.disk_usage(drive)
+        target = abs_path if os.path.exists(abs_path) else (os.path.splitdrive(abs_path)[0] or abs_path)
+        total, used, free = shutil.disk_usage(target)
         return round(free / (1024 ** 3), 2)
     except Exception:
         return 0.0
@@ -572,52 +694,100 @@ def check_models_status(
             m_copy["description"] = m["description_en"]
         models_to_check.append(m_copy)
 
-    search_dirs = []
+    search_dirs: List[str] = []
 
-    # 1. Custom user directory from Settings
+    def _add_search_dir(p: str) -> None:
+        if p and p not in search_dirs:
+            search_dirs.append(p)
+
+    # 1. Custom user directory from Settings (supports native Windows & WSL paths)
     if custom_target_dir and custom_target_dir.strip():
-        c_clean = custom_target_dir.strip()
-        search_dirs.append(c_clean)
-        search_dirs.append(os.path.join(c_clean, "models"))
-
-    # 2. ComfyUI Base Directory
-    if comfy_base_dir and os.path.isdir(comfy_base_dir):
-        if os.path.basename(comfy_base_dir.rstrip("/\\")).lower() == "models":
-            search_dirs.append(comfy_base_dir)
+        c_clean = _wsl_to_win_path(custom_target_dir.strip())
+        c_models = os.path.join(c_clean, "models")
+        has_direct_subdirs = any(
+            os.path.isdir(os.path.join(c_clean, d))
+            for d in ("checkpoints", "text_encoders", "diffusion_models", "vae", "loras")
+        )
+        if os.path.isdir(c_models) and not has_direct_subdirs:
+            _add_search_dir(c_models)
+            _add_search_dir(c_clean)
         else:
-            search_dirs.append(os.path.join(comfy_base_dir, "models"))
-            search_dirs.append(os.path.join(comfy_base_dir, "ComfyUI", "models"))
+            _add_search_dir(c_clean)
+            _add_search_dir(c_models)
+
+    # 2. ComfyUI Base Directory & extra_model_paths.yaml (native Windows & WSL)
+    resolved_comfy_base = _wsl_to_win_path(comfy_base_dir.strip()) if comfy_base_dir and comfy_base_dir.strip() else ""
+    yaml_base_dirs: List[str] = []
+    comfy_model_dirs: List[str] = []
+
+    if resolved_comfy_base and os.path.isdir(resolved_comfy_base):
+        if os.path.basename(resolved_comfy_base.rstrip("/\\")).lower() == "models":
+            comfy_model_dirs.append(resolved_comfy_base)
+        else:
+            comfy_model_dirs.append(os.path.join(resolved_comfy_base, "models"))
+            comfy_model_dirs.append(os.path.join(resolved_comfy_base, "ComfyUI", "models"))
             try:
                 from comfy_client import _find_subfolder_recursive
-                nested_models = _find_subfolder_recursive(comfy_base_dir, "models", max_depth=4)
-                if nested_models and nested_models not in search_dirs:
-                    search_dirs.append(nested_models)
+                nested_models = _find_subfolder_recursive(resolved_comfy_base, "models", max_depth=4)
+                if nested_models and nested_models not in comfy_model_dirs:
+                    comfy_model_dirs.append(nested_models)
             except Exception:
                 pass
-            # Check extra_model_paths.yaml in comfy_base_dir and parent
-            parent_dir = os.path.dirname(comfy_base_dir)
+            parent_dir = os.path.dirname(resolved_comfy_base)
             for yaml_f in [
-                os.path.join(comfy_base_dir, "extra_model_paths.yaml"),
+                os.path.join(resolved_comfy_base, "extra_model_paths.yaml"),
                 os.path.join(parent_dir, "extra_model_paths.yaml") if parent_dir else "",
             ]:
                 if yaml_f and os.path.isfile(yaml_f):
                     try:
                         with open(yaml_f, "r", encoding="utf-8", errors="ignore") as yf:
-                            for y_line in yf:
-                                if "base_path:" in y_line or "base_path" in y_line:
-                                    parts = y_line.strip().split(":", 1)
-                                    if len(parts) > 1:
-                                        pv = parts[1].strip().strip("'\"")
-                                        if os.path.isdir(pv) and pv not in search_dirs:
-                                            search_dirs.append(pv)
-                                            search_dirs.append(os.path.join(pv, "models"))
+                            for pv in _extract_yaml_base_paths(yf.read()):
+                                if os.path.isdir(pv):
+                                    yaml_base_dirs.append(pv)
+                                    yaml_base_dirs.append(os.path.join(pv, "models"))
                     except Exception:
                         pass
+
+    # Fallback: probe WSL ~/ComfyUI or ~/comfyui extra_model_paths.yaml on Windows if none found yet
+    if sys.platform == "win32" and not yaml_base_dirs:
+        global _WSL_YAML_CACHE
+        now_ts = time.time()
+        if (now_ts - _WSL_YAML_CACHE[0]) < 60.0:
+            yaml_base_dirs.extend(_WSL_YAML_CACHE[1])
+        else:
+            found_wsl_yaml: List[str] = []
+            try:
+                no_win = subprocess.CREATE_NO_WINDOW if hasattr(subprocess, "CREATE_NO_WINDOW") else 0
+                res = subprocess.run(
+                    ["wsl", "find", "/home", "-maxdepth", "4", "-name", "extra_model_paths.yaml"],
+                    capture_output=True, text=True, timeout=5, creationflags=no_win,
+                )
+                if res.returncode == 0 and res.stdout:
+                    for line in res.stdout.splitlines():
+                        yaml_win = _wsl_to_win_path(line.strip())
+                        if yaml_win and os.path.isfile(yaml_win):
+                            with open(yaml_win, "r", encoding="utf-8", errors="ignore") as yf:
+                                for pv in _extract_yaml_base_paths(yf.read()):
+                                    if os.path.isdir(pv):
+                                        found_wsl_yaml.append(pv)
+                                        found_wsl_yaml.append(os.path.join(pv, "models"))
+                            if found_wsl_yaml:
+                                break
+            except Exception:
+                pass
+            _WSL_YAML_CACHE = (now_ts, found_wsl_yaml)
+            yaml_base_dirs.extend(found_wsl_yaml)
+
+    # Prefer explicit extra_model_paths.yaml base_path as primary target over comfy_base_dir/models
+    for yd in yaml_base_dirs:
+        _add_search_dir(yd)
+    for cd in comfy_model_dirs:
+        _add_search_dir(cd)
 
     # 3. Environment Variables
     for env_key in ("COMFYUI_PATH", "COMFY_HOME"):
         if os.environ.get(env_key) and os.path.isdir(os.environ[env_key]):
-            search_dirs.append(os.path.join(os.environ[env_key], "models"))
+            _add_search_dir(os.path.join(os.environ[env_key], "models"))
 
     # 4. Local App models fallback (Permanent directory, never temp _MEIPASS!)
     if getattr(sys, "frozen", False):
@@ -625,7 +795,7 @@ def check_models_status(
     else:
         app_root = os.path.dirname(os.path.abspath(__file__))
     local_models_dir = os.path.abspath(os.path.join(app_root, "models"))
-    search_dirs.append(local_models_dir)
+    _add_search_dir(local_models_dir)
 
     resolved_root = search_dirs[0] if search_dirs else local_models_dir
     try:

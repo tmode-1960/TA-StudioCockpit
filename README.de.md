@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v3.92 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.93 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -185,6 +185,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v3.93:**
+  * **VideoMaker — Plato's-Keys-Donor-Text-Encoder & WSL/`extra_model_paths.yaml`-Zielordner-Fix (`modules/video_models.py`, `modules/video_comfy.py`, `modules/video_maker.py`):** Optionale **Qwen 3.5 (2B/4B/9B)**- und **Gemma 4 (E4B)**-Donor-Text-Encoder (inkl. Hugging-Face-Download und Alternativen) in **Models & Status** ergänzt sowie die Erkennung des `Target Models Directory` für `extra_models_dir`, WSL-UNC-Pfade (`wslpath -w`) und `extra_model_paths.yaml` (`base_path`) unter Windows nativ und WSL korrigiert.
+
 * **v3.92 (v3.88 – v3.92):**
   * **Gallery-UI, universeller DWM-Titelleisten-Sync & ComfyUI-Statusfarben (`web/style.css`, `web/index.html`, `web/app.js`, `web/gallery_module.js`, `web/gif_module.js`, `server.py`):** Obsidian-Standardtheme aktiviert, einheitliche akzentgetönte `.card`-Oberflächen in Image Studio & VideoMaker, universelle Windows-DWM-Titelleiste passend zu `--panel2` + Akzent in allen Themes, verschiebbare Gallery-Preview-Leiste und grüne/rote ComfyUI-Statusfarben im Header wiederhergestellt.
   * **HuggingFace-Modell-Downloader (`server.py`, `web/index.html`, `web/app.js`):** DE/EN HuggingFace-Modell-, Text-Encoder- & VAE-Downloader mit `extra_model_paths.yaml`-/WSL-UNC-Pfaderkennung sowie MOSS-Image-, Krea-2-, Qwen-Image-2.1- und Z-Image-Aliasen ergänzt.
@@ -199,11 +202,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v3.84:**
   * **Image Edit — Modell-Downloader vor benutzerdefinierten LoRA-Ordnern schützen (`server.py`):** `_candidate_model_base_dirs()` und `_ie_check_models()` so angepasst, dass eigene `loras:`-Ordner (z. B. `LORA`) aus `extra_model_paths.yaml` oder `extra_models_dir` beim Image-Edit-Download (`diffusion_models`, `text_encoders`, `vae`, `loras`) nicht mehr als `models_root` gewählt werden.
 
+<details>
+<summary>Ältere Releases (v1.21 – v3.82)</summary>
+
 * **v3.82:**
   * **Nativer Datei-Dialog — Zweites Fenster beim Abbrechen behoben (`server.py`):** `_pick_native_path()` prüft nun, ob `pywebview.windows[0].create_file_dialog()` ausgeführt wurde, sodass beim Klick auf **Abbrechen** kein zweiter `tkinter`-Fallback-Dialog mehr geöffnet wird.
-
-<details>
-<summary>Ältere Releases (v1.21 – v3.81)</summary>
 
 * **v3.81:**
   * **Image Studio — Modul-Unterordner ausblenden & Lösch-Fix bei auto-erkanntem Ausgabeordner (`server.py`):** `scan_output_images()` überspringt nun konfigurierte `image_edit_output_dir`-, `video_output_dir`- und `music_output_dir`-Unterordner innerhalb von `output_dir`, sodass Image-Edit-Bilder nicht mehr im Image-Studio-Filmstreifen erscheinen; zudem verwendet `handle_delete_image()` jetzt `get_output_dir()` (inkl. ComfyUI-Auto-Erkennung).
