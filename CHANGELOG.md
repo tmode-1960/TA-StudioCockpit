@@ -2,6 +2,13 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.92] – 2026-12-13
+### UI Consistency — VideoMaker Card Surfaces & Universal DWM Titlebar Sync
+- **VideoMaker Card Surfaces (`web/style.css`):**
+  - Removed the flat `background: var(--panel)` / `border: 1px solid var(--line)` override from `.studio-layout-video .card` and applied the shared accent-tinted `.card` surface (`linear-gradient(180deg, rgba(var(--accent-rgb), 0.07) 0%, var(--panel2) 100%)` and `rgba(var(--accent-rgb), 0.16)` border) across VideoMaker so all sections match the Image Studio cards.
+- **Windows DWM Titlebar Color Sync (`server.py`, `web/app.js`):**
+  - Updated `_THEME_TITLEBAR_COLORS` to each theme's `--panel2` base and blended `accent_rgb` (`7%`) across **all** base themes (not only Obsidian) in `_apply_windows_titlebar_theme()`, and moved the `/api/ui/titlebar_theme` call in `applyTheme()` after custom accent CSS variables are applied so the Windows titlebar matches the card background everywhere.
+
 ## [v3.91] – 2026-12-13
 ### VideoMaker — Button Progress & Cancel Controls, ComfyUI Status Colors & Vision Plato's Keys
 - **Unified VideoMaker Progress & Cancel Buttons (`web/index.html`, `web/video_module.js`):**

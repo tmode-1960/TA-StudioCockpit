@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v3.91 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.92 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -185,6 +185,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v3.92:**
+  * **UI-Konsistenz — VideoMaker-Kartenoberflächen & universeller DWM-Titelleisten-Sync (`web/style.css`, `server.py`, `web/app.js`):** `.studio-layout-video .card` an die akzentgetönten Kartenoberflächen des Image-Moduls (`--panel2` + `7%` Akzentverlauf/Rahmen) angeglichen sowie `_apply_windows_titlebar_theme()` und `applyTheme()` so angepasst, dass die Windows-Titelleiste bei allen Themes und Custom-Akzenten exakt dem Karten-Hintergrund entspricht.
+
 * **v3.91:**
   * **VideoMaker — Fortschritt im Render-Button & roter Abbrechen-Button, ComfyUI-Statusfarben & Vision Plato's Keys (`web/index.html`, `web/video_module.js`, `web/style.css`, `server.py`):** Alle 5 VideoMaker-Bereiche (Storyboard, Quick Clip, Morph, Long Clip, Lipsync) zeigen den Fortschritt jetzt wie im Image-Modul direkt im `.btn-generate`-Button mit rotem `.btn-cancel-gen`-Button darunter; `pk_lora_vision`-Keys (`Qwen 3.5 9B/4B/2B`, `Gemma 4 E4B`) in `PLATO_KEY_CATALOG` sowie `Aktiv (Vision)`/`Aktiv (Text)`-Badge & RefPacks-Hinweis ergänzt; grüne/rote ComfyUI-Statusfarben im Header (`is-online`/`is-offline`) wiederhergestellt.
 
@@ -197,11 +200,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v3.88:**
   * **VideoMaker — Opt-In Plato's Keys Support für MiniMax H3 (`modules/video_comfy.py`, `modules/video_maker.py`, `web/index.html`, `web/video_module.js`, `web/app.js`):** Opt-In-Unterstützung für `PlatosKeyPatchCLIP` (`ComfyUI-H3-Text-Encoders`) in allen MiniMax-H3-Video-Workflows (Director, Quick Clip, Long Clip, Retake Stitch, Lipsync und MiniMax H3 Image) ergänzt – inklusive automatischer Auflösung des passenden kleineren Donor-Encoders (`Qwen 3.5` / `Gemma 4`) im Pre-Flight-Check sowie `#vm_selPlatoKey` mit **Nodes installieren** / **Keys laden** in der VideoMaker-Seitenleiste.
 
+<details>
+<summary>Ältere Releases (v1.21 – v3.87)</summary>
+
 * **v3.87:**
   * **VideoMaker — `SpokenLine`-`schema_version`-Fehler behoben (`modules/video_comfy.py`):** `"schema_version": 1` in `spoken_entries` innerhalb von `build_director_storyboard_workflow()` ergänzt, um `SchemaError: shots.shots[0].spoken[0].schema_version: expected 1, got None` in `ComfyUI-MiniMaxH3-Director` bei Szenen mit gesprochenem Dialog zu beheben.
-
-<details>
-<summary>Ältere Releases (v1.21 – v3.85)</summary>
 
 * **v3.85:**
   * **Header — Responsiver Überlaufschutz (`web/style.css`, `web/index.html`):** Responsive Header-Regeln (`<= 1760px` / `<= 1520px`) und `flex-shrink: 0`-Schutz ergänzt, sodass `#btnSettings` (`⚙️`) und `#btnThemePicker` (`🎨`) auf `1680×1050`-Monitoren oder bei aktiver Skalierung nicht mehr aus dem sichtbaren Bereich rutschen (kompakter Icon-Modus für `#btnRestartComfy` / `#btnReloadApp` und horizontales Scrollen für `.studio-nav` bei schmaleren Fenstern).

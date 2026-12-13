@@ -1781,6 +1781,11 @@
 
     document.documentElement.setAttribute("data-theme", safeBase);
     document.documentElement.setAttribute("data-accent", safeAccent);
+    if (safeAccent === "custom") {
+      applyCustomAccentVars(currentCustomAccent);
+    } else {
+      clearCustomAccentVars();
+    }
     try {
       const accRgb = getComputedStyle(document.documentElement).getPropertyValue("--accent-rgb").trim();
       fetch("/api/ui/titlebar_theme", {
@@ -1789,11 +1794,6 @@
         body: JSON.stringify({ theme: safeBase, accent_rgb: accRgb }),
       }).catch(() => {});
     } catch (_) {}
-    if (safeAccent === "custom") {
-      applyCustomAccentVars(currentCustomAccent);
-    } else {
-      clearCustomAccentVars();
-    }
 
     if (selThemeBase && selThemeBase.value !== safeBase) selThemeBase.value = safeBase;
     if (selThemeAccent && selThemeAccent.value !== safeAccent) selThemeAccent.value = safeAccent;

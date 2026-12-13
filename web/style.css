@@ -4703,13 +4703,9 @@ input[type="range"] {
 }
 
 .studio-layout-video .card {
-
-  background: var(--panel);
-  border: 1px solid var(--line);
   border-radius: 12px;
   padding: 14px 16px;
   margin-bottom: 14px;
-
 }
 
 .studio-layout-video h2 {
@@ -6682,13 +6678,15 @@ button:not(.btn-primary):not(.theme-accent-dot):not(.card-help-btn):is(.active, 
   box-shadow: 0 0 18px var(--accent-glow), inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
 }
 
-/* === Subtle Accent-Tinted Card Surfaces (All Themes) === */
-.card {
+/* === Subtle Accent-Tinted Card Surfaces (All Themes & Modules) === */
+.card,
+.studio-layout-video .card {
   background: linear-gradient(180deg, rgba(var(--accent-rgb), 0.07) 0%, var(--panel2) 100%);
-  border-color: rgba(var(--accent-rgb), 0.16);
+  border: 1px solid rgba(var(--accent-rgb), 0.16);
 }
 
-.card:hover {
+.card:hover,
+.studio-layout-video .card:hover {
   border-color: rgba(var(--accent-rgb), 0.30);
 }
 
