@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>thomo.ART StudioCockpit v4.12 (FLEXMOD Edition)</title>
+  <title>thomo.ART StudioCockpit v4.13 (FLEXMOD Edition)</title>
   <link rel="icon" type="image/png" href="/logo.png?v=1.45">
   <link rel="icon" href="/favicon.ico?v=1.45">
   <script>
@@ -1435,28 +1435,57 @@
 
       <!-- Quick Action Toolbar under image -->
       <div class="viewer-actions">
-        <div class="viewer-actions-row">
-          <div class="action-group">
-            <button class="btn-action btn-compact-icon" id="btnDownload" data-compact-icon="📥" title="Bild herunterladen" data-i18n-title="btn_download_title"><span class="btn-label" data-i18n="btn_download">📥 Download</span></button>
-            <button class="btn-action btn-compact-icon" id="btnCivitaiExport" data-compact-icon="🏷️" title="Als Civitai-ready PNG mit Model, Prompt, Seed & Hashes exportieren" data-i18n-title="btn_civitai_export_title"><span class="btn-label" data-i18n="btn_civitai_export">🏷️ Civitai Export</span></button>
-            <button class="btn-action btn-compact-icon" id="btnCopyPrompt" data-compact-icon="📋" title="Prompt kopieren" data-i18n-title="btn_copy_prompt_title"><span class="btn-label" data-i18n="btn_copy_prompt">📋 Prompt kopieren</span></button>
-            <button class="btn-action btn-compact-short" id="btnReuseSeed" data-compact-label="🔄 Seed" title="Seed in Eingabe übernehmen" data-i18n-title="btn_reuse_seed_title"><span class="btn-label" data-i18n="btn_reuse_seed">🔄 Seed übernehmen</span></button>
-            <button class="btn-action btn-highlight" id="btnApplyAllParams" title="Alle Parameter dieses Bildes (Prompts, Model, Sampler, Seed, Pixaroma-Auflösung, LoRAs) ins Cockpit laden" data-i18n-title="btn_apply_all_title" data-i18n="btn_apply_all">⚡ Parameter laden</button>
-            <button class="btn-action btn-compact-short" id="btnSendToDiscordGif" data-compact-label="👾 GIF" data-gif-i18n-title="btn_send_to_gif_title" title="Aktuelles Bild im DiscordGIF AI-Studio animieren"><span class="btn-label" data-gif-i18n="btn_send_to_gif">👾 Als Discord-GIF</span></button>
-            <button class="btn-action btn-compact-short" id="btnSendToVideoMaker" data-compact-label="🎬 Video" title="Aktuelles Bild an VideoMaker übergeben" data-i18n-title="btn_send_to_videomaker_title"><span class="btn-label" data-i18n="btn_send_to_videomaker">🎬 An VideoMaker</span></button>
-            <button class="btn-action btn-compact-short" id="btnSendToImageEdit" data-compact-label="✏️ Edit" title="Aktuelles Bild an Image Edit übergeben" data-i18n-title="btn_send_to_image_edit_title"><span class="btn-label" data-i18n="btn_send_to_image_edit">✏️ An Image Edit</span></button>
-            <span class="bg-remove-wrap" id="bgRemoveWrap">
-              <button class="btn-action btn-compact-short" id="btnRemoveBg" data-compact-label="✂️ BG" title="Hintergrund entfernen (freistellen)" data-i18n-title="btn_remove_bg_title" disabled><span class="btn-label" data-i18n="btn_remove_bg">✂️ Hintergrund entf.</span></button>
-              <span class="help-badge-wrap" id="bgRemoveHelpWrap">
-                <button type="button" class="help-circle-btn" id="btnBgRemoveHelp" aria-label="Info" data-i18n-aria-label="bg_remove_help_aria" title="Warum inaktiv?" data-i18n-title="bg_remove_help_title">?</button>
-                <div class="help-popover" id="bgRemoveHelpPopover" role="tooltip"></div>
-              </span>
+        <div class="viewer-actions-row atelier-icon-toolbar" id="viewerIconToolbar">
+          <button class="btn-action atelier-icon-btn" id="btnDownload" data-order-id="btnDownload" draggable="true" title="Bild herunterladen" data-i18n-title="btn_download_title">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span class="btn-label" data-i18n="btn_download">Download</span>
+          </button>
+          <button class="btn-action atelier-icon-btn" id="btnCivitaiExport" data-order-id="btnCivitaiExport" draggable="true" title="Als Civitai-ready PNG mit Model, Prompt, Seed & Hashes exportieren" data-i18n-title="btn_civitai_export_title">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+            <span class="btn-label" data-i18n="btn_civitai_export">Civitai Export</span>
+          </button>
+          <button class="btn-action atelier-icon-btn" id="btnCopyPrompt" data-order-id="btnCopyPrompt" draggable="true" title="Prompt kopieren" data-i18n-title="btn_copy_prompt_title">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            <span class="btn-label" data-i18n="btn_copy_prompt">Prompt kopieren</span>
+          </button>
+          <button class="btn-action atelier-icon-btn" id="btnReuseSeed" data-order-id="btnReuseSeed" draggable="true" title="Seed in Eingabe übernehmen" data-i18n-title="btn_reuse_seed_title">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+            <span class="btn-label" data-i18n="btn_reuse_seed">Seed übernehmen</span>
+          </button>
+          <button class="btn-action btn-highlight atelier-icon-btn" id="btnApplyAllParams" data-order-id="btnApplyAllParams" draggable="true" title="Alle Parameter dieses Bildes (Prompts, Model, Sampler, Seed, Pixaroma-Auflösung, LoRAs) ins Cockpit laden" data-i18n-title="btn_apply_all_title">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            <span class="btn-label" data-i18n="btn_apply_all">Parameter laden</span>
+          </button>
+          <button class="btn-action atelier-icon-btn" id="btnSendToDiscordGif" data-order-id="btnSendToDiscordGif" draggable="true" data-gif-i18n-title="btn_send_to_gif_title" title="Aktuelles Bild im DiscordGIF AI-Studio animieren">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"/><line x1="7" y1="2" x2="7" y2="22"/><line x1="17" y1="2" x2="17" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/></svg>
+            <span class="btn-label" data-gif-i18n="btn_send_to_gif">Als Discord-GIF</span>
+          </button>
+          <button class="btn-action atelier-icon-btn" id="btnSendToVideoMaker" data-order-id="btnSendToVideoMaker" draggable="true" title="Aktuelles Bild an VideoMaker übergeben" data-i18n-title="btn_send_to_videomaker_title">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+            <span class="btn-label" data-i18n="btn_send_to_videomaker">An VideoMaker</span>
+          </button>
+          <button class="btn-action atelier-icon-btn" id="btnSendToImageEdit" data-order-id="btnSendToImageEdit" draggable="true" title="Aktuelles Bild an Image Edit übergeben" data-i18n-title="btn_send_to_image_edit_title">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+            <span class="btn-label" data-i18n="btn_send_to_image_edit">An Image Edit</span>
+          </button>
+          <span class="bg-remove-wrap" id="bgRemoveWrap" data-order-id="bgRemoveWrap" draggable="true">
+            <button class="btn-action atelier-icon-btn" id="btnRemoveBg" title="Hintergrund entfernen (freistellen)" data-i18n-title="btn_remove_bg_title" disabled>
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg>
+              <span class="btn-label" data-i18n="btn_remove_bg">Hintergrund entf.</span>
+            </button>
+            <span class="help-badge-wrap" id="bgRemoveHelpWrap">
+              <button type="button" class="help-circle-btn" id="btnBgRemoveHelp" aria-label="Info" data-i18n-aria-label="bg_remove_help_aria" title="Warum inaktiv?" data-i18n-title="bg_remove_help_title">?</button>
+              <div class="help-popover" id="bgRemoveHelpPopover" role="tooltip"></div>
             </span>
-          </div>
-          <div class="action-group">
-            <button class="btn-action btn-compact-icon" id="btnToggleCompare" data-compact-icon="↔️" title="Vorher/Nachher-Vergleich (Original vs. SeedVR2)" data-i18n-title="btn_compare_title" style="display:none;"><span class="btn-label" data-i18n="btn_compare">↔️ Vergleich</span></button>
-            <button class="btn-action btn-compact-icon" id="btnFullscreen" data-compact-icon="⛶" title="Vollbild-Vorschau" data-i18n-title="btn_fullscreen_title"><span class="btn-label" data-i18n="btn_fullscreen">⛶ Vollbild</span></button>
-          </div>
+          </span>
+          <button class="btn-action atelier-icon-btn" id="btnToggleCompare" data-order-id="btnToggleCompare" draggable="true" title="Vorher/Nachher-Vergleich (Original vs. SeedVR2)" data-i18n-title="btn_compare_title" style="display:none;">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+            <span class="btn-label" data-i18n="btn_compare">Vergleich</span>
+          </button>
+          <button class="btn-action atelier-icon-btn" id="btnFullscreen" data-order-id="btnFullscreen" draggable="true" title="Vollbild-Vorschau" data-i18n-title="btn_fullscreen_title">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+            <span class="btn-label" data-i18n="btn_fullscreen">Vollbild</span>
+          </button>
         </div>
         <div class="viewer-actions-row">
           <div class="action-group">
@@ -4289,7 +4318,7 @@
   <!-- Toast Notification Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="/app.js?v=4.12"></script>
+  <script src="/app.js?v=4.13"></script>
   <script src="/gif_module.js?v=0.79"></script>
   <script src="/gallery_module.js?v=6"></script>
   <script src="/video_module.js?v=1.00"></script>

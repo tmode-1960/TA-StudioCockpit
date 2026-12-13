@@ -11538,3 +11538,55 @@ if (document.readyState === "loading") {
     initModelDownloader();
   }
 })();
+
+// ==============================================================================
+// Draggable Atelier Icon Toolbar Order Persistence
+// ==============================================================================
+(function () {
+  function initToolbarDrag() {
+    const bar = document.getElementById("viewerIconToolbar");
+    if (!bar) return;
+    const STORAGE_KEY = "tAStudio.viewerActionOrder";
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      if (Array.isArray(saved) && saved.length) {
+        saved.forEach((id) => {
+          const el = bar.querySelector(`[data-order-id="${id}"]`);
+          if (el) bar.appendChild(el);
+        });
+      }
+    } catch (_) {}
+
+    let dragged = null;
+    bar.addEventListener("dragstart", (e) => {
+      const target = e.target.closest("[data-order-id]");
+      if (!target) return;
+      dragged = target;
+      target.classList.add("is-dragging");
+      e.dataTransfer.effectAllowed = "move";
+    });
+    bar.addEventListener("dragend", () => {
+      if (dragged) dragged.classList.remove("is-dragging");
+      dragged = null;
+      try {
+        const order = Array.from(bar.querySelectorAll("[data-order-id]")).map((el) => el.dataset.orderId);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(order));
+      } catch (_) {}
+    });
+    bar.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      if (!dragged) return;
+      const over = e.target.closest("[data-order-id]");
+      if (!over || over === dragged) return;
+      const rect = over.getBoundingClientRect();
+      const after = e.clientX > rect.left + rect.width / 2;
+      bar.insertBefore(dragged, after ? over.nextSibling : over);
+    });
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initToolbarDrag);
+  } else {
+    initToolbarDrag();
+  }
+})();
