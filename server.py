@@ -41,7 +41,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "4.08"
+APP_VERSION = "4.09"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -3058,16 +3058,15 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                 continue
             m_copy = dict(m)
             is_installed = True
-            if m.get("available") is False or m.get("installed") is False:
+            refs = self._extract_model_refs(m) if installed_paths else []
+            if refs:
+                is_installed = any(
+                    ((norm := r.lower().replace("\\", "/")) in installed_paths)
+                    or (os.path.basename(norm) in installed_basenames)
+                    for r in refs
+                )
+            elif m.get("available") is False or m.get("installed") is False:
                 is_installed = False
-            elif installed_paths:
-                refs = self._extract_model_refs(m)
-                if refs:
-                    is_installed = any(
-                        ((norm := r.lower().replace("\\", "/")) in installed_paths)
-                        or ("/" not in norm and norm in installed_basenames)
-                        for r in refs
-                    )
             m_copy["installed"] = is_installed
             models_out.append(m_copy)
             if is_installed:
