@@ -41,7 +41,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "4.15"
+APP_VERSION = "4.16"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -2104,7 +2104,10 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
         elif path == "/api/ui/titlebar_theme":
             try:
                 data = json.loads((post_body or b"{}").decode("utf-8"))
-                _apply_windows_titlebar_theme(str(data.get("theme") or "obsidian"))
+                _apply_windows_titlebar_theme(
+                    str(data.get("theme") or "obsidian"),
+                    str(data.get("accent_rgb") or ""),
+                )
                 self.send_json({"status": "ok"})
             except Exception as e:
                 self.send_json({"error": str(e)}, status=400)
@@ -8075,7 +8078,7 @@ def _handle_models_download(handler, post_body):
 
 
 _THEME_TITLEBAR_COLORS = {
-    "obsidian": ("#09090c", "#f4f4f7", 1),
+    "obsidian": ("#171324", "#f4f4f7", 1),
     "midnight": ("#0f1117", "#e7e9f0", 1),
     "charcoal": ("#121110", "#ede9e4", 1),
     "plum": ("#15101c", "#f2ebf8", 1),
@@ -8092,12 +8095,20 @@ def _hex_to_colorref(h):
     return (b << 16) | (g << 8) | r
 
 
-def _apply_windows_titlebar_theme(theme_base="obsidian"):
+def _apply_windows_titlebar_theme(theme_base="obsidian", accent_rgb=""):
     if sys.platform != "win32":
         return
     try:
         import ctypes
         bg_hex, txt_hex, is_dark = _THEME_TITLEBAR_COLORS.get(theme_base, _THEME_TITLEBAR_COLORS["obsidian"])
+        if theme_base == "obsidian" and accent_rgb:
+            parts = [int(x.strip()) for x in accent_rgb.split(",") if x.strip().isdigit()]
+            if len(parts) == 3:
+                br, bg, bb = 18, 18, 26
+                r = min(255, int(parts[0] * 0.09 + br * 0.91))
+                g = min(255, int(parts[1] * 0.09 + bg * 0.91))
+                b = min(255, int(parts[2] * 0.09 + bb * 0.91))
+                bg_hex = f"#{r:02x}{g:02x}{b:02x}"
         hwnd = ctypes.windll.user32.FindWindowW(None, "thomo.ART StudioCockpit")
         if not hwnd:
             return

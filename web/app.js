@@ -1782,10 +1782,11 @@
     document.documentElement.setAttribute("data-theme", safeBase);
     document.documentElement.setAttribute("data-accent", safeAccent);
     try {
+      const accRgb = getComputedStyle(document.documentElement).getPropertyValue("--accent-rgb").trim();
       fetch("/api/ui/titlebar_theme", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ theme: safeBase }),
+        body: JSON.stringify({ theme: safeBase, accent_rgb: accRgb }),
       }).catch(() => {});
     } catch (_) {}
     if (safeAccent === "custom") {
