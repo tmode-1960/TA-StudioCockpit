@@ -715,4 +715,11 @@
       renderActiveSubTab();
     }
   });
+
+  document.addEventListener("DOMContentLoaded", () => {
+    initModelsModule();
+    if (document.getElementById("moduleModelsView")?.style.display !== "none") {
+      renderActiveSubTab();
+    }
+  });
 })();

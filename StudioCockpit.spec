@@ -25,6 +25,7 @@ a = Analysis(
         ('web/gif_module.js', 'web'),
         ('web/gallery_module.js', 'web'),
         ('web/video_module.js', 'web'),
+        ('web/models_module.js', 'web'),
         ('web/prompt_library.js', 'web'),
         ('web/style_library.js', 'web'),
         ('web/style.css', 'web'),
