@@ -2,6 +2,11 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.87] – 2026-12-13
+### VideoMaker — Fix `SpokenLine` `schema_version` Error in MiniMax H3 Director
+- **Director Storyboard Workflow (`modules/video_comfy.py`):**
+  - Added `"schema_version": 1` to `spoken_entries` inside `build_director_storyboard_workflow()`, fixing `SchemaError: shots.shots[0].spoken[0].schema_version: expected 1, got None` in `ComfyUI-MiniMaxH3-Director` whenever scenes contain spoken dialogue.
+
 ## [v3.85] – 2026-12-12
 ### Header — Responsive Overflow Fix for Smaller Monitors (`<= 1680px`)
 - **Top Bar Layout (`web/style.css`, `web/index.html`):**

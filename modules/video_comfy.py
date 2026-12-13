@@ -2504,6 +2504,7 @@ class ComfyClient:
             spoken_entries = []
             if dlg_text:
                 spoken_entries.append({
+                    "schema_version": 1,
                     "speaker": subj_name or "S1",
                     "language": "English" if dlg_lang.lower().startswith("en") else "German",
                     "text": dlg_text,
