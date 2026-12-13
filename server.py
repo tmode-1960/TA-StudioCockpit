@@ -41,7 +41,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "3.98"
+APP_VERSION = "3.99"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -1987,6 +1987,12 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
         elif path == "/api/presets":
             self.handle_presets()
             return
+        elif path == "/api/models/catalog":
+            _handle_models_catalog(self)
+            return
+        elif path == "/api/models/download/status":
+            _handle_models_download_status(self)
+            return
         elif path == "/api/plato_keys":
             self.handle_plato_keys()
             return
@@ -2088,6 +2094,13 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
             return
         elif path == "/api/generate":
             self.handle_generate(post_body)
+            return
+        elif path == "/api/models/download":
+            _handle_models_download(self, post_body)
+            return
+        elif path == "/api/models/download/cancel":
+            _handle_models_download_cancel(self)
+            return
             return
         elif path == "/api/image-edit/run":
             self.handle_image_edit_run(post_body)
@@ -7783,6 +7796,214 @@ def main():
         httpd.serve_forever()
     except KeyboardInterrupt:
         print("\nServer beendet.")
+
+
+# ==============================================================================
+# HuggingFace Model Downloader (/api/models/catalog, /download, /status, /cancel)
+# ==============================================================================
+MODEL_DOWNLOAD_CATALOG = [
+    {
+        "id": "flux_dev",
+        "name": "FLUX.1 Dev",
+        "desc": "High-detail 12B base model (Gated: HF Token erforderlich)",
+        "gated": True,
+        "items": [
+            {"role": "model", "label": "FLUX.1 Dev (bf16)", "repo": "black-forest-labs/FLUX.1-dev", "file": "flux1-dev.safetensors", "subdir": "diffusion_models", "size": "23.8 GB"},
+            {"role": "text_encoder", "label": "T5-XXL (fp16) + CLIP-L", "repo": "comfyanonymous/flux_text_encoders", "file": "t5xxl_fp16.safetensors", "subdir": "text_encoders", "size": "9.8 GB"},
+            {"role": "text_encoder", "label": "CLIP-L", "repo": "comfyanonymous/flux_text_encoders", "file": "clip_l.safetensors", "subdir": "text_encoders", "size": "246 MB"},
+            {"role": "vae", "label": "FLUX VAE (ae.safetensors)", "repo": "black-forest-labs/FLUX.1-dev", "file": "ae.safetensors", "subdir": "vae", "size": "335 MB"},
+        ],
+    },
+    {
+        "id": "flux_schnell",
+        "name": "FLUX.1 Schnell",
+        "desc": "Fast 4-Step FLUX model (Apache 2.0, kein Token nötig)",
+        "gated": False,
+        "items": [
+            {"role": "model", "label": "FLUX.1 Schnell (bf16)", "repo": "black-forest-labs/FLUX.1-schnell", "file": "flux1-schnell.safetensors", "subdir": "diffusion_models", "size": "23.8 GB"},
+            {"role": "text_encoder", "label": "T5-XXL (fp8_e4m3fn)", "repo": "comfyanonymous/flux_text_encoders", "file": "t5xxl_fp8_e4m3fn.safetensors", "subdir": "text_encoders", "size": "4.9 GB"},
+            {"role": "text_encoder", "label": "CLIP-L", "repo": "comfyanonymous/flux_text_encoders", "file": "clip_l.safetensors", "subdir": "text_encoders", "size": "246 MB"},
+            {"role": "vae", "label": "FLUX VAE (ae.safetensors)", "repo": "black-forest-labs/FLUX.1-schnell", "file": "ae.safetensors", "subdir": "vae", "size": "335 MB"},
+        ],
+    },
+    {
+        "id": "z_image_turbo",
+        "name": "Z-Image Turbo",
+        "desc": "Schnelles 8-Step Photorealismus & Anime Modell",
+        "gated": False,
+        "items": [
+            {"role": "model", "label": "Z-Image Turbo (bf16)", "repo": "Comfy-Org/z_image_turbo", "file": "split_files/diffusion_models/z_image_turbo_bf16.safetensors", "subdir": "diffusion_models", "size": "12.3 GB"},
+            {"role": "text_encoder", "label": "Qwen 3 4B Textencoder", "repo": "Comfy-Org/z_image_turbo", "file": "split_files/text_encoders/qwen_3_4b.safetensors", "subdir": "text_encoders", "size": "8.0 GB"},
+            {"role": "vae", "label": "AE VAE", "repo": "Comfy-Org/z_image_turbo", "file": "split_files/vae/ae.safetensors", "subdir": "vae", "size": "335 MB"},
+        ],
+    },
+    {
+        "id": "wan21_t2v",
+        "name": "Wan 2.1 (14B / 1.3B)",
+        "desc": "Video & Image Generation (Wan 2.1)",
+        "gated": False,
+        "items": [
+            {"role": "model", "label": "Wan 2.1 T2V 1.3B (bf16)", "repo": "Comfy-Org/Wan_2.1_ComfyUI_repackaged", "file": "split_files/diffusion_models/wan2.1_t2v_1.3B_bf16.safetensors", "subdir": "diffusion_models", "size": "2.8 GB"},
+            {"role": "text_encoder", "label": "UMT5-XXL (fp8_e4m3fn)", "repo": "Comfy-Org/Wan_2.1_ComfyUI_repackaged", "file": "split_files/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors", "subdir": "text_encoders", "size": "6.7 GB"},
+            {"role": "vae", "label": "Wan 2.1 VAE", "repo": "Comfy-Org/Wan_2.1_ComfyUI_repackaged", "file": "split_files/vae/wan_2.1_vae.safetensors", "subdir": "vae", "size": "254 MB"},
+        ],
+    },
+]
+
+_HF_DL_LOCK = threading.Lock()
+_HF_DL_STATE = {
+    "active": False,
+    "cancel": False,
+    "current_file": "",
+    "queue_index": 0,
+    "queue_total": 0,
+    "percent": 0.0,
+    "downloaded_mb": 0.0,
+    "total_mb": 0.0,
+    "speed_mb_s": 0.0,
+    "error": "",
+    "done": False,
+}
+
+
+def _get_models_base_dir():
+    cfg = load_config()
+    extra = str(cfg.get("extra_models_dir") or "").strip()
+    if extra and os.path.isdir(extra):
+        return extra
+    comfy = str(cfg.get("comfy_dir") or "").strip()
+    if comfy:
+        m = os.path.join(comfy, "models")
+        if os.path.isdir(m):
+            return m
+        if os.path.isdir(comfy):
+            return m
+    return os.path.join(BASE_DIR, "models")
+
+
+def _handle_models_catalog(handler):
+    base = _get_models_base_dir()
+    out = []
+    for entry in MODEL_DOWNLOAD_CATALOG:
+        items = []
+        for it in entry["items"]:
+            fname = os.path.basename(it["file"])
+            dest = os.path.join(base, it["subdir"], fname)
+            items.append({
+                **it,
+                "filename": fname,
+                "installed": os.path.isfile(dest) and os.path.getsize(dest) > 1024,
+            })
+        out.append({**entry, "items": items})
+    handler.send_json({"models_dir": base, "catalog": out})
+
+
+def _handle_models_download_status(handler):
+    with _HF_DL_LOCK:
+        handler.send_json(dict(_HF_DL_STATE))
+
+
+def _handle_models_download_cancel(handler):
+    with _HF_DL_LOCK:
+        _HF_DL_STATE["cancel"] = True
+    handler.send_json({"status": "cancelling"})
+
+
+def _hf_download_worker(tasks, hf_token):
+    base = _get_models_base_dir()
+    total_tasks = len(tasks)
+    try:
+        for idx, it in enumerate(tasks, start=1):
+            with _HF_DL_LOCK:
+                if _HF_DL_STATE["cancel"]:
+                    _HF_DL_STATE["error"] = "Abgebrochen"
+                    break
+                _HF_DL_STATE["queue_index"] = idx
+                _HF_DL_STATE["queue_total"] = total_tasks
+                _HF_DL_STATE["current_file"] = os.path.basename(it["file"])
+                _HF_DL_STATE["percent"] = 0.0
+                _HF_DL_STATE["downloaded_mb"] = 0.0
+                _HF_DL_STATE["total_mb"] = 0.0
+                _HF_DL_STATE["speed_mb_s"] = 0.0
+
+            dest_dir = os.path.join(base, it["subdir"])
+            os.makedirs(dest_dir, exist_ok=True)
+            fname = os.path.basename(it["file"])
+            dest_path = os.path.join(dest_dir, fname)
+            part_path = dest_path + ".part"
+
+            url = f"https://huggingface.co/{it['repo']}/resolve/main/{it['file']}"
+            req = urllib.request.Request(url, headers={"User-Agent": "tA-Studio-Cockpit/1.0"})
+            if hf_token:
+                req.add_header("Authorization", f"Bearer {hf_token}")
+
+            with urllib.request.urlopen(req, timeout=60) as resp:
+                total_bytes = int(resp.headers.get("Content-Length") or 0)
+                downloaded = 0
+                t0 = time.time()
+                with open(part_path, "wb") as f:
+                    while True:
+                        with _HF_DL_LOCK:
+                            if _HF_DL_STATE["cancel"]:
+                                raise RuntimeError("Abgebrochen")
+                        chunk = resp.read(1024 * 512)
+                        if not chunk:
+                            break
+                        f.write(chunk)
+                        downloaded += len(chunk)
+                        elapsed = max(0.05, time.time() - t0)
+                        with _HF_DL_LOCK:
+                            _HF_DL_STATE["downloaded_mb"] = round(downloaded / (1024 * 1024), 1)
+                            _HF_DL_STATE["total_mb"] = round(total_bytes / (1024 * 1024), 1) if total_bytes else 0.0
+                            _HF_DL_STATE["percent"] = round((downloaded / total_bytes) * 100.0, 1) if total_bytes else 0.0
+                            _HF_DL_STATE["speed_mb_s"] = round((downloaded / (1024 * 1024)) / elapsed, 1)
+
+            if os.path.exists(dest_path):
+                os.remove(dest_path)
+            os.replace(part_path, dest_path)
+
+        with _HF_DL_LOCK:
+            if not _HF_DL_STATE["error"]:
+                _HF_DL_STATE["done"] = True
+                _HF_DL_STATE["percent"] = 100.0
+    except Exception as e:
+        with _HF_DL_LOCK:
+            _HF_DL_STATE["error"] = str(e)
+    finally:
+        with _HF_DL_LOCK:
+            _HF_DL_STATE["active"] = False
+
+
+def _handle_models_download(handler, post_body):
+    try:
+        data = json.loads((post_body or b"{}").decode("utf-8"))
+    except Exception:
+        handler.send_json({"error": "Ungültiges JSON"}, status=400)
+        return
+    tasks = data.get("items") or []
+    hf_token = str(data.get("hf_token") or "").strip()
+    if not tasks:
+        handler.send_json({"error": "Keine Dateien ausgewählt"}, status=400)
+        return
+    with _HF_DL_LOCK:
+        if _HF_DL_STATE["active"]:
+            handler.send_json({"error": "Ein Download läuft bereits"}, status=409)
+            return
+        _HF_DL_STATE.update({
+            "active": True,
+            "cancel": False,
+            "current_file": "",
+            "queue_index": 0,
+            "queue_total": len(tasks),
+            "percent": 0.0,
+            "downloaded_mb": 0.0,
+            "total_mb": 0.0,
+            "speed_mb_s": 0.0,
+            "error": "",
+            "done": False,
+        })
+    threading.Thread(target=_hf_download_worker, args=(tasks, hf_token), daemon=True).start()
+    handler.send_json({"status": "started", "count": len(tasks)})
 
 
 if __name__ == "__main__":

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>thomo.ART StudioCockpit v3.98 (FLEXMOD Edition)</title>
+  <title>thomo.ART StudioCockpit v3.99 (FLEXMOD Edition)</title>
   <link rel="icon" type="image/png" href="/logo.png?v=1.45">
   <link rel="icon" href="/favicon.ico?v=1.45">
   <script>
@@ -127,7 +127,10 @@
         <div class="field-group">
           <div class="field-label" style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 2px;">
             <span class="value-badge" id="modelArchBadge">Z-Image / Wan2.1</span>
-            <button class="btn-action" id="btnEditModelPresets" title="Neues Preset anlegen oder bearbeiten" data-i18n-title="btn_edit_preset_title" style="padding: 3px 9px; font-size: 11px;" data-i18n="btn_edit_preset">✏️ Editor / + Neu</button>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <button class="btn-action" id="btnOpenModelDownloader" title="Modelle, Textencoder & VAE von HuggingFace laden" style="padding: 3px 9px; font-size: 11px;">⬇ Modelle</button>
+              <button class="btn-action" id="btnEditModelPresets" title="Neues Preset anlegen oder bearbeiten" data-i18n-title="btn_edit_preset_title" style="padding: 3px 9px; font-size: 11px;" data-i18n="btn_edit_preset">✏️ Editor / + Neu</button>
+            </div>
           </div>
           <select id="selModelPreset">
             <option value="ZImage (BF16)" selected>ZImage (BF16)</option>
@@ -4284,11 +4287,38 @@
   <!-- Toast Notification Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="/app.js?v=3.98"></script>
+  <script src="/app.js?v=3.99"></script>
   <script src="/gif_module.js?v=0.79"></script>
   <script src="/gallery_module.js?v=6"></script>
   <script src="/video_module.js?v=1.00"></script>
   <script src="/prompt_library.js?v=1.02"></script>
   <script src="/style_library.js?v=1.02"></script>
+  <!-- HuggingFace Model Downloader Modal -->
+  <div id="modelDownloaderModal" style="display:none; position:fixed; inset:0; z-index:9999; background:rgba(0,0,0,0.72); backdrop-filter:blur(8px); align-items:center; justify-content:center; padding:20px;">
+    <div class="card" style="width:min(760px, 96vw); max-height:86vh; display:flex; flex-direction:column; gap:12px; padding:18px; overflow:hidden;">
+      <div class="card-header" style="justify-content:space-between;">
+        <span class="card-title" style="font-size:15px;">⬇ HuggingFace Model-Downloader</span>
+        <button type="button" id="btnCloseModelDownloader" style="padding:4px 10px;">✕</button>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+        <input type="password" id="hfTokenInput" placeholder="Optional: HuggingFace Token (für Gated Models wie FLUX.1 Dev)" style="flex:1; min-width:240px; padding:7px 10px; border-radius:8px; background:var(--input-bg, rgba(255,255,255,0.05)); border:1px solid var(--line); color:var(--text);">
+        <span id="hfModelsDirLabel" style="font-size:11px; color:var(--mute);"></span>
+      </div>
+      <div id="hfCatalogList" style="flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:10px; padding-right:4px;"></div>
+      <div id="hfDownloadProgressWrap" style="display:none; flex-direction:column; gap:6px; padding:10px; border-radius:10px; background:rgba(var(--accent-rgb), 0.08); border:1px solid var(--accent-border);">
+        <div style="display:flex; justify-content:space-between; font-size:12px;">
+          <span id="hfDownloadStatusText">Bereit...</span>
+          <span id="hfDownloadStatsText"></span>
+        </div>
+        <div style="height:8px; border-radius:999px; background:rgba(255,255,255,0.08); overflow:hidden;">
+          <div id="hfDownloadProgressBar" style="height:100%; width:0%; background:var(--accent); transition:width 0.2s ease;"></div>
+        </div>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" id="btnCancelHfDownload" style="display:none; padding:8px 14px;">Abbrechen</button>
+        <button type="button" id="btnStartHfDownload" class="btn-primary">⬇ Ausgewählte laden</button>
+      </div>
+    </div>
+  </div>
 </body>
 </html>

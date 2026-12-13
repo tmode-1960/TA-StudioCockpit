@@ -11370,3 +11370,131 @@ if (document.readyState === "loading") {
 } else {
   initImageEditModule();
 }
+
+
+// ==============================================================================
+// HuggingFace Model Downloader UI
+// ==============================================================================
+(function () {
+  const modal = document.getElementById("modelDownloaderModal");
+  const btnOpen = document.getElementById("btnOpenModelDownloader");
+  const btnClose = document.getElementById("btnCloseModelDownloader");
+  const listEl = document.getElementById("hfCatalogList");
+  const dirLabel = document.getElementById("hfModelsDirLabel");
+  const tokenInput = document.getElementById("hfTokenInput");
+  const btnStart = document.getElementById("btnStartHfDownload");
+  const btnCancel = document.getElementById("btnCancelHfDownload");
+  const progWrap = document.getElementById("hfDownloadProgressWrap");
+  const progBar = document.getElementById("hfDownloadProgressBar");
+  const statusText = document.getElementById("hfDownloadStatusText");
+  const statsText = document.getElementById("hfDownloadStatsText");
+  if (!modal || !btnOpen) return;
+
+  let pollTimer = null;
+  try {
+    const savedTok = localStorage.getItem("tAStudio.hfToken");
+    if (savedTok && tokenInput) tokenInput.value = savedTok;
+  } catch (_) {}
+
+  async function loadCatalog() {
+    listEl.innerHTML = "<div style='color:var(--mute); padding:12px;'>Lade Modell-Katalog...</div>";
+    try {
+      const res = await fetch("/api/models/catalog");
+      const data = await res.json();
+      if (dirLabel) dirLabel.textContent = "Ziel: " + (data.models_dir || "");
+      listEl.innerHTML = "";
+      (data.catalog || []).forEach((group) => {
+        const box = document.createElement("div");
+        box.style.cssText = "padding:10px 12px; border-radius:10px; border:1px solid var(--line); background:rgba(255,255,255,0.025); display:flex; flex-direction:column; gap:6px;";
+        const hdr = document.createElement("div");
+        hdr.style.cssText = "display:flex; justify-content:space-between; align-items:center;";
+        hdr.innerHTML = `<strong>${group.name}</strong><span style="font-size:11px; color:var(--mute);">${group.desc || ""}</span>`;
+        box.appendChild(hdr);
+
+        (group.items || []).forEach((it) => {
+          const row = document.createElement("label");
+          row.style.cssText = "display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:12px; padding:4px 6px; border-radius:6px; cursor:pointer;";
+          const badge = it.installed
+            ? `<span style="color:#10b981; font-weight:600;">✓ Installiert</span>`
+            : `<span style="color:var(--mute);">${it.size || ""} · ${it.subdir}</span>`;
+          row.innerHTML = `
+            <span style="display:flex; align-items:center; gap:8px;">
+              <input type="checkbox" class="hf-dl-chk" data-repo="${it.repo}" data-file="${it.file}" data-subdir="${it.subdir}" ${it.installed ? "disabled" : ""}>
+              <span><b>[${it.role}]</b> ${it.label}</span>
+            </span>
+            ${badge}
+          `;
+          box.appendChild(row);
+        });
+        listEl.appendChild(box);
+      });
+    } catch (e) {
+      listEl.innerHTML = `<div style="color:var(--danger); padding:12px;">Fehler beim Laden: ${e}</div>`;
+    }
+  }
+
+  async function pollStatus() {
+    try {
+      const res = await fetch("/api/models/download/status");
+      const st = await res.json();
+      progWrap.style.display = "flex";
+      progBar.style.width = `${st.percent || 0}%`;
+      if (st.active) {
+        statusText.textContent = `Lade (${st.queue_index}/${st.queue_total}): ${st.current_file}`;
+        statsText.textContent = `${st.downloaded_mb} / ${st.total_mb} MB (${st.percent}%) · ${st.speed_mb_s} MB/s`;
+        btnStart.disabled = true;
+        btnCancel.style.display = "inline-flex";
+      } else {
+        clearInterval(pollTimer);
+        pollTimer = null;
+        btnStart.disabled = false;
+        btnCancel.style.display = "none";
+        if (st.error) {
+          statusText.textContent = `Fehler: ${st.error}`;
+        } else if (st.done) {
+          statusText.textContent = "✓ Download abgeschlossen!";
+          statsText.textContent = "100%";
+          loadCatalog();
+        }
+      }
+    } catch (_) {}
+  }
+
+  btnOpen.addEventListener("click", () => {
+    modal.style.display = "flex";
+    loadCatalog();
+  });
+  btnClose.addEventListener("click", () => {
+    modal.style.display = "none";
+  });
+  modal.addEventListener("click", (e) => {
+    if (e.target === modal) modal.style.display = "none";
+  });
+
+  btnStart.addEventListener("click", async () => {
+    const items = Array.from(listEl.querySelectorAll(".hf-dl-chk:checked")).map((cb) => ({
+      repo: cb.dataset.repo,
+      file: cb.dataset.file,
+      subdir: cb.dataset.subdir,
+    }));
+    if (!items.length) return;
+    const tok = (tokenInput ? tokenInput.value : "").trim();
+    try {
+      if (tok) localStorage.setItem("tAStudio.hfToken", tok);
+    } catch (_) {}
+    const res = await fetch("/api/models/download", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ items, hf_token: tok }),
+    });
+    if (res.ok) {
+      if (pollTimer) clearInterval(pollTimer);
+      pollTimer = setInterval(pollStatus, 600);
+      pollStatus();
+    }
+  });
+
+  btnCancel.addEventListener("click", async () => {
+    await fetch("/api/models/download/cancel", { method: "POST" });
+  });
+})();
