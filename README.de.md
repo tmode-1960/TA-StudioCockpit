@@ -185,23 +185,10 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
-* **v3.92:**
-  * **UI-Konsistenz — VideoMaker-Kartenoberflächen & universeller DWM-Titelleisten-Sync (`web/style.css`, `server.py`, `web/app.js`):** `.studio-layout-video .card` an die akzentgetönten Kartenoberflächen des Image-Moduls (`--panel2` + `7%` Akzentverlauf/Rahmen) angeglichen sowie `_apply_windows_titlebar_theme()` und `applyTheme()` so angepasst, dass die Windows-Titelleiste bei allen Themes und Custom-Akzenten exakt dem Karten-Hintergrund entspricht.
-
-* **v3.91:**
-  * **VideoMaker — Fortschritt im Render-Button & roter Abbrechen-Button, ComfyUI-Statusfarben & Vision Plato's Keys (`web/index.html`, `web/video_module.js`, `web/style.css`, `server.py`):** Alle 5 VideoMaker-Bereiche (Storyboard, Quick Clip, Morph, Long Clip, Lipsync) zeigen den Fortschritt jetzt wie im Image-Modul direkt im `.btn-generate`-Button mit rotem `.btn-cancel-gen`-Button darunter; `pk_lora_vision`-Keys (`Qwen 3.5 9B/4B/2B`, `Gemma 4 E4B`) in `PLATO_KEY_CATALOG` sowie `Aktiv (Vision)`/`Aktiv (Text)`-Badge & RefPacks-Hinweis ergänzt; grüne/rote ComfyUI-Statusfarben im Header (`is-online`/`is-offline`) wiederhergestellt.
-
-* **v3.90:**
-  * **VideoMaker — Plato's-Key-Projektion nach `LoraLoader` beibehalten (`modules/video_comfy.py`):** `_inject_h3_plato_key_patch()` (`PlatosKeyPatchCLIP`) in `build_native_minimax_workflow()` und `build_long_clip_workflow()` **hinter** die `LoraLoader`-Nodes (`1_lora` / `1_extra_lora`) verschoben, sodass das interne `clip.clone()` des `LoraLoader` die Plato's-Key-Projektions-Hooks nicht mehr verwirft (behebt `mat1 and mat2 shapes cannot be multiplied (1049x4096 and 5120x5376)` bei Turbo + Plato's Key).
-
-* **v3.89:**
-  * **Atelier-UI-Feinschliff, Windows-DWM-Titelleisten-Sync & HuggingFace-Modell-Downloader (`web/style.css`, `web/index.html`, `web/app.js`, `web/gallery_module.js`, `web/gif_module.js`, `server.py`):** `feature/atelier-ui` mit Obsidian-/Atelier-Theme-Polish, Windows-11-DWM-Titelleisten-Farbsynchronisation, verschiebbarer Atelier-SVG-Icon-Leiste für Preview-Aktionen, Gallery- & DiscordGIF-UI-Feinschliff sowie dem DE/EN HuggingFace-Modell-, Text-Encoder- & VAE-Downloader (inkl. WSL/UNC-Pfadübersetzung, rekursivem Unterordner-Scan und MOSS-Image-/Krea-2-/Qwen-Image-2.1-/Z-Image-Aliasen) gemergt.
-
-* **v3.88:**
-  * **VideoMaker — Opt-In Plato's Keys Support für MiniMax H3 (`modules/video_comfy.py`, `modules/video_maker.py`, `web/index.html`, `web/video_module.js`, `web/app.js`):** Opt-In-Unterstützung für `PlatosKeyPatchCLIP` (`ComfyUI-H3-Text-Encoders`) in allen MiniMax-H3-Video-Workflows (Director, Quick Clip, Long Clip, Retake Stitch, Lipsync und MiniMax H3 Image) ergänzt – inklusive automatischer Auflösung des passenden kleineren Donor-Encoders (`Qwen 3.5` / `Gemma 4`) im Pre-Flight-Check sowie `#vm_selPlatoKey` mit **Nodes installieren** / **Keys laden** in der VideoMaker-Seitenleiste.
-
-<details>
-<summary>Ältere Releases (v1.21 – v3.87)</summary>
+* **v3.92 (v3.88 – v3.92):**
+  * **Atelier-UI, universeller DWM-Titelleisten-Sync & ComfyUI-Statusfarben (`web/style.css`, `web/index.html`, `web/app.js`, `web/gallery_module.js`, `web/gif_module.js`, `server.py`):** `feature/atelier-ui` mit Obsidian-Standardtheme, einheitlichen akzentgetönten `.card`-Oberflächen in Image Studio & VideoMaker, universeller Windows-DWM-Titelleiste passend zu `--panel2` + Akzent in allen Themes, verschiebbarer Atelier-Preview-Leiste und wiederhergestellten grünen/roten ComfyUI-Statusfarben im Header gemergt.
+  * **HuggingFace-Modell-Downloader (`server.py`, `web/index.html`, `web/app.js`):** DE/EN HuggingFace-Modell-, Text-Encoder- & VAE-Downloader mit `extra_model_paths.yaml`-/WSL-UNC-Pfaderkennung sowie MOSS-Image-, Krea-2-, Qwen-Image-2.1- und Z-Image-Aliasen ergänzt.
+  * **VideoMaker — Plato's Keys (inkl. Vision), `LoraLoader`-Fix & Button-Fortschritt (`modules/video_comfy.py`, `modules/video_maker.py`, `server.py`, `web/index.html`, `web/video_module.js`):** Opt-In-Support für `PlatosKeyPatchCLIP` (inkl. `pk_lora_vision`-Keys für Multi-Ref/RefPacks) ergänzt, `PlatosKeyPatchCLIP` hinter `LoraLoader` verschoben (damit `clip.clone()` die Projektions-Hooks nicht verwirft) und alle 5 VideoMaker-Render-Buttons auf den Inline-Fortschritt im `.btn-generate`-Button mit rotem `.btn-cancel-gen`-Button darunter umgestellt.
 
 * **v3.87:**
   * **VideoMaker — `SpokenLine`-`schema_version`-Fehler behoben (`modules/video_comfy.py`):** `"schema_version": 1` in `spoken_entries` innerhalb von `build_director_storyboard_workflow()` ergänzt, um `SchemaError: shots.shots[0].spoken[0].schema_version: expected 1, got None` in `ComfyUI-MiniMaxH3-Director` bei Szenen mit gesprochenem Dialog zu beheben.
@@ -214,6 +201,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 * **v3.82:**
   * **Nativer Datei-Dialog — Zweites Fenster beim Abbrechen behoben (`server.py`):** `_pick_native_path()` prüft nun, ob `pywebview.windows[0].create_file_dialog()` ausgeführt wurde, sodass beim Klick auf **Abbrechen** kein zweiter `tkinter`-Fallback-Dialog mehr geöffnet wird.
+
+<details>
+<summary>Ältere Releases (v1.21 – v3.81)</summary>
 
 * **v3.81:**
   * **Image Studio — Modul-Unterordner ausblenden & Lösch-Fix bei auto-erkanntem Ausgabeordner (`server.py`):** `scan_output_images()` überspringt nun konfigurierte `image_edit_output_dir`-, `video_output_dir`- und `music_output_dir`-Unterordner innerhalb von `output_dir`, sodass Image-Edit-Bilder nicht mehr im Image-Studio-Filmstreifen erscheinen; zudem verwendet `handle_delete_image()` jetzt `get_output_dir()` (inkl. ComfyUI-Auto-Erkennung).

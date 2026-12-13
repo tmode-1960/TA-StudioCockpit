@@ -3,41 +3,18 @@
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
 ## [v3.92] – 2026-12-13
-### UI Consistency — VideoMaker Card Surfaces & Universal DWM Titlebar Sync
-- **VideoMaker Card Surfaces (`web/style.css`):**
-  - Removed the flat `background: var(--panel)` / `border: 1px solid var(--line)` override from `.studio-layout-video .card` and applied the shared accent-tinted `.card` surface (`linear-gradient(180deg, rgba(var(--accent-rgb), 0.07) 0%, var(--panel2) 100%)` and `rgba(var(--accent-rgb), 0.16)` border) across VideoMaker so all sections match the Image Studio cards.
-- **Windows DWM Titlebar Color Sync (`server.py`, `web/app.js`):**
-  - Updated `_THEME_TITLEBAR_COLORS` to each theme's `--panel2` base and blended `accent_rgb` (`7%`) across **all** base themes (not only Obsidian) in `_apply_windows_titlebar_theme()`, and moved the `/api/ui/titlebar_theme` call in `applyTheme()` after custom accent CSS variables are applied so the Windows titlebar matches the card background everywhere.
-
-## [v3.91] – 2026-12-13
-### VideoMaker — Button Progress & Cancel Controls, ComfyUI Status Colors & Vision Plato's Keys
-- **Unified VideoMaker Progress & Cancel Buttons (`web/index.html`, `web/video_module.js`):**
-  - Replaced the separate progress boxes across all 5 VideoMaker modes (Director/Storyboard, Quick Clip, Morph & Transform, Long Clip, and Lipsync & Avatar) with Image-Module-style `.btn-generate` buttons showing inline progress fill, percentage, elapsed timer, and stage text, paired with a red `.btn-cancel-gen` cancel button directly underneath.
-- **Vision-Enabled Plato's Keys (`server.py`, `web/video_module.js`):**
-  - Added `pk_lora_vision` keys (`Qwen 3.5 9B/4B/2B` and `Gemma 4 E4B` from `Alissonerdx/TE-PK-Minimax-H3`) to `PLATO_KEY_CATALOG` for Multi-Ref / RefPacks identity consistency, updated `#vm_platoKeyBadge` to distinguish `Active (Vision)` vs `Active (Text)`, and added an inline RefPacks tip when a text-only Plato's Key is active.
-- **ComfyUI Header Status Colors (`web/style.css`):**
-  - Restored explicit green (`is-online`) and red (`is-offline`) styling on `.btn-launch-comfy` so Atelier button overrides no longer mask the running/offline ComfyUI status colors.
-
-## [v3.90] – 2026-12-13
-### VideoMaker — Fix Plato's Key Projection Dropped by Turbo / Extra `LoraLoader`
-- **MiniMax H3 Quick Clip & Long Clip Workflows (`modules/video_comfy.py`):**
-  - Moved `_inject_h3_plato_key_patch()` (`PlatosKeyPatchCLIP`) **after** the `LoraLoader` nodes (`1_lora` for the 8-step Turbo LoRA and `1_extra_lora`) in `build_native_minimax_workflow()` and `build_long_clip_workflow()`.
-  - Previously, `LoraLoader` called `clip.clone()`, which discarded `PlatosKeyPatchCLIP`'s instance-method wrappers (`tokenize` / `encode_from_tokens_scheduled`) and caused donor encoders like Qwen 3.5 9B to output unprojected `4096`-dim embeddings instead of `5120`-dim embeddings (`RuntimeError: mat1 and mat2 shapes cannot be multiplied (1049x4096 and 5120x5376)`).
-
-## [v3.89] – 2026-12-13
-### Atelier UI Polish, Windows DWM Titlebar Sync & HuggingFace Model Downloader
-- **Atelier UI & Theme System (`web/style.css`, `web/index.html`, `web/app.js`, `web/gallery_module.js`, `web/gif_module.js`, `server.py`):**
-  - Merged `feature/atelier-ui`: set **Obsidian** as default theme with distinct **Midnight** tokens, Atelier glow/tinted glass cards across all themes, sleek scrollbars, Windows 11 DWM titlebar color sync with active theme/accent, draggable Atelier SVG icon pill bar for preview actions, grayed-out disabled toolbar icons, unified T2I/I2I active badge, standalone card-header titles with `?` at the end, Gallery & DiscordGIF Atelier UI polish, and adjusted `col-setup` / `col-prompt` column widths.
+### Atelier UI, HuggingFace Model Downloader & VideoMaker Plato's Keys Update (v3.88 – v3.92)
+- **Atelier UI & Universal Windows DWM Titlebar Sync (`web/style.css`, `web/index.html`, `web/app.js`, `web/gallery_module.js`, `web/gif_module.js`, `server.py`):**
+  - Merged `feature/atelier-ui`: set **Obsidian** as default theme with distinct **Midnight** tokens, unified accent-tinted `.card` surfaces (`--panel2` + 7% accent gradient/border) across Image Studio and VideoMaker (`.studio-layout-video .card`), sleek scrollbars, draggable Atelier SVG icon pill bar for preview actions, grayed-out disabled toolbar icons, unified T2I/I2I active badge, standalone card-header titles with `?` at the end, Gallery & DiscordGIF Atelier UI polish, and adjusted `col-setup` / `col-prompt` column widths.
+  - Updated `_THEME_TITLEBAR_COLORS`, `_apply_windows_titlebar_theme()`, and `applyTheme()` so the Windows DWM titlebar matches the tinted `--panel2` card background across **all** themes and custom accent colors, and restored explicit green (`is-online`) / red (`is-offline`) styling on `.btn-launch-comfy`.
 - **HuggingFace Model, Text Encoder & VAE Downloader (`server.py`, `web/index.html`, `web/app.js`):**
   - Added the localized (DE/EN) HuggingFace Model Downloader modal (`#modelDownloaderModal`) with automatic `models` directory & `extra_model_paths.yaml` detection (including WSL UNC path translation), recursive subfolder scanning, basename matching for subfolder model presets, and support/aliases for MOSS-Image (`Comfy-Org/MOSS-Image`), Krea 2 (`sickOllie`), Qwen-Image 2.1, and Z-Image.
-
-## [v3.88] – 2026-12-13
-### VideoMaker — Opt-In Plato's Keys Support for MiniMax H3
-- **Workflow Routing & Pre-Flight Checks (`modules/video_comfy.py`, `modules/video_maker.py`):**
-  - Added `_resolve_h3_plato_donor_clip()` and `_inject_h3_plato_key_patch()` (`PlatosKeyPatchCLIP` from `ComfyUI-H3-Text-Encoders`) across MiniMax H3 video workflows (`build_director_storyboard_workflow()`, `build_native_quick_clip_workflow()`, `build_native_long_clip_workflow()`, `build_lipsync_workflow()`, and `build_minimax_image_workflow()`).
-  - Updated `resolve_minimax_models()`, `resolve_minimax_image_models()`, and `check_minimax_render_prerequisites()` to resolve the matching smaller donor text encoder (`Qwen 3.5 9B/4B/2B/0.8B` or `Gemma 4 E4B/E2B`) when an H3 Plato's Key is selected instead of requiring the 32B encoder, and wired `plato_key` through `/api/video/render`, `/api/video/render_scene`, `/api/video/render_quick_clip`, `/api/video/render_long_clip`, `/api/video/retake_clip`, and `/api/video/render_lipsync`.
-- **VideoMaker UI (`web/index.html`, `web/video_module.js`, `web/app.js`):**
-  - Added the opt-in **🔑 Plato's Key (H3 Opt-in)** selector (`#vm_selPlatoKey`), status badge (`#vm_platoKeyBadge`), **Nodes installieren** (`#vm_btnInstallPlatoH3`), and **Keys laden** (`#vm_btnPlatoKeySettings`) controls in VideoMaker's left sidebar, persisted in UI state and synced with Settings via `plato-keys-updated`.
+- **VideoMaker — Opt-In Plato's Keys (incl. Vision Keys) & Workflow Fixes (`modules/video_comfy.py`, `modules/video_maker.py`, `server.py`, `web/index.html`, `web/video_module.js`, `web/app.js`):**
+  - Added opt-in `PlatosKeyPatchCLIP` (`ComfyUI-H3-Text-Encoders`) support across MiniMax H3 Director, Quick Clip, Long Clip, Retake Stitch, Lipsync, and MiniMax H3 Image workflows, resolving matching smaller donor encoders (`Qwen 3.5` / `Gemma 4`) in pre-flight checks and adding `#vm_selPlatoKey` with **Nodes installieren** / **Keys laden** shortcuts in VideoMaker.
+  - Added `pk_lora_vision` keys (`Qwen 3.5 9B/4B/2B` and `Gemma 4 E4B` from `Alissonerdx/TE-PK-Minimax-H3`) to `PLATO_KEY_CATALOG` for Multi-Ref / RefPacks identity consistency, `Active (Vision)` / `Active (Text)` badge distinction, and an inline RefPacks tip when a text-only key is active.
+  - Moved `_inject_h3_plato_key_patch()` **after** `LoraLoader` nodes (`1_lora` / `1_extra_lora`) in `build_native_minimax_workflow()` and `build_long_clip_workflow()` so `LoraLoader`'s internal `clip.clone()` no longer strips Plato's Key projection hooks (fixing `mat1 and mat2 shapes cannot be multiplied (1049x4096 and 5120x5376)`).
+- **VideoMaker — Unified Button Progress & Red Cancel Controls (`web/index.html`, `web/video_module.js`):**
+  - Unified all 5 VideoMaker render buttons (Director/Storyboard, Quick Clip, Morph & Transform, Long Clip, and Lipsync & Avatar) with Image-Module-style `.btn-generate` inline progress fill, percentage, elapsed timer, and stage text, paired with a red `.btn-cancel-gen` cancel button directly underneath.
 
 ## [v3.87] – 2026-12-13
 ### VideoMaker — Fix `SpokenLine` `schema_version` Error in MiniMax H3 Director
