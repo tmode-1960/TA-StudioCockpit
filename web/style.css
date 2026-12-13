@@ -913,6 +913,7 @@ body.is-resizing-cols {
 .card.collapsible .card-header {
   cursor: pointer;
   user-select: none;
+  flex-wrap: nowrap;
 }
 .card.collapsible .card-header::after {
   content: "▾";
