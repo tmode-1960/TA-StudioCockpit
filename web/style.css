@@ -6607,10 +6607,26 @@ button:not(.btn-primary):not(.theme-accent-dot):not(.card-help-btn):is(.active, 
 
 /* === Subtle Accent-Tinted Card Surfaces (All Themes) === */
 .card {
-  background: linear-gradient(180deg, rgba(var(--accent-rgb), 0.065) 0%, var(--glass-bg, var(--panel2)) 100%);
+  background: linear-gradient(180deg, rgba(var(--accent-rgb), 0.07) 0%, var(--panel2) 100%);
   border-color: rgba(var(--accent-rgb), 0.16);
 }
 
 .card:hover {
   border-color: rgba(var(--accent-rgb), 0.30);
+}
+
+/* Light-Theme Button Adjustments (Pastel Pink & Studio Light) */
+:root[data-theme="pastel_pink"] button:not(.btn-primary):not(.theme-accent-dot):not(.card-help-btn):not(.gal-lb-close):not(.gal-lb-nav),
+:root[data-theme="pastel_pink"] .btn:not(.btn-primary),
+:root[data-theme="pastel_pink"] .tab-btn,
+:root[data-theme="pastel_pink"] .chip,
+:root[data-theme="pastel_pink"] .preset-chip,
+:root[data-theme="studio_light"] button:not(.btn-primary):not(.theme-accent-dot):not(.card-help-btn):not(.gal-lb-close):not(.gal-lb-nav),
+:root[data-theme="studio_light"] .btn:not(.btn-primary),
+:root[data-theme="studio_light"] .tab-btn,
+:root[data-theme="studio_light"] .chip,
+:root[data-theme="studio_light"] .preset-chip {
+  background: rgba(0, 0, 0, 0.04);
+  border-color: rgba(0, 0, 0, 0.12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
 }
