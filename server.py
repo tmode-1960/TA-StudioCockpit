@@ -7927,7 +7927,22 @@ MODEL_DOWNLOAD_CATALOG = [
         "items": [
             {"role": "model", "label": "MOSS-Image Base (bf16)", "repo": "Comfy-Org/MOSS-Image", "file": "diffusion_models/moss_image_base_bf16.safetensors", "subdir": "diffusion_models", "size": ""},
             {"role": "model", "label": "MOSS-Image SFT (bf16)", "repo": "Comfy-Org/MOSS-Image", "file": "diffusion_models/moss_image_sft_bf16.safetensors", "subdir": "diffusion_models", "size": ""},
-            {"role": "text_encoder", "label": "Qwen 3.5 9B (bf16)", "repo": "Comfy-Org/MOSS-Image", "file": "text_encoders/qwen3.5_9b_bf16.safetensors", "subdir": "text_encoders", "size": ""},
+            {
+                "role": "text_encoder",
+                "label": "Qwen 3.5 9B (bf16)",
+                "repo": "Comfy-Org/MOSS-Image",
+                "file": "text_encoders/qwen3.5_9b_bf16.safetensors",
+                "aliases": [
+                    "qwen3.5_9b_moss_image_sft_w4a8_gptq.safetensors",
+                    "qwen3.5_9b_moss_image_sft_bf16.safetensors",
+                    "qwen3.5_9b_int8_convrot.safetensors",
+                    "qwen3.5_9b_w4a8_gptq.safetensors",
+                    "qwen3.5_9b_fp8_scaled.safetensors",
+                    "qwen_3.5_9b.safetensors",
+                ],
+                "subdir": "text_encoders",
+                "size": "",
+            },
             {"role": "vae", "label": "FLUX2 VAE", "repo": "Comfy-Org/MOSS-Image", "file": "vae/flux2-vae.safetensors", "subdir": "vae", "size": ""},
         ],
     },
