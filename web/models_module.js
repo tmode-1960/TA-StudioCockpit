@@ -42,20 +42,22 @@
 
   function roleRank(role) {
     const r = String(role || "").toLowerCase();
-    if (r === "model" || r === "diffusion_model" || r === "checkpoint" || r === "unet") return 1;
-    if (r === "text_encoder" || r === "clip") return 2;
+    if (r === "model" || r === "diffusion_model" || r === "diffusion_models" || r === "checkpoint" || r === "checkpoints" || r === "unet") return 1;
+    if (r === "text_encoder" || r === "text_encoders" || r === "clip" || r === "clip_vision") return 2;
     if (r === "vae") return 3;
-    if (r === "lora") return 4;
-    return 5;
+    if (r === "lora" || r === "loras") return 4;
+    if (r === "upscale_models") return 5;
+    return 6;
   }
 
   function roleLabel(role) {
-    const de = isDe();
     const r = String(role || "").toLowerCase();
-    if (r === "model" || r === "diffusion_model" || r === "checkpoint" || r === "unet") return de ? "Model" : "Model";
-    if (r === "text_encoder" || r === "clip") return "Text-Encoder";
+    if (r === "model" || r === "diffusion_model" || r === "diffusion_models" || r === "checkpoint" || r === "checkpoints" || r === "unet") return "Model";
+    if (r === "text_encoder" || r === "text_encoders" || r === "clip") return "Text-Encoder";
+    if (r === "clip_vision") return "CLIP Vision";
     if (r === "vae") return "VAE";
-    if (r === "lora") return "LoRA";
+    if (r === "lora" || r === "loras") return "LoRA";
+    if (r === "upscale_models") return "Upscaler";
     return role || "File";
   }
 
@@ -479,45 +481,42 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Sub-Tab 3: VideoMaker
+  // Sub-Tab 3: VideoMaker (all VideoMaker packages as cards, no dropdown)
   // ---------------------------------------------------------------------------
   async function renderVideoTab(container) {
     const de = isDe();
-    const vmSel = $("vm_modelTierSelect");
-    const tier = (container.querySelector("#mmVmTierSelect")?.value) || (vmSel ? vmSel.value : "minimax_h3");
     container.innerHTML = `<div class="mm-loading">${de ? "Prüfe VideoMaker-Modelle & Plato's Keys…" : "Checking VideoMaker models & Plato's Keys…"}</div>`;
 
-    const [vmData, _plato] = await Promise.all([
-      fetch(`/api/video/models/check?tier=${encodeURIComponent(tier)}`).then((r) => r.json()).catch(() => null),
+    const videoTiers = [
+      { id: "minimax_h3", title: "MiniMax H3 Video (FL2VA / FastH3)", desc: de ? "Standard Video-Workflows (Director, Quick Clip, Long Clip, Lipsync)" : "Standard video workflows (Director, Quick Clip, Long Clip, Lipsync)" },
+      { id: "morph_lora", title: "🌀 Morph & Transform LoRA", desc: de ? "AnimateDiff-Stil Übergänge" : "AnimateDiff-style transitions" },
+      { id: "relayvsr", title: "✨ RelayVSR AI 2x Upscaler", desc: "480p → 1080p AI Upscaling" },
+      { id: "wan_2.2", title: "Wan 2.2 (TI2V 5B / 14B MoE / LightX2V)", desc: de ? "Alternative Video-Pipeline" : "Alternative video pipeline" },
+      { id: "wan_2.1", title: "Wan 2.1 (Legacy / InfiniteTalk)", desc: de ? "Legacy & InfiniteTalk Workflows" : "Legacy & InfiniteTalk workflows" },
+    ];
+
+    const results = await Promise.all([
+      ...videoTiers.map((t) =>
+        fetch(`/api/video/models/check?tier=${encodeURIComponent(t.id)}`)
+          .then((r) => r.json())
+          .catch(() => null)
+      ),
       fetchPlatoKeys(),
     ]);
 
-    if (!vmData) {
-      container.innerHTML = `<div class="mm-card">${de ? "Fehler beim Prüfen der VideoMaker-Modelle." : "Failed to check VideoMaker models."}</div>`;
-      return;
-    }
+    const tierResults = results.slice(0, videoTiers.length);
+    const primaryData = tierResults.find((d) => d && d.target_dir) || {};
+    const targetDir = primaryData.target_dir || "";
 
     const dirBadge = $("mmModelsDirBadge");
-    if (dirBadge && vmData.target_dir) {
-      dirBadge.textContent = `${de ? "Ziel" : "Target"}: ${vmData.target_dir}`;
+    if (dirBadge && targetDir) {
+      dirBadge.textContent = `${de ? "Ziel" : "Target"}: ${targetDir}`;
     }
-
-    const tierOptionsHtml = vmSel && vmSel.options.length
-      ? Array.from(vmSel.options).map((o) => `<option value="${escapeHtml(o.value)}" ${o.value === tier ? "selected" : ""}>${escapeHtml(o.textContent)}</option>`).join("")
-      : `<option value="minimax_h3" selected>MiniMax H3</option>`;
-
-    const present = (vmData.present_models || []).map((m) => ({ ...m, installed: true }));
-    const missing = (vmData.missing_models || []).map((m) => ({ ...m, installed: false }));
-    const allReq = [...present, ...missing].sort((a, b) => roleRank(a.subdir || a.role) - roleRank(b.subdir || b.role));
-
-    const optPresent = (vmData.optional_present_models || []).map((m) => ({ ...m, installed: true }));
-    const optMissing = (vmData.optional_missing_models || []).map((m) => ({ ...m, installed: false }));
-    const allOpt = [...optPresent, ...optMissing];
 
     const renderVmRow = (m, isOpt = false) => `
       <div class="mm-item-row ${m.installed ? "is-installed" : ""}">
         <div class="mm-item-main">
-          <span class="mm-role-tag">${escapeHtml(roleLabel(m.subdir || (isOpt ? "lora" : "model")))}</span>
+          <span class="mm-role-tag mm-role-${escapeHtml(String(m.subdir || (isOpt ? "lora" : "model")).replace(/s$/, ""))}">${escapeHtml(roleLabel(m.subdir || (isOpt ? "lora" : "model")))}</span>
           <div>
             <div class="mm-item-label">${escapeHtml(m.title || m.name)}</div>
             ${m.description ? `<div style="font-size:11px; color:var(--mute);">${escapeHtml(m.description)}</div>` : ""}
@@ -527,16 +526,55 @@
           ${m.size_gb ? `<span class="mm-size-tag">${escapeHtml(m.size_gb)} GB</span>` : ""}
           ${m.installed
             ? `<span class="mm-badge-ok">${de ? "✓ Installiert" : "✓ Installed"}</span>`
-            : (isOpt
-              ? `<button type="button" class="btn-action mm-vm-dl-opt" data-name="${escapeHtml(m.name)}" style="padding:4px 10px; font-size:11.5px;">⬇ Download</button>`
-              : `<span style="color:var(--warn, #f59e0b); font-size:11.5px; font-weight:600;">${de ? "Fehlt" : "Missing"}</span>`)}
+            : `<button type="button" class="btn-action mm-vm-dl-one" data-name="${escapeHtml(m.name)}" style="padding:4px 10px; font-size:11.5px;">⬇ Download</button>`}
         </div>
       </div>
     `;
 
-    const statusBanner = vmData.is_ready
-      ? `<div class="mm-status-ok">✅ ${de ? "Alle benötigten VideoMaker-Modelle sind vorhanden!" : "All required VideoMaker models are installed!"}</div>`
-      : `<div class="mm-status-warn">⚠️ ${de ? `${missing.length} benötigte Modelle fehlen (${vmData.total_missing_gb || "?"} GB).` : `${missing.length} required models missing (${vmData.total_missing_gb || "?"} GB).`}</div>`;
+    const optionalMap = new Map();
+    const cardsHtml = videoTiers.map((tierDef, idx) => {
+      const d = tierResults[idx];
+      if (!d) return "";
+      const present = (d.present_models || []).map((m) => ({ ...m, installed: true }));
+      const missing = (d.missing_models || []).map((m) => ({ ...m, installed: false }));
+      const allReq = [...present, ...missing].sort((a, b) => roleRank(a.subdir || a.role) - roleRank(b.subdir || b.role));
+
+      (d.optional_present_models || []).forEach((m) => {
+        if (!optionalMap.has(m.name)) optionalMap.set(m.name, { ...m, installed: true });
+      });
+      (d.optional_missing_models || []).forEach((m) => {
+        if (!optionalMap.has(m.name)) optionalMap.set(m.name, { ...m, installed: false });
+      });
+
+      const missingNames = missing.map((m) => m.name);
+      const hdrRight = missing.length === 0
+        ? `<span class="mm-badge-ok">${de ? "✓ Komplett" : "✓ Ready"}</span>`
+        : `<button type="button" class="btn-action mm-vm-dl-tier" data-models="${escapeHtml(JSON.stringify(missingNames))}" style="padding:4px 10px; font-size:11.5px;">⬇ ${de ? `Fehlende laden (${d.total_missing_gb || "?"} GB)` : `Download Missing (${d.total_missing_gb || "?"} GB)`}</button>`;
+
+      return `
+        <div class="mm-card">
+          <div class="mm-card-hdr">
+            <div>
+              <strong>${escapeHtml(tierDef.title)}</strong>
+              <div class="mm-card-sub">${escapeHtml(tierDef.desc)}</div>
+            </div>
+            ${hdrRight}
+          </div>
+          <div class="mm-items-list">${allReq.map((m) => renderVmRow(m, false)).join("")}</div>
+        </div>
+      `;
+    }).join("");
+
+    const allOpt = Array.from(optionalMap.values()).sort((a, b) => roleRank(a.subdir || "lora") - roleRank(b.subdir || "lora"));
+    const optHtml = allOpt.length ? `
+      <div class="mm-card">
+        <div class="mm-card-hdr">
+          <span>🧩 ${de ? "Optionale Donor-Encoder, Addons & LoRAs" : "Optional Donor Encoders, Addons & LoRAs"}</span>
+          <span class="mm-card-sub">${de ? "Für Plato's Keys (Qwen 3.5 / Gemma 4) & Extra-Workflows" : "For Plato's Keys (Qwen 3.5 / Gemma 4) & extra workflows"}</span>
+        </div>
+        <div class="mm-items-list">${allOpt.map((m) => renderVmRow(m, true)).join("")}</div>
+      </div>
+    ` : "";
 
     const platoHtml = renderPlatoSectionHtml(
       "h3",
@@ -546,48 +584,27 @@
 
     container.innerHTML = `
       <div class="mm-toolbar">
-        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-          <label style="font-size:12px; color:var(--mute);">${de ? "Modell-Variante:" : "Model Tier:"}</label>
-          <select id="mmVmTierSelect" style="padding:5px 10px; border-radius:8px; background:var(--bg); border:1px solid var(--line); color:var(--text);">
-            ${tierOptionsHtml}
-          </select>
+        <div class="mm-note">
+          ℹ️ ${de
+            ? "Alle VideoMaker-Pakete im Überblick — jeweils sortiert nach <b>Models</b>, <b>Text-Encoder</b>, <b>VAE</b> &amp; <b>LoRA</b>."
+            : "All VideoMaker packages at a glance — sorted by <b>Models</b>, <b>Text-Encoder</b>, <b>VAE</b> &amp; <b>LoRA</b>."}
         </div>
-        ${missing.length > 0 ? `<button type="button" class="btn-primary" id="mmBtnVmDlAll">⬇ ${de ? "Fehlende Modelle laden" : "Download Missing Models"}</button>` : ""}
       </div>
-      ${statusBanner}
-      <div class="mm-card">
-        <div class="mm-card-hdr"><span>🎬 ${de ? "Benötigte Modelle, Text-Encoder & VAE" : "Required Models, Text-Encoders & VAE"}</span></div>
-        <div class="mm-items-list">${allReq.map((m) => renderVmRow(m, false)).join("")}</div>
-      </div>
-      ${allOpt.length ? `
-        <div class="mm-card">
-          <div class="mm-card-hdr"><span>🧩 ${de ? "Optionale Addons & LoRAs" : "Optional Addons & LoRAs"}</span></div>
-          <div class="mm-items-list">${allOpt.map((m) => renderVmRow(m, true)).join("")}</div>
-        </div>
-      ` : ""}
+      <div class="mm-grid">${cardsHtml}</div>
+      ${optHtml}
       ${platoHtml}
     `;
 
     bindPlatoAndNodeActions(container);
 
-    const tierSel = $("mmVmTierSelect");
-    if (tierSel) {
-      tierSel.addEventListener("change", () => {
-        if (vmSel) {
-          vmSel.value = tierSel.value;
-          vmSel.dispatchEvent(new Event("change"));
-        }
-        renderVideoTab(container);
-      });
-    }
-
     const startVmDl = async (modelsToDl, btnEl) => {
+      if (!modelsToDl || !modelsToDl.length) return;
       if (btnEl) btnEl.disabled = true;
       try {
         const res = await fetch("/api/video/models/download", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ models: modelsToDl, target_dir: vmData.target_dir || "" }),
+          body: JSON.stringify({ models: modelsToDl, target_dir: targetDir }),
         });
         const d = await res.json();
         if (!res.ok || d.error) throw new Error(d.error || `HTTP ${res.status}`);
@@ -618,11 +635,15 @@
       }
     };
 
-    const btnAll = $("mmBtnVmDlAll");
-    if (btnAll) {
-      btnAll.addEventListener("click", () => startVmDl(missing.map((m) => m.name), btnAll));
-    }
-    container.querySelectorAll(".mm-vm-dl-opt").forEach((btn) => {
+    container.querySelectorAll(".mm-vm-dl-tier").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        try {
+          const list = JSON.parse(btn.dataset.models || "[]");
+          startVmDl(list, btn);
+        } catch (_) {}
+      });
+    });
+    container.querySelectorAll(".mm-vm-dl-one").forEach((btn) => {
       btn.addEventListener("click", () => startVmDl([btn.dataset.name], btn));
     });
   }
