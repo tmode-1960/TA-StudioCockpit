@@ -3046,26 +3046,86 @@ input[type="range"] {
 }
 .studio-nav-dropdown-wrap {
   display: none;
+  position: relative;
   align-items: center;
   margin-left: 8px;
+  flex-shrink: 0;
 }
-.studio-nav-select {
-  appearance: auto;
-  background: var(--bg);
+.studio-nav-dropdown-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: var(--panel2, var(--bg));
   color: var(--text);
   border: 1px solid var(--accent-border, var(--line));
   border-radius: 8px;
-  padding: 5px 10px;
+  padding: 5px 11px;
   font: inherit;
   font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
-  min-width: 135px;
+  white-space: nowrap;
+  box-shadow: 0 0 10px var(--accent-glow);
+  transition: all 0.15s ease;
 }
-.studio-nav-select:focus {
-  outline: none;
+.studio-nav-dropdown-btn:hover {
   border-color: var(--accent);
-  box-shadow: 0 0 0 2px var(--accent-glow);
+  background: var(--panel);
+}
+.studio-nav-dropdown-icon {
+  display: inline-flex;
+  align-items: center;
+  color: var(--accent);
+}
+.studio-nav-dropdown-caret {
+  font-size: 11px;
+  color: var(--mute);
+  margin-left: 2px;
+}
+.studio-nav-dropdown-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  min-width: 190px;
+  padding: 5px;
+  border-radius: 10px;
+  background: var(--panel);
+  border: 1px solid var(--accent-border, var(--line));
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+  z-index: 2500;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.studio-nav-dropdown-menu[hidden] {
+  display: none !important;
+}
+.studio-nav-dropdown-item {
+  appearance: none;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 7px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  transition: all 0.12s ease;
+}
+.studio-nav-dropdown-item:hover {
+  background: var(--panel2);
+}
+.studio-nav-dropdown-item.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  box-shadow: 0 0 10px var(--accent-glow);
 }
 .studio-header.is-nav-compact .studio-nav {
   display: none;

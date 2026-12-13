@@ -71,15 +71,12 @@
       </button>
     </nav>
     <div class="studio-nav-dropdown-wrap" id="studioNavDropdownWrap">
-      <select class="studio-nav-select" id="studioNavSelect" aria-label="Studio-Modul" data-i18n-aria-label="aria_studio_nav">
-        <option value="image" data-i18n="nav_images">🖼️ Bilder</option>
-        <option value="image-edit" data-i18n="nav_image_edit">✏️ Image Edit</option>
-        <option value="gallery" data-i18n="nav_gallery">▦ Galerie</option>
-        <option value="gif" data-gif-i18n="nav_gif">👾 DiscordGIF</option>
-        <option value="video">🎬 VideoMaker</option>
-        <option value="music">🎵 MusicMaker</option>
-        <option value="models" data-i18n="nav_models">📦 Modelle</option>
-      </select>
+      <button type="button" class="studio-nav-dropdown-btn" id="studioNavDropdownBtn" aria-expanded="false" aria-haspopup="listbox" aria-label="Studio-Modul" data-i18n-aria-label="aria_studio_nav">
+        <span class="studio-nav-dropdown-icon" id="studioNavDropdownIcon"></span>
+        <span class="studio-nav-dropdown-label" id="studioNavDropdownLabel" data-i18n="nav_images">Bilder</span>
+        <span class="studio-nav-dropdown-caret" aria-hidden="true">▾</span>
+      </button>
+      <div class="studio-nav-dropdown-menu" id="studioNavDropdownMenu" hidden role="listbox"></div>
     </div>
 
     <div class="spacer"></div>

@@ -369,9 +369,20 @@
     document.querySelectorAll("#studioNav .studio-nav-btn").forEach((btn) => {
       btn.classList.toggle("active", btn.dataset.module === moduleName);
     });
-    const navSel = $("studioNavSelect");
-    if (navSel && navSel.value !== moduleName) {
-      navSel.value = moduleName;
+    const ddIcon = $("studioNavDropdownIcon");
+    const ddLabel = $("studioNavDropdownLabel");
+    const ddMenu = $("studioNavDropdownMenu");
+    const activeBtn = document.querySelector(`#studioNav .studio-nav-btn[data-module="${moduleName}"]`);
+    if (activeBtn) {
+      const svg = activeBtn.querySelector("svg");
+      const txt = activeBtn.querySelector("span");
+      if (ddIcon) ddIcon.innerHTML = svg ? svg.outerHTML : "";
+      if (ddLabel && txt) ddLabel.textContent = txt.textContent;
+    }
+    if (ddMenu) {
+      ddMenu.querySelectorAll(".studio-nav-dropdown-item").forEach((item) => {
+        item.classList.toggle("active", item.dataset.module === moduleName);
+      });
     }
 
     if (moduleName === "gif") {
@@ -940,39 +951,98 @@
     document.querySelectorAll("#studioNav .studio-nav-btn").forEach((btn) => {
       btn.addEventListener("click", () => switchStudioModule(btn.dataset.module));
     });
-    const navSel = $("studioNavSelect");
-    if (navSel) {
-      navSel.addEventListener("change", () => switchStudioModule(navSel.value));
+
+    // Build & wire themed module dropdown menu from #studioNav buttons
+    const ddWrap = $("studioNavDropdownWrap");
+    const ddBtn = $("studioNavDropdownBtn");
+    const ddMenu = $("studioNavDropdownMenu");
+    function rebuildNavDropdownMenu() {
+      if (!ddMenu) return;
+      ddMenu.innerHTML = "";
+      document.querySelectorAll("#studioNav .studio-nav-btn").forEach((btn) => {
+        const mod = btn.dataset.module;
+        const item = document.createElement("button");
+        item.type = "button";
+        item.className = "studio-nav-dropdown-item" + (btn.classList.contains("active") ? " active" : "");
+        item.dataset.module = mod;
+        item.setAttribute("role", "option");
+        const svg = btn.querySelector("svg");
+        const txt = btn.querySelector("span");
+        item.innerHTML = `${svg ? svg.outerHTML : ""}<span>${txt ? txt.textContent : mod}</span>`;
+        item.addEventListener("click", () => {
+          ddMenu.hidden = true;
+          if (ddBtn) ddBtn.setAttribute("aria-expanded", "false");
+          switchStudioModule(mod);
+        });
+        ddMenu.appendChild(item);
+      });
+      const activeBtn = document.querySelector("#studioNav .studio-nav-btn.active");
+      if (activeBtn) {
+        const ddIcon = $("studioNavDropdownIcon");
+        const ddLabel = $("studioNavDropdownLabel");
+        const svg = activeBtn.querySelector("svg");
+        const txt = activeBtn.querySelector("span");
+        if (ddIcon) ddIcon.innerHTML = svg ? svg.outerHTML : "";
+        if (ddLabel && txt) ddLabel.textContent = txt.textContent;
+      }
+    }
+    rebuildNavDropdownMenu();
+    if (ddBtn && ddMenu) {
+      ddBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const open = ddMenu.hidden;
+        if (open) rebuildNavDropdownMenu();
+        ddMenu.hidden = !open;
+        ddBtn.setAttribute("aria-expanded", open ? "true" : "false");
+      });
+      document.addEventListener("click", (e) => {
+        if (!ddMenu.hidden && ddWrap && !ddWrap.contains(e.target)) {
+          ddMenu.hidden = true;
+          ddBtn.setAttribute("aria-expanded", "false");
+        }
+      });
     }
 
-    // Responsive header nav: switch to dropdown when tabs would overflow/collide
+    // Responsive header nav: switch to dropdown when tabs would overflow/scroll or collide
     (function initResponsiveStudioNav() {
       const header = document.querySelector(".studio-header");
-      if (!header) return;
+      const nav = $("studioNav");
+      if (!header || !nav) return;
       let neededWidth = 0;
+      const measureOverflow = () => {
+        const headerOver = Math.max(0, header.scrollWidth - header.clientWidth);
+        const navOver = Math.max(0, nav.scrollWidth - nav.clientWidth);
+        return headerOver + navOver;
+      };
       const checkOverflow = () => {
         const isCompact = header.classList.contains("is-nav-compact");
         if (!isCompact) {
-          if (header.scrollWidth > header.clientWidth + 2) {
-            neededWidth = header.scrollWidth;
+          const over = measureOverflow();
+          if (over > 2) {
+            neededWidth = header.clientWidth + over;
             header.classList.add("is-nav-compact");
           }
-        } else if (neededWidth > 0 && header.clientWidth >= neededWidth + 16) {
+        } else if (neededWidth > 0 && header.clientWidth >= neededWidth + 20) {
           header.classList.remove("is-nav-compact");
-          if (header.scrollWidth > header.clientWidth + 2) {
-            neededWidth = header.scrollWidth;
+          const over = measureOverflow();
+          if (over > 2) {
+            neededWidth = header.clientWidth + over;
             header.classList.add("is-nav-compact");
           }
         }
       };
       if (typeof ResizeObserver === "function") {
-        new ResizeObserver(() => requestAnimationFrame(checkOverflow)).observe(header);
+        const ro = new ResizeObserver(() => requestAnimationFrame(checkOverflow));
+        ro.observe(header);
+        ro.observe(nav);
       } else {
         window.addEventListener("resize", () => requestAnimationFrame(checkOverflow));
       }
+      window.addEventListener("load", () => requestAnimationFrame(checkOverflow));
       window.addEventListener("studio-language-changed", () => {
         header.classList.remove("is-nav-compact");
         neededWidth = 0;
+        rebuildNavDropdownMenu();
         requestAnimationFrame(checkOverflow);
       });
       requestAnimationFrame(checkOverflow);
