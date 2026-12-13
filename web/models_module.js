@@ -228,15 +228,21 @@
     const groupsHtml = groups.map((group) => {
       const sortedItems = [...(group.items || [])].sort((a, b) => roleRank(a.role) - roleRank(b.role));
       const allInstalled = sortedItems.length > 0 && sortedItems.every((it) => it.installed);
+      const modelCount = sortedItems.filter((it) => it.role === "model").length;
 
       const itemsHtml = sortedItems.map((it) => {
+        const reqBadge = it.installed
+          ? ""
+          : (it.role === "model" && modelCount > 1
+            ? `<span class="mm-var-tag">${de ? "Variante" : "Variant"}</span>`
+            : `<span class="mm-req-tag">${de ? "Pflicht" : "Required"}</span>`);
         const metaRight = it.installed
           ? `<span class="mm-badge-ok">${de ? "✓ Installiert" : "✓ Installed"}</span>`
-          : `<span class="mm-size-tag">${escapeHtml(it.size || "")}</span><span class="mm-subdir-tag">${escapeHtml(it.subdir || "")}</span>`;
+          : `${reqBadge}<span class="mm-size-tag">${escapeHtml(it.size || "")}</span><span class="mm-subdir-tag">${escapeHtml(it.subdir || "")}</span>`;
         return `
           <label class="mm-item-row ${it.installed ? "is-installed" : "is-clickable"}">
             <span class="mm-item-main">
-              <input type="checkbox" class="mm-hf-chk" data-repo="${escapeHtml(it.repo)}" data-file="${escapeHtml(it.file)}" data-subdir="${escapeHtml(it.subdir)}" ${it.installed ? "disabled" : ""}>
+              <input type="checkbox" class="mm-hf-chk" data-role="${escapeHtml(it.role)}" data-repo="${escapeHtml(it.repo)}" data-file="${escapeHtml(it.file)}" data-subdir="${escapeHtml(it.subdir)}" ${it.installed ? "disabled" : ""}>
               <span class="mm-role-tag mm-role-${escapeHtml(it.role)}">${escapeHtml(roleLabel(it.role))}</span>
               <span class="mm-item-label">${escapeHtml(it.label)}</span>
             </span>
@@ -252,6 +258,7 @@
             <span class="mm-card-sub">${escapeHtml(group.desc || "")}</span>
           </div>
           <div class="mm-items-list">${itemsHtml}</div>
+          <div class="mm-card-hint" style="display:none;"></div>
         </div>
       `;
     }).join("");
@@ -276,6 +283,48 @@
     `;
 
     bindPlatoAndNodeActions(container);
+
+    container.querySelectorAll(".mm-card").forEach((card) => {
+      const hintEl = card.querySelector(".mm-card-hint");
+      const chks = Array.from(card.querySelectorAll(".mm-hf-chk"));
+      if (!chks.length) return;
+
+      const updateHint = (autoSelected = false) => {
+        if (!hintEl) return;
+        const anyModelChecked = chks.some((c) => c.dataset.role === "model" && c.checked);
+        const missingDeps = chks.filter((c) => !c.disabled && (c.dataset.role === "text_encoder" || c.dataset.role === "vae") && !c.checked);
+        if (anyModelChecked && missingDeps.length > 0) {
+          hintEl.className = "mm-card-hint";
+          hintEl.textContent = de
+            ? "⚠️ Zugehöriger Text-Encoder / VAE ist noch nicht installiert und nicht ausgewählt (außer du nutzt Plato's Key)."
+            : "⚠️ Required Text-Encoder / VAE is not installed and unchecked (unless using Plato's Key).";
+          hintEl.style.display = "block";
+        } else if (autoSelected) {
+          hintEl.className = "mm-card-hint is-info";
+          hintEl.textContent = de
+            ? "ℹ️ Fehlender Text-Encoder & VAE wurden automatisch mit ausgewählt."
+            : "ℹ️ Missing required Text-Encoder & VAE were auto-selected.";
+          hintEl.style.display = "block";
+        } else {
+          hintEl.style.display = "none";
+        }
+      };
+
+      chks.forEach((chk) => {
+        chk.addEventListener("change", () => {
+          let autoSelected = false;
+          if (chk.checked && chk.dataset.role === "model") {
+            chks.forEach((dep) => {
+              if (!dep.disabled && (dep.dataset.role === "text_encoder" || dep.dataset.role === "vae") && !dep.checked) {
+                dep.checked = true;
+                autoSelected = true;
+              }
+            });
+          }
+          updateHint(autoSelected);
+        });
+      });
+    });
 
     const btnStart = $("mmBtnStartHfDownload");
     if (btnStart) {
@@ -596,6 +645,48 @@
     `;
 
     bindPlatoAndNodeActions(container);
+
+    container.querySelectorAll(".mm-card").forEach((card) => {
+      const hintEl = card.querySelector(".mm-card-hint");
+      const chks = Array.from(card.querySelectorAll(".mm-hf-chk"));
+      if (!chks.length) return;
+
+      const updateHint = (autoSelected = false) => {
+        if (!hintEl) return;
+        const anyModelChecked = chks.some((c) => c.dataset.role === "model" && c.checked);
+        const missingDeps = chks.filter((c) => !c.disabled && (c.dataset.role === "text_encoder" || c.dataset.role === "vae") && !c.checked);
+        if (anyModelChecked && missingDeps.length > 0) {
+          hintEl.className = "mm-card-hint";
+          hintEl.textContent = de
+            ? "⚠️ Zugehöriger Text-Encoder / VAE ist noch nicht installiert und nicht ausgewählt (außer du nutzt Plato's Key)."
+            : "⚠️ Required Text-Encoder / VAE is not installed and unchecked (unless using Plato's Key).";
+          hintEl.style.display = "block";
+        } else if (autoSelected) {
+          hintEl.className = "mm-card-hint is-info";
+          hintEl.textContent = de
+            ? "ℹ️ Fehlender Text-Encoder & VAE wurden automatisch mit ausgewählt."
+            : "ℹ️ Missing required Text-Encoder & VAE were auto-selected.";
+          hintEl.style.display = "block";
+        } else {
+          hintEl.style.display = "none";
+        }
+      };
+
+      chks.forEach((chk) => {
+        chk.addEventListener("change", () => {
+          let autoSelected = false;
+          if (chk.checked && chk.dataset.role === "model") {
+            chks.forEach((dep) => {
+              if (!dep.disabled && (dep.dataset.role === "text_encoder" || dep.dataset.role === "vae") && !dep.checked) {
+                dep.checked = true;
+                autoSelected = true;
+              }
+            });
+          }
+          updateHint(autoSelected);
+        });
+      });
+    });
 
     const startVmDl = async (modelsToDl, btnEl) => {
       if (!modelsToDl || !modelsToDl.length) return;
