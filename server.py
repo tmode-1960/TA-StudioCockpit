@@ -8085,7 +8085,19 @@ def _get_models_base_dir():
     return os.path.join(BASE_DIR, "models")
 
 
-def _is_model_file_installed(subdir, fname, bases, aliases=None):
+_GROUP_EXTRA_KEYWORDS = {
+    "flux_dev": ("flux1-dev", "flux.1-dev", "flux_dev", "flux1_dev"),
+    "flux_schnell": ("flux1-schnell", "flux.1-schnell", "flux_schnell"),
+    "z_image_turbo": ("z_image", "z-image", "zimage"),
+    "krea2": ("krea2", "krea_2", "krea-2"),
+    "qwen_image_21": ("qwen_image_2.1", "qwen-image-2.1", "qwen_image_21"),
+    "wan21_t2v": ("wan2.1", "wan_2.1", "wan-2.1"),
+    "moss_image": ("moss",),
+    "ideogram_46": ("ideogram",),
+}
+
+
+def _find_installed_model_file(subdir, fname, bases, aliases=None):
     sub_aliases = {
         "diffusion_models": ("diffusion_models", "unet", "checkpoints"),
         "text_encoders": ("text_encoders", "clip"),
@@ -8102,8 +8114,39 @@ def _is_model_file_installed(subdir, fname, bases, aliases=None):
                     if fn.lower() in names_low:
                         p = os.path.join(dirpath, fn)
                         if os.path.getsize(p) > 1024:
-                            return True
-    return False
+                            rel = os.path.relpath(p, root).replace("\\", "/")
+                            return rel
+    return ""
+
+
+def _is_model_file_installed(subdir, fname, bases, aliases=None):
+    return bool(_find_installed_model_file(subdir, fname, bases, aliases))
+
+
+def _scan_local_diffusion_models(bases):
+    found = []
+    seen = set()
+    for b in bases:
+        for s in ("diffusion_models", "unet", "checkpoints"):
+            root = os.path.join(b, s)
+            if not os.path.isdir(root):
+                continue
+            for dirpath, _, filenames in os.walk(root):
+                for fn in filenames:
+                    low = fn.lower()
+                    if not (low.endswith(".safetensors") or low.endswith(".gguf")):
+                        continue
+                    p = os.path.join(dirpath, fn)
+                    try:
+                        if os.path.getsize(p) <= 1024:
+                            continue
+                    except OSError:
+                        continue
+                    rel = os.path.relpath(p, root).replace("\\", "/")
+                    if rel.lower() not in seen:
+                        seen.add(rel.lower())
+                        found.append(rel)
+    return found
 
 
 def _handle_models_catalog(handler):
@@ -8111,17 +8154,34 @@ def _handle_models_catalog(handler):
     base = _get_models_base_dir()
     if base not in bases:
         bases = [base] + bases
+    local_diff_models = _scan_local_diffusion_models(bases)
     out = []
     for entry in MODEL_DOWNLOAD_CATALOG:
         items = []
+        matched_low = set()
         for it in entry["items"]:
             fname = os.path.basename(it["file"])
+            matched = _find_installed_model_file(it["subdir"], fname, bases, it.get("aliases"))
+            if matched:
+                matched_low.add(matched.lower())
+                matched_low.add(os.path.basename(matched).lower())
             items.append({
                 **it,
                 "filename": fname,
-                "installed": _is_model_file_installed(it["subdir"], fname, bases, it.get("aliases")),
+                "installed": bool(matched),
+                "matched_file": matched,
             })
-        out.append({**entry, "items": items})
+        kws = _GROUP_EXTRA_KEYWORDS.get(entry.get("id"), ())
+        extra_installed = []
+        if kws:
+            for rel in local_diff_models:
+                rel_low = rel.lower()
+                bn_low = os.path.basename(rel_low)
+                if rel_low in matched_low or bn_low in matched_low:
+                    continue
+                if any(kw in rel_low for kw in kws):
+                    extra_installed.append(rel)
+        out.append({**entry, "items": items, "extra_installed": sorted(extra_installed)})
     handler.send_json({"models_dir": base, "catalog": out})
 
 

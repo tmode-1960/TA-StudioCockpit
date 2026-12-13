@@ -227,7 +227,10 @@
     const groups = (catRes && Array.isArray(catRes.catalog)) ? catRes.catalog : [];
     const groupsHtml = groups.map((group) => {
       const sortedItems = [...(group.items || [])].sort((a, b) => roleRank(a.role) - roleRank(b.role));
-      const allInstalled = sortedItems.length > 0 && sortedItems.every((it) => it.installed);
+      const extraInstalled = Array.isArray(group.extra_installed) ? group.extra_installed : [];
+      const hasAnyModel = sortedItems.some((it) => it.role === "model" && it.installed) || extraInstalled.length > 0;
+      const depsInstalled = sortedItems.filter((it) => it.role !== "model").every((it) => it.installed);
+      const allInstalled = sortedItems.length > 0 && hasAnyModel && depsInstalled;
       const modelCount = sortedItems.filter((it) => it.role === "model").length;
 
       const itemsHtml = sortedItems.map((it) => {
@@ -236,8 +239,11 @@
           : (it.role === "model" && modelCount > 1
             ? `<span class="mm-var-tag">${de ? "Variante" : "Variant"}</span>`
             : `<span class="mm-req-tag">${de ? "Pflicht" : "Required"}</span>`);
+        const matchedHtml = it.installed && it.matched_file
+          ? `<span class="mm-matched-file" title="${escapeHtml(it.matched_file)}">${escapeHtml(it.matched_file)}</span>`
+          : "";
         const metaRight = it.installed
-          ? `<span class="mm-badge-ok">${de ? "✓ Installiert" : "✓ Installed"}</span>`
+          ? `${matchedHtml}<span class="mm-badge-ok">${de ? "✓ Installiert" : "✓ Installed"}</span>`
           : `${reqBadge}<span class="mm-size-tag">${escapeHtml(it.size || "")}</span><span class="mm-subdir-tag">${escapeHtml(it.subdir || "")}</span>`;
         return `
           <label class="mm-item-row ${it.installed ? "is-installed" : "is-clickable"}">
@@ -251,13 +257,25 @@
         `;
       }).join("");
 
+      const extraHtml = extraInstalled.map((rel) => `
+        <div class="mm-item-row is-installed">
+          <span class="mm-item-main">
+            <span class="mm-role-tag mm-role-model">Model</span>
+            <span class="mm-item-label" title="${escapeHtml(rel)}">${escapeHtml(rel)}</span>
+          </span>
+          <span class="mm-item-meta">
+            <span class="mm-badge-ok">${de ? "✓ Lokal installiert" : "✓ Installed locally"}</span>
+          </span>
+        </div>
+      `).join("");
+
       return `
         <div class="mm-card">
           <div class="mm-card-hdr">
             <span><strong>${escapeHtml(group.name)}</strong> ${allInstalled ? `<span class="mm-badge-ok" style="margin-left:6px;">${de ? "✓ Komplett" : "✓ Ready"}</span>` : ""}</span>
             <span class="mm-card-sub">${escapeHtml(group.desc || "")}</span>
           </div>
-          <div class="mm-items-list">${itemsHtml}</div>
+          <div class="mm-items-list">${extraHtml}${itemsHtml}</div>
           <div class="mm-card-hint" style="display:none;"></div>
         </div>
       `;
@@ -756,6 +774,13 @@
   function initModelsModule() {
     if (state.initialized) return;
     state.initialized = true;
+
+    const topNotice = $("mmTopNotice");
+    if (topNotice) {
+      topNotice.innerHTML = isDe()
+        ? "ℹ️ <b>Hinweis:</b> Modelle, Text-Encoder und VAEs, die hier nicht aufgeführt sind (z. B. eigene Checkpoints oder Community-Finetunes), können natürlich wie gewohnt direkt in den entsprechenden ComfyUI-Ordnern installiert werden."
+        : "ℹ️ <b>Note:</b> Models, Text Encoders, and VAEs not listed here (such as custom checkpoints or community fine-tunes) can of course still be placed directly in your ComfyUI folders as usual.";
+    }
 
     const tokInp = $("mmHfTokenInput");
     if (tokInp) {
