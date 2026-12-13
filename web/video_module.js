@@ -867,7 +867,20 @@ function updateVmPlatoKeyBadge() {
   const badge = vmGetEl("platoKeyBadge");
   if (!sel || !badge) return;
   const val = (sel.value || "").trim();
-  badge.textContent = val ? "Aktiv" : "Aus";
+  if (!val) {
+    badge.textContent = currentLang === "de" ? "Aus" : "Off";
+    badge.title = "";
+  } else if (val.toLowerCase().includes("vision")) {
+    badge.textContent = currentLang === "de" ? "Aktiv (Vision)" : "Active (Vision)";
+    badge.title = currentLang === "de"
+      ? "Vision-fähiger Plato's Key aktiv (optimal für Multi-Ref / RefPacks)."
+      : "Vision-enabled Plato's Key active (optimal for Multi-Ref / RefPacks).";
+  } else {
+    badge.textContent = currentLang === "de" ? "Aktiv (Text)" : "Active (Text)";
+    badge.title = currentLang === "de"
+      ? "Text-only Key aktiv. Für Multi-Ref / RefPacks empfiehlt sich ein pk_lora_vision-Key oder der native Qwen3-VL-32B-Encoder."
+      : "Text-only key active. For Multi-Ref / RefPacks, a pk_lora_vision key or native Qwen3-VL-32B encoder is recommended.";
+  }
 }
 
 function applyVmPlatoKeysData(data) {
@@ -947,7 +960,71 @@ function autoMatchResolutionAspect(imgUrl) {
   probe.src = imgUrl;
 }
 
-function startJobProgressPoller(pBar, pStats, pTitle) {
+function beginVmButtonProgress({ btnId, fillId, textId, cancelId, labelKey, initialStage = "" }) {
+  const btn = vmGetEl(btnId);
+  const fill = vmGetEl(fillId);
+  const textEl = vmGetEl(textId);
+  const cancelBtn = vmGetEl(cancelId);
+  let elapsed = 0;
+  let lastPct = 5;
+  let lastStage = initialStage || (currentLang === "de" ? "Starte..." : "Starting...");
+
+  const renderLabel = () => {
+    if (!textEl) return;
+    const prefix = currentLang === "de" ? "Generiere..." : "Generating...";
+    const stageStr = lastStage ? ` · ${formatJobStage(lastStage)}` : "";
+    textEl.textContent = `${prefix} ${lastPct}% (⏱️ ${formatElapsed(elapsed)})${stageStr}`;
+  };
+
+  if (btn) {
+    btn.disabled = true;
+    btn.classList.add("generating");
+  }
+  if (fill) fill.style.width = `${lastPct}%`;
+  if (cancelBtn) {
+    cancelBtn.style.display = "flex";
+    cancelBtn.disabled = false;
+    cancelBtn.innerHTML = `<span class="icon">🛑</span><span>${t("btnCancelRender") || (currentLang === "de" ? "Aktion abbrechen" : "Cancel Action")}</span>`;
+  }
+  renderLabel();
+
+  const timer = setInterval(() => {
+    elapsed++;
+    renderLabel();
+  }, 1000);
+
+  return {
+    getElapsed: () => elapsed,
+    update(pct, stage) {
+      if (typeof pct === "number" && !Number.isNaN(pct)) {
+        lastPct = Math.max(5, Math.min(99, Math.round(pct)));
+        if (fill) fill.style.width = `${lastPct}%`;
+      }
+      if (stage) lastStage = stage;
+      renderLabel();
+    },
+    setDone() {
+      lastPct = 100;
+      if (fill) fill.style.width = "100%";
+      if (textEl) textEl.textContent = `100% · ✅ ${currentLang === "de" ? "Fertig!" : "Done!"}`;
+    },
+    stop() {
+      clearInterval(timer);
+      if (btn) {
+        btn.disabled = false;
+        btn.classList.remove("generating");
+      }
+      if (fill) fill.style.width = "0%";
+      if (textEl) textEl.textContent = t(labelKey) || "";
+      if (cancelBtn) {
+        cancelBtn.style.display = "none";
+        cancelBtn.disabled = false;
+      }
+    },
+  };
+}
+
+function startJobProgressPoller(pBar, pStats, pTitle, btnProg = null) {
   return setInterval(async () => {
     try {
       const jr = await fetch("/api/video/jobs/active");
@@ -955,12 +1032,14 @@ function startJobProgressPoller(pBar, pStats, pTitle) {
       const job = await jr.json();
       if (job && job.is_running) {
         const rawPct = typeof job.progress === "number" ? job.progress : job.progress_pct;
+        let pct = null;
         if (typeof rawPct === "number") {
-          const pct = Math.max(5, Math.min(99, Math.round(rawPct)));
+          pct = Math.max(5, Math.min(99, Math.round(rawPct)));
           if (pBar) pBar.style.width = `${pct}%`;
           if (pStats) pStats.textContent = `${pct}%`;
         }
         if (pTitle && job.stage) pTitle.textContent = job.stage;
+        if (btnProg) btnProg.update(pct, job.stage);
       }
     } catch (e) {}
   }, 1500);
@@ -2841,6 +2920,10 @@ function resetCancelButtons() {
     b.disabled = false;
     b.textContent = t("btnCancelRender") || (currentLang === "de" ? "✕ Abbrechen" : "✕ Cancel");
   });
+  document.querySelectorAll(".vm-btn-cancel-gen").forEach(b => {
+    b.disabled = false;
+    b.innerHTML = `<span class="icon">🛑</span><span>${t("btnCancelRender") || (currentLang === "de" ? "Aktion abbrechen" : "Cancel Action")}</span>`;
+  });
 }
 
 async function cancelActiveRender() {
@@ -2862,6 +2945,10 @@ async function cancelActiveRender() {
   cancelBtns.forEach(b => {
     b.disabled = true;
     b.textContent = currentLang === "de" ? "⏳ Breche ab..." : "⏳ Cancelling...";
+  });
+  document.querySelectorAll(".vm-btn-cancel-gen").forEach(b => {
+    b.disabled = true;
+    b.innerHTML = `<span class="icon">⏳</span><span>${currentLang === "de" ? "Breche ab..." : "Cancelling..."}</span>`;
   });
 
   try {
@@ -3120,25 +3207,21 @@ async function renderAllScenes(engine = "comfyui") {
     if (!isReady) return;
   }
 
-  if (btn) btn.disabled = true;
   if (btnAnimatic) btnAnimatic.disabled = true;
   resetCancelButtons();
-  progressBox.style.display = "block";
-  progressBar.style.width = "5%";
-  progressStats.textContent = t("startingStatus");
-  progressTitle.textContent = engine === "comfyui" ? t("aiDiffusionProgress") : t("animaticProgress");
+  const btnProg = beginVmButtonProgress({
+    btnId: "btnRenderAll",
+    fillId: "btnRenderAllFill",
+    textId: "btnRenderAllText",
+    cancelId: "btnCancelStoryboard",
+    labelKey: "renderAll",
+    initialStage: engine === "comfyui" ? t("aiDiffusionProgress") : t("animaticProgress"),
+  });
 
   const titleInput = vmGetEl("storyboardTitleInput");
   const filmTitle = titleInput ? titleInput.value.trim() : "";
-  const sbTimer = vmGetEl("sbProgressTimer");
   const sbDoneBadge = vmGetEl("sbDoneBadge");
   if (sbDoneBadge) sbDoneBadge.style.display = "none";
-  let elapsedSeconds = 0;
-  if (sbTimer) sbTimer.textContent = "⏱️ 00:00";
-  const timerInterval = setInterval(() => {
-    elapsedSeconds++;
-    if (sbTimer) sbTimer.textContent = `⏱️ ${formatElapsed(elapsedSeconds)}`;
-  }, 1000);
 
   const resVal = vmGetEl("selResolution").value;
   const fpsVal = parseInt(vmGetEl("selFps").value) || 24;
@@ -3169,11 +3252,9 @@ async function renderAllScenes(engine = "comfyui") {
     });
     const data = await res.json();
     if (!data.ok) {
-      clearInterval(timerInterval);
+      btnProg.stop();
       showToast(t("renderStartError") + data.error, "error", 6000);
-      if (btn) btn.disabled = false;
       if (btnAnimatic) btnAnimatic.disabled = false;
-      progressBox.style.display = "none";
       return;
     }
 
@@ -3187,17 +3268,13 @@ async function renderAllScenes(engine = "comfyui") {
         const job = await jobRes.json();
         if (pollDone) return;
 
-        if (job.stage) {
-          progressTitle.textContent = formatJobStage(job.stage);
-        }
-        progressBar.style.width = `${job.progress_pct || 0}%`;
-        progressStats.textContent = `${job.progress_pct || 0}%`;
+        btnProg.update(job.progress_pct || 0, job.stage);
 
         if (job.stage === "done" && job.output_file) {
           pollDone = true;
-          clearInterval(timerInterval);
           clearInterval(pollTimer);
-          const durationFormatted = job.duration_formatted || formatDurationReadable(elapsedSeconds);
+          btnProg.setDone();
+          const durationFormatted = job.duration_formatted || formatDurationReadable(btnProg.getElapsed());
           if (sbDoneBadge) {
             sbDoneBadge.style.display = "block";
             sbDoneBadge.textContent = currentLang === "de"
@@ -3210,27 +3287,22 @@ async function renderAllScenes(engine = "comfyui") {
           showToast(successToast, "success", 8000);
 
           setTimeout(() => {
-            if (btn) btn.disabled = false;
+            btnProg.stop();
             if (btnAnimatic) btnAnimatic.disabled = false;
-            progressBox.style.display = "none";
             playClip(job.output_file, false);
-          }, 1800);
+          }, 1200);
         } else if (job.stage === "cancelled" || job.cancel_requested) {
           pollDone = true;
-          clearInterval(timerInterval);
           clearInterval(pollTimer);
-          if (btn) btn.disabled = false;
+          btnProg.stop();
           if (btnAnimatic) btnAnimatic.disabled = false;
-          progressBox.style.display = "none";
           showToast(t("cancelledToast") || (currentLang === "de" ? "Generierung wurde abgebrochen." : "Generation cancelled."), "info", 5000);
         } else if (job.stage === "error") {
           pollDone = true;
-          clearInterval(timerInterval);
           clearInterval(pollTimer);
-          if (btn) btn.disabled = false;
+          btnProg.stop();
           if (btnAnimatic) btnAnimatic.disabled = false;
           showToast(t("renderingError") + job.error, "error", 8000);
-          progressBox.style.display = "none";
         }
       } catch (e) {
         console.warn("Polling active job error:", e);
@@ -3238,11 +3310,9 @@ async function renderAllScenes(engine = "comfyui") {
     }, 1000);
 
   } catch (err) {
-    clearInterval(timerInterval);
+    btnProg.stop();
     showToast(t("renderRequestFailed") + err, "error");
-    if (btn) btn.disabled = false;
     if (btnAnimatic) btnAnimatic.disabled = false;
-    progressBox.style.display = "none";
   }
 }
 
@@ -3334,29 +3404,20 @@ async function renderQuickClip() {
     if (!isReady) return;
   }
 
-  const btn = vmGetEl("btnRenderQuick");
-  const pBox = vmGetEl("quickProgressBox");
-  const pBar = vmGetEl("quickProgressBar");
-  const pStats = vmGetEl("quickProgressStats");
-  const pTimer = vmGetEl("quickProgressTimer");
   const pDoneBadge = vmGetEl("quickDoneBadge");
-
-  btn.disabled = true;
   resetCancelButtons();
-  pBox.style.display = "block";
-  pBar.style.width = "10%";
-  pStats.textContent = "10%";
   if (pDoneBadge) pDoneBadge.style.display = "none";
 
-  const pTitle = vmGetEl("quickProgressTitle");
-  let elapsedSeconds = 0;
-  if (pTimer) pTimer.textContent = "⏱️ 00:00";
-  const timerInterval = setInterval(() => {
-    elapsedSeconds++;
-    if (pTimer) pTimer.textContent = `⏱️ ${formatElapsed(elapsedSeconds)}`;
-  }, 1000);
+  const btnProg = beginVmButtonProgress({
+    btnId: "btnRenderQuick",
+    fillId: "btnRenderQuickFill",
+    textId: "btnRenderQuickText",
+    cancelId: "btnCancelQuick",
+    labelKey: "btnRenderQuick",
+    initialStage: t("progressGeneratingClip"),
+  });
 
-  const pollInterval = startJobProgressPoller(pBar, pStats, pTitle);
+  const pollInterval = startJobProgressPoller(null, null, null, btnProg);
 
   try {
     const res = await fetch("/api/video/render_quick", {
@@ -3385,16 +3446,13 @@ async function renderQuickClip() {
       })
     });
     const data = await res.json();
-    clearInterval(timerInterval);
-    clearInterval(pollInterval);
     clearInterval(pollInterval);
 
     if (data.ok && data.video_url) {
-      pBar.style.width = "100%";
-      pStats.textContent = "100%";
+      btnProg.setDone();
       state.quickClip.video_url = data.video_url;
 
-      const durationFormatted = data.duration_formatted || formatDurationReadable(elapsedSeconds);
+      const durationFormatted = data.duration_formatted || formatDurationReadable(btnProg.getElapsed());
       const soundInfo = data.sound_track ? ` • 🎵 ${data.sound_track}` : "";
       if (pDoneBadge) {
         pDoneBadge.style.display = "block";
@@ -3408,21 +3466,17 @@ async function renderQuickClip() {
       showToast(successToast, "success", 7000);
 
       setTimeout(() => {
-        pBox.style.display = "none";
-        btn.disabled = false;
+        btnProg.stop();
         playClip(data.video_url, false);
-      }, 1500);
+      }, 1200);
     } else {
       showToast(t("quickRenderFailed") + (data.error || ""), "error");
-      pBox.style.display = "none";
-      btn.disabled = false;
+      btnProg.stop();
     }
   } catch (err) {
-    clearInterval(timerInterval);
     clearInterval(pollInterval);
     showToast(t("quickRenderError") + err, "error");
-    pBox.style.display = "none";
-    btn.disabled = false;
+    btnProg.stop();
   }
 }
 
@@ -4203,29 +4257,20 @@ async function renderLongClip() {
     if (!isReady) return;
   }
 
-  const btn = vmGetEl("btnRenderLong");
-  const pBox = vmGetEl("longProgressBox");
-  const pBar = vmGetEl("longProgressBar");
-  const pStats = vmGetEl("longProgressStats");
-  const pTimer = vmGetEl("longProgressTimer");
   const pDoneBadge = vmGetEl("longDoneBadge");
-
-  btn.disabled = true;
   resetCancelButtons();
-  pBox.style.display = "block";
-  pBar.style.width = "10%";
-  pStats.textContent = "10%";
   if (pDoneBadge) pDoneBadge.style.display = "none";
 
-  const pTitle = vmGetEl("longProgressTitle");
-  let elapsedSeconds = 0;
-  if (pTimer) pTimer.textContent = "⏱️ 00:00";
-  const timerInterval = setInterval(() => {
-    elapsedSeconds++;
-    if (pTimer) pTimer.textContent = `⏱️ ${formatElapsed(elapsedSeconds)}`;
-  }, 1000);
+  const btnProg = beginVmButtonProgress({
+    btnId: "btnRenderLong",
+    fillId: "btnRenderLongFill",
+    textId: "btnRenderLongText",
+    cancelId: "btnCancelLong",
+    labelKey: "btnRenderLong",
+    initialStage: t("progressGeneratingLong"),
+  });
 
-  const pollInterval = startJobProgressPoller(pBar, pStats, pTitle);
+  const pollInterval = startJobProgressPoller(null, null, null, btnProg);
 
   try {
     const res = await fetch("/api/video/render_long_clip", {
@@ -4250,13 +4295,11 @@ async function renderLongClip() {
       })
     });
     const data = await res.json();
-    clearInterval(timerInterval);
     clearInterval(pollInterval);
 
     if (data.ok && data.video_url) {
       state.longClip.video_url = data.video_url;
-      pBar.style.width = "100%";
-      pStats.textContent = "100%";
+      btnProg.setDone();
       const durationFormatted = data.duration_formatted || `${data.elapsed_sec}s`;
       const soundInfo = data.sound_track ? ` • 🎵 ${data.sound_track}` : "";
 
@@ -4272,21 +4315,17 @@ async function renderLongClip() {
       showToast(successToast, "success", 8000);
 
       setTimeout(() => {
-        pBox.style.display = "none";
-        btn.disabled = false;
+        btnProg.stop();
         playClip(data.video_url, false);
-      }, 1500);
+      }, 1200);
     } else {
       showToast(t("longRenderFailed") + (data.error || ""), "error");
-      pBox.style.display = "none";
-      btn.disabled = false;
+      btnProg.stop();
     }
   } catch (err) {
-    clearInterval(timerInterval);
     clearInterval(pollInterval);
     showToast(t("longRenderError") + err, "error");
-    pBox.style.display = "none";
-    btn.disabled = false;
+    btnProg.stop();
   }
 }
 
@@ -4575,36 +4614,23 @@ async function renderLipsyncVideo(engine = "comfyui") {
     return;
   }
 
-  const btnAi = vmGetEl("btnRenderLipsyncAi");
   const btnPrev = vmGetEl("btnRenderLipsyncPreview");
   const btnAddSb = vmGetEl("btnAddLipsyncToStoryboard");
-  const pBox = vmGetEl("lipsyncProgressBox");
-  const pTitle = vmGetEl("lipsyncProgressTitle");
-  const pTimer = vmGetEl("lipsyncProgressTimer");
-  const pStats = vmGetEl("lipsyncProgressStats");
-  const pBar = vmGetEl("lipsyncProgressBar");
   const pDone = vmGetEl("lipsyncDoneBadge");
 
-  if (btnAi) btnAi.disabled = true;
   if (btnPrev) btnPrev.disabled = true;
   if (btnAddSb) btnAddSb.style.display = "none";
   resetCancelButtons();
-  if (pBox) pBox.style.display = "block";
   if (pDone) pDone.style.display = "none";
-  if (pBar) pBar.style.width = "5%";
-  if (pStats) pStats.textContent = "5%";
-  if (pTitle) {
-    pTitle.textContent = engine === "comfyui"
-      ? "MiniMax H3 Lipsync (ComfyUI)..."
-      : "FFmpeg Audio-Preview...";
-  }
 
-  let elapsedSeconds = 0;
-  if (pTimer) pTimer.textContent = "⏱️ 00:00";
-  const timerInterval = setInterval(() => {
-    elapsedSeconds++;
-    if (pTimer) pTimer.textContent = `⏱️ ${formatElapsed(elapsedSeconds)}`;
-  }, 1000);
+  const btnProg = beginVmButtonProgress({
+    btnId: "btnRenderLipsyncAi",
+    fillId: "btnRenderLipsyncAiFill",
+    textId: "btnRenderLipsyncAiText",
+    cancelId: "btnCancelLipsync",
+    labelKey: "btnRenderLipsyncAi",
+    initialStage: engine === "comfyui" ? "MiniMax H3 Lipsync (ComfyUI)..." : "FFmpeg Audio-Preview...",
+  });
 
   const titleVal = (vmGetEl("lipsyncTitleInput")?.value || "").trim();
   const subjectVal = (vmGetEl("lipsyncSubjectInput")?.value || "").trim();
@@ -4661,11 +4687,9 @@ async function renderLipsyncVideo(engine = "comfyui") {
     });
     const data = await res.json();
     if (!data.ok) {
-      clearInterval(timerInterval);
+      btnProg.stop();
       showToast(data.error || t("lipsyncStartFailed"), "error", 6000);
-      if (btnAi) btnAi.disabled = false;
       if (btnPrev) btnPrev.disabled = false;
-      if (pBox) pBox.style.display = "none";
       return;
     }
 
@@ -4678,19 +4702,15 @@ async function renderLipsyncVideo(engine = "comfyui") {
         const job = await jobRes.json();
         if (pollDone) return;
 
-        if (job.stage && pTitle) {
-          pTitle.textContent = formatJobStage(job.stage);
-        }
-        if (pBar) pBar.style.width = `${job.progress_pct || 0}%`;
-        if (pStats) pStats.textContent = `${job.progress_pct || 0}%`;
+        btnProg.update(job.progress_pct || 0, job.stage);
 
         if (job.stage === "done" && job.output_file) {
           pollDone = true;
-          clearInterval(timerInterval);
           clearInterval(pollTimer);
+          btnProg.setDone();
           state.lipsync.video_url = job.output_file;
 
-          const durationFormatted = job.duration_formatted || formatDurationReadable(elapsedSeconds);
+          const durationFormatted = job.duration_formatted || formatDurationReadable(btnProg.getElapsed());
           if (pDone) {
             pDone.style.display = "block";
             pDone.textContent = currentLang === "de"
@@ -4708,26 +4728,22 @@ async function renderLipsyncVideo(engine = "comfyui") {
           );
 
           setTimeout(() => {
-            if (btnAi) btnAi.disabled = false;
+            btnProg.stop();
             if (btnPrev) btnPrev.disabled = false;
             playClip(job.output_file, false);
-          }, 1500);
+          }, 1200);
         } else if (job.stage === "cancelled" || job.cancel_requested) {
           pollDone = true;
-          clearInterval(timerInterval);
           clearInterval(pollTimer);
-          if (btnAi) btnAi.disabled = false;
+          btnProg.stop();
           if (btnPrev) btnPrev.disabled = false;
-          if (pBox) pBox.style.display = "none";
           showToast(t("cancelledToast") || (currentLang === "de" ? "Lipsync-Generierung wurde abgebrochen." : "Lipsync generation cancelled."), "info", 5000);
           return;
         } else if (job.stage === "error") {
           pollDone = true;
-          clearInterval(timerInterval);
           clearInterval(pollTimer);
-          if (btnAi) btnAi.disabled = false;
+          btnProg.stop();
           if (btnPrev) btnPrev.disabled = false;
-          if (pBox) pBox.style.display = "none";
           showToast(t("lipsyncError") + (job.error || ""), "error", 8000);
         }
       } catch (e) {
@@ -4735,11 +4751,9 @@ async function renderLipsyncVideo(engine = "comfyui") {
       }
     }, 1000);
   } catch (err) {
-    clearInterval(timerInterval);
+    btnProg.stop();
     showToast(t("lipsyncRequestError") + err, "error");
-    if (btnAi) btnAi.disabled = false;
     if (btnPrev) btnPrev.disabled = false;
-    if (pBox) pBox.style.display = "none";
   }
 }
 
@@ -5687,28 +5701,19 @@ async function renderMorphClip() {
     if (!isReady) return;
   }
 
-  const btn = vmGetEl("btnRenderMorph");
-  const pBox = vmGetEl("morphProgressBox");
-  const pBar = vmGetEl("morphProgressBar");
-  const pStats = vmGetEl("morphProgressStats");
-  const pTimer = vmGetEl("morphProgressTimer");
-  const pTitle = vmGetEl("morphProgressTitle");
   const pDoneBadge = vmGetEl("morphDoneBadge");
-
-  btn.disabled = true;
   resetCancelButtons();
-  pBox.style.display = "block";
-  pBar.style.width = "10%";
-  pStats.textContent = "10%";
   if (pDoneBadge) pDoneBadge.style.display = "none";
 
-  let elapsedSeconds = 0;
-  if (pTimer) pTimer.textContent = "⏱️ 00:00";
-  const timerInterval = setInterval(() => {
-    elapsedSeconds++;
-    if (pTimer) pTimer.textContent = `⏱️ ${formatElapsed(elapsedSeconds)}`;
-  }, 1000);
-  const pollInterval = startJobProgressPoller(pBar, pStats, pTitle);
+  const btnProg = beginVmButtonProgress({
+    btnId: "btnRenderMorph",
+    fillId: "btnRenderMorphFill",
+    textId: "btnRenderMorphText",
+    cancelId: "btnCancelMorph",
+    labelKey: "btnRenderMorph",
+    initialStage: t("progressGeneratingMorph"),
+  });
+  const pollInterval = startJobProgressPoller(null, null, null, btnProg);
 
   try {
     const res = await fetch("/api/video/render_quick", {
@@ -5736,27 +5741,23 @@ async function renderMorphClip() {
       }),
     });
     const data = await res.json();
-    clearInterval(timerInterval);
     clearInterval(pollInterval);
 
     if (data.ok && data.video_url) {
-      pBar.style.width = "100%";
-      pStats.textContent = "100%";
+      btnProg.setDone();
       state.morphClip.video_url = data.video_url;
-      const durFmt = data.duration_formatted || formatDurationReadable(elapsedSeconds);
+      const durFmt = data.duration_formatted || formatDurationReadable(btnProg.getElapsed());
       if (pDoneBadge) {
         pDoneBadge.style.display = "block";
         pDoneBadge.textContent = currentLang === "de" ? `✅ Fertiggestellt in ${durFmt}` : `✅ Completed in ${durFmt}`;
       }
       showToast(currentLang === "de" ? `Morph Clip fertig in ${durFmt}!` : `Morph Clip rendered in ${durFmt}!`, "success", 7000);
       setTimeout(() => {
-        pBox.style.display = "none";
-        btn.disabled = false;
+        btnProg.stop();
         playClip(data.video_url, false);
-      }, 1500);
+      }, 1200);
     } else {
-      pBox.style.display = "none";
-      btn.disabled = false;
+      btnProg.stop();
       if (data.missing_tier === "morph_lora") {
         showToast(data.error || t("morphLoraMissing"), "warn", 5000);
         checkModels(true, "morph_lora");
@@ -5765,11 +5766,9 @@ async function renderMorphClip() {
       }
     }
   } catch (err) {
-    clearInterval(timerInterval);
     clearInterval(pollInterval);
     showToast(t("morphClipError") + err, "error");
-    pBox.style.display = "none";
-    btn.disabled = false;
+    btnProg.stop();
   }
 }
 
@@ -5940,6 +5939,15 @@ async function renderMorphClip() {
         `).join("")
       : `<div style="font-size:11px; color:var(--mute); margin-top:6px;">${currentLang === "de" ? "Keine RefPacks aktiv — Standard-Workflow wird genutzt." : "No RefPacks active — using standard workflow."}</div>`;
 
+    const pkVal = getH3PlatoKey().toLowerCase();
+    const visionHintHtml = (pkVal && !pkVal.includes("vision"))
+      ? `<div style="margin-top:8px; padding:6px 8px; border-radius:6px; background:rgba(245,158,11,0.10); border:1px solid rgba(245,158,11,0.28); font-size:11px; color:#fcd34d; line-height:1.35;">${
+          currentLang === "de"
+            ? "💡 Hinweis: Für Multi-Ref / RefPacks sorgt ein vision-fähiger Plato's Key (z. B. <b>pk_lora_vision</b> v0.4.0+) oder der native <b>Qwen3-VL-32B</b>-Encoder für noch bessere Identitätstreue."
+            : "💡 Tip: For Multi-Ref / RefPacks, a vision-enabled Plato's Key (e.g. <b>pk_lora_vision</b> v0.4.0+) or the native <b>Qwen3-VL-32B</b> encoder improves identity consistency."
+        }</div>`
+      : "";
+
     body.innerHTML = `
       <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
         <select id="vm_${target}RefPackSelect" style="flex:2; min-width:150px; font-size:11px; padding:5px 8px;">${packOptions}</select>
@@ -5948,6 +5956,7 @@ async function renderMorphClip() {
         <button type="button" class="btn-mini" onclick="window._vmRefreshRefPacks()" title="Refresh">↻</button>
       </div>
       ${activeHtml}
+      ${visionHintHtml}
       <div style="margin-top:10px; padding-top:8px; border-top:1px dashed rgba(255,255,255,0.08); display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
         <input type="text" id="vm_${target}NewRefPackName" placeholder="${currentLang === "de" ? "Neuer Pack-Name (z.B. elena_look)" : "New pack name (e.g. elena_look)"}" style="flex:1; min-width:150px; font-size:11px; padding:4px 8px;">
         <button type="button" class="btn-mini" onclick="window._vmCreateRefPackFromFrame('${target}')" title="${currentLang === "de" ? "Startbild als RefPack speichern" : "Save Start Frame as RefPack"}">💾 ${currentLang === "de" ? "Aus Startbild erstellen" : "Create from Start Frame"}</button>
@@ -6024,6 +6033,10 @@ async function renderMorphClip() {
     vmGetEl("selPlatoKey").addEventListener("change", () => {
       vmGetEl("selPlatoKey").dataset.pendingValue = vmGetEl("selPlatoKey").value;
       updateVmPlatoKeyBadge();
+      if (typeof renderRefPacksPanel === "function") {
+        renderRefPacksPanel("quick");
+        renderRefPacksPanel("long");
+      }
     });
   }
   if (vmGetEl("btnInstallPlatoH3")) {

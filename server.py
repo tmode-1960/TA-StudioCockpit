@@ -41,7 +41,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "3.90"
+APP_VERSION = "3.91"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -563,9 +563,41 @@ OPTIONAL_NODE_PACKS = [
 
 PLATO_KEY_CATALOG = [
     {
+        "id": "h3_qwen35_9b_vision",
+        "pack": "h3",
+        "label": "MiniMax H3 ← Qwen 3.5 9B (pk_lora Vision, für Multi-Ref/RefPacks)",
+        "target_subdir": "clip_projections",
+        "filename": "minimax_h3_32b_pk_lora_vision_qwen3.5_9b.safetensors",
+        "url": "https://huggingface.co/Alissonerdx/TE-PK-Minimax-H3/resolve/main/qwen3.5/minimax_h3_32b_pk_lora_vision_qwen3.5_9b.safetensors",
+    },
+    {
+        "id": "h3_qwen35_4b_vision",
+        "pack": "h3",
+        "label": "MiniMax H3 ← Qwen 3.5 4B (pk_lora Vision, für Multi-Ref/RefPacks)",
+        "target_subdir": "clip_projections",
+        "filename": "minimax_h3_32b_pk_lora_vision_qwen3.5_4b.safetensors",
+        "url": "https://huggingface.co/Alissonerdx/TE-PK-Minimax-H3/resolve/main/qwen3.5/minimax_h3_32b_pk_lora_vision_qwen3.5_4b.safetensors",
+    },
+    {
+        "id": "h3_qwen35_2b_vision",
+        "pack": "h3",
+        "label": "MiniMax H3 ← Qwen 3.5 2B (pk_lora Vision, Low-VRAM + RefPacks)",
+        "target_subdir": "clip_projections",
+        "filename": "minimax_h3_32b_pk_lora_vision_qwen3.5_2b.safetensors",
+        "url": "https://huggingface.co/Alissonerdx/TE-PK-Minimax-H3/resolve/main/qwen3.5/minimax_h3_32b_pk_lora_vision_qwen3.5_2b.safetensors",
+    },
+    {
+        "id": "h3_gemma4_e4b_vision",
+        "pack": "h3",
+        "label": "MiniMax H3 ← Gemma 4 E4B (pk_lora Vision, für Multi-Ref/RefPacks)",
+        "target_subdir": "clip_projections",
+        "filename": "minimax_h3_32b_pk_lora_vision_gemma4_e4b.safetensors",
+        "url": "https://huggingface.co/Alissonerdx/TE-PK-Minimax-H3/resolve/main/gemma4/minimax_h3_32b_pk_lora_vision_gemma4_e4b.safetensors",
+    },
+    {
         "id": "h3_qwen35_9b",
         "pack": "h3",
-        "label": "MiniMax H3 ← Qwen 3.5 9B (pk_lora, empfohlen)",
+        "label": "MiniMax H3 ← Qwen 3.5 9B (pk_lora, Text-Only)",
         "target_subdir": "clip_projections",
         "filename": "minimax_h3_32b_pk_lora_qwen3.5_9b.safetensors",
         "url": "https://huggingface.co/Alissonerdx/TE-PK-Minimax-H3/resolve/main/qwen3.5/minimax_h3_32b_pk_lora_qwen3.5_9b.safetensors",

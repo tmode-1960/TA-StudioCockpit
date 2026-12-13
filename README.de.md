@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v3.90 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.91 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -185,6 +185,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v3.91:**
+  * **VideoMaker — Fortschritt im Render-Button & roter Abbrechen-Button, ComfyUI-Statusfarben & Vision Plato's Keys (`web/index.html`, `web/video_module.js`, `web/style.css`, `server.py`):** Alle 5 VideoMaker-Bereiche (Storyboard, Quick Clip, Morph, Long Clip, Lipsync) zeigen den Fortschritt jetzt wie im Image-Modul direkt im `.btn-generate`-Button mit rotem `.btn-cancel-gen`-Button darunter; `pk_lora_vision`-Keys (`Qwen 3.5 9B/4B/2B`, `Gemma 4 E4B`) in `PLATO_KEY_CATALOG` sowie `Aktiv (Vision)`/`Aktiv (Text)`-Badge & RefPacks-Hinweis ergänzt; grüne/rote ComfyUI-Statusfarben im Header (`is-online`/`is-offline`) wiederhergestellt.
+
 * **v3.90:**
   * **VideoMaker — Plato's-Key-Projektion nach `LoraLoader` beibehalten (`modules/video_comfy.py`):** `_inject_h3_plato_key_patch()` (`PlatosKeyPatchCLIP`) in `build_native_minimax_workflow()` und `build_long_clip_workflow()` **hinter** die `LoraLoader`-Nodes (`1_lora` / `1_extra_lora`) verschoben, sodass das interne `clip.clone()` des `LoraLoader` die Plato's-Key-Projektions-Hooks nicht mehr verwirft (behebt `mat1 and mat2 shapes cannot be multiplied (1049x4096 and 5120x5376)` bei Turbo + Plato's Key).
 
@@ -197,11 +200,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v3.87:**
   * **VideoMaker — `SpokenLine`-`schema_version`-Fehler behoben (`modules/video_comfy.py`):** `"schema_version": 1` in `spoken_entries` innerhalb von `build_director_storyboard_workflow()` ergänzt, um `SchemaError: shots.shots[0].spoken[0].schema_version: expected 1, got None` in `ComfyUI-MiniMaxH3-Director` bei Szenen mit gesprochenem Dialog zu beheben.
 
+<details>
+<summary>Ältere Releases (v1.21 – v3.85)</summary>
+
 * **v3.85:**
   * **Header — Responsiver Überlaufschutz (`web/style.css`, `web/index.html`):** Responsive Header-Regeln (`<= 1760px` / `<= 1520px`) und `flex-shrink: 0`-Schutz ergänzt, sodass `#btnSettings` (`⚙️`) und `#btnThemePicker` (`🎨`) auf `1680×1050`-Monitoren oder bei aktiver Skalierung nicht mehr aus dem sichtbaren Bereich rutschen (kompakter Icon-Modus für `#btnRestartComfy` / `#btnReloadApp` und horizontales Scrollen für `.studio-nav` bei schmaleren Fenstern).
-
-<details>
-<summary>Ältere Releases (v1.21 – v3.84)</summary>
 
 * **v3.84:**
   * **Image Edit — Modell-Downloader vor benutzerdefinierten LoRA-Ordnern schützen (`server.py`):** `_candidate_model_base_dirs()` und `_ie_check_models()` so angepasst, dass eigene `loras:`-Ordner (z. B. `LORA`) aus `extra_model_paths.yaml` oder `extra_models_dir` beim Image-Edit-Download (`diffusion_models`, `text_encoders`, `vae`, `loras`) nicht mehr als `models_root` gewählt werden.

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>thomo.ART StudioCockpit v3.90 (FLEXMOD Edition)</title>
+  <title>thomo.ART StudioCockpit v3.91 (FLEXMOD Edition)</title>
   <link rel="icon" type="image/png" href="/logo.png?v=1.45">
   <link rel="icon" href="/favicon.ico?v=1.45">
   <script>
@@ -1705,7 +1705,16 @@
           <button class="secondary" id="vm_btnClearScenes" data-video-i18n="clearAllScenes" data-video-i18n-title="clearAllScenesTip" title="Alle Szenen im Storyboard leeren">🗑️ Alle leeren</button>
           <button class="secondary" id="vm_btnAnimatic" data-video-i18n="btnAnimaticPreview"></button>
           <button class="secondary" id="vm_btnStitch" data-video-i18n="stitchAll"></button>
-          <button class="primary" id="vm_btnRenderAll" data-video-i18n="renderAll"></button>
+          <div class="generate-action-wrap vm-storyboard-action-wrap" style="display:flex; flex-direction:column; gap:6px; min-width:220px;">
+            <button type="button" class="btn-generate" id="vm_btnRenderAll">
+              <div class="generate-progress-fill" id="vm_btnRenderAllFill"></div>
+              <span id="vm_btnRenderAllText" data-video-i18n="renderAll"></span>
+            </button>
+            <button type="button" class="btn-cancel-gen vm-btn-cancel-gen" id="vm_btnCancelStoryboard" style="display:none;" onclick="cancelActiveRender()" data-video-i18n-title="btnCancelRenderTip" title="Abbrechen">
+              <span class="icon">🛑</span>
+              <span data-video-i18n="btnCancelRender">✕ Abbrechen</span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -1714,21 +1723,14 @@
         <input type="text" id="vm_storyboardMusicStyleInput" data-video-i18n-placeholder="storyboardMusicStylePlaceholder" style="flex:1; padding:5px 10px; font-size:12px; border-radius:6px; background:var(--bg); border:1px solid var(--border); color:var(--text);">
       </div>
 
-      <!-- Storyboard Render Progress Bar -->
-      <div id="vm_storyboardProgressBox" style="display:none; background:var(--panel-bg); border:1px solid var(--accent); border-radius:8px; padding:12px; margin-bottom:12px;">
-        <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:6px; align-items:center;">
-          <b id="vm_sbProgressTitle" style="color:var(--accent);" data-video-i18n="progressRenderingScenes">Rendering Scenes...</b>
-          <div style="display:flex; gap:12px; align-items:center;">
-            <span style="font-family:Consolas, monospace; color:var(--accent);" id="vm_sbProgressTimer">⏱️ 00:00</span>
-            <span id="vm_sbProgressStats">0%</span>
-            <button class="btn-cancel-render" onclick="cancelActiveRender()" data-video-i18n-title="btnCancelRenderTip" title="Abbrechen" data-video-i18n="btnCancelRender">✕ Abbrechen</button>
-          </div>
-        </div>
-        <div class="progress-wrap">
-          <div class="progress-bar" id="vm_sbProgressBar" style="width:0%;"></div>
-        </div>
-        <div id="vm_sbDoneBadge" style="display:none; margin-top:8px; font-size:12px; color:var(--accent2); font-weight:600;"></div>
+      <!-- Storyboard Render Progress Bar (legacy hidden container) -->
+      <div id="vm_storyboardProgressBox" style="display:none;">
+        <span id="vm_sbProgressTitle"></span>
+        <span id="vm_sbProgressTimer"></span>
+        <span id="vm_sbProgressStats"></span>
+        <div id="vm_sbProgressBar"></div>
       </div>
+      <div id="vm_sbDoneBadge" style="display:none; margin-bottom:10px; font-size:12px; color:var(--accent2); font-weight:600;"></div>
 
       <div class="scene-list" id="vm_sceneList">
         <!-- Rendered via app.js -->
@@ -1852,22 +1854,24 @@
           <div id="vm_quickRefPacksBody" style="margin-top:10px; padding-top:8px; border-top:1px solid rgba(255,255,255,0.06);"></div>
         </details>
 
-        <button class="primary" id="vm_btnRenderQuick" data-video-i18n="btnRenderQuick"></button>
-
-        <div id="vm_quickProgressBox" style="display:none; margin-top:14px; background:var(--panel-bg); border:1px solid var(--accent); border-radius:8px; padding:12px;">
-          <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:6px; align-items:center;">
-            <b id="vm_quickProgressTitle" style="color:var(--accent);" data-video-i18n="progressGeneratingClip">Generating Clip...</b>
-            <div style="display:flex; gap:12px; align-items:center;">
-              <span style="font-family:Consolas, monospace; color:var(--accent);" id="vm_quickProgressTimer">⏱️ 00:00</span>
-              <span id="vm_quickProgressStats">0%</span>
-              <button class="btn-cancel-render" onclick="cancelActiveRender()" data-video-i18n-title="btnCancelRenderTip" title="Abbrechen" data-video-i18n="btnCancelRender">✕ Abbrechen</button>
-            </div>
-          </div>
-          <div class="progress-wrap">
-            <div class="progress-bar" id="vm_quickProgressBar" style="width:0%;"></div>
-          </div>
-          <div id="vm_quickDoneBadge" style="display:none; margin-top:8px; font-size:12px; color:var(--accent2); font-weight:600;"></div>
+        <div class="generate-action-wrap" style="display:flex; flex-direction:column; gap:6px; margin-top:4px;">
+          <button type="button" class="btn-generate" id="vm_btnRenderQuick">
+            <div class="generate-progress-fill" id="vm_btnRenderQuickFill"></div>
+            <span id="vm_btnRenderQuickText" data-video-i18n="btnRenderQuick"></span>
+          </button>
+          <button type="button" class="btn-cancel-gen vm-btn-cancel-gen" id="vm_btnCancelQuick" style="display:none;" onclick="cancelActiveRender()" data-video-i18n-title="btnCancelRenderTip" title="Abbrechen">
+            <span class="icon">🛑</span>
+            <span data-video-i18n="btnCancelRender">✕ Abbrechen</span>
+          </button>
         </div>
+
+        <div id="vm_quickProgressBox" style="display:none;">
+          <span id="vm_quickProgressTitle"></span>
+          <span id="vm_quickProgressTimer"></span>
+          <span id="vm_quickProgressStats"></span>
+          <div id="vm_quickProgressBar"></div>
+        </div>
+        <div id="vm_quickDoneBadge" style="display:none; margin-top:8px; font-size:12px; color:var(--accent2); font-weight:600;"></div>
       </div>
     </div>
 
@@ -1947,22 +1951,24 @@
           <span style="font-size:12px;" data-video-i18n="quickAudioCheckbox"></span>
         </label>
 
-        <button class="primary" id="vm_btnRenderMorph" data-video-i18n="btnRenderMorph">🌀 Morph-Clip generieren</button>
-
-        <div id="vm_morphProgressBox" style="display:none; margin-top:14px; background:var(--panel-bg); border:1px solid var(--accent); border-radius:8px; padding:12px;">
-          <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:6px; align-items:center;">
-            <b id="vm_morphProgressTitle" style="color:var(--accent);" data-video-i18n="progressGeneratingMorph">Generating Morph Clip...</b>
-            <div style="display:flex; gap:12px; align-items:center;">
-              <span style="font-family:Consolas, monospace; color:var(--accent);" id="vm_morphProgressTimer">⏱️ 00:00</span>
-              <span id="vm_morphProgressStats">0%</span>
-              <button class="btn-cancel-render" onclick="cancelActiveRender()" data-video-i18n-title="btnCancelRenderTip" title="Abbrechen" data-video-i18n="btnCancelRender">✕ Abbrechen</button>
-            </div>
-          </div>
-          <div class="progress-wrap">
-            <div class="progress-bar" id="vm_morphProgressBar" style="width:0%;"></div>
-          </div>
-          <div id="vm_morphDoneBadge" style="display:none; margin-top:8px; font-size:12px; color:var(--accent2); font-weight:600;"></div>
+        <div class="generate-action-wrap" style="display:flex; flex-direction:column; gap:6px; margin-top:4px;">
+          <button type="button" class="btn-generate" id="vm_btnRenderMorph">
+            <div class="generate-progress-fill" id="vm_btnRenderMorphFill"></div>
+            <span id="vm_btnRenderMorphText" data-video-i18n="btnRenderMorph">🌀 Morph-Clip generieren</span>
+          </button>
+          <button type="button" class="btn-cancel-gen vm-btn-cancel-gen" id="vm_btnCancelMorph" style="display:none;" onclick="cancelActiveRender()" data-video-i18n-title="btnCancelRenderTip" title="Abbrechen">
+            <span class="icon">🛑</span>
+            <span data-video-i18n="btnCancelRender">✕ Abbrechen</span>
+          </button>
         </div>
+
+        <div id="vm_morphProgressBox" style="display:none;">
+          <span id="vm_morphProgressTitle"></span>
+          <span id="vm_morphProgressTimer"></span>
+          <span id="vm_morphProgressStats"></span>
+          <div id="vm_morphProgressBar"></div>
+        </div>
+        <div id="vm_morphDoneBadge" style="display:none; margin-top:8px; font-size:12px; color:var(--accent2); font-weight:600;"></div>
       </div>
     </div>
 
@@ -2099,22 +2105,24 @@
           <div id="vm_longRefPacksBody" style="margin-top:10px; padding-top:8px; border-top:1px solid rgba(255,255,255,0.06);"></div>
         </details>
 
-        <button class="primary" id="vm_btnRenderLong" data-video-i18n="btnRenderLong">🎵 Long Clip generieren</button>
-
-        <div id="vm_longProgressBox" style="display:none; margin-top:14px; background:var(--panel-bg); border:1px solid var(--accent); border-radius:8px; padding:12px;">
-          <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:6px; align-items:center;">
-            <b id="vm_longProgressTitle" style="color:var(--accent);" data-video-i18n="progressGeneratingLong">Generating Long Clip...</b>
-            <div style="display:flex; gap:12px; align-items:center;">
-              <span style="font-family:Consolas, monospace; color:var(--accent);" id="vm_longProgressTimer">⏱️ 00:00</span>
-              <span id="vm_longProgressStats">0%</span>
-              <button class="btn-cancel-render" onclick="cancelActiveRender()" data-video-i18n-title="btnCancelRenderTip" title="Abbrechen" data-video-i18n="btnCancelRender">✕ Abbrechen</button>
-            </div>
-          </div>
-          <div class="progress-wrap">
-            <div class="progress-bar" id="vm_longProgressBar" style="width:0%;"></div>
-          </div>
-          <div id="vm_longDoneBadge" style="display:none; margin-top:8px; font-size:12px; color:var(--accent2); font-weight:600;"></div>
+        <div class="generate-action-wrap" style="display:flex; flex-direction:column; gap:6px; margin-top:4px;">
+          <button type="button" class="btn-generate" id="vm_btnRenderLong">
+            <div class="generate-progress-fill" id="vm_btnRenderLongFill"></div>
+            <span id="vm_btnRenderLongText" data-video-i18n="btnRenderLong">🎵 Long Clip generieren</span>
+          </button>
+          <button type="button" class="btn-cancel-gen vm-btn-cancel-gen" id="vm_btnCancelLong" style="display:none;" onclick="cancelActiveRender()" data-video-i18n-title="btnCancelRenderTip" title="Abbrechen">
+            <span class="icon">🛑</span>
+            <span data-video-i18n="btnCancelRender">✕ Abbrechen</span>
+          </button>
         </div>
+
+        <div id="vm_longProgressBox" style="display:none;">
+          <span id="vm_longProgressTitle"></span>
+          <span id="vm_longProgressTimer"></span>
+          <span id="vm_longProgressStats"></span>
+          <div id="vm_longProgressBar"></div>
+        </div>
+        <div id="vm_longDoneBadge" style="display:none; margin-top:8px; font-size:12px; color:var(--accent2); font-weight:600;"></div>
       </div>
     </div>
 
@@ -2290,26 +2298,28 @@
           <textarea id="vm_lipsyncCaptionsText" rows="3" data-video-i18n-placeholder="lipsyncLyricsPlaceholder"></textarea>
         </div>
 
-        <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:12px;">
-          <button class="primary" id="vm_btnRenderLipsyncAi" data-video-i18n="btnRenderLipsyncAi"></button>
+        <div class="generate-action-wrap" style="display:flex; flex-direction:column; gap:6px; margin-top:12px;">
+          <button type="button" class="btn-generate" id="vm_btnRenderLipsyncAi">
+            <div class="generate-progress-fill" id="vm_btnRenderLipsyncAiFill"></div>
+            <span id="vm_btnRenderLipsyncAiText" data-video-i18n="btnRenderLipsyncAi"></span>
+          </button>
+          <button type="button" class="btn-cancel-gen vm-btn-cancel-gen" id="vm_btnCancelLipsync" style="display:none;" onclick="cancelActiveRender()" data-video-i18n-title="btnCancelRenderTip" title="Abbrechen">
+            <span class="icon">🛑</span>
+            <span data-video-i18n="btnCancelRender">✕ Abbrechen</span>
+          </button>
+        </div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:8px;">
           <button class="secondary" id="vm_btnRenderLipsyncPreview" data-video-i18n="btnRenderLipsyncPreview"></button>
           <button class="secondary" id="vm_btnAddLipsyncToStoryboard" style="display:none;" data-video-i18n="btnAddLipsyncToStoryboard"></button>
         </div>
 
-        <div id="vm_lipsyncProgressBox" style="display:none; margin-top:14px; background:var(--panel-bg); border:1px solid var(--accent); border-radius:8px; padding:12px;">
-          <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:6px; align-items:center;">
-            <b id="vm_lipsyncProgressTitle" style="color:var(--accent);" data-video-i18n="progressRenderingLipsync">Rendering Lipsync Video...</b>
-            <div style="display:flex; gap:12px; align-items:center;">
-              <span style="font-family:Consolas, monospace; color:var(--accent);" id="vm_lipsyncProgressTimer">⏱️ 00:00</span>
-              <span id="vm_lipsyncProgressStats">0%</span>
-              <button class="btn-cancel-render" onclick="cancelActiveRender()" data-video-i18n-title="btnCancelRenderTip" title="Abbrechen" data-video-i18n="btnCancelRender">✕ Abbrechen</button>
-            </div>
-          </div>
-          <div class="progress-wrap">
-            <div class="progress-bar" id="vm_lipsyncProgressBar" style="width:0%;"></div>
-          </div>
-          <div id="vm_lipsyncDoneBadge" style="display:none; margin-top:8px; font-size:12px; color:var(--accent2); font-weight:600;"></div>
+        <div id="vm_lipsyncProgressBox" style="display:none;">
+          <span id="vm_lipsyncProgressTitle"></span>
+          <span id="vm_lipsyncProgressTimer"></span>
+          <span id="vm_lipsyncProgressStats"></span>
+          <div id="vm_lipsyncProgressBar"></div>
         </div>
+        <div id="vm_lipsyncDoneBadge" style="display:none; margin-top:8px; font-size:12px; color:var(--accent2); font-weight:600;"></div>
       </div>
     </div>
 
@@ -4401,7 +4411,7 @@
   <!-- Toast Notification Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="/app.js?v=3.90"></script>
+  <script src="/app.js?v=3.91"></script>
   <script src="/gif_module.js?v=0.79"></script>
   <script src="/gallery_module.js?v=6"></script>
   <script src="/video_module.js?v=1.00"></script>

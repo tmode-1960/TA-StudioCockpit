@@ -2,6 +2,15 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.91] – 2026-12-13
+### VideoMaker — Button Progress & Cancel Controls, ComfyUI Status Colors & Vision Plato's Keys
+- **Unified VideoMaker Progress & Cancel Buttons (`web/index.html`, `web/video_module.js`):**
+  - Replaced the separate progress boxes across all 5 VideoMaker modes (Director/Storyboard, Quick Clip, Morph & Transform, Long Clip, and Lipsync & Avatar) with Image-Module-style `.btn-generate` buttons showing inline progress fill, percentage, elapsed timer, and stage text, paired with a red `.btn-cancel-gen` cancel button directly underneath.
+- **Vision-Enabled Plato's Keys (`server.py`, `web/video_module.js`):**
+  - Added `pk_lora_vision` keys (`Qwen 3.5 9B/4B/2B` and `Gemma 4 E4B` from `Alissonerdx/TE-PK-Minimax-H3`) to `PLATO_KEY_CATALOG` for Multi-Ref / RefPacks identity consistency, updated `#vm_platoKeyBadge` to distinguish `Active (Vision)` vs `Active (Text)`, and added an inline RefPacks tip when a text-only Plato's Key is active.
+- **ComfyUI Header Status Colors (`web/style.css`):**
+  - Restored explicit green (`is-online`) and red (`is-offline`) styling on `.btn-launch-comfy` so Atelier button overrides no longer mask the running/offline ComfyUI status colors.
+
 ## [v3.90] – 2026-12-13
 ### VideoMaker — Fix Plato's Key Projection Dropped by Turbo / Extra `LoraLoader`
 - **MiniMax H3 Quick Clip & Long Clip Workflows (`modules/video_comfy.py`):**

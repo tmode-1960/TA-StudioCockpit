@@ -6647,7 +6647,7 @@ input[type="range"] {
 
 
 /* === Atelier Button, Tab & Chip Polish (All Themes) === */
-button:not(.btn-primary):not(.theme-accent-dot):not(.card-help-btn):not(.gal-lb-close):not(.gal-lb-nav),
+button:not(.btn-primary):not(.btn-launch-comfy):not(.theme-accent-dot):not(.card-help-btn):not(.gal-lb-close):not(.gal-lb-nav),
 .btn:not(.btn-primary),
 .tab-btn,
 .chip,
@@ -6660,7 +6660,7 @@ button:not(.btn-primary):not(.theme-accent-dot):not(.card-help-btn):not(.gal-lb-
   transition: background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, transform 0.15s ease;
 }
 
-button:not(.btn-primary):not(.btn-generate):not(.btn-cancel-gen):not(.theme-accent-dot):not(.card-help-btn):not(.gal-lb-close):not(.gal-lb-nav):hover,
+button:not(.btn-primary):not(.btn-generate):not(.btn-cancel-gen):not(.btn-launch-comfy):not(.theme-accent-dot):not(.card-help-btn):not(.gal-lb-close):not(.gal-lb-nav):hover,
 .btn:not(.btn-primary):hover,
 .tab-btn:hover,
 .chip:hover,
@@ -6739,6 +6739,28 @@ button.btn-cancel-gen:hover {
   border-color: #f87171 !important;
   color: #ffffff !important;
   box-shadow: 0 0 24px rgba(239, 68, 68, 0.65), 0 0 8px rgba(239, 68, 68, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
+}
+
+/* ComfyUI Status Button Overrides (Green when running, Red when offline/start) */
+button.btn-launch-comfy.is-online,
+button.btn-launch-comfy.is-online:hover {
+  background: rgba(34, 197, 94, 0.18) !important;
+  border: 1px solid #22c55e !important;
+  color: #86efac !important;
+  box-shadow: 0 0 10px rgba(34, 197, 94, 0.25) !important;
+  cursor: default;
+}
+button.btn-launch-comfy.is-offline {
+  background: rgba(239, 68, 68, 0.20) !important;
+  border: 1px solid #ef4444 !important;
+  color: #fecaca !important;
+  box-shadow: 0 0 12px rgba(239, 68, 68, 0.30) !important;
+}
+button.btn-launch-comfy.is-offline:hover {
+  background: rgba(239, 68, 68, 0.34) !important;
+  border-color: #f87171 !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 18px rgba(239, 68, 68, 0.50) !important;
 }
 
 /* === Atelier Floating Icon Toolbar (Preview Actions) === */
