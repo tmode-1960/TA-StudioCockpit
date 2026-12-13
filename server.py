@@ -41,7 +41,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "4.00"
+APP_VERSION = "4.01"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -7866,18 +7866,53 @@ _HF_DL_STATE = {
 }
 
 
+def _parse_extra_model_paths_base(yaml_path):
+    if not yaml_path or not os.path.isfile(yaml_path):
+        return ""
+    try:
+        with open(yaml_path, "r", encoding="utf-8", errors="ignore") as f:
+            for line in f:
+                s = line.strip()
+                if s.startswith("#") or ":" not in s:
+                    continue
+                k, v = s.split(":", 1)
+                if k.strip() == "base_path":
+                    p = v.strip().strip('"').strip("'")
+                    if p and os.path.isdir(p):
+                        return os.path.join(p, "models") if os.path.isdir(os.path.join(p, "models")) else p
+    except Exception:
+        pass
+    return ""
+
+
 def _get_models_base_dir():
     cfg = load_config()
     extra = str(cfg.get("extra_models_dir") or "").strip()
     if extra and os.path.isdir(extra):
         return extra
+
     comfy = str(cfg.get("comfy_dir") or "").strip()
     if comfy:
+        yc = _parse_extra_model_paths_base(os.path.join(comfy, "extra_model_paths.yaml"))
+        if yc:
+            return yc
         m = os.path.join(comfy, "models")
         if os.path.isdir(m):
             return m
         if os.path.isdir(comfy):
             return m
+
+    # Auto-detect common ComfyUI locations
+    candidates = [
+        os.path.join(os.path.dirname(BASE_DIR), "ComfyUI", "models"),
+        os.path.join(os.path.dirname(BASE_DIR), "ComfyUI_windows_portable", "ComfyUI", "models"),
+        r"D:\ComfyUI\models",
+        r"D:\ComfyUI_windows_portable\ComfyUI\models",
+        r"C:\ComfyUI\models",
+    ]
+    for c in candidates:
+        if os.path.isdir(c):
+            return c
     return os.path.join(BASE_DIR, "models")
 
 
