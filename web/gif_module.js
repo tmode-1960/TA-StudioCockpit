@@ -1005,7 +1005,7 @@
 
     // Responsive header nav: switch to dropdown when tabs would overflow/scroll or collide
     (function initResponsiveStudioNav() {
-      const header = document.querySelector(".studio-header");
+      const header = document.querySelector("header");
       const nav = $("studioNav");
       if (!header || !nav) return;
       let neededWidth = 0;

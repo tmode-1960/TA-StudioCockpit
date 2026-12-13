@@ -3033,6 +3033,8 @@ input[type="range"] {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 .studio-nav-btn:hover {
   color: var(--text);
@@ -3127,10 +3129,10 @@ input[type="range"] {
   color: #fff;
   box-shadow: 0 0 10px var(--accent-glow);
 }
-.studio-header.is-nav-compact .studio-nav {
+header.is-nav-compact .studio-nav {
   display: none;
 }
-.studio-header.is-nav-compact .studio-nav-dropdown-wrap {
+header.is-nav-compact .studio-nav-dropdown-wrap {
   display: inline-flex;
 }
 
