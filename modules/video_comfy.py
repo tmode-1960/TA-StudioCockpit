@@ -3155,7 +3155,7 @@ class ComfyClient:
         }
 
         model_out = ["1", 0]
-        clip_out = self._inject_h3_plato_key_patch(wf, ["2", 0], plato_key=plato_key)
+        clip_out = ["2", 0]
         if use_turbo_lora:
             wf["1_lora"] = {
                 "class_type": "LoraLoader",
@@ -3184,6 +3184,10 @@ class ComfyClient:
             }
             model_out = ["1_extra_lora", 0]
             clip_out = ["1_extra_lora", 1]
+
+        # Chain PlatosKeyPatchCLIP AFTER LoraLoader nodes because LoraLoader calls clip.clone(),
+        # which drops Python instance-method overrides (tokenize / encode_from_tokens_scheduled).
+        clip_out = self._inject_h3_plato_key_patch(wf, clip_out, plato_key=plato_key)
 
         # Handle optional RefPacks OR standard input keyframes
         if refpacks:
@@ -3724,7 +3728,7 @@ class ComfyClient:
         }
 
         model_out = ["1", 0]
-        clip_out = self._inject_h3_plato_key_patch(wf, ["2", 0], plato_key=plato_key)
+        clip_out = ["2", 0]
         if use_turbo_lora:
             wf["1_lora"] = {
                 "class_type": "LoraLoader",
@@ -3738,6 +3742,10 @@ class ComfyClient:
             }
             model_out = ["1_lora", 0]
             clip_out = ["1_lora", 1]
+
+        # Chain PlatosKeyPatchCLIP AFTER LoraLoader because LoraLoader calls clip.clone(),
+        # which drops Python instance-method overrides (tokenize / encode_from_tokens_scheduled).
+        clip_out = self._inject_h3_plato_key_patch(wf, clip_out, plato_key=plato_key)
 
         first_frame_node = None
         if first_frame_path and os.path.isfile(first_frame_path):

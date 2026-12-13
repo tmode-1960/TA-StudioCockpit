@@ -2,6 +2,12 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.90] – 2026-12-13
+### VideoMaker — Fix Plato's Key Projection Dropped by Turbo / Extra `LoraLoader`
+- **MiniMax H3 Quick Clip & Long Clip Workflows (`modules/video_comfy.py`):**
+  - Moved `_inject_h3_plato_key_patch()` (`PlatosKeyPatchCLIP`) **after** the `LoraLoader` nodes (`1_lora` for the 8-step Turbo LoRA and `1_extra_lora`) in `build_native_minimax_workflow()` and `build_long_clip_workflow()`.
+  - Previously, `LoraLoader` called `clip.clone()`, which discarded `PlatosKeyPatchCLIP`'s instance-method wrappers (`tokenize` / `encode_from_tokens_scheduled`) and caused donor encoders like Qwen 3.5 9B to output unprojected `4096`-dim embeddings instead of `5120`-dim embeddings (`RuntimeError: mat1 and mat2 shapes cannot be multiplied (1049x4096 and 5120x5376)`).
+
 ## [v3.89] – 2026-12-13
 ### Atelier UI Polish, Windows DWM Titlebar Sync & HuggingFace Model Downloader
 - **Atelier UI & Theme System (`web/style.css`, `web/index.html`, `web/app.js`, `web/gallery_module.js`, `web/gif_module.js`, `server.py`):**

@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v3.89 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.90 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -185,6 +185,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v3.90:**
+  * **VideoMaker — Plato's-Key-Projektion nach `LoraLoader` beibehalten (`modules/video_comfy.py`):** `_inject_h3_plato_key_patch()` (`PlatosKeyPatchCLIP`) in `build_native_minimax_workflow()` und `build_long_clip_workflow()` **hinter** die `LoraLoader`-Nodes (`1_lora` / `1_extra_lora`) verschoben, sodass das interne `clip.clone()` des `LoraLoader` die Plato's-Key-Projektions-Hooks nicht mehr verwirft (behebt `mat1 and mat2 shapes cannot be multiplied (1049x4096 and 5120x5376)` bei Turbo + Plato's Key).
+
 * **v3.89:**
   * **Atelier-UI-Feinschliff, Windows-DWM-Titelleisten-Sync & HuggingFace-Modell-Downloader (`web/style.css`, `web/index.html`, `web/app.js`, `web/gallery_module.js`, `web/gif_module.js`, `server.py`):** `feature/atelier-ui` mit Obsidian-/Atelier-Theme-Polish, Windows-11-DWM-Titelleisten-Farbsynchronisation, verschiebbarer Atelier-SVG-Icon-Leiste für Preview-Aktionen, Gallery- & DiscordGIF-UI-Feinschliff sowie dem DE/EN HuggingFace-Modell-, Text-Encoder- & VAE-Downloader (inkl. WSL/UNC-Pfadübersetzung, rekursivem Unterordner-Scan und MOSS-Image-/Krea-2-/Qwen-Image-2.1-/Z-Image-Aliasen) gemergt.
 
@@ -197,11 +200,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v3.85:**
   * **Header — Responsiver Überlaufschutz (`web/style.css`, `web/index.html`):** Responsive Header-Regeln (`<= 1760px` / `<= 1520px`) und `flex-shrink: 0`-Schutz ergänzt, sodass `#btnSettings` (`⚙️`) und `#btnThemePicker` (`🎨`) auf `1680×1050`-Monitoren oder bei aktiver Skalierung nicht mehr aus dem sichtbaren Bereich rutschen (kompakter Icon-Modus für `#btnRestartComfy` / `#btnReloadApp` und horizontales Scrollen für `.studio-nav` bei schmaleren Fenstern).
 
+<details>
+<summary>Ältere Releases (v1.21 – v3.84)</summary>
+
 * **v3.84:**
   * **Image Edit — Modell-Downloader vor benutzerdefinierten LoRA-Ordnern schützen (`server.py`):** `_candidate_model_base_dirs()` und `_ie_check_models()` so angepasst, dass eigene `loras:`-Ordner (z. B. `LORA`) aus `extra_model_paths.yaml` oder `extra_models_dir` beim Image-Edit-Download (`diffusion_models`, `text_encoders`, `vae`, `loras`) nicht mehr als `models_root` gewählt werden.
-
-<details>
-<summary>Ältere Releases (v1.21 – v3.82)</summary>
 
 * **v3.82:**
   * **Nativer Datei-Dialog — Zweites Fenster beim Abbrechen behoben (`server.py`):** `_pick_native_path()` prüft nun, ob `pywebview.windows[0].create_file_dialog()` ausgeführt wurde, sodass beim Klick auf **Abbrechen** kein zweiter `tkinter`-Fallback-Dialog mehr geöffnet wird.

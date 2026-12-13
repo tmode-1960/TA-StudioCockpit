@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v3.89 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.90 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -185,6 +185,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v3.90:**
+  * **VideoMaker — Fix Plato's Key Projection Dropped by `LoraLoader` (`modules/video_comfy.py`):** Moved `_inject_h3_plato_key_patch()` (`PlatosKeyPatchCLIP`) **after** the `LoraLoader` nodes (`1_lora` / `1_extra_lora`) in `build_native_minimax_workflow()` and `build_long_clip_workflow()` so `LoraLoader`'s internal `clip.clone()` no longer strips the Plato's Key projection hooks (fixing `mat1 and mat2 shapes cannot be multiplied (1049x4096 and 5120x5376)` when using Turbo + Plato's Key).
+
 * **v3.89:**
   * **Atelier UI Polish, Windows DWM Titlebar Sync & HuggingFace Model Downloader (`web/style.css`, `web/index.html`, `web/app.js`, `web/gallery_module.js`, `web/gif_module.js`, `server.py`):** Merged `feature/atelier-ui` with the Obsidian/Atelier theme polish, Windows 11 DWM titlebar accent sync, draggable Atelier SVG preview pill bar, Gallery & DiscordGIF UI polish, and the DE/EN HuggingFace Model, Text Encoder & VAE Downloader (with WSL/UNC path translation, recursive subfolder scan, and MOSS-Image / Krea 2 / Qwen-Image 2.1 / Z-Image aliases).
 
@@ -197,11 +200,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v3.85:**
   * **Header — Responsive Overflow Fix (`web/style.css`, `web/index.html`):** Added responsive header rules (`<= 1760px` / `<= 1520px`) and `flex-shrink: 0` protection so `#btnSettings` (`⚙️`) and `#btnThemePicker` (`🎨`) are never pushed off-screen on `1680×1050` or scaled displays, with compact icon-only fallback for `#btnRestartComfy` / `#btnReloadApp` and horizontal scroll on `.studio-nav` on narrower viewports.
 
+<details>
+<summary>Older releases (v1.21 – v3.84)</summary>
+
 * **v3.84:**
   * **Image Edit — Prevent Model Downloader from Targeting Custom LoRA Folders (`server.py`):** Updated `_candidate_model_base_dirs()` and `_ie_check_models()` so custom `loras:` folders (e.g. `LORA`) from `extra_model_paths.yaml` or `extra_models_dir` are never selected as `models_root` for Image Edit downloads (`diffusion_models`, `text_encoders`, `vae`, `loras`).
-
-<details>
-<summary>Older releases (v1.21 – v3.82)</summary>
 
 * **v3.82:**
   * **Native File Picker — Fix Second Dialog on Cancel (`server.py`):** Updated `_pick_native_path()` so cancelling `pywebview`'s `create_file_dialog()` no longer falls through to the `tkinter` fallback and opens a second file dialog.
