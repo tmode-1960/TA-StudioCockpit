@@ -41,7 +41,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "4.05"
+APP_VERSION = "4.06"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -7843,9 +7843,9 @@ MODEL_DOWNLOAD_CATALOG = [
         "desc": "Krea 2 Diffusion Model (Comfy-Org/Krea-2)",
         "gated": False,
         "items": [
-            {"role": "model", "label": "Krea 2 Turbo (bf16)", "repo": "Comfy-Org/Krea-2", "file": "diffusion_models/krea2_turbo_bf16.safetensors", "subdir": "diffusion_models", "size": ""},
+            {"role": "model", "label": "Krea 2 Turbo (bf16)", "repo": "Comfy-Org/Krea-2", "file": "diffusion_models/krea2_turbo_bf16.safetensors", "aliases": ["sickOllie_krea2_full_bf16.safetensors"], "subdir": "diffusion_models", "size": ""},
             {"role": "model", "label": "Krea 2 Turbo (fp8_scaled)", "repo": "Comfy-Org/Krea-2", "file": "diffusion_models/krea2_turbo_fp8_scaled.safetensors", "subdir": "diffusion_models", "size": ""},
-            {"role": "text_encoder", "label": "Qwen3-VL 4B (bf16)", "repo": "Comfy-Org/Krea-2", "file": "text_encoders/qwen3vl_4b_bf16.safetensors", "subdir": "text_encoders", "size": ""},
+            {"role": "text_encoder", "label": "Qwen3-VL 4B (bf16 / fp8)", "repo": "Comfy-Org/Krea-2", "file": "text_encoders/qwen3vl_4b_bf16.safetensors", "aliases": ["qwen3vl_4b_fp8_scaled.safetensors"], "subdir": "text_encoders", "size": ""},
             {"role": "vae", "label": "Qwen Image VAE", "repo": "Comfy-Org/Krea-2", "file": "vae/qwen_image_vae.safetensors", "subdir": "vae", "size": ""},
         ],
     },
