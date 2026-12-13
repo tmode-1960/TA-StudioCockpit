@@ -6588,9 +6588,10 @@ input[type="range"] {
 :root[data-theme="obsidian"] .tab-btn:hover,
 :root[data-theme="obsidian"] .chip:hover,
 :root[data-theme="obsidian"] .preset-chip:hover {
-  background: rgba(var(--accent-rgb), 0.12);
-  border-color: rgba(var(--accent-rgb), 0.45);
-  box-shadow: 0 0 14px rgba(var(--accent-rgb), 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  background: rgba(var(--accent-rgb), 0.18) !important;
+  border-color: var(--accent) !important;
+  color: var(--text-strong) !important;
+  box-shadow: 0 0 22px rgba(var(--accent-rgb), 0.55), 0 0 8px rgba(var(--accent-rgb), 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.2) !important;
 }
 
 :root[data-theme="obsidian"] button:not(.btn-primary):not(.theme-accent-dot):not(.card-help-btn):is(.active, .is-active, .selected, .on, [aria-pressed="true"], [aria-selected="true"]),
