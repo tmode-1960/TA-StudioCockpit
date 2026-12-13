@@ -41,7 +41,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "4.03"
+APP_VERSION = "4.04"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -7884,11 +7884,18 @@ def _is_model_file_installed(subdir, fname, bases):
         "text_encoders": ("text_encoders", "clip"),
         "vae": ("vae",),
     }.get(subdir, (subdir,))
+    fname_low = fname.lower()
     for b in bases:
         for s in sub_aliases:
-            p = os.path.join(b, s, fname)
-            if os.path.isfile(p) and os.path.getsize(p) > 1024:
-                return True
+            root = os.path.join(b, s)
+            if not os.path.isdir(root):
+                continue
+            for dirpath, _, filenames in os.walk(root):
+                for fn in filenames:
+                    if fn.lower() == fname_low:
+                        p = os.path.join(dirpath, fn)
+                        if os.path.getsize(p) > 1024:
+                            return True
     return False
 
 
