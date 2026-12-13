@@ -6575,7 +6575,7 @@ input[type="range"] {
 }
 
 
-/* === HammelArt Atelier Button, Tab & Chip Polish (All Themes) === */
+/* === Atelier Button, Tab & Chip Polish (All Themes) === */
 button:not(.btn-primary):not(.theme-accent-dot):not(.card-help-btn):not(.gal-lb-close):not(.gal-lb-nav),
 .btn:not(.btn-primary),
 .tab-btn,
@@ -6637,7 +6637,7 @@ button:not(.btn-primary):not(.theme-accent-dot):not(.card-help-btn):is(.active, 
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
 }
 
-/* === HammelArt Atelier Floating Icon Toolbar (Preview Actions) === */
+/* === Atelier Floating Icon Toolbar (Preview Actions) === */
 .atelier-icon-toolbar {
   display: inline-flex;
   flex-wrap: wrap;
