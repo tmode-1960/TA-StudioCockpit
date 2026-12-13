@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>thomo.ART StudioCockpit v3.87 (FLEXMOD Edition)</title>
+  <title>thomo.ART StudioCockpit v3.88 (FLEXMOD Edition)</title>
   <link rel="icon" type="image/png" href="/logo.png?v=1.45">
   <link rel="icon" href="/favicon.ico?v=1.45">
   <script>
     (function () {
       try {
-        var b = localStorage.getItem("tAStudio.themeBase") || "midnight";
+        var b = localStorage.getItem("tAStudio.themeBase") || "obsidian";
         var a = localStorage.getItem("tAStudio.themeAccent") || "violet";
         document.documentElement.setAttribute("data-theme", b);
         document.documentElement.setAttribute("data-accent", a);
@@ -73,8 +73,8 @@
         <div class="theme-popover-section">
           <div class="theme-popover-label" data-i18n="theme_base_label">Hintergrund / Design</div>
           <div class="theme-base-grid" id="themeBaseGrid">
-            <button type="button" class="theme-base-chip" data-theme-base="midnight"><span data-i18n="theme_base_midnight">Midnight</span></button>
             <button type="button" class="theme-base-chip" data-theme-base="obsidian"><span data-i18n="theme_base_obsidian">Obsidian</span></button>
+            <button type="button" class="theme-base-chip" data-theme-base="midnight"><span data-i18n="theme_base_midnight">Midnight</span></button>
             <button type="button" class="theme-base-chip" data-theme-base="charcoal"><span data-i18n="theme_base_charcoal">Charcoal</span></button>
             <button type="button" class="theme-base-chip" data-theme-base="plum"><span data-i18n="theme_base_plum">Plum</span></button>
             <button type="button" class="theme-base-chip" data-theme-base="solar_noir"><span data-i18n="theme_base_solar_noir">Solar Noir</span></button>
@@ -2711,8 +2711,8 @@
             <div class="field-group">
               <label class="field-label" data-i18n="theme_base_label">Hintergrund / Design</label>
               <select id="selThemeBase">
-                <option value="midnight" data-i18n="theme_base_midnight_full">Midnight Blue (Standard)</option>
                 <option value="obsidian" data-i18n="theme_base_obsidian_full">Obsidian Dark (Neutral)</option>
+                <option value="midnight" data-i18n="theme_base_midnight_full">Midnight Blue (Standard)</option>
                 <option value="charcoal" data-i18n="theme_base_charcoal_full">Warm Charcoal</option>
                 <option value="plum" data-i18n="theme_base_plum_full">Plum / Aubergine</option>
                 <option value="solar_noir" data-i18n="theme_base_solar_noir_full">Solar Noir (Dunkel + Gold)</option>
@@ -4284,7 +4284,7 @@
   <!-- Toast Notification Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="/app.js?v=3.87"></script>
+  <script src="/app.js?v=3.88"></script>
   <script src="/gif_module.js?v=0.79"></script>
   <script src="/gallery_module.js?v=6"></script>
   <script src="/video_module.js?v=1.00"></script>

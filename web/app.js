@@ -1681,7 +1681,7 @@
   const VALID_ACCENTS = new Set(["violet", "lavender", "cyan", "emerald", "neon_green", "amber", "rose", "blush_pink", "titanium", "custom"]);
   const THEME_DEFAULT_ACCENTS = {
     midnight: "violet",
-    obsidian: "cyan",
+    obsidian: "violet",
     charcoal: "amber",
     plum: "lavender",
     solar_noir: "amber",
@@ -1689,7 +1689,7 @@
     pastel_pink: "blush_pink",
     studio_light: "violet",
   };
-  let currentThemeBase = "midnight";
+  let currentThemeBase = "obsidian";
   let currentThemeAccent = "violet";
   let currentCustomAccent = "#8b5cf6";
   let customAccentSlots = [null, null];
@@ -1773,7 +1773,7 @@
   }
 
   function applyTheme(base, accent, persist = false, customHex = null) {
-    const safeBase = VALID_BASE_THEMES.has(base) ? base : "midnight";
+    const safeBase = VALID_BASE_THEMES.has(base) ? base : "obsidian";
     const safeAccent = VALID_ACCENTS.has(accent) ? accent : "violet";
     if (customHex) currentCustomAccent = normalizeHexColor(customHex);
     currentThemeBase = safeBase;
@@ -1837,12 +1837,12 @@
         /^#[0-9a-fA-F]{6}$/.test(lsSlots[1] || "") ? lsSlots[1].toLowerCase() : null,
       ];
     }
-    const lsBase = localStorage.getItem("tAStudio.themeBase") || "midnight";
+    const lsBase = localStorage.getItem("tAStudio.themeBase") || "obsidian";
     const lsAccent = localStorage.getItem("tAStudio.themeAccent") || "violet";
     const lsCustom = localStorage.getItem("tAStudio.themeCustomAccent") || "#8b5cf6";
     applyTheme(lsBase, lsAccent, false, lsCustom);
   } catch (e) {
-    applyTheme("midnight", "violet", false);
+    applyTheme("obsidian", "violet", false);
   }
 
   if (btnThemePicker && themePopover && themePickerWrap) {
@@ -1930,7 +1930,7 @@
   const btnThemeReset = document.getElementById("btnThemeReset");
   if (btnThemeReset) {
     btnThemeReset.addEventListener("click", () => {
-      applyTheme("midnight", "violet", true);
+      applyTheme("obsidian", "violet", true);
     });
   }
 

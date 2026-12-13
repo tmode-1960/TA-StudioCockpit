@@ -876,14 +876,20 @@ body.is-resizing-cols {
 
 /* Card */
 .card {
-  background: var(--panel2);
+  background: var(--glass-bg, var(--panel2));
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 12px;
   padding: 14px;
   display: flex;
   flex-direction: column;
   gap: 10px;
-  transition: all .2s ease;
+  box-shadow: var(--shadow-atelier, 0 12px 28px rgba(0, 0, 0, 0.35)), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  transition: border-color .2s ease, box-shadow .2s ease, transform .2s ease;
+}
+.card:hover {
+  border-color: var(--line-hover);
 }
 .card.collapsible .card-header {
   cursor: pointer;
@@ -921,10 +927,11 @@ body.is-resizing-cols {
   flex-wrap: wrap;
 }
 .card-title {
+  font-family: var(--font-display, inherit);
   font-size: 13px;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: .6px;
+  letter-spacing: .7px;
   color: var(--mute);
   display: flex;
   align-items: center;
@@ -4168,28 +4175,29 @@ input[type="range"] {
   color: var(--mute);
 }
 .btn-primary {
-  background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.85) 0%, rgba(var(--accent-rgb), 0.85) 100%);
+  background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.92) 0%, rgba(var(--accent-rgb), 0.72) 100%);
   color: #fff;
-  border: 1px solid rgba(167, 139, 250, 0.3);
-  border-radius: 8px;
-  padding: 8px 12px;
+  border: 1px solid var(--accent-border, rgba(167, 139, 250, 0.35));
+  border-radius: 10px;
+  padding: 8px 14px;
   font-size: 12.5px;
   font-weight: 600;
-  letter-spacing: 0.2px;
+  letter-spacing: 0.25px;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  box-shadow: 0 2px 8px rgba(var(--accent-rgb), 0.22);
-  transition: all 0.2s ease;
+  box-shadow: 0 4px 14px rgba(var(--accent-rgb), 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, filter 0.2s ease;
 }
 .btn-primary:hover {
   filter: brightness(1.1);
-  box-shadow: 0 4px 12px rgba(var(--accent-rgb), 0.32);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px rgba(var(--accent-rgb), 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.28);
 }
 .btn-primary:active {
-  transform: translateY(1px);
+  transform: translateY(1px) scale(0.99);
 }
 .btn-primary:disabled {
   opacity: 0.55;
