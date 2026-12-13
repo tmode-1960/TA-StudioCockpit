@@ -41,7 +41,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "3.88"
+APP_VERSION = "3.89"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -1987,6 +1987,12 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
         elif path == "/api/presets":
             self.handle_presets()
             return
+        elif path == "/api/models/catalog":
+            _handle_models_catalog(self)
+            return
+        elif path == "/api/models/download/status":
+            _handle_models_download_status(self)
+            return
         elif path == "/api/plato_keys":
             self.handle_plato_keys()
             return
@@ -2088,6 +2094,24 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
             return
         elif path == "/api/generate":
             self.handle_generate(post_body)
+            return
+        elif path == "/api/models/download":
+            _handle_models_download(self, post_body)
+            return
+        elif path == "/api/models/download/cancel":
+            _handle_models_download_cancel(self)
+            return
+        elif path == "/api/ui/titlebar_theme":
+            try:
+                data = json.loads((post_body or b"{}").decode("utf-8"))
+                _apply_windows_titlebar_theme(
+                    str(data.get("theme") or "obsidian"),
+                    str(data.get("accent_rgb") or ""),
+                )
+                self.send_json({"status": "ok"})
+            except Exception as e:
+                self.send_json({"error": str(e)}, status=400)
+            return
             return
         elif path == "/api/image-edit/run":
             self.handle_image_edit_run(post_body)
@@ -3045,16 +3069,15 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                 continue
             m_copy = dict(m)
             is_installed = True
-            if m.get("available") is False or m.get("installed") is False:
+            refs = self._extract_model_refs(m) if installed_paths else []
+            if refs:
+                is_installed = any(
+                    ((norm := r.lower().replace("\\", "/")) in installed_paths)
+                    or (os.path.basename(norm) in installed_basenames)
+                    for r in refs
+                )
+            elif m.get("available") is False or m.get("installed") is False:
                 is_installed = False
-            elif installed_paths:
-                refs = self._extract_model_refs(m)
-                if refs:
-                    is_installed = any(
-                        ((norm := r.lower().replace("\\", "/")) in installed_paths)
-                        or ("/" not in norm and norm in installed_basenames)
-                        for r in refs
-                    )
             m_copy["installed"] = is_installed
             models_out.append(m_copy)
             if is_installed:
@@ -7560,6 +7583,11 @@ def run_native_window(url: str, server: socketserver.TCPServer) -> bool:
             url,
             **create_kwargs,
         )
+        try:
+            _init_theme = str((load_config().get("ui_state") or {}).get("themeBase") or "obsidian")
+            window.events.shown += lambda: _apply_windows_titlebar_theme(_init_theme)
+        except Exception:
+            pass
 
         win_state = {"width": win_w, "height": win_h}
         if "x" in create_kwargs and "y" in create_kwargs:
@@ -7783,6 +7811,316 @@ def main():
         httpd.serve_forever()
     except KeyboardInterrupt:
         print("\nServer beendet.")
+
+
+# ==============================================================================
+# HuggingFace Model Downloader (/api/models/catalog, /download, /status, /cancel)
+# ==============================================================================
+MODEL_DOWNLOAD_CATALOG = [
+    {
+        "id": "flux_dev",
+        "name": "FLUX.1 Dev",
+        "desc": "High-detail 12B base model (Gated: HF Token erforderlich)",
+        "gated": True,
+        "items": [
+            {"role": "model", "label": "FLUX.1 Dev (bf16)", "repo": "black-forest-labs/FLUX.1-dev", "file": "flux1-dev.safetensors", "subdir": "diffusion_models", "size": "23.8 GB"},
+            {"role": "text_encoder", "label": "T5-XXL (fp16) + CLIP-L", "repo": "comfyanonymous/flux_text_encoders", "file": "t5xxl_fp16.safetensors", "subdir": "text_encoders", "size": "9.8 GB"},
+            {"role": "text_encoder", "label": "CLIP-L", "repo": "comfyanonymous/flux_text_encoders", "file": "clip_l.safetensors", "subdir": "text_encoders", "size": "246 MB"},
+            {"role": "vae", "label": "FLUX VAE (ae.safetensors)", "repo": "black-forest-labs/FLUX.1-dev", "file": "ae.safetensors", "subdir": "vae", "size": "335 MB"},
+        ],
+    },
+    {
+        "id": "flux_schnell",
+        "name": "FLUX.1 Schnell",
+        "desc": "Fast 4-Step FLUX model (Apache 2.0, kein Token nötig)",
+        "gated": False,
+        "items": [
+            {"role": "model", "label": "FLUX.1 Schnell (bf16)", "repo": "black-forest-labs/FLUX.1-schnell", "file": "flux1-schnell.safetensors", "subdir": "diffusion_models", "size": "23.8 GB"},
+            {"role": "text_encoder", "label": "T5-XXL (fp8_e4m3fn)", "repo": "comfyanonymous/flux_text_encoders", "file": "t5xxl_fp8_e4m3fn.safetensors", "subdir": "text_encoders", "size": "4.9 GB"},
+            {"role": "text_encoder", "label": "CLIP-L", "repo": "comfyanonymous/flux_text_encoders", "file": "clip_l.safetensors", "subdir": "text_encoders", "size": "246 MB"},
+            {"role": "vae", "label": "FLUX VAE (ae.safetensors)", "repo": "black-forest-labs/FLUX.1-schnell", "file": "ae.safetensors", "subdir": "vae", "size": "335 MB"},
+        ],
+    },
+    {
+        "id": "z_image_turbo",
+        "name": "Z-Image Turbo",
+        "desc": "Schnelles 8-Step Photorealismus & Anime Modell",
+        "gated": False,
+        "items": [
+            {"role": "model", "label": "Z-Image Turbo (bf16)", "repo": "Comfy-Org/z_image_turbo", "file": "split_files/diffusion_models/z_image_turbo_bf16.safetensors", "subdir": "diffusion_models", "size": "12.3 GB"},
+            {"role": "text_encoder", "label": "Qwen 3 4B Textencoder", "repo": "Comfy-Org/z_image_turbo", "file": "split_files/text_encoders/qwen_3_4b.safetensors", "aliases": ["qwen_3_4b_bf16.safetensors"], "subdir": "text_encoders", "size": "8.0 GB"},
+            {"role": "vae", "label": "AE / Z-Image VAE", "repo": "Comfy-Org/z_image_turbo", "file": "split_files/vae/ae.safetensors", "aliases": ["zImage_vae.safetensors", "zimage_vae.safetensors"], "subdir": "vae", "size": "335 MB"},
+        ],
+    },
+    {
+        "id": "krea2",
+        "name": "Krea 2 (Turbo & Raw)",
+        "desc": "Krea 2 Diffusion Model (Comfy-Org/Krea-2)",
+        "gated": False,
+        "items": [
+            {"role": "model", "label": "Krea 2 Turbo (bf16)", "repo": "Comfy-Org/Krea-2", "file": "diffusion_models/krea2_turbo_bf16.safetensors", "aliases": ["sickOllie_krea2_full_bf16.safetensors"], "subdir": "diffusion_models", "size": ""},
+            {"role": "model", "label": "Krea 2 Turbo (fp8_scaled)", "repo": "Comfy-Org/Krea-2", "file": "diffusion_models/krea2_turbo_fp8_scaled.safetensors", "subdir": "diffusion_models", "size": ""},
+            {"role": "text_encoder", "label": "Qwen3-VL 4B (bf16 / fp8)", "repo": "Comfy-Org/Krea-2", "file": "text_encoders/qwen3vl_4b_bf16.safetensors", "aliases": ["qwen3vl_4b_fp8_scaled.safetensors"], "subdir": "text_encoders", "size": ""},
+            {"role": "vae", "label": "Qwen Image VAE", "repo": "Comfy-Org/Krea-2", "file": "vae/qwen_image_vae.safetensors", "subdir": "vae", "size": ""},
+        ],
+    },
+    {
+        "id": "qwen_image_21",
+        "name": "Qwen-Image 2.1 (Turbo & Base)",
+        "desc": "Qwen-Image 2.1 (Comfy-Org/Qwen-Image-2.1)",
+        "gated": False,
+        "items": [
+            {"role": "model", "label": "Qwen-Image 2.1 Turbo (bf16)", "repo": "Comfy-Org/Qwen-Image-2.1", "file": "diffusion_models/qwen_image_2.1_turbo_bf16.safetensors", "subdir": "diffusion_models", "size": ""},
+            {"role": "model", "label": "Qwen-Image 2.1 Base (bf16)", "repo": "Comfy-Org/Qwen-Image-2.1", "file": "diffusion_models/qwen_image_2.1_bf16.safetensors", "subdir": "diffusion_models", "size": ""},
+            {"role": "text_encoder", "label": "Qwen3-VL 8B (bf16)", "repo": "Comfy-Org/Qwen-Image-2.1", "file": "text_encoders/qwen3vl_8b_bf16.safetensors", "subdir": "text_encoders", "size": ""},
+            {"role": "vae", "label": "Qwen-Image 2.1 VAE (bf16)", "repo": "Comfy-Org/Qwen-Image-2.1", "file": "vae/qwen_image_2.1_vae_bf16.safetensors", "subdir": "vae", "size": ""},
+        ],
+    },
+    {
+        "id": "wan21_t2v",
+        "name": "Wan 2.1 (14B / 1.3B)",
+        "desc": "Video & Image Generation (Wan 2.1)",
+        "gated": False,
+        "items": [
+            {"role": "model", "label": "Wan 2.1 T2V 1.3B (bf16)", "repo": "Comfy-Org/Wan_2.1_ComfyUI_repackaged", "file": "split_files/diffusion_models/wan2.1_t2v_1.3B_bf16.safetensors", "subdir": "diffusion_models", "size": "2.8 GB"},
+            {"role": "text_encoder", "label": "UMT5-XXL (fp8_e4m3fn)", "repo": "Comfy-Org/Wan_2.1_ComfyUI_repackaged", "file": "split_files/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors", "subdir": "text_encoders", "size": "6.7 GB"},
+            {"role": "vae", "label": "Wan 2.1 VAE", "repo": "Comfy-Org/Wan_2.1_ComfyUI_repackaged", "file": "split_files/vae/wan_2.1_vae.safetensors", "subdir": "vae", "size": "254 MB"},
+        ],
+    },
+    {
+        "id": "moss_image",
+        "name": "MOSS-Image (Base & SFT)",
+        "desc": "MOSS-Image Diffusion Model (Comfy-Org/MOSS-Image)",
+        "gated": False,
+        "items": [
+            {"role": "model", "label": "MOSS-Image Base (bf16)", "repo": "Comfy-Org/MOSS-Image", "file": "diffusion_models/moss_image_base_bf16.safetensors", "subdir": "diffusion_models", "size": ""},
+            {"role": "model", "label": "MOSS-Image SFT (bf16)", "repo": "Comfy-Org/MOSS-Image", "file": "diffusion_models/moss_image_sft_bf16.safetensors", "subdir": "diffusion_models", "size": ""},
+            {"role": "text_encoder", "label": "Qwen 3.5 9B (bf16)", "repo": "Comfy-Org/MOSS-Image", "file": "text_encoders/qwen3.5_9b_bf16.safetensors", "subdir": "text_encoders", "size": ""},
+            {"role": "vae", "label": "FLUX2 VAE", "repo": "Comfy-Org/MOSS-Image", "file": "vae/flux2-vae.safetensors", "subdir": "vae", "size": ""},
+        ],
+    },
+]
+
+_HF_DL_LOCK = threading.Lock()
+_HF_DL_STATE = {
+    "active": False,
+    "cancel": False,
+    "current_file": "",
+    "queue_index": 0,
+    "queue_total": 0,
+    "percent": 0.0,
+    "downloaded_mb": 0.0,
+    "total_mb": 0.0,
+    "speed_mb_s": 0.0,
+    "error": "",
+    "done": False,
+}
+
+
+def _get_models_base_dir():
+    bases = _candidate_model_base_dirs()
+    # Prefer a base directory that already contains ComfyUI model subfolders
+    for b in bases:
+        for sub in ("diffusion_models", "checkpoints", "text_encoders", "vae"):
+            if os.path.isdir(os.path.join(b, sub)):
+                return b
+    if bases:
+        return bases[0]
+    return os.path.join(BASE_DIR, "models")
+
+
+def _is_model_file_installed(subdir, fname, bases, aliases=None):
+    sub_aliases = {
+        "diffusion_models": ("diffusion_models", "unet", "checkpoints"),
+        "text_encoders": ("text_encoders", "clip"),
+        "vae": ("vae",),
+    }.get(subdir, (subdir,))
+    names_low = {fname.lower()} | {a.lower() for a in (aliases or [])}
+    for b in bases:
+        for s in sub_aliases:
+            root = os.path.join(b, s)
+            if not os.path.isdir(root):
+                continue
+            for dirpath, _, filenames in os.walk(root):
+                for fn in filenames:
+                    if fn.lower() in names_low:
+                        p = os.path.join(dirpath, fn)
+                        if os.path.getsize(p) > 1024:
+                            return True
+    return False
+
+
+def _handle_models_catalog(handler):
+    bases = _candidate_model_base_dirs()
+    base = _get_models_base_dir()
+    if base not in bases:
+        bases = [base] + bases
+    out = []
+    for entry in MODEL_DOWNLOAD_CATALOG:
+        items = []
+        for it in entry["items"]:
+            fname = os.path.basename(it["file"])
+            items.append({
+                **it,
+                "filename": fname,
+                "installed": _is_model_file_installed(it["subdir"], fname, bases, it.get("aliases")),
+            })
+        out.append({**entry, "items": items})
+    handler.send_json({"models_dir": base, "catalog": out})
+
+
+def _handle_models_download_status(handler):
+    with _HF_DL_LOCK:
+        handler.send_json(dict(_HF_DL_STATE))
+
+
+def _handle_models_download_cancel(handler):
+    with _HF_DL_LOCK:
+        _HF_DL_STATE["cancel"] = True
+    handler.send_json({"status": "cancelling"})
+
+
+def _hf_download_worker(tasks, hf_token):
+    base = _get_models_base_dir()
+    total_tasks = len(tasks)
+    try:
+        for idx, it in enumerate(tasks, start=1):
+            with _HF_DL_LOCK:
+                if _HF_DL_STATE["cancel"]:
+                    _HF_DL_STATE["error"] = "Abgebrochen"
+                    break
+                _HF_DL_STATE["queue_index"] = idx
+                _HF_DL_STATE["queue_total"] = total_tasks
+                _HF_DL_STATE["current_file"] = os.path.basename(it["file"])
+                _HF_DL_STATE["percent"] = 0.0
+                _HF_DL_STATE["downloaded_mb"] = 0.0
+                _HF_DL_STATE["total_mb"] = 0.0
+                _HF_DL_STATE["speed_mb_s"] = 0.0
+
+            dest_dir = os.path.join(base, it["subdir"])
+            os.makedirs(dest_dir, exist_ok=True)
+            fname = os.path.basename(it["file"])
+            dest_path = os.path.join(dest_dir, fname)
+            part_path = dest_path + ".part"
+
+            url = f"https://huggingface.co/{it['repo']}/resolve/main/{it['file']}"
+            req = urllib.request.Request(url, headers={"User-Agent": "tA-Studio-Cockpit/1.0"})
+            if hf_token:
+                req.add_header("Authorization", f"Bearer {hf_token}")
+
+            with urllib.request.urlopen(req, timeout=60) as resp:
+                total_bytes = int(resp.headers.get("Content-Length") or 0)
+                downloaded = 0
+                t0 = time.time()
+                with open(part_path, "wb") as f:
+                    while True:
+                        with _HF_DL_LOCK:
+                            if _HF_DL_STATE["cancel"]:
+                                raise RuntimeError("Abgebrochen")
+                        chunk = resp.read(1024 * 512)
+                        if not chunk:
+                            break
+                        f.write(chunk)
+                        downloaded += len(chunk)
+                        elapsed = max(0.05, time.time() - t0)
+                        with _HF_DL_LOCK:
+                            _HF_DL_STATE["downloaded_mb"] = round(downloaded / (1024 * 1024), 1)
+                            _HF_DL_STATE["total_mb"] = round(total_bytes / (1024 * 1024), 1) if total_bytes else 0.0
+                            _HF_DL_STATE["percent"] = round((downloaded / total_bytes) * 100.0, 1) if total_bytes else 0.0
+                            _HF_DL_STATE["speed_mb_s"] = round((downloaded / (1024 * 1024)) / elapsed, 1)
+
+            if os.path.exists(dest_path):
+                os.remove(dest_path)
+            os.replace(part_path, dest_path)
+
+        with _HF_DL_LOCK:
+            if not _HF_DL_STATE["error"]:
+                _HF_DL_STATE["done"] = True
+                _HF_DL_STATE["percent"] = 100.0
+    except Exception as e:
+        with _HF_DL_LOCK:
+            _HF_DL_STATE["error"] = str(e)
+    finally:
+        with _HF_DL_LOCK:
+            _HF_DL_STATE["active"] = False
+
+
+def _handle_models_download(handler, post_body):
+    try:
+        data = json.loads((post_body or b"{}").decode("utf-8"))
+    except Exception:
+        handler.send_json({"error": "Ungültiges JSON"}, status=400)
+        return
+    tasks = data.get("items") or []
+    hf_token = str(data.get("hf_token") or "").strip()
+    if not tasks:
+        handler.send_json({"error": "Keine Dateien ausgewählt"}, status=400)
+        return
+    with _HF_DL_LOCK:
+        if _HF_DL_STATE["active"]:
+            handler.send_json({"error": "Ein Download läuft bereits"}, status=409)
+            return
+        _HF_DL_STATE.update({
+            "active": True,
+            "cancel": False,
+            "current_file": "",
+            "queue_index": 0,
+            "queue_total": len(tasks),
+            "percent": 0.0,
+            "downloaded_mb": 0.0,
+            "total_mb": 0.0,
+            "speed_mb_s": 0.0,
+            "error": "",
+            "done": False,
+        })
+    threading.Thread(target=_hf_download_worker, args=(tasks, hf_token), daemon=True).start()
+    handler.send_json({"status": "started", "count": len(tasks)})
+
+
+_THEME_TITLEBAR_COLORS = {
+    "obsidian": ("#171324", "#f4f4f7", 1),
+    "midnight": ("#0f1117", "#e7e9f0", 1),
+    "charcoal": ("#121110", "#ede9e4", 1),
+    "plum": ("#15101c", "#f2ebf8", 1),
+    "solar_noir": ("#0e0c09", "#f5efe6", 1),
+    "matrix_green": ("#070d09", "#d6f5e0", 1),
+    "pastel_pink": ("#fdf2f6", "#2b1822", 0),
+    "studio_light": ("#f3f3f6", "#111118", 0),
+}
+
+
+def _hex_to_colorref(h):
+    h = h.lstrip("#")
+    r, g, b = int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
+    return (b << 16) | (g << 8) | r
+
+
+def _apply_windows_titlebar_theme(theme_base="obsidian", accent_rgb=""):
+    if sys.platform != "win32":
+        return
+    try:
+        import ctypes
+        bg_hex, txt_hex, is_dark = _THEME_TITLEBAR_COLORS.get(theme_base, _THEME_TITLEBAR_COLORS["obsidian"])
+        if theme_base == "obsidian" and accent_rgb:
+            parts = [int(x.strip()) for x in accent_rgb.split(",") if x.strip().isdigit()]
+            if len(parts) == 3:
+                br, bg, bb = 18, 18, 26
+                r = min(255, int(parts[0] * 0.09 + br * 0.91))
+                g = min(255, int(parts[1] * 0.09 + bg * 0.91))
+                b = min(255, int(parts[2] * 0.09 + bb * 0.91))
+                bg_hex = f"#{r:02x}{g:02x}{b:02x}"
+        hwnd = ctypes.windll.user32.FindWindowW(None, "thomo.ART StudioCockpit")
+        if not hwnd:
+            return
+        dwmapi = ctypes.windll.dwmapi
+        dark_val = ctypes.c_int(is_dark)
+        cap_val = ctypes.c_int(_hex_to_colorref(bg_hex))
+        txt_val = ctypes.c_int(_hex_to_colorref(txt_hex))
+        dwmapi.DwmSetWindowAttribute(hwnd, 20, ctypes.byref(dark_val), ctypes.sizeof(dark_val))
+        dwmapi.DwmSetWindowAttribute(hwnd, 35, ctypes.byref(cap_val), ctypes.sizeof(cap_val))
+        dwmapi.DwmSetWindowAttribute(hwnd, 36, ctypes.byref(txt_val), ctypes.sizeof(txt_val))
+    except Exception:
+        pass
 
 
 if __name__ == "__main__":

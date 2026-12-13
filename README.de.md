@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v3.88 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.89 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -185,6 +185,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v3.89:**
+  * **Atelier-UI-Feinschliff, Windows-DWM-Titelleisten-Sync & HuggingFace-Modell-Downloader (`web/style.css`, `web/index.html`, `web/app.js`, `web/gallery_module.js`, `web/gif_module.js`, `server.py`):** `feature/atelier-ui` mit Obsidian-/Atelier-Theme-Polish, Windows-11-DWM-Titelleisten-Farbsynchronisation, verschiebbarer Atelier-SVG-Icon-Leiste für Preview-Aktionen, Gallery- & DiscordGIF-UI-Feinschliff sowie dem DE/EN HuggingFace-Modell-, Text-Encoder- & VAE-Downloader (inkl. WSL/UNC-Pfadübersetzung, rekursivem Unterordner-Scan und MOSS-Image-/Krea-2-/Qwen-Image-2.1-/Z-Image-Aliasen) gemergt.
+
 * **v3.88:**
   * **VideoMaker — Opt-In Plato's Keys Support für MiniMax H3 (`modules/video_comfy.py`, `modules/video_maker.py`, `web/index.html`, `web/video_module.js`, `web/app.js`):** Opt-In-Unterstützung für `PlatosKeyPatchCLIP` (`ComfyUI-H3-Text-Encoders`) in allen MiniMax-H3-Video-Workflows (Director, Quick Clip, Long Clip, Retake Stitch, Lipsync und MiniMax H3 Image) ergänzt – inklusive automatischer Auflösung des passenden kleineren Donor-Encoders (`Qwen 3.5` / `Gemma 4`) im Pre-Flight-Check sowie `#vm_selPlatoKey` mit **Nodes installieren** / **Keys laden** in der VideoMaker-Seitenleiste.
 
@@ -197,11 +200,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v3.84:**
   * **Image Edit — Modell-Downloader vor benutzerdefinierten LoRA-Ordnern schützen (`server.py`):** `_candidate_model_base_dirs()` und `_ie_check_models()` so angepasst, dass eigene `loras:`-Ordner (z. B. `LORA`) aus `extra_model_paths.yaml` oder `extra_models_dir` beim Image-Edit-Download (`diffusion_models`, `text_encoders`, `vae`, `loras`) nicht mehr als `models_root` gewählt werden.
 
+<details>
+<summary>Ältere Releases (v1.21 – v3.82)</summary>
+
 * **v3.82:**
   * **Nativer Datei-Dialog — Zweites Fenster beim Abbrechen behoben (`server.py`):** `_pick_native_path()` prüft nun, ob `pywebview.windows[0].create_file_dialog()` ausgeführt wurde, sodass beim Klick auf **Abbrechen** kein zweiter `tkinter`-Fallback-Dialog mehr geöffnet wird.
-
-<details>
-<summary>Ältere Releases (v1.21 – v3.81)</summary>
 
 * **v3.81:**
   * **Image Studio — Modul-Unterordner ausblenden & Lösch-Fix bei auto-erkanntem Ausgabeordner (`server.py`):** `scan_output_images()` überspringt nun konfigurierte `image_edit_output_dir`-, `video_output_dir`- und `music_output_dir`-Unterordner innerhalb von `output_dir`, sodass Image-Edit-Bilder nicht mehr im Image-Studio-Filmstreifen erscheinen; zudem verwendet `handle_delete_image()` jetzt `get_output_dir()` (inkl. ComfyUI-Auto-Erkennung).

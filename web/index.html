@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>thomo.ART StudioCockpit v3.88 (FLEXMOD Edition)</title>
+  <title>thomo.ART StudioCockpit v3.89 (FLEXMOD Edition)</title>
   <link rel="icon" type="image/png" href="/logo.png?v=1.45">
   <link rel="icon" href="/favicon.ico?v=1.45">
   <script>
     (function () {
       try {
-        var b = localStorage.getItem("tAStudio.themeBase") || "midnight";
+        var b = localStorage.getItem("tAStudio.themeBase") || "obsidian";
         var a = localStorage.getItem("tAStudio.themeAccent") || "violet";
         document.documentElement.setAttribute("data-theme", b);
         document.documentElement.setAttribute("data-accent", a);
@@ -41,12 +41,30 @@
     </div>
 
     <nav class="studio-nav" id="studioNav" aria-label="Studio-Module" data-i18n-aria-label="aria_studio_nav">
-      <button type="button" class="studio-nav-btn active" data-module="image" data-i18n="nav_images">🎨 Bilder</button>
-      <button type="button" class="studio-nav-btn" data-module="image-edit" data-i18n="nav_image_edit">✏️ Image Edit</button>
-      <button type="button" class="studio-nav-btn" data-module="gallery" data-i18n="nav_gallery">🖼️ Galerie</button>
-      <button type="button" class="studio-nav-btn" data-module="gif" data-gif-i18n="nav_gif">👾 DiscordGIF</button>
-      <button type="button" class="studio-nav-btn" data-module="video">🎬 VideoMaker</button>
-      <button type="button" class="studio-nav-btn" data-module="music">🎵 MusicMaker</button>
+      <button type="button" class="studio-nav-btn active" data-module="image">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+        <span data-i18n="nav_images">Bilder</span>
+      </button>
+      <button type="button" class="studio-nav-btn" data-module="image-edit">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+        <span data-i18n="nav_image_edit">Image Edit</span>
+      </button>
+      <button type="button" class="studio-nav-btn" data-module="gallery">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        <span data-i18n="nav_gallery">Galerie</span>
+      </button>
+      <button type="button" class="studio-nav-btn" data-module="gif">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"/><line x1="7" y1="2" x2="7" y2="22"/><line x1="17" y1="2" x2="17" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/></svg>
+        <span data-gif-i18n="nav_gif">DiscordGIF</span>
+      </button>
+      <button type="button" class="studio-nav-btn" data-module="video">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+        <span>VideoMaker</span>
+      </button>
+      <button type="button" class="studio-nav-btn" data-module="music">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+        <span>MusicMaker</span>
+      </button>
     </nav>
 
     <div class="spacer"></div>
@@ -73,8 +91,8 @@
         <div class="theme-popover-section">
           <div class="theme-popover-label" data-i18n="theme_base_label">Hintergrund / Design</div>
           <div class="theme-base-grid" id="themeBaseGrid">
-            <button type="button" class="theme-base-chip" data-theme-base="midnight"><span data-i18n="theme_base_midnight">Midnight</span></button>
             <button type="button" class="theme-base-chip" data-theme-base="obsidian"><span data-i18n="theme_base_obsidian">Obsidian</span></button>
+            <button type="button" class="theme-base-chip" data-theme-base="midnight"><span data-i18n="theme_base_midnight">Midnight</span></button>
             <button type="button" class="theme-base-chip" data-theme-base="charcoal"><span data-i18n="theme_base_charcoal">Charcoal</span></button>
             <button type="button" class="theme-base-chip" data-theme-base="plum"><span data-i18n="theme_base_plum">Plum</span></button>
             <button type="button" class="theme-base-chip" data-theme-base="solar_noir"><span data-i18n="theme_base_solar_noir">Solar Noir</span></button>
@@ -127,7 +145,10 @@
         <div class="field-group">
           <div class="field-label" style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 2px;">
             <span class="value-badge" id="modelArchBadge">Z-Image / Wan2.1</span>
-            <button class="btn-action" id="btnEditModelPresets" title="Neues Preset anlegen oder bearbeiten" data-i18n-title="btn_edit_preset_title" style="padding: 3px 9px; font-size: 11px;" data-i18n="btn_edit_preset">✏️ Editor / + Neu</button>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <button class="btn-action" id="btnOpenModelDownloader" title="Modelle, Textencoder & VAE von HuggingFace laden" style="padding: 3px 9px; font-size: 11px;">⬇ Modelle</button>
+              <button class="btn-action" id="btnEditModelPresets" title="Neues Preset anlegen oder bearbeiten" data-i18n-title="btn_edit_preset_title" style="padding: 3px 9px; font-size: 11px;" data-i18n="btn_edit_preset">✏️ Editor / + Neu</button>
+            </div>
           </div>
           <select id="selModelPreset">
             <option value="ZImage (BF16)" selected>ZImage (BF16)</option>
@@ -201,16 +222,18 @@
       <section class="card collapsible" id="cardLora">
         <div class="card-header" title="Klicken zum Ein-/Ausklappen" data-i18n-title="card_lora_title">
           <span class="card-title"><span class="icon">🎭</span> <span data-i18n="card_lora">LoRA-Stack</span></span>
-          <div style="display:flex; gap:6px; align-items:center;" onclick="event.stopPropagation();">
-            <span class="value-badge" id="activeLorasCount">0 aktiv</span>
+          <button type="button" class="card-help-btn" data-help-target="helpLora" title="Hilfe zu diesem Bereich ein-/ausblenden" data-i18n-title="help_btn_title" aria-expanded="false" aria-controls="helpLora" onclick="event.stopPropagation();">?</button>
+        </div>
+        <div class="card-help-box" id="helpLora" hidden data-i18n-html="help_lora_html"></div>
+        <div style="display:flex; gap:6px; align-items:center; justify-content:space-between; flex-wrap:wrap;">
+          <span class="value-badge" id="activeLorasCount">0 aktiv</span>
+          <div style="display:flex; gap:6px; align-items:center;">
             <button class="btn-action btn-lora-mgr" id="btnOpenLoraManager" title="LoRA Manager in ComfyUI aufrufen (http://127.0.0.1:8188/loras)" data-i18n-title="btn_lora_manager_title" style="padding: 2px 6px; font-size: 11px; display: inline-flex; align-items: center; justify-content: center;">
               <span class="lm-icon">L</span>
             </button>
             <button class="btn-action" id="btnSyncLoras" title="LoRAs aus aktuellem Workflow neu synchronisieren" data-i18n-title="btn_sync_loras_title" style="padding: 2px 7px; font-size: 11px;" data-i18n="btn_sync_loras">🔄 Sync</button>
-            <button type="button" class="card-help-btn" data-help-target="helpLora" title="Hilfe zu diesem Bereich ein-/ausblenden" data-i18n-title="help_btn_title" aria-expanded="false" aria-controls="helpLora">?</button>
           </div>
         </div>
-        <div class="card-help-box" id="helpLora" hidden data-i18n-html="help_lora_html"></div>
 
         <!-- LoRA Filter Bar & Quick Controls -->
         <div class="lora-filter-bar">
@@ -245,12 +268,12 @@
       <section class="card collapsible" id="cardTuning">
         <div class="card-header" title="Klicken zum Ein-/Ausklappen" data-i18n-title="card_lora_title">
           <span class="card-title"><span class="icon">⚙️</span> <span data-i18n="card_tuning">Feintuning & Finish</span></span>
-          <div style="display:flex; gap:6px; align-items:center;" onclick="event.stopPropagation();">
-            <span class="value-badge" id="overlayStatusBadge" title="Status der Signatur/Wasserzeichen" data-i18n-title="overlay_status_title" style="font-size: 11px;">Aus</span>
-            <button type="button" class="card-help-btn" data-help-target="helpTuning" title="Hilfe zu diesem Bereich ein-/ausblenden" data-i18n-title="help_btn_title" aria-expanded="false" aria-controls="helpTuning">?</button>
-          </div>
+          <button type="button" class="card-help-btn" data-help-target="helpTuning" title="Hilfe zu diesem Bereich ein-/ausblenden" data-i18n-title="help_btn_title" aria-expanded="false" aria-controls="helpTuning" onclick="event.stopPropagation();">?</button>
         </div>
         <div class="card-help-box" id="helpTuning" hidden data-i18n-html="help_tuning_html"></div>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <span class="value-badge" id="overlayStatusBadge" title="Status der Signatur/Wasserzeichen" data-i18n-title="overlay_status_title" style="font-size: 11px;">Aus</span>
+        </div>
         <!-- Secondary Controls Tabs -->
         <nav class="tabs-nav">
           <button class="tab-btn active" data-tab="tabSampling" data-i18n="tab_sampling" title="Sampling & Seed" data-i18n-title="tab_sampling_title">⚙️ Sampling</button>
@@ -917,12 +940,12 @@
       <section class="card" id="cardPrompt">
         <div class="card-header">
           <span class="card-title"><span class="icon">✍️</span> <span data-i18n="card_prompthub">Prompt-Hub</span></span>
-          <div style="display:flex; gap:6px; align-items:center;">
-            <span class="value-badge" style="font-size: 11px;">TAPromptHub</span>
-            <button type="button" class="card-help-btn" data-help-target="helpPromptHub" title="Hilfe zu diesem Bereich ein-/ausblenden" data-i18n-title="help_btn_title" aria-expanded="false" aria-controls="helpPromptHub">?</button>
-          </div>
+          <button type="button" class="card-help-btn" data-help-target="helpPromptHub" title="Hilfe zu diesem Bereich ein-/ausblenden" data-i18n-title="help_btn_title" aria-expanded="false" aria-controls="helpPromptHub">?</button>
         </div>
         <div class="card-help-box" id="helpPromptHub" hidden data-i18n-html="help_prompthub_html"></div>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <span class="value-badge" style="font-size: 11px;">TAPromptHub</span>
+        </div>
         <div class="field-group">
           <div class="field-label">
             <span data-i18n="lbl_positive_prompt">Haupt-Bildidee (Positive Prompt)</span>
@@ -974,16 +997,16 @@
             </label>
           </div>
           <div class="prompt-db-actions">
-            <button type="button" class="btn-action prompt-tb-btn" id="btnOpenPromptBuilder" title="Modularer Prompt-Baukasten mit Kategorien &amp; Tag-Regeln">🧩 Builder</button>
-            <button type="button" class="btn-action prompt-tb-btn" id="btnOpenPromptDb" title="Prompt-Datenbank durchsuchen &amp; verwalten">📚 Library</button>
-            <button type="button" class="btn-action prompt-tb-btn" id="btnSavePromptToDb" title="Aktuellen Prompt in der Datenbank speichern">💾 Save</button>
+            <button type="button" class="btn-action prompt-tb-btn" id="btnOpenPromptBuilder" title="Modularer Prompt-Baukasten mit Kategorien &amp; Tag-Regeln"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg> Builder</button>
+            <button type="button" class="btn-action prompt-tb-btn" id="btnOpenPromptDb" title="Prompt-Datenbank durchsuchen &amp; verwalten"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg> Library</button>
+            <button type="button" class="btn-action prompt-tb-btn" id="btnSavePromptToDb" title="Aktuellen Prompt in der Datenbank speichern"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg> Save</button>
           </div>
         </div>
 
         <!-- Style Randomizer & Fooocus Styles Toolbar -->
         <div class="prompt-hub-toolbar" id="styleHubToolbar" style="margin-top:6px;">
           <div class="prompt-random-group">
-            <button type="button" class="btn-action prompt-tb-btn" id="btnRandomStyle" title="Zufälligen Stil in Additional Prompt laden">🎨 Styles</button>
+            <button type="button" class="btn-action prompt-tb-btn" id="btnRandomStyle" title="Zufälligen Stil in Additional Prompt laden"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg> Styles</button>
             <select id="selRandomStyleCategory" class="prompt-mode-select" title="Stil-Kategorie für Zufalls-Stil">
               <option value="all">Alle Styles</option>
             </select>
@@ -993,9 +1016,9 @@
             </label>
           </div>
           <div class="prompt-db-actions">
-            <button type="button" class="btn-action prompt-tb-btn" id="btnAiPickStyle" title="KI schlägt 3 passende Styles zu deinem Motiv vor">✨ AI Pick</button>
-            <button type="button" class="btn-action prompt-tb-btn" id="btnOpenStyleDb" title="Fooocus &amp; eigene Styles durchsuchen">🎨 Library</button>
-            <button type="button" class="btn-action prompt-tb-btn" id="btnSaveStyleToDb" title="Aktuellen Additional Prompt als Style speichern">💾 Save</button>
+            <button type="button" class="btn-action prompt-tb-btn" id="btnAiPickStyle" title="KI schlägt 3 passende Styles zu deinem Motiv vor"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg> AI Pick</button>
+            <button type="button" class="btn-action prompt-tb-btn" id="btnOpenStyleDb" title="Fooocus &amp; eigene Styles durchsuchen"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg> Library</button>
+            <button type="button" class="btn-action prompt-tb-btn" id="btnSaveStyleToDb" title="Aktuellen Additional Prompt als Style speichern"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg> Save</button>
           </div>
         </div>
 
@@ -1199,12 +1222,12 @@
       <section class="card" id="cardPromptController">
         <div class="card-header">
           <span class="card-title"><span class="icon">🎛️</span> <span data-i18n="card_prompt_controller">Prompt-Controller</span></span>
-          <div style="display:flex; gap:6px; align-items:center;">
-            <span class="value-badge" id="promptControllerBadge">Manual Only</span>
-            <button type="button" class="card-help-btn" data-help-target="helpPromptController" title="Hilfe zu diesem Bereich ein-/ausblenden" data-i18n-title="help_btn_title" aria-expanded="false" aria-controls="helpPromptController">?</button>
-          </div>
+          <button type="button" class="card-help-btn" data-help-target="helpPromptController" title="Hilfe zu diesem Bereich ein-/ausblenden" data-i18n-title="help_btn_title" aria-expanded="false" aria-controls="helpPromptController">?</button>
         </div>
         <div class="card-help-box" id="helpPromptController" hidden data-i18n-html="help_prompt_controller_html"></div>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <span class="value-badge" id="promptControllerBadge">Manual Only</span>
+        </div>
         <div class="field-group">
           <div class="field-label">
             <span data-i18n="lbl_controller_mode">Controller-Modus (mode)</span>
@@ -1230,12 +1253,12 @@
       <section class="card" id="cardLLM">
         <div class="card-header">
           <span class="card-title"><span class="icon">🧠</span> <span data-i18n="card_llm">LLM (LM Studio / Ollama) – T2I & I2I</span></span>
-          <div style="display:flex; gap:6px; align-items:center;">
-            <span class="value-badge" id="llmStatusBadge" data-i18n="badge_llm_off">Aus (Manuell)</span>
-            <button type="button" class="card-help-btn" data-help-target="helpLLM" title="Hilfe zu diesem Bereich ein-/ausblenden" data-i18n-title="help_btn_title" aria-expanded="false" aria-controls="helpLLM">?</button>
-          </div>
+          <button type="button" class="card-help-btn" data-help-target="helpLLM" title="Hilfe zu diesem Bereich ein-/ausblenden" data-i18n-title="help_btn_title" aria-expanded="false" aria-controls="helpLLM">?</button>
         </div>
         <div class="card-help-box" id="helpLLM" hidden data-i18n-html="help_llm_html"></div>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <span class="value-badge" id="llmStatusBadge" data-i18n="badge_llm_off">Aus (Manuell)</span>
+        </div>
 
         <!-- Mode Selector Pills -->
         <div class="pills-group" id="llmModePills" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px;">
@@ -1430,34 +1453,63 @@
 
       <!-- Quick Action Toolbar under image -->
       <div class="viewer-actions">
-        <div class="viewer-actions-row">
-          <div class="action-group">
-            <button class="btn-action btn-compact-icon" id="btnDownload" data-compact-icon="📥" title="Bild herunterladen" data-i18n-title="btn_download_title"><span class="btn-label" data-i18n="btn_download">📥 Download</span></button>
-            <button class="btn-action btn-compact-icon" id="btnCivitaiExport" data-compact-icon="🏷️" title="Als Civitai-ready PNG mit Model, Prompt, Seed & Hashes exportieren" data-i18n-title="btn_civitai_export_title"><span class="btn-label" data-i18n="btn_civitai_export">🏷️ Civitai Export</span></button>
-            <button class="btn-action btn-compact-icon" id="btnCopyPrompt" data-compact-icon="📋" title="Prompt kopieren" data-i18n-title="btn_copy_prompt_title"><span class="btn-label" data-i18n="btn_copy_prompt">📋 Prompt kopieren</span></button>
-            <button class="btn-action btn-compact-short" id="btnReuseSeed" data-compact-label="🔄 Seed" title="Seed in Eingabe übernehmen" data-i18n-title="btn_reuse_seed_title"><span class="btn-label" data-i18n="btn_reuse_seed">🔄 Seed übernehmen</span></button>
-            <button class="btn-action btn-highlight" id="btnApplyAllParams" title="Alle Parameter dieses Bildes (Prompts, Model, Sampler, Seed, Pixaroma-Auflösung, LoRAs) ins Cockpit laden" data-i18n-title="btn_apply_all_title" data-i18n="btn_apply_all">⚡ Parameter laden</button>
-            <button class="btn-action btn-compact-short" id="btnSendToDiscordGif" data-compact-label="👾 GIF" data-gif-i18n-title="btn_send_to_gif_title" title="Aktuelles Bild im DiscordGIF AI-Studio animieren"><span class="btn-label" data-gif-i18n="btn_send_to_gif">👾 Als Discord-GIF</span></button>
-            <button class="btn-action btn-compact-short" id="btnSendToVideoMaker" data-compact-label="🎬 Video" title="Aktuelles Bild an VideoMaker übergeben" data-i18n-title="btn_send_to_videomaker_title"><span class="btn-label" data-i18n="btn_send_to_videomaker">🎬 An VideoMaker</span></button>
-            <button class="btn-action btn-compact-short" id="btnSendToImageEdit" data-compact-label="✏️ Edit" title="Aktuelles Bild an Image Edit übergeben" data-i18n-title="btn_send_to_image_edit_title"><span class="btn-label" data-i18n="btn_send_to_image_edit">✏️ An Image Edit</span></button>
-            <span class="bg-remove-wrap" id="bgRemoveWrap">
-              <button class="btn-action btn-compact-short" id="btnRemoveBg" data-compact-label="✂️ BG" title="Hintergrund entfernen (freistellen)" data-i18n-title="btn_remove_bg_title" disabled><span class="btn-label" data-i18n="btn_remove_bg">✂️ Hintergrund entf.</span></button>
-              <span class="help-badge-wrap" id="bgRemoveHelpWrap">
-                <button type="button" class="help-circle-btn" id="btnBgRemoveHelp" aria-label="Info" data-i18n-aria-label="bg_remove_help_aria" title="Warum inaktiv?" data-i18n-title="bg_remove_help_title">?</button>
-                <div class="help-popover" id="bgRemoveHelpPopover" role="tooltip"></div>
-              </span>
+        <div class="viewer-actions-row atelier-icon-toolbar" id="viewerIconToolbar">
+          <button class="btn-action atelier-icon-btn" id="btnDownload" data-order-id="btnDownload" draggable="true" title="Bild herunterladen" data-i18n-title="btn_download_title">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span class="btn-label" data-i18n="btn_download">Download</span>
+          </button>
+          <button class="btn-action atelier-icon-btn" id="btnCivitaiExport" data-order-id="btnCivitaiExport" draggable="true" title="Als Civitai-ready PNG mit Model, Prompt, Seed & Hashes exportieren" data-i18n-title="btn_civitai_export_title">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+            <span class="btn-label" data-i18n="btn_civitai_export">Civitai Export</span>
+          </button>
+          <button class="btn-action atelier-icon-btn" id="btnCopyPrompt" data-order-id="btnCopyPrompt" draggable="true" title="Prompt kopieren" data-i18n-title="btn_copy_prompt_title">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            <span class="btn-label" data-i18n="btn_copy_prompt">Prompt kopieren</span>
+          </button>
+          <button class="btn-action atelier-icon-btn" id="btnReuseSeed" data-order-id="btnReuseSeed" draggable="true" title="Seed in Eingabe übernehmen" data-i18n-title="btn_reuse_seed_title">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+            <span class="btn-label" data-i18n="btn_reuse_seed">Seed übernehmen</span>
+          </button>
+          <button class="btn-action btn-highlight atelier-icon-btn" id="btnApplyAllParams" data-order-id="btnApplyAllParams" draggable="true" title="Alle Parameter dieses Bildes (Prompts, Model, Sampler, Seed, Pixaroma-Auflösung, LoRAs) ins Cockpit laden" data-i18n-title="btn_apply_all_title">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            <span class="btn-label" data-i18n="btn_apply_all">Parameter laden</span>
+          </button>
+          <button class="btn-action atelier-icon-btn" id="btnSendToDiscordGif" data-order-id="btnSendToDiscordGif" draggable="true" data-gif-i18n-title="btn_send_to_gif_title" title="Aktuelles Bild im DiscordGIF AI-Studio animieren">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"/><line x1="7" y1="2" x2="7" y2="22"/><line x1="17" y1="2" x2="17" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/></svg>
+            <span class="btn-label" data-gif-i18n="btn_send_to_gif">Als Discord-GIF</span>
+          </button>
+          <button class="btn-action atelier-icon-btn" id="btnSendToVideoMaker" data-order-id="btnSendToVideoMaker" draggable="true" title="Aktuelles Bild an VideoMaker übergeben" data-i18n-title="btn_send_to_videomaker_title">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+            <span class="btn-label" data-i18n="btn_send_to_videomaker">An VideoMaker</span>
+          </button>
+          <button class="btn-action atelier-icon-btn" id="btnSendToImageEdit" data-order-id="btnSendToImageEdit" draggable="true" title="Aktuelles Bild an Image Edit übergeben" data-i18n-title="btn_send_to_image_edit_title">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+            <span class="btn-label" data-i18n="btn_send_to_image_edit">An Image Edit</span>
+          </button>
+          <span class="bg-remove-wrap" id="bgRemoveWrap" data-order-id="bgRemoveWrap" draggable="true">
+            <button class="btn-action atelier-icon-btn" id="btnRemoveBg" title="Hintergrund entfernen (freistellen)" data-i18n-title="btn_remove_bg_title" disabled>
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg>
+              <span class="btn-label" data-i18n="btn_remove_bg">Hintergrund entf.</span>
+            </button>
+            <span class="help-badge-wrap" id="bgRemoveHelpWrap">
+              <button type="button" class="help-circle-btn" id="btnBgRemoveHelp" aria-label="Info" data-i18n-aria-label="bg_remove_help_aria" title="Warum inaktiv?" data-i18n-title="bg_remove_help_title">?</button>
+              <div class="help-popover" id="bgRemoveHelpPopover" role="tooltip"></div>
             </span>
-          </div>
-          <div class="action-group">
-            <button class="btn-action btn-compact-icon" id="btnToggleCompare" data-compact-icon="↔️" title="Vorher/Nachher-Vergleich (Original vs. SeedVR2)" data-i18n-title="btn_compare_title" style="display:none;"><span class="btn-label" data-i18n="btn_compare">↔️ Vergleich</span></button>
-            <button class="btn-action btn-compact-icon" id="btnFullscreen" data-compact-icon="⛶" title="Vollbild-Vorschau" data-i18n-title="btn_fullscreen_title"><span class="btn-label" data-i18n="btn_fullscreen">⛶ Vollbild</span></button>
-          </div>
+          </span>
+          <button class="btn-action atelier-icon-btn" id="btnToggleCompare" data-order-id="btnToggleCompare" draggable="true" title="Vorher/Nachher-Vergleich (Original vs. SeedVR2)" data-i18n-title="btn_compare_title" style="display:none;">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+            <span class="btn-label" data-i18n="btn_compare">Vergleich</span>
+          </button>
+          <button class="btn-action atelier-icon-btn" id="btnFullscreen" data-order-id="btnFullscreen" draggable="true" title="Vollbild-Vorschau" data-i18n-title="btn_fullscreen_title">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+            <span class="btn-label" data-i18n="btn_fullscreen">Vollbild</span>
+          </button>
         </div>
         <div class="viewer-actions-row">
           <div class="action-group">
-            <button class="btn-action btn-compact-icon" id="btnClearGallery" data-compact-icon="🧹" title="Galerieansicht leeren (Dateien auf der Festplatte bleiben sicher erhalten)" data-i18n-title="btn_clear_gallery_title"><span class="btn-label" data-i18n="btn_clear_gallery">🧹 Galerie leeren</span></button>
-            <button class="btn-action btn-compact-icon" id="btnRefreshGallery" data-compact-icon="🔄" title="Bilder aus Ausgabeordner neu laden" data-i18n-title="btn_refresh_gallery_title"><span class="btn-label" data-i18n="btn_refresh_gallery">🔄 Neu laden</span></button>
-            <button class="btn-action btn-compact-short" id="btnToggleGallery" data-compact-label="▼ Galerie" title="Galerieleiste ein- oder ausklappen" data-i18n-title="btn_collapse_gallery_title"><span class="btn-label" data-i18n="btn_collapse_gallery">▼ Galerie einklappen</span></button>
+            <button class="btn-action btn-compact-icon" id="btnClearGallery" title="Galerieansicht leeren (Dateien auf der Festplatte bleiben sicher erhalten)" data-i18n-title="btn_clear_gallery_title"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg> <span class="btn-label" data-i18n="btn_clear_gallery">Galerie leeren</span></button>
+            <button class="btn-action btn-compact-icon" id="btnRefreshGallery" title="Bilder aus Ausgabeordner neu laden" data-i18n-title="btn_refresh_gallery_title"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg> <span class="btn-label" data-i18n="btn_refresh_gallery">Neu laden</span></button>
+            <button class="btn-action btn-compact-short" id="btnToggleGallery" data-compact-label="Galerie" title="Galerieleiste ein- oder ausklappen" data-i18n-title="btn_collapse_gallery_title"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg> <span class="btn-label" data-i18n="btn_collapse_gallery">Galerie einklappen</span></button>
           </div>
           <div class="action-group">
             <button class="btn-action btn-compact-icon" id="btnOpenFolder" data-compact-icon="📁" title="Im Explorer anzeigen" data-i18n-title="btn_open_folder_title"><span class="btn-label" data-i18n="btn_open_folder">📁 Im Ordner zeigen</span></button>
@@ -2724,8 +2776,8 @@
             <div class="field-group">
               <label class="field-label" data-i18n="theme_base_label">Hintergrund / Design</label>
               <select id="selThemeBase">
-                <option value="midnight" data-i18n="theme_base_midnight_full">Midnight Blue (Standard)</option>
                 <option value="obsidian" data-i18n="theme_base_obsidian_full">Obsidian Dark (Neutral)</option>
+                <option value="midnight" data-i18n="theme_base_midnight_full">Midnight Blue (Standard)</option>
                 <option value="charcoal" data-i18n="theme_base_charcoal_full">Warm Charcoal</option>
                 <option value="plum" data-i18n="theme_base_plum_full">Plum / Aubergine</option>
                 <option value="solar_noir" data-i18n="theme_base_solar_noir_full">Solar Noir (Dunkel + Gold)</option>
@@ -3588,22 +3640,25 @@
         </div>
       </div>
       <select class="gallery-select" id="selGalRoot" title="Aktiver Root-Ordner" data-gal-i18n-title="sel_root_title" style="width:100%;"></select>
-      <input type="text" class="gallery-folder-filter" id="inpGalFolderFilter" placeholder="🔍 Ordner filtern..." data-gal-i18n-ph="folder_filter_ph">
+      <div class="gal-folder-search-pill">
+        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" class="gallery-folder-filter" id="inpGalFolderFilter" placeholder="Ordner filtern..." data-gal-i18n-ph="folder_filter_ph">
+      </div>
       <div class="gallery-smart-list">
         <button type="button" class="gallery-tree-item active" data-gal-scope="all" id="btnGalScopeAll">
-          <span class="gal-tree-name" data-gal-i18n="scope_all">🗂️ Alle Medien</span>
+          <span class="gal-tree-name"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg><span data-gal-i18n="scope_all">Alle Medien</span></span>
           <span class="gal-tree-count" id="galCountAll">0</span>
         </button>
         <button type="button" class="gallery-tree-item" data-gal-scope="favorites" id="btnGalScopeFav">
-          <span class="gal-tree-name" data-gal-i18n="scope_fav">⭐ Favoriten</span>
+          <span class="gal-tree-name"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg><span data-gal-i18n="scope_fav">Favoriten</span></span>
           <span class="gal-tree-count" id="galCountFav">0</span>
         </button>
         <button type="button" class="gallery-tree-item" data-gal-scope="__root__" id="btnGalScopeRoot">
-          <span class="gal-tree-name" data-gal-i18n="scope_root">📄 (Stammordner)</span>
+          <span class="gal-tree-name"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg><span data-gal-i18n="scope_root">(Stammordner)</span></span>
           <span class="gal-tree-count" id="galCountRoot">0</span>
         </button>
         <button type="button" class="gallery-tree-item" data-gal-scope="purgatory" id="btnGalScopePurgatory">
-          <span class="gal-tree-name" data-gal-i18n="scope_purgatory">🕯️ Purgatory</span>
+          <span class="gal-tree-name"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg><span data-gal-i18n="scope_purgatory">Purgatory</span></span>
           <span class="gal-tree-count" id="galCountPurgatory">0</span>
         </button>
       </div>
@@ -3616,7 +3671,13 @@
 
     <main class="gallery-main">
       <div class="gallery-toolbar">
-        <input type="text" class="gallery-search-input" id="inpGalSearch" placeholder="🔍 Prompt, Modell, Seed oder Dateiname suchen..." data-gal-i18n-ph="search_ph">
+        <div class="gal-search-pill">
+          <svg class="gal-search-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" class="gallery-search-input" id="inpGalSearch" placeholder="Prompt, Modell, Seed, Notiz oder Dateiname..." data-gal-i18n-ph="search_ph">
+          <button type="button" class="gal-search-pill-btn" id="btnGalFilterNotes" title="Nur Medien mit persönlicher Notiz" data-gal-i18n-title="btn_filter_notes_title">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+          </button>
+        </div>
         <select class="gallery-select" id="selGalFormat" title="Format" data-gal-i18n-title="fmt_title">
           <option value="all" data-gal-i18n="fmt_all">Alle Formate</option>
           <option value="image" data-gal-i18n="fmt_images">🖼️ Nur Bilder</option>
@@ -3641,21 +3702,42 @@
           <option value="with_wf" data-gal-i18n="wf_with">✨ Mit Prompt/WF</option>
           <option value="no_wf" data-gal-i18n="wf_without">📷 Ohne Prompt/WF</option>
         </select>
-        <button type="button" class="btn-action" id="btnGalFilterNotes" title="Nur Medien mit persönlicher Notiz" data-gal-i18n="btn_filter_notes" data-gal-i18n-title="btn_filter_notes_title" style="padding:5px 8px; font-size:12px;">📝</button>
         <select class="gallery-select" id="selGalSort" title="Sortierung" data-gal-i18n-title="sort_title">
           <option value="newest" data-gal-i18n="sort_newest">Neueste zuerst</option>
           <option value="oldest" data-gal-i18n="sort_oldest">Älteste zuerst</option>
           <option value="name" data-gal-i18n="sort_name">Name (A–Z)</option>
         </select>
-        <div class="gallery-mode-switch" id="galModeSwitch">
-          <button type="button" class="pill-btn active" data-gal-mode="masonry" id="btnGalModeMasonry" data-gal-i18n="mode_masonry">Masonry</button>
-          <button type="button" class="pill-btn" data-gal-mode="grid" id="btnGalModeGrid" data-gal-i18n="mode_grid">1:1 Raster</button>
-          <button type="button" class="pill-btn" data-gal-mode="rows" id="btnGalModeRows" data-gal-i18n="mode_rows">Explorer-Liste</button>
+        <div class="atelier-icon-toolbar gal-icon-toolbar" id="galModeSwitch">
+          <button type="button" class="btn-action atelier-icon-btn active" data-gal-mode="masonry" id="btnGalModeMasonry" title="Masonry" data-gal-i18n-title="mode_masonry_title">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+            <span class="btn-label" data-gal-i18n="mode_masonry">Masonry</span>
+          </button>
+          <button type="button" class="btn-action atelier-icon-btn" data-gal-mode="grid" id="btnGalModeGrid" title="1:1 Raster" data-gal-i18n-title="mode_grid_title">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+            <span class="btn-label" data-gal-i18n="mode_grid">1:1 Raster</span>
+          </button>
+          <button type="button" class="btn-action atelier-icon-btn" data-gal-mode="rows" id="btnGalModeRows" title="Explorer-Liste" data-gal-i18n-title="mode_rows_title">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+            <span class="btn-label" data-gal-i18n="mode_rows">Explorer-Liste</span>
+          </button>
+          <span class="gal-icon-sep"></span>
+          <button type="button" class="btn-action atelier-icon-btn" id="btnGalSelectMode" title="Mehrfachauswahl zum Verschieben / Kopieren / Löschen (oder Strg+Klick)" data-gal-i18n-title="btn_select_mode_title">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+            <span class="btn-label" data-gal-i18n="btn_select_mode">Auswahl</span>
+          </button>
+          <button type="button" class="btn-action atelier-icon-btn" id="btnGalDuplicates" title="Exakte Duplikate finden &amp; bereinigen" data-gal-i18n-title="btn_duplicates_title">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            <span class="btn-label" data-gal-i18n="btn_duplicates">Duplikate</span>
+          </button>
+          <button type="button" class="btn-action atelier-icon-btn active" id="btnGalToggleTuning" title="Layout- &amp; Design-Regler ein-/ausblenden" data-gal-i18n-title="btn_layout_title">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+            <span class="btn-label" data-gal-i18n="btn_layout">Layout</span>
+          </button>
+          <button type="button" class="btn-action atelier-icon-btn" id="btnGalShortcuts" title="Aktive Tastenkürzel anzeigen" data-gal-i18n-title="btn_shortcuts_title">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2" ry="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10"/></svg>
+            <span class="btn-label" data-gal-i18n="btn_shortcuts">Shortcuts</span>
+          </button>
         </div>
-        <button type="button" class="btn-action" id="btnGalSelectMode" title="Mehrfachauswahl zum Verschieben / Kopieren / Löschen (oder Strg+Klick)" data-gal-i18n="btn_select_mode" data-gal-i18n-title="btn_select_mode_title" style="padding:5px 9px; font-size:12px;">☑ Auswahl</button>
-        <button type="button" class="btn-action" id="btnGalDuplicates" title="Exakte Duplikate finden &amp; bereinigen" data-gal-i18n="btn_duplicates" data-gal-i18n-title="btn_duplicates_title" style="padding:5px 9px; font-size:12px;">👯 Duplikate</button>
-        <button type="button" class="btn-action active" id="btnGalToggleTuning" title="Layout- &amp; Design-Regler ein-/ausblenden" data-gal-i18n="btn_layout" data-gal-i18n-title="btn_layout_title" style="padding:5px 10px; font-size:12px;">🎛️ Layout</button>
-        <button type="button" class="btn-action" id="btnGalShortcuts" title="Aktive Tastenkürzel anzeigen" data-gal-i18n="btn_shortcuts" data-gal-i18n-title="btn_shortcuts_title" style="padding:5px 9px; font-size:12px;">⌨️ Shortcuts</button>
         <span class="value-badge" id="galStatsBadge" style="margin-left:auto;">0</span>
       </div>
 
@@ -3851,6 +3933,27 @@
         <input type="checkbox" id="chkGalHoverInfo" checked>
         <span data-gal-i18n="tune_hover_info">Hover-Infos auf Kacheln</span>
       </label>
+
+      <div class="gal-tune-group">
+        <div class="gal-tune-row">
+          <span class="gal-tune-label" data-gal-i18n="tune_lb_effect">Öffnen-Effekt</span>
+        </div>
+        <select class="gallery-select" id="selGalLbEffect" style="width:100%;">
+          <option value="none" data-gal-i18n="lb_effect_none">Aus</option>
+          <option value="fadein" data-gal-i18n="lb_effect_fadein">Fade-In</option>
+          <option value="flip" data-gal-i18n="lb_effect_flip">Flip (3D)</option>
+          <option value="zoom" data-gal-i18n="lb_effect_zoom">Zoom-In</option>
+          <option value="slide" data-gal-i18n="lb_effect_slide">Slide-Up</option>
+        </select>
+      </div>
+
+      <div class="gal-tune-group" id="galLbEffectDurationWrap">
+        <div class="gal-tune-row">
+          <span class="gal-tune-label" data-gal-i18n="tune_lb_effect_duration">Effekt-Dauer</span>
+          <span class="value-badge" id="valGalLbEffectDuration">300ms</span>
+        </div>
+        <input type="range" id="rngGalLbEffectDuration" min="100" max="1200" step="50" value="300">
+      </div>
     </aside>
   </div>
 
@@ -3872,6 +3975,7 @@
             <button type="button" class="gal-lb-hud-btn" id="btnGalLbZoomIn" title="Hineinzoomen (+)">+</button>
           </div>
           <div class="gal-lb-hud-right">
+            <button type="button" class="gal-lb-hud-btn" id="btnGalLbSlideshow" title="Slideshow starten/stoppen (S)" data-gal-i18n="lb_slideshow_btn" data-gal-i18n-title="lb_slideshow_title">▶ Slideshow</button>
             <button type="button" class="gal-lb-hud-btn" id="btnGalLbFilmstrip" title="Filmstrip ein/aus (T)" data-gal-i18n="lb_filmstrip_btn" data-gal-i18n-title="lb_filmstrip_title">🎞️ Filmstrip</button>
             <button type="button" class="gal-lb-hud-btn" id="btnGalLbPure" title="Vollbild / Pure View (H)" data-gal-i18n="lb_pure_btn" data-gal-i18n-title="lb_pure_title">👁️ Vollbild</button>
           </div>
@@ -4297,11 +4401,41 @@
   <!-- Toast Notification Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="/app.js?v=3.88"></script>
+  <script src="/app.js?v=3.89"></script>
   <script src="/gif_module.js?v=0.79"></script>
   <script src="/gallery_module.js?v=6"></script>
   <script src="/video_module.js?v=1.00"></script>
   <script src="/prompt_library.js?v=1.02"></script>
   <script src="/style_library.js?v=1.02"></script>
+  <!-- HuggingFace Model Downloader Modal -->
+  <div id="modelDownloaderModal" style="display:none; position:fixed; inset:0; z-index:9999; background:rgba(0,0,0,0.72); backdrop-filter:blur(8px); align-items:center; justify-content:center; padding:20px;">
+    <div class="card" style="width:min(760px, 96vw); max-height:86vh; display:flex; flex-direction:column; gap:12px; padding:18px; overflow:hidden;">
+      <div class="card-header" style="justify-content:space-between;">
+        <span class="card-title" id="hfModalTitle" style="font-size:15px;">⬇ HuggingFace Model-Downloader</span>
+        <button type="button" id="btnCloseModelDownloader" style="padding:4px 10px;">✕</button>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+        <input type="password" id="hfTokenInput" placeholder="Optional: HuggingFace Token (für Gated Models wie FLUX.1 Dev)" style="flex:1; min-width:240px; padding:7px 10px; border-radius:8px; background:var(--input-bg, rgba(255,255,255,0.05)); border:1px solid var(--line); color:var(--text);">
+        <span id="hfModelsDirLabel" style="font-size:11px; color:var(--mute);"></span>
+      </div>
+      <div id="hfModalNote" style="font-size:11.5px; color:var(--mute); padding:7px 10px; border-radius:8px; background:rgba(255,255,255,0.03); border:1px solid var(--line);">
+        ℹ️ <b>Hinweis:</b> Aufgrund der Vielzahl an Community-Finetunes und Varianten werden hier nur ausgewählte Base-Modelle angeboten und automatisch erkannt. Eigene oder umbenannte Modelle können weiterhin direkt im ComfyUI-Ordner abgelegt werden.
+      </div>
+      <div id="hfCatalogList" style="flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:10px; padding-right:4px;"></div>
+      <div id="hfDownloadProgressWrap" style="display:none; flex-direction:column; gap:6px; padding:10px; border-radius:10px; background:rgba(var(--accent-rgb), 0.08); border:1px solid var(--accent-border);">
+        <div style="display:flex; justify-content:space-between; font-size:12px;">
+          <span id="hfDownloadStatusText">Bereit...</span>
+          <span id="hfDownloadStatsText"></span>
+        </div>
+        <div style="height:8px; border-radius:999px; background:rgba(255,255,255,0.08); overflow:hidden;">
+          <div id="hfDownloadProgressBar" style="height:100%; width:0%; background:var(--accent); transition:width 0.2s ease;"></div>
+        </div>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" id="btnCancelHfDownload" style="display:none; padding:8px 14px;">Abbrechen</button>
+        <button type="button" id="btnStartHfDownload" class="btn-primary">⬇ Ausgewählte laden</button>
+      </div>
+    </div>
+  </div>
 </body>
 </html>

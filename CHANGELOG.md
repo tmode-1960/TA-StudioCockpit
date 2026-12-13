@@ -2,6 +2,13 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.89] – 2026-12-13
+### Atelier UI Polish, Windows DWM Titlebar Sync & HuggingFace Model Downloader
+- **Atelier UI & Theme System (`web/style.css`, `web/index.html`, `web/app.js`, `web/gallery_module.js`, `web/gif_module.js`, `server.py`):**
+  - Merged `feature/atelier-ui`: set **Obsidian** as default theme with distinct **Midnight** tokens, Atelier glow/tinted glass cards across all themes, sleek scrollbars, Windows 11 DWM titlebar color sync with active theme/accent, draggable Atelier SVG icon pill bar for preview actions, grayed-out disabled toolbar icons, unified T2I/I2I active badge, standalone card-header titles with `?` at the end, Gallery & DiscordGIF Atelier UI polish, and adjusted `col-setup` / `col-prompt` column widths.
+- **HuggingFace Model, Text Encoder & VAE Downloader (`server.py`, `web/index.html`, `web/app.js`):**
+  - Added the localized (DE/EN) HuggingFace Model Downloader modal (`#modelDownloaderModal`) with automatic `models` directory & `extra_model_paths.yaml` detection (including WSL UNC path translation), recursive subfolder scanning, basename matching for subfolder model presets, and support/aliases for MOSS-Image (`Comfy-Org/MOSS-Image`), Krea 2 (`sickOllie`), Qwen-Image 2.1, and Z-Image.
+
 ## [v3.88] – 2026-12-13
 ### VideoMaker — Opt-In Plato's Keys Support for MiniMax H3
 - **Workflow Routing & Pre-Flight Checks (`modules/video_comfy.py`, `modules/video_maker.py`):**

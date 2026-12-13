@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v3.88 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.89 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -185,6 +185,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v3.89:**
+  * **Atelier UI Polish, Windows DWM Titlebar Sync & HuggingFace Model Downloader (`web/style.css`, `web/index.html`, `web/app.js`, `web/gallery_module.js`, `web/gif_module.js`, `server.py`):** Merged `feature/atelier-ui` with the Obsidian/Atelier theme polish, Windows 11 DWM titlebar accent sync, draggable Atelier SVG preview pill bar, Gallery & DiscordGIF UI polish, and the DE/EN HuggingFace Model, Text Encoder & VAE Downloader (with WSL/UNC path translation, recursive subfolder scan, and MOSS-Image / Krea 2 / Qwen-Image 2.1 / Z-Image aliases).
+
 * **v3.88:**
   * **VideoMaker — Opt-In Plato's Keys Support for MiniMax H3 (`modules/video_comfy.py`, `modules/video_maker.py`, `web/index.html`, `web/video_module.js`, `web/app.js`):** Added opt-in `PlatosKeyPatchCLIP` (`ComfyUI-H3-Text-Encoders`) support across MiniMax H3 Director, Quick Clip, Long Clip, Retake Stitch, Lipsync, and MiniMax H3 Image workflows, automatically resolving the matching smaller donor encoder (`Qwen 3.5` / `Gemma 4`) in pre-flight checks and adding `#vm_selPlatoKey` with **Nodes installieren** / **Keys laden** shortcuts in VideoMaker.
 
@@ -197,11 +200,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v3.84:**
   * **Image Edit — Prevent Model Downloader from Targeting Custom LoRA Folders (`server.py`):** Updated `_candidate_model_base_dirs()` and `_ie_check_models()` so custom `loras:` folders (e.g. `LORA`) from `extra_model_paths.yaml` or `extra_models_dir` are never selected as `models_root` for Image Edit downloads (`diffusion_models`, `text_encoders`, `vae`, `loras`).
 
+<details>
+<summary>Older releases (v1.21 – v3.82)</summary>
+
 * **v3.82:**
   * **Native File Picker — Fix Second Dialog on Cancel (`server.py`):** Updated `_pick_native_path()` so cancelling `pywebview`'s `create_file_dialog()` no longer falls through to the `tkinter` fallback and opens a second file dialog.
-
-<details>
-<summary>Older releases (v1.21 – v3.81)</summary>
 
 * **v3.81:**
   * **Image Studio — Exclude Module Subfolders & Auto-Detected Output Dir Delete Fix (`server.py`):** Updated `scan_output_images()` to skip dedicated `image_edit_output_dir`, `video_output_dir`, and `music_output_dir` subfolders inside `output_dir` so Image Edit images no longer appear in the Image Studio filmstrip, and updated `handle_delete_image()` to use `get_output_dir()` (including ComfyUI auto-detection).

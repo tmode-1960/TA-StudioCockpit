@@ -24,7 +24,7 @@
 
   const GIF_I18N = {
     de: {
-      nav_gif: "👾 DiscordGIF",
+      nav_gif: "DiscordGIF",
       btn_send_to_gif: "👾 Als Discord-GIF",
       btn_send_to_gif_title: "Aktuelles Bild im DiscordGIF AI-Studio animieren",
       tab_local: "📁 Meine GIFs",
@@ -132,7 +132,7 @@
       err_adopt_img: "Bild konnte nicht übernommen werden.",
     },
     en: {
-      nav_gif: "👾 DiscordGIF",
+      nav_gif: "DiscordGIF",
       btn_send_to_gif: "👾 To Discord GIF",
       btn_send_to_gif_title: "Animate current image in DiscordGIF AI Studio",
       tab_local: "📁 My GIFs",

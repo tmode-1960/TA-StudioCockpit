@@ -37,7 +37,7 @@
       aria_custom_accent: "Eigene Akzentfarbe",
       aria_resize_setup: "Setup-Spaltenbreite anpassen",
       aria_resize_prompt: "Prompt-Spaltenbreite anpassen",
-      nav_images: "🎨 Bilder",
+      nav_images: "Bilder",
       brand_version_title: "Klicken, um auf GitHub nach Updates zu suchen",
       update_badge_text: "⬆️ Update",
       update_badge_title: "Neues Update verfügbar – zum Installieren klicken",
@@ -471,12 +471,12 @@
       bg_remove_cancelled: "Hintergrundentfernung abgebrochen.",
       bg_remove_error: "Fehler beim Freistellen: ",
       bg_remove_no_image: "Kein Bild in der Vorschau ausgewählt.",
-      btn_clear_gallery: "🧹 Galerie leeren",
+      btn_clear_gallery: "Galerie leeren",
       btn_clear_gallery_title: "Galerieansicht leeren (Dateien auf der Festplatte bleiben sicher erhalten)",
-      btn_refresh_gallery: "🔄 Neu laden",
+      btn_refresh_gallery: "Neu laden",
       btn_refresh_gallery_title: "Bilder aus Ausgabeordner neu laden",
-      btn_collapse_gallery: "▼ Galerie einklappen",
-      btn_expand_gallery: "▲ Galerie anzeigen",
+      btn_collapse_gallery: "Galerie einklappen",
+      btn_expand_gallery: "Galerie anzeigen",
       btn_collapse_gallery_title: "Galerieleiste ein- oder ausklappen",
       btn_expand_gallery_title: "Galerieleiste ausklappen",
       btn_open_folder: "📁 Im Ordner zeigen",
@@ -492,8 +492,8 @@
       delete_confirm_prompt: 'Soll das Bild "{filename}" wirklich von der Festplatte und aus der Galerie gelöscht werden?',
 
       // Modals
-      nav_gallery: "🖼️ Galerie",
-      nav_image_edit: "✏️ Image Edit",
+      nav_gallery: "Galerie",
+      nav_image_edit: "Image Edit",
       btn_send_to_image_edit: "✏️ An Image Edit",
       btn_send_to_image_edit_title: "Aktuelles Bild an Image Edit übergeben",
       ie_card_model: "Edit-Modell",
@@ -781,7 +781,7 @@
       aria_custom_accent: "Custom Accent Color",
       aria_resize_setup: "Resize setup column",
       aria_resize_prompt: "Resize prompt column",
-      nav_images: "🎨 Images",
+      nav_images: "Images",
       brand_version_title: "Click to check for updates on GitHub",
       update_badge_text: "⬆️ Update",
       update_badge_title: "New update available – click to install",
@@ -1215,12 +1215,12 @@
       bg_remove_cancelled: "Background removal cancelled.",
       bg_remove_error: "Background removal failed: ",
       bg_remove_no_image: "No image selected in preview.",
-      btn_clear_gallery: "🧹 Clear Gallery",
+      btn_clear_gallery: "Clear Gallery",
       btn_clear_gallery_title: "Clear gallery view (files remain safely preserved on disk)",
-      btn_refresh_gallery: "🔄 Reload",
+      btn_refresh_gallery: "Reload",
       btn_refresh_gallery_title: "Reload images from output directory",
-      btn_collapse_gallery: "▼ Collapse Gallery",
-      btn_expand_gallery: "▲ Expand Gallery",
+      btn_collapse_gallery: "Collapse Gallery",
+      btn_expand_gallery: "Expand Gallery",
       btn_collapse_gallery_title: "Collapse or expand gallery filmstrip",
       btn_expand_gallery_title: "Expand gallery filmstrip",
       btn_open_folder: "📁 Show in Folder",
@@ -1236,8 +1236,8 @@
       delete_confirm_prompt: 'Do you really want to permanently delete "{filename}" from disk and gallery?',
 
       // Modals
-      nav_gallery: "🖼️ Gallery",
-      nav_image_edit: "✏️ Image Edit",
+      nav_gallery: "Gallery",
+      nav_image_edit: "Image Edit",
       btn_send_to_image_edit: "✏️ To Image Edit",
       btn_send_to_image_edit_title: "Send current image to Image Edit",
       ie_card_model: "Edit Model",
@@ -1681,7 +1681,7 @@
   const VALID_ACCENTS = new Set(["violet", "lavender", "cyan", "emerald", "neon_green", "amber", "rose", "blush_pink", "titanium", "custom"]);
   const THEME_DEFAULT_ACCENTS = {
     midnight: "violet",
-    obsidian: "cyan",
+    obsidian: "violet",
     charcoal: "amber",
     plum: "lavender",
     solar_noir: "amber",
@@ -1689,7 +1689,7 @@
     pastel_pink: "blush_pink",
     studio_light: "violet",
   };
-  let currentThemeBase = "midnight";
+  let currentThemeBase = "obsidian";
   let currentThemeAccent = "violet";
   let currentCustomAccent = "#8b5cf6";
   let customAccentSlots = [null, null];
@@ -1773,7 +1773,7 @@
   }
 
   function applyTheme(base, accent, persist = false, customHex = null) {
-    const safeBase = VALID_BASE_THEMES.has(base) ? base : "midnight";
+    const safeBase = VALID_BASE_THEMES.has(base) ? base : "obsidian";
     const safeAccent = VALID_ACCENTS.has(accent) ? accent : "violet";
     if (customHex) currentCustomAccent = normalizeHexColor(customHex);
     currentThemeBase = safeBase;
@@ -1781,6 +1781,14 @@
 
     document.documentElement.setAttribute("data-theme", safeBase);
     document.documentElement.setAttribute("data-accent", safeAccent);
+    try {
+      const accRgb = getComputedStyle(document.documentElement).getPropertyValue("--accent-rgb").trim();
+      fetch("/api/ui/titlebar_theme", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ theme: safeBase, accent_rgb: accRgb }),
+      }).catch(() => {});
+    } catch (_) {}
     if (safeAccent === "custom") {
       applyCustomAccentVars(currentCustomAccent);
     } else {
@@ -1837,12 +1845,12 @@
         /^#[0-9a-fA-F]{6}$/.test(lsSlots[1] || "") ? lsSlots[1].toLowerCase() : null,
       ];
     }
-    const lsBase = localStorage.getItem("tAStudio.themeBase") || "midnight";
+    const lsBase = localStorage.getItem("tAStudio.themeBase") || "obsidian";
     const lsAccent = localStorage.getItem("tAStudio.themeAccent") || "violet";
     const lsCustom = localStorage.getItem("tAStudio.themeCustomAccent") || "#8b5cf6";
     applyTheme(lsBase, lsAccent, false, lsCustom);
   } catch (e) {
-    applyTheme("midnight", "violet", false);
+    applyTheme("obsidian", "violet", false);
   }
 
   if (btnThemePicker && themePopover && themePickerWrap) {
@@ -1930,7 +1938,7 @@
   const btnThemeReset = document.getElementById("btnThemeReset");
   if (btnThemeReset) {
     btnThemeReset.addEventListener("click", () => {
-      applyTheme("midnight", "violet", true);
+      applyTheme("obsidian", "violet", true);
     });
   }
 
@@ -5141,7 +5149,7 @@
     if (llmStatusBadge) {
       if (mode === "t2i") {
         llmStatusBadge.textContent = t("badge_llm_t2i", "✨ Text2Prompt (T2I) Aktiv");
-        llmStatusBadge.style.color = "var(--accent)";
+        llmStatusBadge.style.color = "var(--accent2)";
       } else if (mode === "i2i") {
         llmStatusBadge.textContent = t("badge_llm_i2i", "🖼️ Image2Prompt (I2I) Aktiv");
         llmStatusBadge.style.color = "var(--accent2)";
@@ -7886,16 +7894,18 @@
   function updateGalleryToggleUI(isCollapsed) {
     if (!btnToggleGallery) return;
     const labelEl = btnToggleGallery.querySelector(".btn-label") || btnToggleGallery;
-    const shortWord = t("nav_gallery", "🖼️ Galerie").replace(/^[^\s]+\s+/, "");
+    const shortWord = t("nav_gallery", "Galerie");
     if (isCollapsed) {
-      labelEl.textContent = t("btn_expand_gallery", "▲ Galerie anzeigen");
-      btnToggleGallery.dataset.compactLabel = `▲ ${shortWord}`;
+      labelEl.textContent = t("btn_expand_gallery", "Galerie anzeigen");
+      btnToggleGallery.dataset.compactLabel = shortWord;
       btnToggleGallery.title = t("btn_expand_gallery_title", "Galerieleiste ausklappen");
     } else {
-      labelEl.textContent = t("btn_collapse_gallery", "▼ Galerie einklappen");
-      btnToggleGallery.dataset.compactLabel = `▼ ${shortWord}`;
+      labelEl.textContent = t("btn_collapse_gallery", "Galerie einklappen");
+      btnToggleGallery.dataset.compactLabel = shortWord;
       btnToggleGallery.title = t("btn_collapse_gallery_title", "Galerieleiste einklappen");
     }
+    const svg = btnToggleGallery.querySelector("svg");
+    if (svg) svg.style.transform = isCollapsed ? "rotate(180deg)" : "";
   }
 
   if (btnToggleGallery && filmstripGallery) {
@@ -7922,7 +7932,7 @@
       }
       const lbl = btnClearGallery.querySelector(".btn-label") || btnClearGallery;
       lbl.textContent = t("toast_cleared", "✓ Geleert!");
-      setTimeout(() => { lbl.textContent = t("btn_clear_gallery", "🧹 Galerie leeren"); }, 1500);
+      setTimeout(() => { lbl.textContent = t("btn_clear_gallery", "Galerie leeren"); }, 1500);
     });
   }
 
@@ -7932,7 +7942,7 @@
       lbl.textContent = t("loading_status", "Lade...");
       await loadHistoryGallery();
       lbl.textContent = t("toast_loaded", "✓ Geladen!");
-      setTimeout(() => { lbl.textContent = t("btn_refresh_gallery", "🔄 Neu laden"); }, 1200);
+      setTimeout(() => { lbl.textContent = t("btn_refresh_gallery", "Neu laden"); }, 1200);
     });
   }
 
@@ -11371,3 +11381,223 @@ if (document.readyState === "loading") {
 } else {
   initImageEditModule();
 }
+
+
+// ==============================================================================
+// HuggingFace Model Downloader UI
+// ==============================================================================
+(function () {
+  function initModelDownloader() {
+    const modal = document.getElementById("modelDownloaderModal");
+    const btnOpen = document.getElementById("btnOpenModelDownloader");
+    const btnClose = document.getElementById("btnCloseModelDownloader");
+    const listEl = document.getElementById("hfCatalogList");
+    const dirLabel = document.getElementById("hfModelsDirLabel");
+    const tokenInput = document.getElementById("hfTokenInput");
+    const btnStart = document.getElementById("btnStartHfDownload");
+    const btnCancel = document.getElementById("btnCancelHfDownload");
+    const progWrap = document.getElementById("hfDownloadProgressWrap");
+    const progBar = document.getElementById("hfDownloadProgressBar");
+    const statusText = document.getElementById("hfDownloadStatusText");
+    const statsText = document.getElementById("hfDownloadStatsText");
+    const titleEl = document.getElementById("hfModalTitle");
+    const noteEl = document.getElementById("hfModalNote");
+    if (!modal || !btnOpen) return;
+
+    function isDe() {
+      const l = (localStorage.getItem("tAStudio.language") || document.documentElement.lang || "en").toLowerCase();
+      return l.startsWith("de");
+    }
+
+    function applyModalI18n() {
+      const de = isDe();
+      btnOpen.textContent = de ? "⬇ Modelle" : "⬇ Models";
+      btnOpen.title = de
+        ? "Modelle, Textencoder & VAE von HuggingFace laden"
+        : "Download Models, Text Encoders & VAEs from HuggingFace";
+      if (titleEl) titleEl.textContent = de ? "⬇ HuggingFace Model-Downloader" : "⬇ HuggingFace Model Downloader";
+      if (tokenInput) {
+        tokenInput.placeholder = de
+          ? "Optional: HuggingFace Token (für Gated Models wie FLUX.1 Dev)"
+          : "Optional: HuggingFace Token (for gated models like FLUX.1 Dev)";
+      }
+      if (noteEl) {
+        noteEl.innerHTML = de
+          ? "ℹ️ <b>Hinweis:</b> Aufgrund der Vielzahl an Community-Finetunes und Varianten werden hier nur ausgewählte Base-Modelle angeboten und automatisch erkannt. Eigene oder umbenannte Modelle können weiterhin direkt im ComfyUI-Ordner abgelegt werden."
+          : "ℹ️ <b>Note:</b> Due to the large variety of community fine-tunes and variants, only selected base models are listed and auto-detected here. Custom or renamed models can still be placed directly in your ComfyUI folder.";
+      }
+      if (btnStart) btnStart.textContent = de ? "⬇ Ausgewählte laden" : "⬇ Download Selected";
+      if (btnCancel) btnCancel.textContent = de ? "Abbrechen" : "Cancel";
+    }
+    applyModalI18n();
+    const langSel = document.getElementById("selLanguage");
+    if (langSel) langSel.addEventListener("change", applyModalI18n);
+
+  let pollTimer = null;
+  try {
+    const savedTok = localStorage.getItem("tAStudio.hfToken");
+    if (savedTok && tokenInput) tokenInput.value = savedTok;
+  } catch (_) {}
+
+  async function loadCatalog() {
+    const de = isDe();
+    listEl.innerHTML = `<div style='color:var(--mute); padding:12px;'>${de ? "Lade Modell-Katalog..." : "Loading model catalog..."}</div>`;
+    try {
+      const res = await fetch("/api/models/catalog");
+      const data = await res.json();
+      if (dirLabel) dirLabel.textContent = (de ? "Ziel: " : "Target: ") + (data.models_dir || "");
+      listEl.innerHTML = "";
+      (data.catalog || []).forEach((group) => {
+        const box = document.createElement("div");
+        box.style.cssText = "padding:10px 12px; border-radius:10px; border:1px solid var(--line); background:rgba(255,255,255,0.025); display:flex; flex-direction:column; gap:6px;";
+        const hdr = document.createElement("div");
+        hdr.style.cssText = "display:flex; justify-content:space-between; align-items:center;";
+        hdr.innerHTML = `<strong>${group.name}</strong><span style="font-size:11px; color:var(--mute);">${group.desc || ""}</span>`;
+        box.appendChild(hdr);
+
+        (group.items || []).forEach((it) => {
+          const row = document.createElement("label");
+          row.style.cssText = `display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:12px; padding:4px 6px; border-radius:6px; cursor:${it.installed ? "not-allowed" : "pointer"}; opacity:${it.installed ? "0.48" : "1"};`;
+          const badge = it.installed
+            ? `<span style="color:#10b981; font-weight:600;">${de ? "✓ Bereits installiert" : "✓ Already installed"}</span>`
+            : `<span style="color:var(--mute);">${it.size || ""} · ${it.subdir}</span>`;
+          row.innerHTML = `
+            <span style="display:flex; align-items:center; gap:8px;">
+              <input type="checkbox" class="hf-dl-chk" data-repo="${it.repo}" data-file="${it.file}" data-subdir="${it.subdir}" ${it.installed ? "disabled" : ""}>
+              <span><b>[${it.role}]</b> ${it.label}</span>
+            </span>
+            ${badge}
+          `;
+          box.appendChild(row);
+        });
+        listEl.appendChild(box);
+      });
+    } catch (e) {
+      listEl.innerHTML = `<div style="color:var(--danger); padding:12px;">Fehler beim Laden: ${e}</div>`;
+    }
+  }
+
+  async function pollStatus() {
+    try {
+      const res = await fetch("/api/models/download/status");
+      const st = await res.json();
+      progWrap.style.display = "flex";
+      progBar.style.width = `${st.percent || 0}%`;
+      if (st.active) {
+        statusText.textContent = `Lade (${st.queue_index}/${st.queue_total}): ${st.current_file}`;
+        statsText.textContent = `${st.downloaded_mb} / ${st.total_mb} MB (${st.percent}%) · ${st.speed_mb_s} MB/s`;
+        btnStart.disabled = true;
+        btnCancel.style.display = "inline-flex";
+      } else {
+        clearInterval(pollTimer);
+        pollTimer = null;
+        btnStart.disabled = false;
+        btnCancel.style.display = "none";
+        if (st.error) {
+          statusText.textContent = `Fehler: ${st.error}`;
+        } else if (st.done) {
+          statusText.textContent = "✓ Download abgeschlossen!";
+          statsText.textContent = "100%";
+          loadCatalog();
+        }
+      }
+    } catch (_) {}
+  }
+
+  btnOpen.addEventListener("click", () => {
+    applyModalI18n();
+    modal.style.display = "flex";
+    loadCatalog();
+  });
+  btnClose.addEventListener("click", () => {
+    modal.style.display = "none";
+  });
+  modal.addEventListener("click", (e) => {
+    if (e.target === modal) modal.style.display = "none";
+  });
+
+  btnStart.addEventListener("click", async () => {
+    const items = Array.from(listEl.querySelectorAll(".hf-dl-chk:checked")).map((cb) => ({
+      repo: cb.dataset.repo,
+      file: cb.dataset.file,
+      subdir: cb.dataset.subdir,
+    }));
+    if (!items.length) return;
+    const tok = (tokenInput ? tokenInput.value : "").trim();
+    try {
+      if (tok) localStorage.setItem("tAStudio.hfToken", tok);
+    } catch (_) {}
+    const res = await fetch("/api/models/download", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ items, hf_token: tok }),
+    });
+    if (res.ok) {
+      if (pollTimer) clearInterval(pollTimer);
+      pollTimer = setInterval(pollStatus, 600);
+      pollStatus();
+    }
+  });
+
+  btnCancel.addEventListener("click", async () => {
+    await fetch("/api/models/download/cancel", { method: "POST" });
+  });
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initModelDownloader);
+  } else {
+    initModelDownloader();
+  }
+})();
+
+// ==============================================================================
+// Draggable Atelier Icon Toolbar Order Persistence
+// ==============================================================================
+(function () {
+  function initToolbarDrag() {
+    const bar = document.getElementById("viewerIconToolbar");
+    if (!bar) return;
+    const STORAGE_KEY = "tAStudio.viewerActionOrder";
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      if (Array.isArray(saved) && saved.length) {
+        saved.forEach((id) => {
+          const el = bar.querySelector(`[data-order-id="${id}"]`);
+          if (el) bar.appendChild(el);
+        });
+      }
+    } catch (_) {}
+
+    let dragged = null;
+    bar.addEventListener("dragstart", (e) => {
+      const target = e.target.closest("[data-order-id]");
+      if (!target) return;
+      dragged = target;
+      target.classList.add("is-dragging");
+      e.dataTransfer.effectAllowed = "move";
+    });
+    bar.addEventListener("dragend", () => {
+      if (dragged) dragged.classList.remove("is-dragging");
+      dragged = null;
+      try {
+        const order = Array.from(bar.querySelectorAll("[data-order-id]")).map((el) => el.dataset.orderId);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(order));
+      } catch (_) {}
+    });
+    bar.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      if (!dragged) return;
+      const over = e.target.closest("[data-order-id]");
+      if (!over || over === dragged) return;
+      const rect = over.getBoundingClientRect();
+      const after = e.clientX > rect.left + rect.width / 2;
+      bar.insertBefore(dragged, after ? over.nextSibling : over);
+    });
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initToolbarDrag);
+  } else {
+    initToolbarDrag();
+  }
+})();

@@ -23,15 +23,15 @@
       btn_remove_root_title: "Eingebundenen Ordner entfernen",
       btn_rescan_title: "Ordner neu scannen",
       sel_root_title: "Aktiver Root-Ordner",
-      folder_filter_ph: "🔍 Ordner filtern...",
-      scope_all: "🗂️ Alle Medien",
-      scope_fav: "⭐ Favoriten",
-      scope_root: "📄 (Stammordner)",
-      scope_purgatory: "🕯️ Purgatory",
+      folder_filter_ph: "Ordner filtern...",
+      scope_all: "Alle Medien",
+      scope_fav: "Favoriten",
+      scope_root: "(Stammordner)",
+      scope_purgatory: "Purgatory",
       folders_header: "ORDNER",
       btn_new_folder: "+ Neu",
       btn_new_folder_title: "Neuen Unterordner anlegen",
-      search_ph: "🔍 Prompt, Modell, Seed, Notiz oder Dateiname...",
+      search_ph: "Prompt, Modell, Seed, Notiz oder Dateiname...",
       fmt_title: "Format",
       fmt_all: "Alle Formate",
       fmt_images: "🖼️ Nur Bilder",
@@ -48,8 +48,11 @@
       sort_oldest: "Älteste zuerst",
       sort_name: "Name (A–Z)",
       mode_masonry: "Masonry",
+      mode_masonry_title: "Masonry-Ansicht",
       mode_grid: "1:1 Raster",
+      mode_grid_title: "1:1 Raster-Ansicht",
       mode_rows: "Explorer-Liste",
+      mode_rows_title: "Explorer-Listenansicht",
       btn_select_mode: "☑ Auswahl (Strg+Klick)",
       btn_select_mode_title: "Mehrfachauswahl zum Verschieben / Kopieren / Löschen (oder Strg+Klick)",
       btn_duplicates: "👯 Duplikate",
@@ -158,6 +161,15 @@
       lb_zoom_fit_title: "Einpassen (0)",
       lb_filmstrip_btn: "🎞️ Filmstrip",
       lb_filmstrip_title: "Filmstrip ein/aus (T)",
+      tune_lb_effect: "Öffnen-Effekt",
+      tune_lb_effect_duration: "Effekt-Dauer",
+      lb_effect_none: "Aus",
+      lb_effect_fadein: "Fade-In",
+      lb_effect_flip: "Flip (3D)",
+      lb_effect_zoom: "Zoom-In",
+      lb_effect_slide: "Slide-Up",
+      lb_slideshow_btn: "▶ Slideshow",
+      lb_slideshow_title: "Slideshow starten/stoppen (S)",
       lb_pure_btn: "👁️ Vollbild",
       lb_pure_title: "Vollbild / Pure View (H)",
       lb_pure_exit_btn: "✕ Vollbild schließen",
@@ -187,6 +199,8 @@
       confirm_delete_ok: "🔥 Löschen",
       confirm_batch_delete: "{n} ausgewählte Datei(en) endgültig von der Festplatte löschen?",
       confirm_single_delete: '"{name}" endgültig von der Festplatte löschen?',
+      confirm_batch_purgatory: "{n} ausgewählte Datei(en) ins Purgatory verschieben?",
+      confirm_single_purgatory: '"{name}" ins Purgatory verschieben?',
     },
     en: {
       sidebar_title: "📚 Library",
@@ -195,15 +209,15 @@
       btn_remove_root_title: "Remove mounted folder",
       btn_rescan_title: "Rescan folder",
       sel_root_title: "Active root folder",
-      folder_filter_ph: "🔍 Filter folders...",
-      scope_all: "🗂️ All Media",
-      scope_fav: "⭐ Favorites",
-      scope_root: "📄 (Root)",
-      scope_purgatory: "🕯️ Purgatory",
+      folder_filter_ph: "Filter folders...",
+      scope_all: "All Media",
+      scope_fav: "Favorites",
+      scope_root: "(Root)",
+      scope_purgatory: "Purgatory",
       folders_header: "FOLDERS",
       btn_new_folder: "+ New",
       btn_new_folder_title: "Create new subfolder",
-      search_ph: "🔍 Search prompt, model, seed, note or filename...",
+      search_ph: "Search prompt, model, seed, note or filename...",
       fmt_title: "Format",
       fmt_all: "All Formats",
       fmt_images: "🖼️ Images only",
@@ -220,8 +234,11 @@
       sort_oldest: "Oldest first",
       sort_name: "Name (A–Z)",
       mode_masonry: "Masonry",
+      mode_masonry_title: "Masonry View",
       mode_grid: "1:1 Grid",
+      mode_grid_title: "1:1 Grid View",
       mode_rows: "Explorer Rows",
+      mode_rows_title: "Explorer Rows View",
       btn_select_mode: "☑ Select (Ctrl+Click)",
       btn_select_mode_title: "Multi-select to move / copy / delete (or Ctrl+Click)",
       btn_duplicates: "👯 Duplicates",
@@ -330,6 +347,15 @@
       lb_zoom_fit_title: "Fit to view (0)",
       lb_filmstrip_btn: "🎞️ Filmstrip",
       lb_filmstrip_title: "Toggle Filmstrip (T)",
+      tune_lb_effect: "Open Effect",
+      tune_lb_effect_duration: "Effect Duration",
+      lb_effect_none: "Off",
+      lb_effect_fadein: "Fade-In",
+      lb_effect_flip: "Flip (3D)",
+      lb_effect_zoom: "Zoom-In",
+      lb_effect_slide: "Slide-Up",
+      lb_slideshow_btn: "▶ Slideshow",
+      lb_slideshow_title: "Start/Stop Slideshow (S)",
       lb_pure_btn: "👁️ Full View",
       lb_pure_title: "Full View / Pure View (H)",
       lb_pure_exit_btn: "✕ Exit Full View",
@@ -359,6 +385,8 @@
       confirm_delete_ok: "🔥 Delete",
       confirm_batch_delete: "Permanently delete {n} selected file(s) from disk?",
       confirm_single_delete: 'Permanently delete "{name}" from disk?',
+      confirm_batch_purgatory: "Move {n} selected file(s) to Purgatory?",
+      confirm_single_purgatory: 'Move "{name}" to Purgatory?',
     },
   };
 
@@ -546,6 +574,8 @@
     gap: 12,
     radius: 10,
     hoverInfo: true,
+    lbEffect: "fadein",
+    lbEffectDuration: 300,
     tuningOpen: true,
   };
 
@@ -1489,8 +1519,24 @@
       }
       if (imgEl) {
         imgEl.hidden = false;
+        imgEl.onload = null;
+        imgEl.style.opacity = "";
+        const effect = getLbEffect();
+        if (effect !== "none") {
+          clearLbEffect(imgEl);
+          imgEl.style.opacity = "0";
+          imgEl.onload = () => {
+            imgEl.style.opacity = "";
+            applyLbEffect(imgEl);
+          };
+        }
         imgEl.src = item.url;
         imgEl.alt = item.name;
+        if (effect !== "none" && imgEl.complete) {
+          imgEl.onload = null;
+          imgEl.style.opacity = "";
+          applyLbEffect(imgEl);
+        }
       }
     }
 
@@ -1567,17 +1613,71 @@
       $("galLbNoteStatus").textContent = "";
     }
 
+    const wasHidden = lb.hidden;
     updateLightboxFavBtn(item);
     renderLbFilmstrip();
     lb.hidden = false;
+    if (wasHidden) {
+      applyLbEffect(lb);
+    }
+  }
+
+  // Extensible lightbox transition effects
+  const LB_EFFECTS = ["none", "fadein", "flip", "zoom", "slide"];
+  let lbSlideshowTimer = null;
+
+  function toggleLbSlideshow(force) {
+    const active = typeof force === "boolean" ? force : !lbSlideshowTimer;
+    if (lbSlideshowTimer) {
+      clearInterval(lbSlideshowTimer);
+      lbSlideshowTimer = null;
+    }
+    if (active && state.items.length > 1) {
+      lbSlideshowTimer = setInterval(() => {
+        if ($("galLightbox")?.hidden) {
+          toggleLbSlideshow(false);
+          return;
+        }
+        const nextIdx = (state.lbIndex + 1) % state.items.length;
+        openLightbox(nextIdx);
+      }, 3500);
+    }
+    $("btnGalLbSlideshow")?.classList.toggle("active", !!lbSlideshowTimer);
+  }
+
+  function getLbEffect() {
+    const val = state.layout && state.layout.lbEffect;
+    return val && LB_EFFECTS.includes(val) ? val : "fadein";
+  }
+
+  function clearLbEffect(el) {
+    if (!el) return;
+    LB_EFFECTS.forEach((fx) => {
+      if (fx !== "none") el.classList.remove(`fx-${fx}`);
+    });
+  }
+
+  function applyLbEffect(el) {
+    if (!el) return;
+    clearLbEffect(el);
+    const effect = getLbEffect();
+    if (effect !== "none") {
+      void el.offsetWidth;
+      el.classList.add(`fx-${effect}`);
+    }
   }
 
   function closeLightbox() {
+    toggleLbSlideshow(false);
     saveLbNote();
     toggleLbPure(false);
     resetLbZoom();
     const lb = $("galLightbox");
-    if (lb) lb.hidden = true;
+    if (lb) {
+      clearLbEffect(lb);
+      lb.hidden = true;
+    }
+    clearLbEffect($("galLbImg"));
     const vidEl = $("galLbVideo");
     if (vidEl) {
       vidEl.pause();
@@ -2446,6 +2546,7 @@
     $("btnGalBatchDelete")?.addEventListener("click", async () => {
       const n = state.selectedPaths.size;
       if (n === 0) return;
+      if (!(await galConfirm(gt("confirm_batch_purgatory", { n })))) return;
       if (await stageOrRescuePurgatory(Array.from(state.selectedPaths), "stage")) {
         await fetchItems(false);
       }
@@ -2496,6 +2597,15 @@
     });
     $("chkGalHoverInfo")?.addEventListener("change", (e) => {
       state.layout.hoverInfo = !!e.target.checked;
+      applyLayoutToDOM(true);
+    });
+    $("selGalLbEffect")?.addEventListener("change", (e) => {
+      state.layout.lbEffect = e.target.value || "none";
+      applyLayoutToDOM(true);
+    });
+    $("rngGalLbEffectDuration")?.addEventListener("input", (e) => {
+      const val = parseInt(e.target.value, 10);
+      state.layout.lbEffectDuration = Number.isNaN(val) ? 300 : val;
       applyLayoutToDOM(true);
     });
 
@@ -2627,7 +2737,14 @@
     $("btnGalLbDelete")?.addEventListener("click", async () => {
       const item = state.items[state.lbIndex];
       if (!item) return;
-      if (await stageOrRescuePurgatory([itemSelectionKey(item)], "stage")) {
+      const key = itemSelectionKey(item);
+      const isBatch = state.selectedPaths.size > 1 && state.selectedPaths.has(key);
+      const targets = isBatch ? Array.from(state.selectedPaths) : [key];
+      const msg = isBatch
+        ? gt("confirm_batch_purgatory", { n: targets.length })
+        : gt("confirm_single_purgatory", { name: item.name });
+      if (!(await galConfirm(msg))) return;
+      if (await stageOrRescuePurgatory(targets, "stage")) {
         closeLightbox();
         await fetchItems(false);
       }
@@ -2636,9 +2753,14 @@
     $("btnGalLbBurn")?.addEventListener("click", async () => {
       const item = state.items[state.lbIndex];
       if (!item) return;
-      const msg = gt("confirm_single_delete", { name: item.name });
+      const key = itemSelectionKey(item);
+      const isBatch = state.selectedPaths.size > 1 && state.selectedPaths.has(key);
+      const targets = isBatch ? Array.from(state.selectedPaths) : [key];
+      const msg = isBatch
+        ? gt("confirm_batch_delete", { n: targets.length })
+        : gt("confirm_single_delete", { name: item.name });
       if (!(await galConfirm(msg))) return;
-      if (await burnItems([itemSelectionKey(item)])) {
+      if (await burnItems(targets)) {
         closeLightbox();
         await fetchItems(false);
       }
@@ -2657,6 +2779,7 @@
     $("btnGalLbZoomFit")?.addEventListener("click", resetLbZoom);
     $("btnGalLbZoom11")?.addEventListener("click", setLbZoom11);
     $("btnGalLbPure")?.addEventListener("click", () => toggleLbPure());
+    $("btnGalLbSlideshow")?.addEventListener("click", () => toggleLbSlideshow());
     $("btnGalLbFilmstrip")?.addEventListener("click", () => {
       state.lbFilmstrip = !state.lbFilmstrip;
       renderLbFilmstrip();
@@ -2733,6 +2856,8 @@
         } else if (e.key === "t" || e.key === "T") {
           state.lbFilmstrip = !state.lbFilmstrip;
           renderLbFilmstrip();
+        } else if (e.key === "s" || e.key === "S") {
+          toggleLbSlideshow();
         } else if (e.key === "x" || e.key === "X" || e.key === "Delete") {
           const item = state.items[state.lbIndex];
           if (!item) return;
@@ -2745,6 +2870,7 @@
             }
           } else {
             const act = item.purgatory ? "rescue" : "stage";
+            if (act === "stage" && !(await galConfirm(gt("confirm_single_purgatory", { name: item.name })))) return;
             if (await stageOrRescuePurgatory([itemSelectionKey(item)], act)) {
               closeLightbox();
               await fetchItems(false);
@@ -2765,6 +2891,7 @@
             }
           } else {
             const act = state.purgatoryOnly ? "rescue" : "stage";
+            if (act === "stage" && !(await galConfirm(gt("confirm_batch_purgatory", { n: paths.length })))) return;
             if (await stageOrRescuePurgatory(paths, act)) await fetchItems(false);
           }
         }
@@ -2801,6 +2928,13 @@
     if ($("rngGalRadius")) $("rngGalRadius").value = String(l.radius);
     if ($("valGalRadius")) $("valGalRadius").textContent = `${l.radius}px`;
     if ($("chkGalHoverInfo")) $("chkGalHoverInfo").checked = !!l.hoverInfo;
+    const effect = l.lbEffect || "fadein";
+    const dur = Math.max(100, Math.min(1200, parseInt(l.lbEffectDuration, 10) || 300));
+    if ($("selGalLbEffect")) $("selGalLbEffect").value = effect;
+    if ($("rngGalLbEffectDuration")) $("rngGalLbEffectDuration").value = String(dur);
+    if ($("valGalLbEffectDuration")) $("valGalLbEffectDuration").textContent = `${dur}ms`;
+    if ($("galLbEffectDurationWrap")) $("galLbEffectDurationWrap").hidden = effect === "none";
+    if ($("galLightbox")) $("galLightbox").style.setProperty("--gal-lb-fx-duration", `${dur}ms`);
     if ($("galGrid")) $("galGrid").classList.toggle("hide-hover-info", !l.hoverInfo);
 
     const sidebar = $("galTuningSidebar");
