@@ -41,7 +41,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "4.04"
+APP_VERSION = "4.05"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -7833,8 +7833,32 @@ MODEL_DOWNLOAD_CATALOG = [
         "gated": False,
         "items": [
             {"role": "model", "label": "Z-Image Turbo (bf16)", "repo": "Comfy-Org/z_image_turbo", "file": "split_files/diffusion_models/z_image_turbo_bf16.safetensors", "subdir": "diffusion_models", "size": "12.3 GB"},
-            {"role": "text_encoder", "label": "Qwen 3 4B Textencoder", "repo": "Comfy-Org/z_image_turbo", "file": "split_files/text_encoders/qwen_3_4b.safetensors", "subdir": "text_encoders", "size": "8.0 GB"},
-            {"role": "vae", "label": "AE VAE", "repo": "Comfy-Org/z_image_turbo", "file": "split_files/vae/ae.safetensors", "subdir": "vae", "size": "335 MB"},
+            {"role": "text_encoder", "label": "Qwen 3 4B Textencoder", "repo": "Comfy-Org/z_image_turbo", "file": "split_files/text_encoders/qwen_3_4b.safetensors", "aliases": ["qwen_3_4b_bf16.safetensors"], "subdir": "text_encoders", "size": "8.0 GB"},
+            {"role": "vae", "label": "AE / Z-Image VAE", "repo": "Comfy-Org/z_image_turbo", "file": "split_files/vae/ae.safetensors", "aliases": ["zImage_vae.safetensors", "zimage_vae.safetensors"], "subdir": "vae", "size": "335 MB"},
+        ],
+    },
+    {
+        "id": "krea2",
+        "name": "Krea 2 (Turbo & Raw)",
+        "desc": "Krea 2 Diffusion Model (Comfy-Org/Krea-2)",
+        "gated": False,
+        "items": [
+            {"role": "model", "label": "Krea 2 Turbo (bf16)", "repo": "Comfy-Org/Krea-2", "file": "diffusion_models/krea2_turbo_bf16.safetensors", "subdir": "diffusion_models", "size": ""},
+            {"role": "model", "label": "Krea 2 Turbo (fp8_scaled)", "repo": "Comfy-Org/Krea-2", "file": "diffusion_models/krea2_turbo_fp8_scaled.safetensors", "subdir": "diffusion_models", "size": ""},
+            {"role": "text_encoder", "label": "Qwen3-VL 4B (bf16)", "repo": "Comfy-Org/Krea-2", "file": "text_encoders/qwen3vl_4b_bf16.safetensors", "subdir": "text_encoders", "size": ""},
+            {"role": "vae", "label": "Qwen Image VAE", "repo": "Comfy-Org/Krea-2", "file": "vae/qwen_image_vae.safetensors", "subdir": "vae", "size": ""},
+        ],
+    },
+    {
+        "id": "qwen_image_21",
+        "name": "Qwen-Image 2.1 (Turbo & Base)",
+        "desc": "Qwen-Image 2.1 (Comfy-Org/Qwen-Image-2.1)",
+        "gated": False,
+        "items": [
+            {"role": "model", "label": "Qwen-Image 2.1 Turbo (bf16)", "repo": "Comfy-Org/Qwen-Image-2.1", "file": "diffusion_models/qwen_image_2.1_turbo_bf16.safetensors", "subdir": "diffusion_models", "size": ""},
+            {"role": "model", "label": "Qwen-Image 2.1 Base (bf16)", "repo": "Comfy-Org/Qwen-Image-2.1", "file": "diffusion_models/qwen_image_2.1_bf16.safetensors", "subdir": "diffusion_models", "size": ""},
+            {"role": "text_encoder", "label": "Qwen3-VL 8B (bf16)", "repo": "Comfy-Org/Qwen-Image-2.1", "file": "text_encoders/qwen3vl_8b_bf16.safetensors", "subdir": "text_encoders", "size": ""},
+            {"role": "vae", "label": "Qwen-Image 2.1 VAE (bf16)", "repo": "Comfy-Org/Qwen-Image-2.1", "file": "vae/qwen_image_2.1_vae_bf16.safetensors", "subdir": "vae", "size": ""},
         ],
     },
     {
@@ -7878,13 +7902,13 @@ def _get_models_base_dir():
     return os.path.join(BASE_DIR, "models")
 
 
-def _is_model_file_installed(subdir, fname, bases):
+def _is_model_file_installed(subdir, fname, bases, aliases=None):
     sub_aliases = {
         "diffusion_models": ("diffusion_models", "unet", "checkpoints"),
         "text_encoders": ("text_encoders", "clip"),
         "vae": ("vae",),
     }.get(subdir, (subdir,))
-    fname_low = fname.lower()
+    names_low = {fname.lower()} | {a.lower() for a in (aliases or [])}
     for b in bases:
         for s in sub_aliases:
             root = os.path.join(b, s)
@@ -7892,7 +7916,7 @@ def _is_model_file_installed(subdir, fname, bases):
                 continue
             for dirpath, _, filenames in os.walk(root):
                 for fn in filenames:
-                    if fn.lower() == fname_low:
+                    if fn.lower() in names_low:
                         p = os.path.join(dirpath, fn)
                         if os.path.getsize(p) > 1024:
                             return True
@@ -7912,7 +7936,7 @@ def _handle_models_catalog(handler):
             items.append({
                 **it,
                 "filename": fname,
-                "installed": _is_model_file_installed(it["subdir"], fname, bases),
+                "installed": _is_model_file_installed(it["subdir"], fname, bases, it.get("aliases")),
             })
         out.append({**entry, "items": items})
     handler.send_json({"models_dir": base, "catalog": out})
