@@ -41,7 +41,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "4.14"
+APP_VERSION = "4.15"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -2100,6 +2100,14 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
             return
         elif path == "/api/models/download/cancel":
             _handle_models_download_cancel(self)
+            return
+        elif path == "/api/ui/titlebar_theme":
+            try:
+                data = json.loads((post_body or b"{}").decode("utf-8"))
+                _apply_windows_titlebar_theme(str(data.get("theme") or "obsidian"))
+                self.send_json({"status": "ok"})
+            except Exception as e:
+                self.send_json({"error": str(e)}, status=400)
             return
             return
         elif path == "/api/image-edit/run":
@@ -7572,6 +7580,11 @@ def run_native_window(url: str, server: socketserver.TCPServer) -> bool:
             url,
             **create_kwargs,
         )
+        try:
+            _init_theme = str((load_config().get("ui_state") or {}).get("themeBase") or "obsidian")
+            window.events.shown += lambda: _apply_windows_titlebar_theme(_init_theme)
+        except Exception:
+            pass
 
         win_state = {"width": win_w, "height": win_h}
         if "x" in create_kwargs and "y" in create_kwargs:
@@ -8059,6 +8072,44 @@ def _handle_models_download(handler, post_body):
         })
     threading.Thread(target=_hf_download_worker, args=(tasks, hf_token), daemon=True).start()
     handler.send_json({"status": "started", "count": len(tasks)})
+
+
+_THEME_TITLEBAR_COLORS = {
+    "obsidian": ("#09090c", "#f4f4f7", 1),
+    "midnight": ("#0f1117", "#e7e9f0", 1),
+    "charcoal": ("#121110", "#ede9e4", 1),
+    "plum": ("#15101c", "#f2ebf8", 1),
+    "solar_noir": ("#0e0c09", "#f5efe6", 1),
+    "matrix_green": ("#070d09", "#d6f5e0", 1),
+    "pastel_pink": ("#fdf2f6", "#2b1822", 0),
+    "studio_light": ("#f3f3f6", "#111118", 0),
+}
+
+
+def _hex_to_colorref(h):
+    h = h.lstrip("#")
+    r, g, b = int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
+    return (b << 16) | (g << 8) | r
+
+
+def _apply_windows_titlebar_theme(theme_base="obsidian"):
+    if sys.platform != "win32":
+        return
+    try:
+        import ctypes
+        bg_hex, txt_hex, is_dark = _THEME_TITLEBAR_COLORS.get(theme_base, _THEME_TITLEBAR_COLORS["obsidian"])
+        hwnd = ctypes.windll.user32.FindWindowW(None, "thomo.ART StudioCockpit")
+        if not hwnd:
+            return
+        dwmapi = ctypes.windll.dwmapi
+        dark_val = ctypes.c_int(is_dark)
+        cap_val = ctypes.c_int(_hex_to_colorref(bg_hex))
+        txt_val = ctypes.c_int(_hex_to_colorref(txt_hex))
+        dwmapi.DwmSetWindowAttribute(hwnd, 20, ctypes.byref(dark_val), ctypes.sizeof(dark_val))
+        dwmapi.DwmSetWindowAttribute(hwnd, 35, ctypes.byref(cap_val), ctypes.sizeof(cap_val))
+        dwmapi.DwmSetWindowAttribute(hwnd, 36, ctypes.byref(txt_val), ctypes.sizeof(txt_val))
+    except Exception:
+        pass
 
 
 if __name__ == "__main__":

@@ -1781,6 +1781,13 @@
 
     document.documentElement.setAttribute("data-theme", safeBase);
     document.documentElement.setAttribute("data-accent", safeAccent);
+    try {
+      fetch("/api/ui/titlebar_theme", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ theme: safeBase }),
+      }).catch(() => {});
+    } catch (_) {}
     if (safeAccent === "custom") {
       applyCustomAccentVars(currentCustomAccent);
     } else {
