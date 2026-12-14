@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v4.08 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.09 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -184,6 +184,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 ---
 
 ## 📝 Recent Changes (Changelog)
+
+* **v4.09:**
+  * **Gallery Full Screen View — Shrink Icon (`web/gallery_module.js`):** Updated `updateLbPureButton()` so `#btnGalLbPure` displays a clean inward-pointing shrink SVG icon in the top-right corner when Full Screen / Pure View is active.
 
 * **v4.08:**
   * **Image2Prompt — Inactive Style Prompt Indicator (`web/index.html`, `web/app.js`):** Dimmed `#additionalPromptGroup`, disabled `#txtAdditionalPrompt`, and updated `#badgeAdditionalPrompt` (`Inactive in Image2Prompt`) when `Image2Prompt (I2I)` mode is active so it is immediately clear that the Style Prompt is not applied in this mode.

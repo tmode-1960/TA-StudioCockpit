@@ -2,6 +2,11 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.09] – 2026-12-14
+### Gallery Full Screen View — Shrink / Exit Icon
+- **Gallery Lightbox (`web/gallery_module.js`):**
+  - Updated `updateLbPureButton()` so `#btnGalLbPure` displays a clean inward-pointing shrink SVG icon in the top-right corner when Full Screen / Pure View is active, making it immediately clear how to exit Full Screen View without accidentally clicking the window's close (`X`) button.
+
 ## [v4.08] – 2026-12-14
 ### Image2Prompt — Inactive Style Prompt Indicator
 - **Image Studio (`web/index.html`, `web/app.js`):**

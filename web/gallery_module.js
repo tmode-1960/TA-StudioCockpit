@@ -1287,7 +1287,11 @@
     const btn = $("btnGalLbPure");
     if (!btn) return;
     btn.classList.toggle("active", state.lbPure);
-    btn.textContent = gt(state.lbPure ? "lb_pure_exit_btn" : "lb_pure_btn");
+    if (state.lbPure) {
+      btn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:block;"><polyline points="4 14 10 14 10 20"></polyline><polyline points="20 10 14 10 14 4"></polyline><line x1="14" y1="10" x2="21" y2="3"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>`;
+    } else {
+      btn.textContent = gt("lb_pure_btn");
+    }
     btn.title = gt(state.lbPure ? "lb_pure_exit_title" : "lb_pure_title");
   }
 
