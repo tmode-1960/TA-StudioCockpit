@@ -3,33 +3,19 @@
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
 ## [v4.06] – 2026-12-14
-### MusicMaker — ACE Flash Engine, FLAC/MP3/WAV Export & Central Models/Nodes Sub-Tabs
-- **ACE Music V1 Flash Engine & Audio Export (`modules/music_maker/music_service.py`, `workflows/music_maker/ace_flash_api.json`, `web/music/index.html`, `web/music/app.js`, `StudioCockpit.spec`):**
+### Consolidated Release (v3.96 – v4.06)
+- **MusicMaker — ACE Flash Engine & FLAC/MP3/WAV Export (`modules/music_maker/music_service.py`, `workflows/music_maker/ace_flash_api.json`, `web/music/index.html`, `web/music/app.js`, `StudioCockpit.spec`):**
   - Added the **ACE Flash** engine (`ace_music_v1_flash_bf16.safetensors`) with `_check_ace_flash_model()`, `_build_ace_flash_prompt()`, and `ace_ready` / `ace_missing` status reporting in `/api/music/status`.
   - Added **FLAC**, **MP3** (`SaveAudioAdvanced` with `V0` quality), and **WAV** (FFmpeg `pcm_s16le` conversion in `_postprocess_song_results()`) export handling for ACE Flash renders, defaulting to FLAC when no format is selected and omitting intermediate `.flac` files when only WAV is requested.
   - Bundled all `workflows/music_maker/*.json` files in `StudioCockpit.spec` and unchecked `#coverArt` by default in the MusicMaker cover/enhance dialog.
-- **Central `📦 Models` Tab — MusicMaker & Nodes Sub-Tabs (`web/models_module.js`, `web/index.html`, `web/style.css`, `web/app.js`, `server.py`):**
+- **Central `📦 Models` Tab — MusicMaker, Nodes & German Sync (`web/models_module.js`, `web/index.html`, `web/style.css`, `web/app.js`, `server.py`):**
   - Added **🎵 MusicMaker** (`ace_music_flash` in `MODEL_DOWNLOAD_CATALOG`) and **🧩 Nodes** (`all_packs` in `/api/check_nodes` + ACE Flash node status) sub-tabs to `#moduleModelsView`, removed redundant per-module `Models` tabs from VideoMaker, MusicMaker, and Image Edit, and called `refreshModelsModule()` after node installation.
-  - Updated `.mm-card` styling with `--glass-bg` glassmorphism across themes.
-
-## [v3.98] – 2026-12-14
-### VideoMaker — Automatic Storyboard Scene Renumbering
-- **Renumber `Scene <N>` Titles on Delete & Render (`web/video_module.js`):**
-  - Added `renumberScenes()` and called it in `deleteScene()` and `renderScenes()`, keeping `sc.id` and `Scene <N>` title prefixes sequential (`#1 • Scene 1: ...`) whenever preceding scenes are deleted.
-
-## [v3.97] – 2026-12-14
-### VideoMaker — Quick Clip & Long Clip Storyboard Handover & Theme-Matched Style/Prompt Library
-- **Quick Clip & Long Clip Storyboard Handover (`web/index.html`, `web/video_module.js`):**
-  - Added the **➕ Add Clip to Storyboard** (`#vm_btnAddQuickToStoryboard`, `#vm_btnAddLongToStoryboard`) action button after rendering finishes in both **Quick Clip** and **Long Clip**, matching the **Lipsync Studio** workflow.
-  - Extracted shared `addClipToStoryboard()` helper so Quick Clip, Long Clip, and Lipsync clips append their rendered video, prompt, duration, and start/end frames directly as a completed scene into **Director & Storyboard** and switch to the storyboard tab.
-- **Theme-Matched Style Library, Prompt Library & Prompt Builder Colors (`web/style.css`, `web/style_library.js`, `web/prompt_library.js`, `web/index.html`):**
-  - Added `.btn-action.btn-accent` using the active theme's `--accent` and `rgba(var(--accent-rgb), ...)` tokens and replaced hardcoded solid `background:var(--accent); color:#fff;` inline styles on `Use`, `Apply`, `Save`, `Import`, `AI Mix`, `Extract`, and `Merge` buttons.
-  - Replaced hardcoded violet (`rgba(139, 92, 246, ...)`) and emerald (`#34d399`) values on `.prompt-db-badge.is-user`, `.prompt-db-item.is-mixed`, `.style-mixer-bar`, `.btn-mix-active`, `.pb-tag-badge`, and `.pb-opt-chip-wrap.selected` with dynamic theme CSS variables (`--accent`, `--accent-bright`, `--accent-rgb`).
-
-## [v3.96] – 2026-12-13
-### Models Tab — Fix German Language Synchronization
-- **Dynamic Language Updates (`web/models_module.js`):**
-  - Updated `isDe()` to check `document.documentElement.lang` first (with `localStorage.getItem("tAStudio.language")` fallback), extracted `updateTopNotice()`, and added a `studio-language-changed` event listener so all labels, badges, notices, and preset cards in the **📦 Models** tab immediately render in German when German is active or switched in Settings.
+  - Fixed German language synchronization (`isDe()` checking `document.documentElement.lang`, `updateTopNotice()`, and `studio-language-changed` listener) and updated `.mm-card` styling with `--glass-bg` glassmorphism across themes.
+- **VideoMaker — Storyboard Handover & Auto-Renumbering (`web/index.html`, `web/video_module.js`):**
+  - Added **➕ Add Clip to Storyboard** (`#vm_btnAddQuickToStoryboard`, `#vm_btnAddLongToStoryboard`) after rendering finishes in **Quick Clip** and **Long Clip** via shared `addClipToStoryboard()`.
+  - Added `renumberScenes()` in `deleteScene()` and `renderScenes()` so scene IDs and `Scene <N>` title prefixes automatically renumber sequentially when preceding scenes are deleted.
+- **Theme Alignment — Style Library, Prompt Library & Prompt Builder (`web/style.css`, `web/style_library.js`, `web/prompt_library.js`, `web/index.html`):**
+  - Added `.btn-action.btn-accent` and replaced hardcoded violet/emerald colors and solid inline `var(--accent)` button overrides with dynamic `--accent` / `--accent-rgb` theme tokens across all modals.
 
 ## [v3.95] – 2026-12-13
 ### Central Models, Plato's Keys & Custom Nodes Tab, Model Detection & Responsive Header Dropdown (v3.93 – v3.95)

@@ -185,19 +185,10 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
-* **v4.06:**
+* **v4.06 (v3.96 – v4.06):**
   * **MusicMaker — ACE Flash Engine & FLAC/MP3/WAV Export (`modules/music_maker/music_service.py`, `workflows/music_maker/ace_flash_api.json`, `web/music/index.html`, `web/music/app.js`, `StudioCockpit.spec`):** Added the **ACE Flash** engine (`ace_music_v1_flash_bf16.safetensors`) with `ace_ready` / `ace_missing` detection, selectable **FLAC**, **MP3** (`SaveAudioAdvanced` `V0`), and **WAV** (FFmpeg `pcm_s16le`) export handling (defaulting to FLAC when no format is selected and omitting intermediate `.flac` files when only WAV is requested), and bundled all `workflows/music_maker/*.json` workflows.
-  * **Models Tab — MusicMaker & Nodes Sub-Tabs (`web/models_module.js`, `web/index.html`, `web/style.css`, `web/app.js`, `server.py`):** Added **🎵 MusicMaker** (`ace_music_flash` in `MODEL_DOWNLOAD_CATALOG`) and **🧩 Nodes** (`all_packs` in `/api/check_nodes`) sub-tabs to **📦 Models**, removed redundant per-module `Models` tabs from VideoMaker, MusicMaker, and Image Edit, and added `--glass-bg` glassmorphism to `.mm-card`.
-
-* **v3.98:**
-  * **VideoMaker — Automatic Storyboard Scene Renumbering (`web/video_module.js`):** Added `renumberScenes()` in `deleteScene()` and `renderScenes()` so scene IDs and `Scene <N>` title prefixes automatically renumber sequentially (`#1 • Scene 1: ...`) when preceding scenes are deleted.
-
-* **v3.97:**
-  * **VideoMaker — Quick Clip & Long Clip Storyboard Handover (`web/index.html`, `web/video_module.js`):** Added **➕ Add Clip to Storyboard** (`#vm_btnAddQuickToStoryboard`, `#vm_btnAddLongToStoryboard`) after rendering completes in **Quick Clip** and **Long Clip**, sharing `addClipToStoryboard()` with Lipsync Studio to append the clip, prompt, duration, and frames directly as a scene in **Director & Storyboard**.
-  * **Style Library, Prompt Library & Prompt Builder Theme Alignment (`web/style.css`, `web/style_library.js`, `web/prompt_library.js`, `web/index.html`):** Added `.btn-action.btn-accent` and replaced hardcoded violet/emerald colors and solid inline `var(--accent)` button overrides with dynamic `--accent` / `--accent-rgb` theme tokens across all modals.
-
-* **v3.96:**
-  * **Models Tab — Fix German Language Synchronization (`web/models_module.js`):** Updated `isDe()` to prioritize `document.documentElement.lang`, extracted `updateTopNotice()`, and added a `studio-language-changed` listener so all notices, badges, buttons, and cards in the **📦 Models** tab immediately render in German when German is active.
+  * **Models Tab — MusicMaker, Nodes & German Sync (`web/models_module.js`, `web/index.html`, `web/style.css`, `web/app.js`, `server.py`):** Added **🎵 MusicMaker** (`ace_music_flash` in `MODEL_DOWNLOAD_CATALOG`) and **🧩 Nodes** (`all_packs` in `/api/check_nodes`) sub-tabs to **📦 Models**, removed redundant per-module `Models` tabs from VideoMaker, MusicMaker, and Image Edit, fixed German language synchronization (`studio-language-changed`), and added `--glass-bg` glassmorphism to `.mm-card`.
+  * **VideoMaker & Theme Alignment (`web/video_module.js`, `web/style.css`, `web/style_library.js`, `web/prompt_library.js`, `web/index.html`):** Added **➕ Add Clip to Storyboard** to **Quick Clip** and **Long Clip** via `addClipToStoryboard()`, automatic `Scene <N>` renumbering on delete/render (`renumberScenes()`), and dynamic `--accent` / `--accent-rgb` theme tokens across Style Library, Prompt Library, and Prompt Builder.
 
 * **v3.95 (v3.93 – v3.95):**
   * **Central `📦 Models` Tab, Model Detection & Responsive Themed Header Dropdown (`web/models_module.js`, `web/index.html`, `web/style.css`, `web/gif_module.js`, `web/app.js`, `web/video_module.js`, `server.py`, `StudioCockpit.spec`):** Consolidated all model downloads, status checks, Plato's Keys, and optional Custom Node installers into a dedicated main tab (`#moduleModelsView`) separated by module (**Image Studio**, **Image Edit**, **VideoMaker**) with per-package VideoMaker cards, `Required` / `Variant` badges + auto-selected dependencies, **Ideogram 4.6 dev** + quantized/FP8 aliases (FLUX, MOSS, Qwen 2.1, Krea 2), exact matched-filename & local fine-tune detection, a custom theme-matched header dropdown (`#studioNavDropdownMenu`) on overflow, and WSL / `extra_model_paths.yaml` VideoMaker target directory resolution.
