@@ -6449,7 +6449,7 @@ header.is-nav-compact .studio-nav-dropdown-wrap {
   transition: border-color 0.15s ease;
 }
 .prompt-db-item:hover {
-  border-color: var(--accent, #8b5cf6);
+  border-color: var(--accent);
 }
 .prompt-db-item-head {
   display: flex;
@@ -6478,8 +6478,9 @@ header.is-nav-compact .studio-nav-dropdown-wrap {
   color: var(--mute, #94a3b8);
 }
 .prompt-db-badge.is-user {
-  border-color: rgba(16, 185, 129, 0.45);
-  color: #34d399;
+  background: rgba(var(--accent-rgb), 0.12);
+  border-color: rgba(var(--accent-rgb), 0.42);
+  color: var(--accent-bright, var(--accent));
 }
 .prompt-db-text {
   font-size: 12px;
@@ -6499,8 +6500,8 @@ header.is-nav-compact .studio-nav-dropdown-wrap {
   gap: 6px;
 }
 .prompt-db-item.is-mixed {
-  border-color: var(--accent, #8b5cf6);
-  background: rgba(139, 92, 246, 0.08);
+  border-color: var(--accent);
+  background: rgba(var(--accent-rgb), 0.08);
 }
 .style-mixer-bar {
   display: flex;
@@ -6508,8 +6509,8 @@ header.is-nav-compact .studio-nav-dropdown-wrap {
   gap: 8px;
   padding: 10px 12px;
   border-radius: 8px;
-  background: rgba(139, 92, 246, 0.1);
-  border: 1px solid rgba(139, 92, 246, 0.35);
+  background: rgba(var(--accent-rgb), 0.1);
+  border: 1px solid rgba(var(--accent-rgb), 0.35);
 }
 .style-mixer-head {
   display: flex;
@@ -6555,8 +6556,8 @@ header.is-nav-compact .studio-nav-dropdown-wrap {
   color: var(--danger, #f43f5e);
 }
 .btn-mix-active {
-  background: rgba(139, 92, 246, 0.22) !important;
-  border-color: var(--accent, #8b5cf6) !important;
+  background: rgba(var(--accent-rgb), 0.22) !important;
+  border-color: var(--accent) !important;
   color: var(--text-strong, #f8fafc) !important;
 }
 .prompt-auto-toggle {
@@ -6692,8 +6693,8 @@ header.is-nav-compact .studio-nav-dropdown-wrap {
   gap: 4px;
   padding: 2px 7px;
   border-radius: 999px;
-  background: rgba(139, 92, 246, 0.16);
-  border: 1px solid rgba(139, 92, 246, 0.35);
+  background: rgba(var(--accent-rgb), 0.16);
+  border: 1px solid rgba(var(--accent-rgb), 0.35);
   color: var(--text, #e2e8f0);
   font-size: 11px;
   font-weight: 600;
@@ -6745,8 +6746,8 @@ header.is-nav-compact .studio-nav-dropdown-wrap {
   overflow: hidden;
 }
 .pb-opt-chip-wrap.selected {
-  border-color: var(--accent, #8b5cf6);
-  background: rgba(139, 92, 246, 0.22);
+  border-color: var(--accent);
+  background: rgba(var(--accent-rgb), 0.22);
 }
 .pb-opt-chip-wrap.locked {
   opacity: 0.42;
@@ -7148,6 +7149,21 @@ button.btn-generate:hover {
 button.btn-generate.generating {
   background: rgba(var(--accent-rgb), 0.12) !important;
   box-shadow: none !important;
+}
+
+button.btn-action.btn-accent,
+.btn-action.btn-accent {
+  background: rgba(var(--accent-rgb), 0.22) !important;
+  border: 1px solid var(--accent) !important;
+  color: var(--text-strong) !important;
+  box-shadow: 0 0 12px rgba(var(--accent-rgb), 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.16) !important;
+}
+button.btn-action.btn-accent:hover:not(:disabled),
+.btn-action.btn-accent:hover:not(:disabled) {
+  background: rgba(var(--accent-rgb), 0.34) !important;
+  border-color: var(--accent-bright, var(--accent)) !important;
+  color: var(--text-strong) !important;
+  box-shadow: 0 0 18px rgba(var(--accent-rgb), 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
 }
 
 button.btn-cancel-gen {

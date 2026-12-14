@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v3.96 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.97 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -184,6 +184,10 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 ---
 
 ## 📝 Letzte Änderungen (Changelog)
+
+* **v3.97:**
+  * **VideoMaker — Clip-Übergabe aus Quick Clip & Long Clip ins Storyboard (`web/index.html`, `web/video_module.js`):** Nach erfolgreichem Rendern in **Quick Clip** und **Long Clip** erscheint nun analog zum Lipsync Studio der Button **➕ Zum Storyboard hinzufügen** (`#vm_btnAddQuickToStoryboard`, `#vm_btnAddLongToStoryboard`), der über den gemeinsamen Helper `addClipToStoryboard()` Video, Prompt, Dauer und Start-/Endframe direkt als fertige Szene in **Regie & Storyboard** übernimmt.
+  * **Farbanpassung für Style Library, Prompt-Datenbank & Prompt Builder (`web/style.css`, `web/style_library.js`, `web/prompt_library.js`, `web/index.html`):** `.btn-action.btn-accent` eingeführt und hartkodierte Violett-/Smaragdfarben sowie solide Inline-`var(--accent)`-Button-Styles auf dynamische `--accent`-/`--accent-rgb`-Theme-Variablen umgestellt.
 
 * **v3.96:**
   * **Modelle-Tab — Deutsche Sprachsynchronisation behoben (`web/models_module.js`):** `isDe()` prüft nun primär `document.documentElement.lang`, `updateTopNotice()` wurde ausgelagert und ein `studio-language-changed`-Listener ergänzt, sodass alle Hinweise, Badges, Buttons und Karten im **📦 Modelle**-Tab bei deutscher Spracheinstellung sofort auf Deutsch erscheinen.

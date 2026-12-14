@@ -242,6 +242,7 @@ const I18N = {
     btnRenderLipsyncAi: "🚀 Render Lipsync Video (ComfyUI AI)",
     btnRenderLipsyncPreview: "🎬 Fast Audio Preview (FFmpeg)",
     btnAddLipsyncToStoryboard: "➕ Add Clip to Storyboard",
+    btnAddClipToStoryboard: "➕ Add Clip to Storyboard",
     btnCancelRender: "✕ Cancel",
     cancelConfirmTitle: "Cancel Generation?",
     cancelConfirm: "Do you really want to cancel the running generation?",
@@ -630,6 +631,7 @@ const I18N = {
     btnRenderLipsyncAi: "🚀 Lipsync-Video KI-Rendern (ComfyUI)",
     btnRenderLipsyncPreview: "🎬 Schnelle Audio-Vorschau (FFmpeg)",
     btnAddLipsyncToStoryboard: "➕ Zum Storyboard hinzufügen",
+    btnAddClipToStoryboard: "➕ Zum Storyboard hinzufügen",
     btnCancelRender: "✕ Abbrechen",
     cancelConfirmTitle: "Generierung abbrechen?",
     cancelConfirm: "Möchtest du die laufende Generierung wirklich abbrechen?",
@@ -3405,8 +3407,10 @@ async function renderQuickClip() {
   }
 
   const pDoneBadge = vmGetEl("quickDoneBadge");
+  const btnAddQuickSb = vmGetEl("btnAddQuickToStoryboard");
   resetCancelButtons();
   if (pDoneBadge) pDoneBadge.style.display = "none";
+  if (btnAddQuickSb) btnAddQuickSb.style.display = "none";
 
   const btnProg = beginVmButtonProgress({
     btnId: "btnRenderQuick",
@@ -3451,6 +3455,7 @@ async function renderQuickClip() {
     if (data.ok && data.video_url) {
       btnProg.setDone();
       state.quickClip.video_url = data.video_url;
+      if (btnAddQuickSb) btnAddQuickSb.style.display = "inline-flex";
 
       const durationFormatted = data.duration_formatted || formatDurationReadable(btnProg.getElapsed());
       const soundInfo = data.sound_track ? ` • 🎵 ${data.sound_track}` : "";
@@ -4258,8 +4263,10 @@ async function renderLongClip() {
   }
 
   const pDoneBadge = vmGetEl("longDoneBadge");
+  const btnAddLongSb = vmGetEl("btnAddLongToStoryboard");
   resetCancelButtons();
   if (pDoneBadge) pDoneBadge.style.display = "none";
+  if (btnAddLongSb) btnAddLongSb.style.display = "none";
 
   const btnProg = beginVmButtonProgress({
     btnId: "btnRenderLong",
@@ -4300,6 +4307,7 @@ async function renderLongClip() {
     if (data.ok && data.video_url) {
       state.longClip.video_url = data.video_url;
       btnProg.setDone();
+      if (btnAddLongSb) btnAddLongSb.style.display = "inline-flex";
       const durationFormatted = data.duration_formatted || `${data.elapsed_sec}s`;
       const soundInfo = data.sound_track ? ` • 🎵 ${data.sound_track}` : "";
 
@@ -4757,30 +4765,75 @@ async function renderLipsyncVideo(engine = "comfyui") {
   }
 }
 
-function addLipsyncClipToStoryboard() {
-  if (!state.lipsync.video_url) return;
-  const durSec = parseFloat(vmGetEl("lipsyncDurationSec")?.value) || 10.0;
-  const promptVal = (vmGetEl("lipsyncPrompt")?.value || "").trim() || "Lipsync Avatar Shot";
+function addClipToStoryboard({ videoUrl, duration, prompt, titleLabel, firstFrame = null, lastFrame = null, deLabel = "Clip", enLabel = "Clip" }) {
+  if (!videoUrl) return;
   const newIdx = state.scenes.length + 1;
   state.scenes.push({
     id: newIdx,
-    title: `Scene ${newIdx}: Lipsync Shot`,
-    prompt: promptVal,
-    duration: durSec,
+    title: `Scene ${newIdx}: ${titleLabel}`,
+    prompt,
+    duration,
     from_prev: false,
-    first_frame: state.lipsync.portrait_image,
-    last_frame: state.lipsync.second_image,
+    first_frame: firstFrame,
+    last_frame: lastFrame,
     status: "done",
-    video_url: state.lipsync.video_url,
+    video_url: videoUrl,
   });
   renderScenes();
   showToast(
     currentLang === "de"
-      ? `Lipsync-Clip als Szene #${newIdx} zum Storyboard hinzugefügt!`
-      : `Lipsync clip added to Storyboard as Scene #${newIdx}!`,
+      ? `${deLabel} als Szene #${newIdx} zum Storyboard hinzugefügt!`
+      : `${enLabel} added to Storyboard as Scene #${newIdx}!`,
     "success"
   );
   document.querySelector('.tabs button[data-tab="storyboard"]')?.click();
+}
+
+function addQuickClipToStoryboard() {
+  const clipTitle = (vmGetEl("quickTitleInput")?.value || "").trim();
+  const promptVal = (vmGetEl("quickPrompt")?.value || "").trim() || "Quick Clip Shot";
+  const durSec = parseFloat(vmGetEl("quickDuration")?.value) || 5.0;
+  addClipToStoryboard({
+    videoUrl: state.quickClip.video_url,
+    duration: durSec,
+    prompt: promptVal,
+    titleLabel: clipTitle || "Quick Clip",
+    firstFrame: state.quickClip.first_frame,
+    lastFrame: state.quickClip.last_frame,
+    deLabel: "Quick Clip",
+    enLabel: "Quick Clip",
+  });
+}
+
+function addLongClipToStoryboard() {
+  const clipTitle = (vmGetEl("longTitleInput")?.value || "").trim();
+  const promptVal = (vmGetEl("longPrompt")?.value || "").trim() || "Long Clip Shot";
+  const durSec = parseFloat(vmGetEl("longDuration")?.value) || 30.0;
+  addClipToStoryboard({
+    videoUrl: state.longClip.video_url,
+    duration: durSec,
+    prompt: promptVal,
+    titleLabel: clipTitle || "Long Clip",
+    firstFrame: state.longClip.first_frame,
+    lastFrame: state.longClip.last_frame,
+    deLabel: "Long Clip",
+    enLabel: "Long Clip",
+  });
+}
+
+function addLipsyncClipToStoryboard() {
+  const durSec = parseFloat(vmGetEl("lipsyncDurationSec")?.value) || 10.0;
+  const promptVal = (vmGetEl("lipsyncPrompt")?.value || "").trim() || "Lipsync Avatar Shot";
+  addClipToStoryboard({
+    videoUrl: state.lipsync.video_url,
+    duration: durSec,
+    prompt: promptVal,
+    titleLabel: "Lipsync Shot",
+    firstFrame: state.lipsync.portrait_image,
+    lastFrame: state.lipsync.second_image,
+    deLabel: "Lipsync-Clip",
+    enLabel: "Lipsync clip",
+  });
 }
 
 function initEventListeners() {
@@ -5437,6 +5490,12 @@ function initEventListeners() {
 
   const btnLsPrev = vmGetEl("btnRenderLipsyncPreview");
   if (btnLsPrev) btnLsPrev.addEventListener("click", () => renderLipsyncVideo("animatic"));
+
+  const btnQuickAddSb = vmGetEl("btnAddQuickToStoryboard");
+  if (btnQuickAddSb) btnQuickAddSb.addEventListener("click", addQuickClipToStoryboard);
+
+  const btnLongAddSb = vmGetEl("btnAddLongToStoryboard");
+  if (btnLongAddSb) btnLongAddSb.addEventListener("click", addLongClipToStoryboard);
 
   const btnLsAddSb = vmGetEl("btnAddLipsyncToStoryboard");
   if (btnLsAddSb) btnLsAddSb.addEventListener("click", addLipsyncClipToStoryboard);

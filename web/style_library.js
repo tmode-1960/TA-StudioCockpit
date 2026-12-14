@@ -702,8 +702,7 @@
 
       const useBtn = document.createElement("button");
       useBtn.type = "button";
-      useBtn.className = "btn-action prompt-tb-btn";
-      useBtn.style.cssText = "background:var(--accent); color:#fff; border-color:var(--accent);";
+      useBtn.className = "btn-action prompt-tb-btn btn-accent";
       useBtn.textContent = tr("btn_use");
       useBtn.addEventListener("click", () => {
         applyStyleToHub(item);
@@ -1028,8 +1027,7 @@
           title.textContent = `${st.title} (${st.category || ""})`;
           const applyBtn = document.createElement("button");
           applyBtn.type = "button";
-          applyBtn.className = "btn-action";
-          applyBtn.style.cssText = "background:var(--accent); color:#fff; border-color:var(--accent);";
+          applyBtn.className = "btn-action btn-accent";
           applyBtn.textContent = tr("btn_use");
           applyBtn.addEventListener("click", () => {
             applyStyleToHub(st);

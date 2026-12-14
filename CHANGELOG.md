@@ -2,6 +2,15 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.97] – 2026-12-14
+### VideoMaker — Quick Clip & Long Clip Storyboard Handover & Theme-Matched Style/Prompt Library
+- **Quick Clip & Long Clip Storyboard Handover (`web/index.html`, `web/video_module.js`):**
+  - Added the **➕ Add Clip to Storyboard** (`#vm_btnAddQuickToStoryboard`, `#vm_btnAddLongToStoryboard`) action button after rendering finishes in both **Quick Clip** and **Long Clip**, matching the **Lipsync Studio** workflow.
+  - Extracted shared `addClipToStoryboard()` helper so Quick Clip, Long Clip, and Lipsync clips append their rendered video, prompt, duration, and start/end frames directly as a completed scene into **Director & Storyboard** and switch to the storyboard tab.
+- **Theme-Matched Style Library, Prompt Library & Prompt Builder Colors (`web/style.css`, `web/style_library.js`, `web/prompt_library.js`, `web/index.html`):**
+  - Added `.btn-action.btn-accent` using the active theme's `--accent` and `rgba(var(--accent-rgb), ...)` tokens and replaced hardcoded solid `background:var(--accent); color:#fff;` inline styles on `Use`, `Apply`, `Save`, `Import`, `AI Mix`, `Extract`, and `Merge` buttons.
+  - Replaced hardcoded violet (`rgba(139, 92, 246, ...)`) and emerald (`#34d399`) values on `.prompt-db-badge.is-user`, `.prompt-db-item.is-mixed`, `.style-mixer-bar`, `.btn-mix-active`, `.pb-tag-badge`, and `.pb-opt-chip-wrap.selected` with dynamic theme CSS variables (`--accent`, `--accent-bright`, `--accent-rgb`).
+
 ## [v3.96] – 2026-12-13
 ### Models Tab — Fix German Language Synchronization
 - **Dynamic Language Updates (`web/models_module.js`):**

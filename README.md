@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v3.96 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.97 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -184,6 +184,10 @@ Nothing is written into your media directories unless you explicitly trigger an 
 ---
 
 ## 📝 Recent Changes (Changelog)
+
+* **v3.97:**
+  * **VideoMaker — Quick Clip & Long Clip Storyboard Handover (`web/index.html`, `web/video_module.js`):** Added **➕ Add Clip to Storyboard** (`#vm_btnAddQuickToStoryboard`, `#vm_btnAddLongToStoryboard`) after rendering completes in **Quick Clip** and **Long Clip**, sharing `addClipToStoryboard()` with Lipsync Studio to append the clip, prompt, duration, and frames directly as a scene in **Director & Storyboard**.
+  * **Style Library, Prompt Library & Prompt Builder Theme Alignment (`web/style.css`, `web/style_library.js`, `web/prompt_library.js`, `web/index.html`):** Added `.btn-action.btn-accent` and replaced hardcoded violet/emerald colors and solid inline `var(--accent)` button overrides with dynamic `--accent` / `--accent-rgb` theme tokens across all modals.
 
 * **v3.96:**
   * **Models Tab — Fix German Language Synchronization (`web/models_module.js`):** Updated `isDe()` to prioritize `document.documentElement.lang`, extracted `updateTopNotice()`, and added a `studio-language-changed` listener so all notices, badges, buttons, and cards in the **📦 Models** tab immediately render in German when German is active.

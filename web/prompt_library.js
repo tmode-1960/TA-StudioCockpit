@@ -704,8 +704,7 @@
 
       const useBtn = document.createElement("button");
       useBtn.type = "button";
-      useBtn.className = "btn-action prompt-tb-btn";
-      useBtn.style.cssText = "background:var(--accent); color:#fff; border-color:var(--accent);";
+      useBtn.className = "btn-action prompt-tb-btn btn-accent";
       useBtn.textContent = tr("btn_use");
       useBtn.addEventListener("click", () => {
         applyPromptToHub(item);
@@ -1207,7 +1206,7 @@
       <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
         <input type="text" id="txtPbNewCatName" placeholder="${esc(tr("pb_cat_name_ph"))}" style="flex:1; min-width:180px;">
         <input type="text" id="txtPbNewCatTags" placeholder="${esc(tr("pb_cat_tags_ph"))}" style="flex:1; min-width:180px;">
-        <button type="button" class="btn-action" id="btnPbSaveNewCat" style="background:var(--accent); color:#fff; border-color:var(--accent);">${esc(tr("btn_confirm_save"))}</button>
+        <button type="button" class="btn-action btn-accent" id="btnPbSaveNewCat">${esc(tr("btn_confirm_save"))}</button>
         <button type="button" class="btn-action" id="btnPbCancelEdit">${esc(tr("btn_cancel"))}</button>
       </div>`;
     $("btnPbCancelEdit")?.addEventListener("click", () => { panel.style.display = "none"; });
@@ -1246,7 +1245,7 @@
       <div style="display:flex; gap:8px; justify-content:flex-end;">
         ${existingName ? `<button type="button" class="btn-action" id="btnPbDelOpt" style="margin-right:auto;">${esc(tr("pb_opt_del"))}</button>` : ""}
         <button type="button" class="btn-action" id="btnPbCancelOpt">${esc(tr("btn_cancel"))}</button>
-        <button type="button" class="btn-action" id="btnPbSaveOpt" style="background:var(--accent); color:#fff; border-color:var(--accent);">${esc(tr("btn_confirm_save"))}</button>
+        <button type="button" class="btn-action btn-accent" id="btnPbSaveOpt">${esc(tr("btn_confirm_save"))}</button>
       </div>`;
     $("btnPbCancelOpt")?.addEventListener("click", () => { panel.style.display = "none"; });
     $("btnPbDelOpt")?.addEventListener("click", async () => {
