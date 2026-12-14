@@ -2744,6 +2744,8 @@ function renderScenes(skipSave = false) {
     return;
   }
 
+  renumberScenes();
+
   state.scenes.forEach((sc, idx) => {
     const card = document.createElement("div");
     card.className = "scene-card" + (sc.from_prev ? " connected" : "");
@@ -2879,8 +2881,20 @@ function updateSceneContinuity(idx, val) {
   state.scenes[idx].from_prev = val; 
   renderScenes();
 }
+function renumberScenes() {
+  if (!Array.isArray(state.scenes)) return;
+  state.scenes.forEach((sc, idx) => {
+    const num = idx + 1;
+    sc.id = num;
+    if (typeof sc.title === "string") {
+      sc.title = sc.title.replace(/^Scene\s+\d+\b/i, `Scene ${num}`);
+    }
+  });
+}
+
 function deleteScene(idx) {
   state.scenes.splice(idx, 1);
+  renumberScenes();
   renderScenes();
   saveUiState(true);
 }

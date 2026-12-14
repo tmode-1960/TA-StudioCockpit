@@ -2,6 +2,11 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v3.98] – 2026-12-14
+### VideoMaker — Automatic Storyboard Scene Renumbering
+- **Renumber `Scene <N>` Titles on Delete & Render (`web/video_module.js`):**
+  - Added `renumberScenes()` and called it in `deleteScene()` and `renderScenes()`, keeping `sc.id` and `Scene <N>` title prefixes sequential (`#1 • Scene 1: ...`) whenever preceding scenes are deleted.
+
 ## [v3.97] – 2026-12-14
 ### VideoMaker — Quick Clip & Long Clip Storyboard Handover & Theme-Matched Style/Prompt Library
 - **Quick Clip & Long Clip Storyboard Handover (`web/index.html`, `web/video_module.js`):**

@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v3.97 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v3.98 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -185,6 +185,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v3.98:**
+  * **VideoMaker — Automatic Storyboard Scene Renumbering (`web/video_module.js`):** Added `renumberScenes()` in `deleteScene()` and `renderScenes()` so scene IDs and `Scene <N>` title prefixes automatically renumber sequentially (`#1 • Scene 1: ...`) when preceding scenes are deleted.
+
 * **v3.97:**
   * **VideoMaker — Quick Clip & Long Clip Storyboard Handover (`web/index.html`, `web/video_module.js`):** Added **➕ Add Clip to Storyboard** (`#vm_btnAddQuickToStoryboard`, `#vm_btnAddLongToStoryboard`) after rendering completes in **Quick Clip** and **Long Clip**, sharing `addClipToStoryboard()` with Lipsync Studio to append the clip, prompt, duration, and frames directly as a scene in **Director & Storyboard**.
   * **Style Library, Prompt Library & Prompt Builder Theme Alignment (`web/style.css`, `web/style_library.js`, `web/prompt_library.js`, `web/index.html`):** Added `.btn-action.btn-accent` and replaced hardcoded violet/emerald colors and solid inline `var(--accent)` button overrides with dynamic `--accent` / `--accent-rgb` theme tokens across all modals.
@@ -200,11 +203,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
   * **HuggingFace Model Downloader (`server.py`, `web/index.html`, `web/app.js`):** Added the DE/EN HuggingFace Model, Text Encoder & VAE Downloader with `extra_model_paths.yaml` / WSL UNC path detection and MOSS-Image / Krea 2 / Qwen-Image 2.1 / Z-Image aliases.
   * **VideoMaker — Plato's Keys (incl. Vision), `LoraLoader` Fix & Unified Button Progress (`modules/video_comfy.py`, `modules/video_maker.py`, `server.py`, `web/index.html`, `web/video_module.js`):** Added opt-in `PlatosKeyPatchCLIP` support (including `pk_lora_vision` keys for Multi-Ref/RefPacks), moved `PlatosKeyPatchCLIP` after `LoraLoader` so `clip.clone()` no longer drops projection hooks, and unified all 5 VideoMaker render buttons with inline `.btn-generate` progress and a red `.btn-cancel-gen` button underneath.
 
+<details>
+<summary>Older releases (v1.21 – v3.87)</summary>
+
 * **v3.87:**
   * **VideoMaker — Fix `SpokenLine` `schema_version` Error (`modules/video_comfy.py`):** Added `"schema_version": 1` to `spoken_entries` in `build_director_storyboard_workflow()`, fixing `SchemaError: shots.shots[0].spoken[0].schema_version: expected 1, got None` in `ComfyUI-MiniMaxH3-Director` when scenes include spoken dialogue.
-
-<details>
-<summary>Older releases (v1.21 – v3.85)</summary>
 
 * **v3.85:**
   * **Header — Responsive Overflow Fix (`web/style.css`, `web/index.html`):** Added responsive header rules (`<= 1760px` / `<= 1520px`) and `flex-shrink: 0` protection so `#btnSettings` (`⚙️`) and `#btnThemePicker` (`🎨`) are never pushed off-screen on `1680×1050` or scaled displays, with compact icon-only fallback for `#btnRestartComfy` / `#btnReloadApp` and horizontal scroll on `.studio-nav` on narrower viewports.
