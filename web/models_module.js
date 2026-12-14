@@ -224,7 +224,7 @@
       dirBadge.textContent = `${de ? "Ziel" : "Target"}: ${catRes.models_dir}`;
     }
 
-    const groups = (catRes && Array.isArray(catRes.catalog)) ? catRes.catalog : [];
+    const groups = ((catRes && Array.isArray(catRes.catalog)) ? catRes.catalog : []).filter((g) => g.category !== "music");
     const groupsHtml = groups.map((group) => {
       const sortedItems = [...(group.items || [])].sort((a, b) => roleRank(a.role) - roleRank(b.role));
       const extraInstalled = Array.isArray(group.extra_installed) ? group.extra_installed : [];
@@ -346,37 +346,42 @@
 
     const btnStart = $("mmBtnStartHfDownload");
     if (btnStart) {
-      btnStart.addEventListener("click", async () => {
+      btnStart.addEventListener("click", () => {
         const chks = Array.from(container.querySelectorAll(".mm-hf-chk:checked"));
-        if (!chks.length) {
-          alert(de ? "Bitte mindestens ein Modell/Datei auswählen." : "Please select at least one item to download.");
-          return;
-        }
-        const items = chks.map((c) => ({ repo: c.dataset.repo, file: c.dataset.file, subdir: c.dataset.subdir }));
-        const tokenInp = $("mmHfTokenInput");
-        const token = tokenInp ? tokenInp.value.trim() : "";
-        try {
-          if (token) localStorage.setItem("tAStudio.hfToken", token);
-        } catch (_) {}
-        btnStart.disabled = true;
-        try {
-          const res = await fetch("/api/models/download", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ items, token }),
-          });
-          const data = await res.json();
-          if (data.error) {
-            alert(data.error);
-            btnStart.disabled = false;
-            return;
-          }
-          pollHfDownload();
-        } catch (e) {
-          alert("Download error: " + e);
-          btnStart.disabled = false;
-        }
+        startHfCatalogDownload(chks, btnStart);
       });
+    }
+  }
+
+  async function startHfCatalogDownload(chks, btnEl) {
+    const de = isDe();
+    if (!chks.length) {
+      alert(de ? "Bitte mindestens ein Modell/Datei auswählen." : "Please select at least one item to download.");
+      return;
+    }
+    const items = chks.map((c) => ({ repo: c.dataset.repo, file: c.dataset.file, subdir: c.dataset.subdir }));
+    const tokenInp = $("mmHfTokenInput");
+    const token = tokenInp ? tokenInp.value.trim() : "";
+    try {
+      if (token) localStorage.setItem("tAStudio.hfToken", token);
+    } catch (_) {}
+    if (btnEl) btnEl.disabled = true;
+    try {
+      const res = await fetch("/api/models/download", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ items, token }),
+      });
+      const data = await res.json();
+      if (data.error) {
+        alert(data.error);
+        if (btnEl) btnEl.disabled = false;
+        return;
+      }
+      pollHfDownload();
+    } catch (e) {
+      alert("Download error: " + e);
+      if (btnEl) btnEl.disabled = false;
     }
   }
 
@@ -401,12 +406,14 @@
           state.hfPollTimer = null;
           const btnStart = $("mmBtnStartHfDownload");
           if (btnStart) btnStart.disabled = false;
+          const btnMusic = $("mmMusicDlBtn");
+          if (btnMusic) btnMusic.disabled = false;
           if (st.error) {
             setProgress(false, 0, `${de ? "Fehler" : "Error"}: ${st.error}`, "");
           } else if (st.done) {
             setProgress(false, 100, `✓ ${de ? "Download abgeschlossen!" : "Download complete!"}`, "100%");
             showRestartBanner();
-            if (state.activeSubTab === "image") renderActiveSubTab();
+            if (state.activeSubTab === "image" || state.activeSubTab === "music") renderActiveSubTab();
           }
         }
       } catch (_) {}
@@ -769,6 +776,221 @@
     if (state.activeSubTab === "image") renderImageTab(content);
     else if (state.activeSubTab === "image-edit") renderImageEditTab(content);
     else if (state.activeSubTab === "video") renderVideoTab(content);
+    else if (state.activeSubTab === "music") renderMusicTab(content);
+    else if (state.activeSubTab === "nodes") renderNodesTab(content);
+  }
+
+  async function renderNodesTab(container) {
+    const de = isDe();
+    container.innerHTML = `<div class="mm-loading">${de ? "Prüfe ComfyUI Custom Nodes…" : "Checking ComfyUI custom nodes…"}</div>`;
+    try {
+      const musicTimeout = new Promise((resolve) => setTimeout(() => resolve(null), 3000));
+      const [nodesRes, musicSt] = await Promise.all([
+        fetch("/api/check_nodes").then((r) => r.json()).catch(() => null),
+        Promise.race([fetch("/api/music/status").then((r) => r.json()).catch(() => null), musicTimeout]),
+      ]);
+      if (!nodesRes || !nodesRes.comfy_online) {
+        container.innerHTML = `<div class="mm-card"><div class="mm-card-hdr"><span>🧩 ComfyUI Nodes</span></div><div style="font-size:12.5px;color:var(--mute);padding:4px 0;">${de ? "ComfyUI ist nicht erreichbar. Bitte ComfyUI starten und Status prüfen." : "ComfyUI is offline. Please start ComfyUI and refresh."}</div></div>`;
+        return;
+      }
+      const packs = Array.isArray(nodesRes.all_packs) ? nodesRes.all_packs : [];
+      const missingIds = packs.filter((p) => !p.installed).map((p) => p.id);
+      const packRows = packs.map((p) => {
+        const desc = de ? (p.description_de || "") : (p.description_en || "");
+        const badge = p.installed
+          ? `<span class="mm-badge-ok">${de ? "✓ Installiert" : "✓ Installed"}</span>`
+          : `<button type="button" class="btn-action mm-node-install-one" data-id="${escapeHtml(p.id)}" style="padding:4px 10px;font-size:11.5px;">⬇ ${de ? "Installieren" : "Install"}</button>`;
+        const missText = !p.installed && Array.isArray(p.missing_nodes) && p.missing_nodes.length
+          ? `<span class="mm-item-size" style="color:var(--warn,#f59e0b)">${de ? "Fehlt" : "Missing"}: ${escapeHtml(p.missing_nodes.slice(0, 3).join(", "))}${p.missing_nodes.length > 3 ? ` +${p.missing_nodes.length - 3}` : ""}</span>`
+          : `<span class="mm-item-size">${p.total_nodes || 0} Nodes</span>`;
+        return `
+          <div class="mm-item-row ${p.installed ? "installed" : ""}">
+            <div class="mm-item-left">
+              <span class="mm-role-badge">${p.required ? (de ? "Pflicht" : "Required") : "Optional"}</span>
+              <span class="mm-item-name" title="${escapeHtml(desc)}">${escapeHtml(p.name)}</span>
+            </div>
+            <div class="mm-item-right">
+              ${missText}
+              ${badge}
+            </div>
+          </div>`;
+      }).join("");
+
+      const aceMissing = Array.isArray(musicSt?.ace_missing) ? musicSt.ace_missing : [];
+      const aceNodeMissing = aceMissing.some((m) => String(m).includes("AceMusicFlashGenerateABC"));
+      const aceCoreHtml = `
+        <div class="mm-card">
+          <div class="mm-card-hdr"><span>⚡ ComfyUI Core-Nodes (ACE Music V1 Flash)</span><span style="font-size:12px;color:var(--mute);font-weight:400">${de ? "Im ComfyUI-Core enthalten (ab v0.48.0)" : "Built into ComfyUI core (≥ v0.48.0)"}</span></div>
+          <div class="mm-items-list">
+            <div class="mm-item-row ${!aceNodeMissing ? "installed" : ""}">
+              <div class="mm-item-left">
+                <span class="mm-role-badge">Core</span>
+                <span class="mm-item-name">AceMusicFlashGenerateABC · TextEncodeAceMusicFlash · EmptyAceMusicFlashLatentAudio</span>
+              </div>
+              <div class="mm-item-right">
+                ${!aceNodeMissing
+                  ? `<span class="mm-badge-ok">${de ? "✓ Vorhanden" : "✓ Available"}</span>`
+                  : `<span class="mm-badge-req">${de ? "ComfyUI-Update nötig (≥ 0.48.0)" : "ComfyUI update required (≥ 0.48.0)"}</span>`}
+              </div>
+            </div>
+          </div>
+        </div>`;
+
+      container.innerHTML = `
+        <div class="mm-toolbar">
+          <span style="font-size:12.5px;color:var(--mute);">${missingIds.length === 0 ? (de ? "✅ Alle erforderlichen Custom-Node-Pakete sind installiert." : "✅ All required custom node packs are installed.") : (de ? `⚠️ ${missingIds.length} Node-Paket(e) fehlen.` : `⚠️ ${missingIds.length} node pack(s) missing.`)}</span>
+          ${missingIds.length > 0 ? `<button type="button" class="btn-primary" id="mmBtnNodesInstallAll">⬇ ${de ? "Alle fehlenden installieren" : "Install Missing"}</button>` : ""}
+        </div>
+        <div class="mm-card">
+          <div class="mm-card-hdr"><span>🧩 ${de ? "App Custom-Node-Pakete" : "App Custom Node Packs"}</span><span style="font-size:12px;color:var(--mute);font-weight:400">${escapeHtml(nodesRes.paths?.custom_nodes_dir || "")}</span></div>
+          <div class="mm-items-list">${packRows}</div>
+        </div>
+        ${aceCoreHtml}`;
+
+      async function runNodeInstall(packIds, btnEl) {
+        if (!packIds.length) return;
+        if (btnEl) btnEl.disabled = true;
+        try {
+          const res = await fetch("/api/install_nodes", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ pack_ids: packIds, lang: de ? "de" : "en" }),
+          });
+          const data = await res.json();
+          if (!res.ok || data.error) {
+            alert(data.error || "Install failed");
+            if (btnEl) btnEl.disabled = false;
+            return;
+          }
+          const timer = setInterval(async () => {
+            try {
+              const sr = await fetch("/api/install_nodes_status");
+              const st = await sr.json();
+              if (st.status === "running") {
+                setProgress(true, 50, `${de ? "Installiere Nodes" : "Installing nodes"}: ${st.current_pack || ""}`, `${st.done_count || 0} / ${st.total || packIds.length}`, false, "nodes");
+              } else {
+                clearInterval(timer);
+                if (btnEl) btnEl.disabled = false;
+                if (st.status === "done") {
+                  setProgress(false, 100, `✓ ${de ? "Nodes installiert!" : "Nodes installed!"}`, "100%");
+                  showRestartBanner();
+                  renderActiveSubTab();
+                } else {
+                  setProgress(false, 0, `✖ ${st.error || "Node install failed"}`, "");
+                }
+              }
+            } catch (_) {}
+          }, 700);
+        } catch (err) {
+          alert("Install error: " + err);
+          if (btnEl) btnEl.disabled = false;
+        }
+      }
+
+      container.querySelector("#mmBtnNodesInstallAll")?.addEventListener("click", (ev) => runNodeInstall(missingIds, ev.currentTarget));
+      container.querySelectorAll(".mm-node-install-one").forEach((btn) => {
+        btn.addEventListener("click", () => runNodeInstall([btn.dataset.id], btn));
+      });
+    } catch (err) {
+      console.error("[Models NodesTab]", err);
+      container.innerHTML = `<div class="mm-card"><div class="mm-card-hdr">${de ? "Fehler beim Prüfen der Nodes." : "Failed to check nodes."}</div></div>`;
+    }
+  }
+
+  async function renderMusicTab(container) {
+    const de = isDe();
+    container.innerHTML = `<div class="mm-loading">${de ? "Lade MusicMaker-Modelle…" : "Loading MusicMaker models…"}</div>`;
+    try {
+      const musicTimeout = new Promise((resolve) => setTimeout(() => resolve(null), 3000));
+      const [catRes, musicSt] = await Promise.all([
+        fetch("/api/models/catalog").then((r) => r.json()).catch(() => null),
+        Promise.race([fetch("/api/music/status").then((r) => r.json()).catch(() => null), musicTimeout]),
+      ]);
+      state.lastCatalog = catRes;
+      const groups = ((catRes && Array.isArray(catRes.catalog)) ? catRes.catalog : []).filter((g) => g.category === "music");
+      const groupsHtml = groups.map((group) => {
+        const rowsHtml = (group.items || []).map((it) => `
+          <div class="mm-item-row ${it.installed ? "installed" : ""}">
+            <div class="mm-item-left">
+              <input type="checkbox" class="mm-dl-chk" data-group="${escapeHtml(group.id)}" data-repo="${escapeHtml(it.repo)}" data-file="${escapeHtml(it.file)}" data-subdir="${escapeHtml(it.subdir)}" data-gated="${group.gated ? "1" : "0"}" ${it.installed ? "disabled" : "checked"}>
+              <span class="mm-role-badge">${escapeHtml(it.role || "model")}</span>
+              <span class="mm-item-name">${escapeHtml(it.label)}</span>
+            </div>
+            <div class="mm-item-right">
+              ${it.size ? `<span class="mm-item-size">~${escapeHtml(it.size)}</span>` : ""}
+              <span class="mm-item-size">${escapeHtml(it.subdir || "")}</span>
+              ${it.installed
+                ? `<span class="mm-badge-ok">${de ? "✓ Installiert" : "✓ Installed"}</span>`
+                : `<span class="mm-badge-req">${de ? "Erforderlich" : "Required"}</span>`}
+            </div>
+          </div>
+        `).join("");
+        return `
+          <div class="mm-card">
+            <div class="mm-card-hdr"><span>🎵 ${escapeHtml(group.name)}</span><span style="font-size:12px;color:var(--mute);font-weight:400">${escapeHtml(group.desc || "")}</span></div>
+            <div class="mm-items-list">${rowsHtml}</div>
+          </div>`;
+      }).join("");
+
+      const mmReady = !!(musicSt && musicSt.minimax_ready);
+      const mmMissing = Array.isArray(musicSt?.minimax_missing) ? musicSt.minimax_missing : [];
+      const plenioOk = !!(musicSt && musicSt.plenio_api);
+      const aceReady = !!(musicSt && musicSt.ace_ready);
+      const enginesHtml = `
+        <div class="mm-card">
+          <div class="mm-card-hdr"><span>🎼 MusicMaker Engines</span><span style="font-size:12px;color:var(--mute);font-weight:400">${de ? "Status der verfügbaren Musik-Engines" : "Available music engine status"}</span></div>
+          <div class="mm-items-list">
+            <div class="mm-item-row ${plenioOk ? "installed" : ""}">
+              <div class="mm-item-left">
+                <span class="mm-role-badge">Engine</span>
+                <span class="mm-item-name">YuE2 · Plenio API</span>
+              </div>
+              <div class="mm-item-right">
+                ${plenioOk
+                  ? `<span class="mm-badge-ok">${de ? "✓ Bereit" : "✓ Ready"}</span>`
+                  : `<span class="mm-badge-req">${de ? "ComfyUI / Plenio prüfen" : "Check ComfyUI / Plenio"}</span>`}
+              </div>
+            </div>
+            <div class="mm-item-row ${mmReady ? "installed" : ""}">
+              <div class="mm-item-left">
+                <span class="mm-role-badge">Engine</span>
+                <span class="mm-item-name">MiniMax Music 3</span>
+              </div>
+              <div class="mm-item-right">
+                ${mmReady
+                  ? `<span class="mm-badge-ok">${de ? "✓ Bereit" : "✓ Ready"}</span>`
+                  : `<span class="mm-badge-req">${mmMissing.length ? `${de ? "Fehlt" : "Missing"}: ${escapeHtml(mmMissing.join(", "))}` : (de ? "Nicht bereit" : "Not ready")}</span>`}
+              </div>
+            </div>
+            <div class="mm-item-row ${aceReady ? "installed" : ""}">
+              <div class="mm-item-left">
+                <span class="mm-role-badge">Engine</span>
+                <span class="mm-item-name">ACE Music V1 Flash (ComfyUI)</span>
+              </div>
+              <div class="mm-item-right">
+                ${aceReady
+                  ? `<span class="mm-badge-ok">${de ? "✓ Bereit" : "✓ Ready"}</span>`
+                  : `<span class="mm-badge-req">${Array.isArray(musicSt?.ace_missing) && musicSt.ace_missing.length ? escapeHtml(musicSt.ace_missing.join(", ")) : (de ? "Checkpoint fehlt" : "Checkpoint missing")}</span>`}
+              </div>
+            </div>
+          </div>
+        </div>`;
+
+      container.innerHTML = `
+        <div class="mm-toolbar">
+          <button type="button" class="btn-primary mm-btn-dl-sel" id="mmMusicDlBtn">⬇ ${de ? "Ausgewählte herunterladen" : "Download Selected"}</button>
+        </div>
+        ${groupsHtml}
+        ${enginesHtml}`;
+
+      container.querySelector("#mmMusicDlBtn")?.addEventListener("click", (ev) => {
+        const checked = [...container.querySelectorAll(".mm-dl-chk:checked:not(:disabled)")];
+        startHfCatalogDownload(checked, ev.currentTarget);
+      });
+    } catch (err) {
+      console.error("[Models MusicTab]", err);
+      container.innerHTML = `<div class="mm-card"><div class="mm-card-hdr">${de ? "Fehler beim Laden der MusicMaker-Modelle." : "Failed to load MusicMaker models."}</div></div>`;
+    }
   }
 
   function updateTopNotice() {
@@ -841,6 +1063,10 @@
         if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
       }, 250);
     }
+  };
+
+  window.refreshModelsModule = () => {
+    if (state.initialized) renderActiveSubTab();
   };
 
   window.addEventListener("studio-module-changed", (e) => {

@@ -859,9 +859,13 @@ function resetMasteringDefaults() {
 
 function collectOptions() {
   const sheetOn = !!$("#expSheet")?.checked;
-  const eng = $("#engineSeg button.active")?.dataset?.engine === "minimax" ? "minimax" : "yue2";
+  const eng = $("#engineSeg button.active")?.dataset?.engine || "yue2";
+  const engine =
+    (eng === "minimax" && S.status?.plenio_api_v2 && S.status?.minimax_ready) ? "minimax"
+    : (eng === "ace_flash" && S.status?.ace_ready) ? "ace_flash"
+    : "yue2";
   return {
-    engine: (S.status?.plenio_api_v2 && S.status?.minimax_ready && eng === "minimax") ? "minimax" : "yue2",
+    engine,
     cover: $("#optCover").checked, stems: $("#optStems").checked, refine: $("#optRefine").checked,
     voice_swap: (S.applioAvailable && $("#optVoiceSwap")?.checked) || false,
     voice_model: $("#voiceModelSelect")?.value,
@@ -1007,7 +1011,7 @@ function restore(fromStartup = false) {
   if (!parentSyncedLang && saved.lang && I18N[saved.lang]) LANG = saved.lang;
   S.brief = { ...(S.defaults?.brief || {}), ...(saved.brief || {}) };
   const ex = { ...(S.defaults?.export || {}), ...(saved.opts?.export || {}) };
-  const savedEng = saved.opts?.engine === "minimax" ? "minimax" : "yue2";
+  const savedEng = ["minimax", "ace_flash"].includes(saved.opts?.engine) ? saved.opts.engine : "yue2";
   $$("#engineSeg button").forEach((b) => b.classList.toggle("active", b.dataset.engine === savedEng));
   $("#optCover").checked = !!saved.opts?.cover; $("#optStems").checked = !!saved.opts?.stems; $("#optRefine").checked = !!saved.opts?.refine;
   $("#optVoiceSwap").checked = !!saved.opts?.voice_swap;
@@ -3646,9 +3650,12 @@ function loadSongIntoEditor(songData) {
     S.brief = { ...S.brief, ...songData.brief };
     buildForm();
   }
-  const savedEng = songData.options?.engine === "minimax" ? "minimax" : "yue2";
+  const savedEng = ["minimax", "ace_flash"].includes(songData.options?.engine) ? songData.options.engine : "yue2";
   const canMinimax = !!(S.status?.plenio_api_v2 && S.status?.minimax_ready);
-  const targetEng = (savedEng === "minimax" && canMinimax) ? "minimax" : "yue2";
+  const canAce = !!S.status?.ace_ready;
+  const targetEng = (savedEng === "minimax" && canMinimax) ? "minimax"
+    : (savedEng === "ace_flash" && canAce) ? "ace_flash"
+    : "yue2";
   $$("#engineSeg button").forEach((b) => b.classList.toggle("active", b.dataset.engine === targetEng));
 
   const s = songData.sheet || {};
@@ -3816,7 +3823,23 @@ async function refreshStatus() {
     updateLaunchButtonState(st.comfy);
     if ($("#plenio2Card")) $("#plenio2Card").hidden = !(st.comfy && st.plenio_api_v2);
     const btnMinimax = $("#engineSeg button[data-engine='minimax']");
+    const btnAce = $("#engineSeg button[data-engine='ace_flash']");
     const btnYue2 = $("#engineSeg button[data-engine='yue2']");
+    if (btnAce) {
+      const aceReady = !!st.ace_ready;
+      btnAce.disabled = !aceReady;
+      btnAce.style.opacity = aceReady ? "" : "0.45";
+      btnAce.style.cursor = aceReady ? "" : "not-allowed";
+      if (!aceReady) {
+        btnAce.title = "ACE Music V1 Flash (ace_music_v1_flash_bf16.safetensors) not found in models/checkpoints/";
+        if (btnAce.classList.contains("active") && btnYue2) {
+          btnAce.classList.remove("active");
+          btnYue2.classList.add("active");
+        }
+      } else {
+        btnAce.title = "";
+      }
+    }
     if (btnMinimax) {
       const mmReady = !!st.minimax_ready;
       btnMinimax.disabled = !mmReady;

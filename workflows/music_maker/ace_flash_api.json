@@ -1,0 +1,100 @@
+{
+  "1": {
+    "class_type": "CheckpointLoaderSimple",
+    "inputs": {
+      "ckpt_name": "ace_music_v1_flash_bf16.safetensors"
+    }
+  },
+  "2": {
+    "class_type": "AceMusicFlashGenerateABC",
+    "inputs": {
+      "clip": ["1", 1],
+      "caption": "",
+      "lyrics": "",
+      "duration": 120,
+      "seed": 42,
+      "max_abc_tokens": 8192,
+      "plan_mode": "generate",
+      "plan_mode.plan_temperature": 1,
+      "plan_mode.plan_top_k": 30,
+      "plan_mode.plan_top_p": 0.9,
+      "plan_mode.plan_repetition_penalty": 1,
+      "plan_mode.plan_penalty_window": 0,
+      "abc_temperature": 0.7,
+      "abc_top_k": 30,
+      "abc_top_p": 0.9,
+      "abc_repetition_penalty": 1.005,
+      "abc_penalty_window": 100,
+      "loop_depth": 3
+    }
+  },
+  "3": {
+    "class_type": "TextEncodeAceMusicFlash",
+    "inputs": {
+      "clip": ["1", 1],
+      "caption": "",
+      "lyrics": "",
+      "duration": 120,
+      "seed": 42,
+      "use_abc": false,
+      "plan_mode": "use supplied plan",
+      "plan_mode.plan": ["2", 1],
+      "abc": ["2", 0],
+      "music_temperature": 1,
+      "music_top_k": 100,
+      "music_top_p": 0.95,
+      "music_repetition_penalty": 1.2,
+      "music_penalty_window": 50,
+      "abc_temperature": 0.7,
+      "abc_top_k": 30,
+      "abc_top_p": 0.9,
+      "abc_repetition_penalty": 1.005,
+      "abc_penalty_window": 100,
+      "loop_depth": 2
+    }
+  },
+  "4": {
+    "class_type": "EmptyAceMusicFlashLatentAudio",
+    "inputs": {
+      "seconds": 120,
+      "batch_size": 1
+    }
+  },
+  "5": {
+    "class_type": "ConditioningZeroOut",
+    "inputs": {
+      "conditioning": ["3", 0]
+    }
+  },
+  "6": {
+    "class_type": "KSampler",
+    "inputs": {
+      "model": ["1", 0],
+      "seed": 42,
+      "steps": 20,
+      "cfg": 1,
+      "sampler_name": "ab3",
+      "scheduler": "simple",
+      "positive": ["3", 0],
+      "negative": ["5", 0],
+      "latent_image": ["4", 0],
+      "denoise": 1
+    }
+  },
+  "7": {
+    "class_type": "VAEDecodeAudio",
+    "inputs": {
+      "samples": ["6", 0],
+      "vae": ["1", 2]
+    }
+  },
+  "8": {
+    "class_type": "SaveAudioAdvanced",
+    "inputs": {
+      "audio": ["7", 0],
+      "filename_prefix": "audio/ace-song",
+      "format": "mp3",
+      "format.quality": "V0"
+    }
+  }
+}

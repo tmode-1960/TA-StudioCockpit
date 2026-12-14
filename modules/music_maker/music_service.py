@@ -2671,17 +2671,23 @@ def _postprocess_song_results(j: dict, req: dict, auto: bool) -> None:
         ))
     history = load_json(HISTORY_PATH, [])
     options = req.get("options") or {}
+    is_ace_flash = options.get("engine") == "ace_flash"
     vswap = options.get("voice_swap")
     export_opts = options.get("export") or {}
     want_srt = export_opts.get("lyrics_srt", True)
     want_srt_en = bool(options.get("srt_en", True))
+    ace_want_flac = bool(export_opts.get("flac"))
+    ace_want_mp3 = bool(export_opts.get("mp3"))
+    ace_want_wav = bool(export_opts.get("wav"))
+    if is_ace_flash and not (ace_want_flac or ace_want_mp3 or ace_want_wav):
+        ace_want_flac = True
     for res in j["results"]:
         audio = [m for m in res["media"] if m["kind"] == "audio"]
         tmp_song = None
         if audio:
             first_audio = audio[0]
             song_name = first_audio["name"]
-            if vswap or want_srt:
+            if vswap or want_srt or (is_ace_flash and ace_want_wav):
                 try:
                     tmp_song = os.path.join(RENDERS_DIR, f"render_{j['id']}_{os.path.basename(song_name)}")
                     fetch_audio_to_file(first_audio["url"], tmp_song)
@@ -2736,7 +2742,35 @@ def _postprocess_song_results(j: dict, req: dict, auto: bool) -> None:
             except Exception:
                 pass
 
-        kept_media = (audio[:2] if vswap else audio[:1]) + sub_items
+        if is_ace_flash and ace_want_wav and tmp_song and os.path.isfile(tmp_song):
+            ffmpeg_bin = shutil.which("ffmpeg")
+            if ffmpeg_bin:
+                try:
+                    base_wav_name = os.path.splitext(os.path.basename(audio[0]["name"]))[0] + ".wav"
+                    wav_local_path = os.path.join(RENDERS_DIR, base_wav_name)
+                    flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+                    subprocess.run(
+                        [ffmpeg_bin, "-y", "-i", tmp_song, "-c:a", "pcm_s16le", wav_local_path],
+                        check=True,
+                        stdout=subprocess.DEVNULL,
+                        stderr=subprocess.PIPE,
+                        creationflags=flags,
+                    )
+                    wav_media = {
+                        "node": "ace_wav_export",
+                        "kind": "audio",
+                        "name": base_wav_name,
+                        "url": _build_local_view_url(base_wav_name),
+                        "temp": False,
+                    }
+                    audio.append(wav_media)
+                    res["media"].append(wav_media)
+                    if not ace_want_flac:
+                        audio = [m for m in audio if not str(m.get("name", "")).lower().endswith(".flac")]
+                except Exception as ex:
+                    print("ACE Flash WAV export failed:", ex)
+
+        kept_media = (audio if is_ace_flash else (audio[:2] if vswap else audio[:1])) + sub_items
         req_sheet = dict(req.get("sheet") or {})
         req_brief = req.get("brief") or {}
         if isinstance(rec, dict):
@@ -2828,11 +2862,162 @@ def _start_minimax_render(req: dict, auto: bool, count: int) -> dict:
     return job
 
 
+def _ace_flash_workflow_path() -> str:
+    for cand in (
+        os.path.join(BUNDLE_DIR, "workflows", "music_maker", "ace_flash_api.json"),
+        os.path.join(APP_DIR, "workflows", "music_maker", "ace_flash_api.json"),
+    ):
+        if os.path.isfile(cand):
+            return cand
+    return os.path.join(BUNDLE_DIR, "workflows", "music_maker", "ace_flash_api.json")
+
+
+def _check_ace_flash_model() -> tuple[bool, list[str]]:
+    """Checks whether ace_music_v1_flash_bf16.safetensors and AceMusicFlash nodes are present in ComfyUI."""
+    target = "ace_music_v1_flash_bf16.safetensors"
+    missing: list[str] = []
+    ckpt_found = False
+    nodes_found = False
+    try:
+        ckpts = client().object_info("CheckpointLoaderSimple")
+        choices = (
+            ckpts.get("CheckpointLoaderSimple", {})
+            .get("input", {})
+            .get("required", {})
+            .get("ckpt_name", [[]])[0]
+        )
+        if any(os.path.basename(str(c)) == target for c in (choices or [])):
+            ckpt_found = True
+    except Exception:
+        pass
+    if not ckpt_found:
+        comfy_dir = config().get("comfy_dir") or ""
+        if comfy_dir and os.path.isfile(os.path.join(comfy_dir, "models", "checkpoints", target)):
+            ckpt_found = True
+    if not ckpt_found:
+        missing.append(target)
+
+    try:
+        ace_info = client().object_info("AceMusicFlashGenerateABC")
+        if isinstance(ace_info, dict) and "AceMusicFlashGenerateABC" in ace_info:
+            nodes_found = True
+    except Exception:
+        pass
+    if not nodes_found:
+        missing.append("ComfyUI ≥ 0.48.0 (AceMusicFlashGenerateABC)")
+
+    return (ckpt_found and nodes_found), missing
+
+
+def _build_ace_flash_prompt(req: dict, auto: bool) -> dict:
+    """Builds a ComfyUI API prompt for ACE Music V1 Flash from a MusicMaker request."""
+    wf_file = _ace_flash_workflow_path()
+    if not os.path.isfile(wf_file):
+        raise ComfyError(f"ACE Flash workflow not found: {wf_file}")
+    with open(wf_file, "r", encoding="utf-8") as f:
+        prompt = json.load(f)
+
+    brief = req.get("brief") or {}
+    sheet = req.get("sheet") or {}
+    options = req.get("options") or {}
+
+    parts = []
+    for k in ("genre", "mood", "tempo", "description", "voice"):
+        val = str(brief.get(k) or "").strip()
+        if val:
+            parts.append(val)
+    if not auto and str(sheet.get("style") or "").strip():
+        parts.append(str(sheet.get("style")).strip())
+    caption = ", ".join(parts) if parts else "upbeat modern pop song"
+
+    lyrics = ""
+    if not auto:
+        lyrics = str(sheet.get("lyrics") or "").strip()
+    if not lyrics:
+        lyrics = str(brief.get("lyrics") or "").strip()
+
+    length_str = str(brief.get("length") or "").lower()
+    duration = 120.0
+    if "1:" in length_str or "short" in length_str:
+        duration = 60.0
+    elif "2:" in length_str:
+        duration = 120.0
+    elif "3:" in length_str:
+        duration = 180.0
+    elif "4:" in length_str:
+        duration = 240.0
+    elif "5:" in length_str or "long" in length_str:
+        duration = 300.0
+    if options.get("duration"):
+        try:
+            duration = max(15.0, min(600.0, float(options["duration"])))
+        except (TypeError, ValueError):
+            pass
+
+    seed = int(options.get("seed") or random.randint(1, 2**31 - 1))
+    if seed <= 0:
+        seed = random.randint(1, 2**31 - 1)
+
+    prompt["2"]["inputs"]["caption"] = caption
+    prompt["2"]["inputs"]["lyrics"] = lyrics
+    prompt["2"]["inputs"]["duration"] = duration
+    prompt["2"]["inputs"]["seed"] = seed
+
+    prompt["3"]["inputs"]["caption"] = caption
+    prompt["3"]["inputs"]["lyrics"] = lyrics
+    prompt["3"]["inputs"]["duration"] = duration
+    prompt["3"]["inputs"]["seed"] = seed
+
+    prompt["4"]["inputs"]["seconds"] = duration
+    prompt["6"]["inputs"]["seed"] = seed
+
+    export_opts = options.get("export") or {}
+    want_flac = bool(export_opts.get("flac"))
+    want_mp3 = bool(export_opts.get("mp3"))
+    want_wav = bool(export_opts.get("wav"))
+    if not (want_flac or want_mp3 or want_wav):
+        want_flac = True
+
+    export_folder = _safe_rel_subpath(export_opts.get("folder") or "") or "audio"
+    filename_prefix = f"{export_folder}/ace-song"
+    save_node = prompt.get("8")
+    if isinstance(save_node, dict) and isinstance(save_node.get("inputs"), dict):
+        save_node["inputs"]["filename_prefix"] = filename_prefix
+        if want_flac or want_wav:
+            save_node["inputs"]["format"] = "flac"
+            save_node["inputs"].pop("format.quality", None)
+            if want_mp3:
+                prompt["9"] = {
+                    "class_type": "SaveAudioAdvanced",
+                    "inputs": {
+                        "audio": list(save_node["inputs"].get("audio", ["7", 0])),
+                        "filename_prefix": filename_prefix,
+                        "format": "mp3",
+                        "format.quality": "V0",
+                    },
+                }
+        else:
+            save_node["inputs"]["format"] = "mp3"
+            save_node["inputs"]["format.quality"] = "V0"
+
+    return prompt
+
+
 def start_render(req: dict) -> dict:
     auto = req.get("mode") == "auto"
     count = max(1, min(int(req.get("count") or 1), 50)) if auto else 1
-    if (req.get("options") or {}).get("engine") == "minimax":
+    engine = (req.get("options") or {}).get("engine")
+    if engine == "minimax":
         return _start_minimax_render(req, auto, count)
+    if engine == "ace_flash":
+        prompts = [_build_ace_flash_prompt(req, auto) for _ in range(count)]
+        job = new_job("render", count)
+
+        def finish_ace(j):
+            _postprocess_song_results(j, req, auto)
+
+        threading.Thread(target=run_job, args=(job, prompts, req, finish_ace), daemon=True).start()
+        return job
     conv = converter()
     prompts = [build_render_prompt(conv, req, auto) for _ in range(count)]
     if prompts:
@@ -3921,7 +4106,10 @@ class _MusicHandlerProxy:
         plenio_ver = None
         minimax_ready = False
         minimax_missing: list[str] = []
+        ace_ready = False
+        ace_missing: list[str] = []
         if alive:
+            ace_ready, ace_missing = _check_ace_flash_model()
             try:
                 p_info = client().plenio_info()
                 if isinstance(p_info, dict):
@@ -3943,6 +4131,7 @@ class _MusicHandlerProxy:
                 "can_start": bool(config().get("comfy_start_command")), "plenio_player": bool(find_plenio_player_bat()),
                 "plenio_api": plenio_api, "plenio_api_v2": plenio_api_v2, "plenio_version": plenio_ver,
                 "minimax_ready": minimax_ready, "minimax_missing": minimax_missing,
+                "ace_ready": ace_ready, "ace_missing": ace_missing,
                 "ffmpeg": bool(shutil.which("ffmpeg"))}
         if alive:
             try:

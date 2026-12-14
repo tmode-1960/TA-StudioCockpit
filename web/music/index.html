@@ -42,6 +42,7 @@
         <div class="seg" id="engineSeg">
           <button type="button" data-engine="yue2" class="active">YuE2</button>
           <button type="button" data-engine="minimax">MiniMax Music 3</button>
+          <button type="button" data-engine="ace_flash">ACE Flash</button>
         </div>
       </div>
       <div class="row" style="gap:8px">
@@ -111,7 +112,6 @@
       <button data-tab="player" data-i18n="tabPlayer"></button>
       <button data-tab="result" data-i18n="tabResult"></button>
       <button data-tab="history" data-i18n="tabHistory"></button>
-      <button data-tab="models" data-i18n="tabModels"></button>
       <button type="button" class="embedded-settings-btn" id="btnEmbeddedSettings" data-i18n-title="embeddedSettingsTitle" title="MusicMaker Settings">⚙️</button>
     </nav>
 
@@ -588,7 +588,7 @@
     </label>
     <div class="row" style="gap:14px;margin-top:6px">
       <label class="check"><input type="checkbox" id="coverHq" checked> <span data-i18n="enhanceHqLabel"></span></label>
-      <label class="check"><input type="checkbox" id="coverArt" checked> <span data-i18n="optCover"></span></label>
+      <label class="check"><input type="checkbox" id="coverArt"> <span data-i18n="optCover"></span></label>
     </div>
     <div class="actions" style="margin-top:14px">
       <button value="cancel" class="ghost" data-i18n="cancel"></button>

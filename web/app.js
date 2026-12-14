@@ -9977,6 +9977,7 @@
             checkComfyStatus();
             refreshPresetsFromComfy();
             refreshPlatoKeysFromComfy();
+            if (typeof window.refreshModelsModule === "function") window.refreshModelsModule();
           } else if (st.status === "error") {
             clearInterval(poll);
             btnEl.disabled = false;

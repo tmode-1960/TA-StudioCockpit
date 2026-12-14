@@ -2,6 +2,16 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.06] – 2026-12-14
+### MusicMaker — ACE Flash Engine, FLAC/MP3/WAV Export & Central Models/Nodes Sub-Tabs
+- **ACE Music V1 Flash Engine & Audio Export (`modules/music_maker/music_service.py`, `workflows/music_maker/ace_flash_api.json`, `web/music/index.html`, `web/music/app.js`, `StudioCockpit.spec`):**
+  - Added the **ACE Flash** engine (`ace_music_v1_flash_bf16.safetensors`) with `_check_ace_flash_model()`, `_build_ace_flash_prompt()`, and `ace_ready` / `ace_missing` status reporting in `/api/music/status`.
+  - Added **FLAC**, **MP3** (`SaveAudioAdvanced` with `V0` quality), and **WAV** (FFmpeg `pcm_s16le` conversion in `_postprocess_song_results()`) export handling for ACE Flash renders, defaulting to FLAC when no format is selected and omitting intermediate `.flac` files when only WAV is requested.
+  - Bundled all `workflows/music_maker/*.json` files in `StudioCockpit.spec` and unchecked `#coverArt` by default in the MusicMaker cover/enhance dialog.
+- **Central `📦 Models` Tab — MusicMaker & Nodes Sub-Tabs (`web/models_module.js`, `web/index.html`, `web/style.css`, `web/app.js`, `server.py`):**
+  - Added **🎵 MusicMaker** (`ace_music_flash` in `MODEL_DOWNLOAD_CATALOG`) and **🧩 Nodes** (`all_packs` in `/api/check_nodes` + ACE Flash node status) sub-tabs to `#moduleModelsView`, removed redundant per-module `Models` tabs from VideoMaker, MusicMaker, and Image Edit, and called `refreshModelsModule()` after node installation.
+  - Updated `.mm-card` styling with `--glass-bg` glassmorphism across themes.
+
 ## [v3.98] – 2026-12-14
 ### VideoMaker — Automatic Storyboard Scene Renumbering
 - **Renumber `Scene <N>` Titles on Delete & Render (`web/video_module.js`):**

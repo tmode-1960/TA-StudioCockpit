@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>thomo.ART StudioCockpit v3.98 (FLEXMOD Edition)</title>
+  <title>thomo.ART StudioCockpit v4.06 (FLEXMOD Edition)</title>
   <link rel="icon" type="image/png" href="/logo.png?v=1.45">
   <link rel="icon" href="/favicon.ico?v=1.45">
   <script>
@@ -1680,7 +1680,6 @@
       <button data-tab="lipsync" data-video-i18n="tabLipsync"></button>
       <button data-tab="morph" data-video-i18n="tabMorph">🌀 Morph & Transform</button>
       <button data-tab="player" data-video-i18n="tabPlayer"></button>
-      <button data-tab="models" data-video-i18n="tabModels"></button>
     </nav>
 
     <!-- Tab 1: Storyboard & Director (up to 5 min) -->
@@ -3597,10 +3596,7 @@
     <main class="viewer-col">
       <section class="card" style="height:100%; display:flex; flex-direction:column;">
         <div class="card-header" style="gap:10px; flex-wrap:wrap;">
-          <div style="display:flex; gap:6px; align-items:center;">
-            <button type="button" class="btn-action ie-tab-btn active" data-ie-tab="result" data-i18n="ie_tab_result">🎨 Ergebnis</button>
-            <button type="button" class="btn-action ie-tab-btn" data-ie-tab="models" data-i18n="ie_tab_models">📦 Models &amp; Status</button>
-          </div>
+          <h3 style="margin:0;font-size:15px" data-i18n="ie_tab_result">🎨 Ergebnis</h3>
           <span class="value-badge" id="ieStatusBadge" data-i18n="ie_status_ready">Bereit</span>
         </div>
 
@@ -3995,6 +3991,8 @@
         <button type="button" class="mm-subtab-btn active" data-mm-tab="image">🖼️ Image Studio</button>
         <button type="button" class="mm-subtab-btn" data-mm-tab="image-edit">✏️ Image Edit</button>
         <button type="button" class="mm-subtab-btn" data-mm-tab="video">🎬 VideoMaker</button>
+        <button type="button" class="mm-subtab-btn" data-mm-tab="music">🎵 MusicMaker</button>
+        <button type="button" class="mm-subtab-btn" data-mm-tab="nodes">🧩 Nodes</button>
       </div>
 
       <div class="mm-progress-wrap" id="mmDownloadProgressWrap" style="display:none;">
@@ -4453,7 +4451,7 @@
   <!-- Toast Notification Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="/app.js?v=3.98"></script>
+  <script src="/app.js?v=4.06"></script>
   <script src="/gif_module.js?v=0.79"></script>
   <script src="/gallery_module.js?v=6"></script>
   <script src="/video_module.js?v=1.00"></script>

@@ -41,7 +41,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "3.98"
+APP_VERSION = "4.06"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -6050,6 +6050,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
         custom_nodes_dir = paths.get("custom_nodes_dir", "")
         is_wsl = bool(paths.get("is_wsl"))
         missing_packs = []
+        all_packs = []
         total_missing_nodes = 0
 
         for pack in REQUIRED_NODE_PACKS:
@@ -6057,6 +6058,17 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                 n for n in pack["nodes"]
                 if n not in installed_nodes and n not in indeterminate_nodes
             ]
+            pack_entry = {
+                "id": pack["id"],
+                "name": pack["name"],
+                "repo": pack["repo"],
+                "required": pack["required"],
+                "description_de": pack["description_de"],
+                "description_en": pack["description_en"],
+                "total_nodes": len(pack["nodes"]),
+                "missing_nodes": missing,
+                "installed": len(missing) == 0,
+            }
             if missing:
                 total_missing_nodes += len(missing)
                 folder_exists = False
@@ -6073,20 +6085,14 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                             folder_exists = False
                     else:
                         folder_exists = os.path.isdir(os.path.join(custom_nodes_dir, pack["id"]))
-                missing_packs.append({
-                    "id": pack["id"],
-                    "name": pack["name"],
-                    "repo": pack["repo"],
-                    "required": pack["required"],
-                    "description_de": pack["description_de"],
-                    "description_en": pack["description_en"],
-                    "missing_nodes": missing,
-                    "folder_exists": folder_exists,
-                })
+                pack_entry["folder_exists"] = folder_exists
+                missing_packs.append(pack_entry)
+            all_packs.append(pack_entry)
 
         self.send_json({
             "comfy_online": True,
             "missing_packs": missing_packs,
+            "all_packs": all_packs,
             "total_missing_nodes": total_missing_nodes,
             "paths": paths,
         })
@@ -8053,6 +8059,23 @@ MODEL_DOWNLOAD_CATALOG = [
                 "size": "",
             },
             {"role": "vae", "label": "FLUX2 VAE", "repo": "Comfy-Org/MOSS-Image", "file": "vae/flux2-vae.safetensors", "subdir": "vae", "size": ""},
+        ],
+    },
+    {
+        "id": "ace_music_flash",
+        "category": "music",
+        "name": "ACE Music V1 Flash",
+        "desc": "Schnelles Text-to-Music-Modell (Vocals & Instrumental, ComfyUI Checkpoint)",
+        "gated": False,
+        "items": [
+            {
+                "role": "model",
+                "label": "ACE Music V1 Flash (bf16)",
+                "repo": "Hippotes/ACE-Music-V1-Flash-ComfyUI",
+                "file": "ace_music_v1_flash_bf16.safetensors",
+                "subdir": "checkpoints",
+                "size": "10.6 GB",
+            },
         ],
     },
 ]

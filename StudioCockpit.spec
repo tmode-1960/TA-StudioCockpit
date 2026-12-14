@@ -35,7 +35,7 @@ a = Analysis(
         ('workflows/TA-FLEXMOD-LLM_v2.96.json', 'workflows'),
         ('workflows/image_qwen_image_edit_*.json', 'workflows'),
         ('workflows/discord_gif/*.json', 'workflows/discord_gif'),
-        ('workflows/music_maker/YuE2-Song.json', 'workflows/music_maker'),
+        ('workflows/music_maker/*.json', 'workflows/music_maker'),
         ('data/plenio_templates.json', 'data'),
         ('data/prompts_builtin.json', 'data'),
         ('data/prompt_wildcards.json', 'data'),

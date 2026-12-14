@@ -129,6 +129,7 @@
   --panel: #110f14;
   --panel-alt: #0c0b0f;
   --panel2: #18151d;
+  --glass-bg: rgba(24, 21, 29, 0.88);
   --panel-hover: #221d28;
   --line: rgba(var(--accent-rgb), 0.26);
   --line-hover: rgba(var(--accent-rgb), 0.55);
@@ -141,6 +142,7 @@
   background: radial-gradient(ellipse 85% 45% at 50% 0%, rgba(var(--accent-rgb), 0.14), transparent 70%), var(--bg);
 }
 :root[data-theme="solar_noir"] .card,
+:root[data-theme="solar_noir"] .mm-card,
 :root[data-theme="solar_noir"] .viewer-stage {
   box-shadow: 0 0 22px rgba(var(--accent-rgb), 0.06), inset 0 1px 0 rgba(var(--accent-rgb), 0.08);
 }
@@ -152,6 +154,7 @@
   --panel: #ffffff;
   --panel-alt: #f8f9fb;
   --panel2: #eef0f4;
+  --glass-bg: rgba(255, 255, 255, 0.92);
   --panel-hover: #e2e6ed;
   --line: #d4d8e1;
   --line-hover: #b4bcc9;
@@ -171,6 +174,7 @@
   --panel: #0c1612;
   --panel-alt: #09110e;
   --panel2: #12211b;
+  --glass-bg: rgba(18, 33, 27, 0.88);
   --panel-hover: #192e26;
   --line: rgba(var(--accent-rgb), 0.28);
   --line-hover: rgba(var(--accent-rgb), 0.58);
@@ -180,6 +184,7 @@
   color-scheme: dark;
 }
 :root[data-theme="matrix_green"] .card,
+:root[data-theme="matrix_green"] .mm-card,
 :root[data-theme="matrix_green"] .viewer-stage {
   box-shadow: 0 0 20px rgba(var(--accent-rgb), 0.06), inset 0 1px 0 rgba(var(--accent-rgb), 0.08);
 }
@@ -3307,13 +3312,16 @@ header.is-nav-compact .studio-nav-dropdown-wrap {
   gap: 12px;
 }
 .mm-card {
-  background: var(--panel);
+  background: linear-gradient(180deg, rgba(var(--accent-rgb), 0.05) 0%, var(--glass-bg, var(--panel2)) 55%);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   border: 1px solid var(--line);
   border-radius: 12px;
   padding: 12px 14px;
   display: flex;
   flex-direction: column;
   gap: 8px;
+  box-shadow: var(--shadow-atelier, 0 12px 28px rgba(0, 0, 0, 0.35)), inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 .mm-card-hdr {
   display: flex;

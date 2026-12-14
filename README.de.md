@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v3.98 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.06 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -185,6 +185,10 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v4.06:**
+  * **MusicMaker — ACE-Flash-Engine & FLAC/MP3/WAV-Export (`modules/music_maker/music_service.py`, `workflows/music_maker/ace_flash_api.json`, `web/music/index.html`, `web/music/app.js`, `StudioCockpit.spec`):** Neue **ACE Flash**-Engine (`ace_music_v1_flash_bf16.safetensors`) mit `ace_ready`-/ `ace_missing`-Prüfung, wählbarem **FLAC**-, **MP3**- (`SaveAudioAdvanced` `V0`) und **WAV**-Export (FFmpeg `pcm_s16le`, Standardmäßig FLAC falls kein Format gewählt ist und ohne Zwischen-`.flac` bei reinem WAV-Export) sowie Bündelung aller `workflows/music_maker/*.json`-Workflows.
+  * **Modelle-Tab — MusicMaker- & Nodes-Untertabs (`web/models_module.js`, `web/index.html`, `web/style.css`, `web/app.js`, `server.py`):** Untertabs **🎵 MusicMaker** (`ace_music_flash` in `MODEL_DOWNLOAD_CATALOG`) und **🧩 Nodes** (`all_packs` in `/api/check_nodes`) in **📦 Modelle** ergänzt, redundante `Models`-Tabs in VideoMaker, MusicMaker und Image Edit entfernt und `.mm-card` mit `--glass-bg`-Glassmorphismus versehen.
+
 * **v3.98:**
   * **VideoMaker — Automatische Storyboard-Szenen-Nummerierung (`web/video_module.js`):** `renumberScenes()` in `deleteScene()` und `renderScenes()` ergänzt, sodass Szenen-IDs und `Scene <N>`-Titelpräfixe beim Löschen vorheriger Szenen automatisch fortlaufend angepasst werden (`#1 • Scene 1: ...`).
 
@@ -198,13 +202,13 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v3.95 (v3.93 – v3.95):**
   * **Zentraler `📦 Modelle`-Tab, Modellerkennung & thematisiertes Header-Dropdown (`web/models_module.js`, `web/index.html`, `web/style.css`, `web/gif_module.js`, `web/app.js`, `web/video_module.js`, `server.py`, `StudioCockpit.spec`):** Alle Modell-Downloads, Status-Prüfungen, Plato's Keys und optionalen Custom-Node-Installer in einem eigenen Haupt-Tab (`#moduleModelsView`) nach Modulen (**Image Studio**, **Image Edit**, **VideoMaker**) gebündelt — inkl. direkter VideoMaker-Paketkarten, `Pflicht`-/Variante-Badges mit automatischer Abhängigkeits-Auswahl, **Ideogram 4.6 dev** + quantisierten/FP8-Aliasen (FLUX, MOSS, Qwen 2.1, Krea 2), Anzeige gefundener Dateinamen & lokaler Finetunes, eigenem Theme-Dropdown (`#studioNavDropdownMenu`) bei Überlauf sowie WSL-/`extra_model_paths.yaml`-Zielordnererkennung im VideoMaker.
 
+<details>
+<summary>Ältere Releases (v1.21 – v3.92)</summary>
+
 * **v3.92 (v3.88 – v3.92):**
   * **Gallery-UI, universeller DWM-Titelleisten-Sync & ComfyUI-Statusfarben (`web/style.css`, `web/index.html`, `web/app.js`, `web/gallery_module.js`, `web/gif_module.js`, `server.py`):** Obsidian-Standardtheme aktiviert, einheitliche akzentgetönte `.card`-Oberflächen in Image Studio & VideoMaker, universelle Windows-DWM-Titelleiste passend zu `--panel2` + Akzent in allen Themes, verschiebbare Gallery-Preview-Leiste und grüne/rote ComfyUI-Statusfarben im Header wiederhergestellt.
   * **HuggingFace-Modell-Downloader (`server.py`, `web/index.html`, `web/app.js`):** DE/EN HuggingFace-Modell-, Text-Encoder- & VAE-Downloader mit `extra_model_paths.yaml`-/WSL-UNC-Pfaderkennung sowie MOSS-Image-, Krea-2-, Qwen-Image-2.1- und Z-Image-Aliasen ergänzt.
   * **VideoMaker — Plato's Keys (inkl. Vision), `LoraLoader`-Fix & Button-Fortschritt (`modules/video_comfy.py`, `modules/video_maker.py`, `server.py`, `web/index.html`, `web/video_module.js`):** Opt-In-Support für `PlatosKeyPatchCLIP` (inkl. `pk_lora_vision`-Keys für Multi-Ref/RefPacks) ergänzt, `PlatosKeyPatchCLIP` hinter `LoraLoader` verschoben (damit `clip.clone()` die Projektions-Hooks nicht verwirft) und alle 5 VideoMaker-Render-Buttons auf den Inline-Fortschritt im `.btn-generate`-Button mit rotem `.btn-cancel-gen`-Button darunter umgestellt.
-
-<details>
-<summary>Ältere Releases (v1.21 – v3.87)</summary>
 
 * **v3.87:**
   * **VideoMaker — `SpokenLine`-`schema_version`-Fehler behoben (`modules/video_comfy.py`):** `"schema_version": 1` in `spoken_entries` innerhalb von `build_director_storyboard_workflow()` ergänzt, um `SchemaError: shots.shots[0].spoken[0].schema_version: expected 1, got None` in `ComfyUI-MiniMaxH3-Director` bei Szenen mit gesprochenem Dialog zu beheben.
