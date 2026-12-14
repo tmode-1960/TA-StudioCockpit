@@ -2,6 +2,11 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.08] – 2026-12-14
+### Image2Prompt — Inactive Style Prompt Indicator
+- **Image Studio (`web/index.html`, `web/app.js`):**
+  - Dimmed `#additionalPromptGroup`, disabled `#txtAdditionalPrompt`, and updated `#badgeAdditionalPrompt` (`Inactive in Image2Prompt` / `Bei Image2Prompt inaktiv`) when `Image2Prompt (I2I)` mode is active in `updateLLMModeUI()`, making it clear that the Style Prompt is not applied in this mode so results stay faithful to the reference image.
+
 ## [v4.07] – 2026-12-14
 ### Models Tab i18n & Flat Theme-Tinted Card Surfaces
 - **Models Tab & Plato's Key i18n (`web/index.html`, `web/app.js`):**

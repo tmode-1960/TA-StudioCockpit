@@ -335,6 +335,8 @@
       placeholder_positive_prompt: "Beschreibe dein Bild...",
       lbl_additional_prompt: "Zusatz-Prompt / Stil-Booster (Additional)",
       badge_quality_style: "Qualität & Stil",
+      badge_style_inactive_i2i: "Bei Image2Prompt inaktiv",
+      title_style_inactive_i2i: "Wird im Image2Prompt-Modus nicht angewendet, damit das Ergebnis dem Bild entspricht.",
       placeholder_additional_prompt: "Zusätzliche Stilanweisungen / Qualität...",
       lbl_neg_prompt: "Negativ-Prompt (Negative Prompt)",
       badge_exclude: "Ausschließen",
@@ -1090,6 +1092,8 @@
       placeholder_positive_prompt: "Describe your image...",
       lbl_additional_prompt: "Additional Prompt / Style Booster",
       badge_quality_style: "Quality & Style",
+      badge_style_inactive_i2i: "Inactive in Image2Prompt",
+      title_style_inactive_i2i: "Not applied in Image2Prompt mode so the result stays faithful to the image.",
       placeholder_additional_prompt: "Additional style cues / quality boosters...",
       lbl_neg_prompt: "Negative Prompt",
       badge_exclude: "Exclude",
@@ -5200,6 +5204,25 @@
     }
     if (i2iUploadPanel) {
       i2iUploadPanel.style.display = (mode === "i2i") ? "block" : "none";
+    }
+    const additionalPromptGroup = document.getElementById("additionalPromptGroup");
+    const badgeAdditionalPrompt = document.getElementById("badgeAdditionalPrompt");
+    const isI2I = (mode === "i2i");
+    if (additionalPromptGroup) {
+      additionalPromptGroup.style.opacity = isI2I ? "0.55" : "";
+    }
+    if (txtAdditionalPrompt) {
+      txtAdditionalPrompt.disabled = isI2I;
+      txtAdditionalPrompt.title = isI2I ? t("title_style_inactive_i2i", "Wird im Image2Prompt-Modus nicht angewendet, damit das Ergebnis dem Bild entspricht.") : "";
+    }
+    if (badgeAdditionalPrompt) {
+      if (isI2I) {
+        badgeAdditionalPrompt.textContent = t("badge_style_inactive_i2i", "Bei Image2Prompt inaktiv");
+        badgeAdditionalPrompt.style.color = "var(--warning, #f59e0b)";
+      } else {
+        badgeAdditionalPrompt.textContent = t("badge_quality_style", "Qualität & Stil");
+        badgeAdditionalPrompt.style.color = "";
+      }
     }
     updateLLMSourceBadge();
   }

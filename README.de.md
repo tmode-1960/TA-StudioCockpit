@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v4.07 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.08 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -184,6 +184,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 ---
 
 ## 📝 Letzte Änderungen (Changelog)
+
+* **v4.08:**
+  * **Image2Prompt — Hinweis für inaktiven Style-Prompt (`web/index.html`, `web/app.js`):** `#additionalPromptGroup` wird im `Image2Prompt (I2I)`-Modus abgeblendet, `#txtAdditionalPrompt` deaktiviert und `#badgeAdditionalPrompt` auf `Bei Image2Prompt inaktiv` gesetzt, damit sofort erkennbar ist, dass der Style-Prompt in diesem Modus nicht angewendet wird.
 
 * **v4.07:**
   * **Modelle-Tab & Plato's Key i18n (`web/index.html`, `web/app.js`):** Vollständige DE/EN-Übersetzungsanbindung für `#mmBtnRefresh` (`🔄 Status prüfen` / `🔄 Check Status`), `#mmRestartText`, `#mmBtnRestartComfy`, `#mmDownloadStatusText`, `#mmBtnCancelDownload`, `#platoKeyBadge` und die Standardoption von `#selPlatoKey` ergänzt.
