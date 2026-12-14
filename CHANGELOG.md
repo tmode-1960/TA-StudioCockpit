@@ -2,6 +2,13 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.07] – 2026-12-14
+### Models Tab i18n & Flat Theme-Tinted Card Surfaces
+- **Models Tab & Plato's Key i18n (`web/index.html`, `web/app.js`):**
+  - Added `data-i18n` / `data-i18n-placeholder` bindings for `#mmBtnRefresh` (`🔄 Check Status`), `#mmRestartText`, `#mmBtnRestartComfy`, `#mmDownloadStatusText`, `#mmBtnCancelDownload`, `#mmHfTokenInput`, `#platoKeyBadge`, and `#selPlatoKey`'s default option (`Off (Default Text Encoder)`), and updated `updatePlatoKeyBadge()` and `applyLanguage()` to localize dynamically.
+- **Flat Theme-Tinted Card Surfaces (`web/style.css`, `web/music/style.css`):**
+  - Replaced `linear-gradient(...)` card backgrounds on `.card`, `.studio-layout-video .card`, `.mm-card`, and MusicMaker `.card` with a subtle solid theme-matched `color-mix(in srgb, var(--accent) 6%, ...)` tint across all themes and modules.
+
 ## [v4.06] – 2026-12-14
 ### Consolidated Release (v3.96 – v4.06)
 - **MusicMaker — ACE Flash Engine & FLAC/MP3/WAV Export (`modules/music_maker/music_service.py`, `workflows/music_maker/ace_flash_api.json`, `web/music/index.html`, `web/music/app.js`, `StudioCockpit.spec`):**

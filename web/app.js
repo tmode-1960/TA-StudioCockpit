@@ -40,6 +40,15 @@
       nav_images: "Bilder",
       nav_models: "Modelle",
       mm_title: "📦 Modelle, Plato's Keys & Custom Nodes",
+      mm_hf_token_ph: "Optional: HuggingFace Token (Gated Models)",
+      mm_btn_refresh: "🔄 Status prüfen",
+      mm_restart_text: "⚠️ ComfyUI-Neustart erforderlich, damit neue Modelle/Nodes geladen werden.",
+      mm_btn_restart_comfy: "🔄 ComfyUI jetzt neu starten",
+      mm_dl_ready: "Bereit...",
+      mm_btn_cancel: "Abbrechen",
+      badge_off: "Aus",
+      badge_active: "Aktiv",
+      plato_key_off_opt: "Aus (Standard Text-Encoder)",
       brand_version_title: "Klicken, um auf GitHub nach Updates zu suchen",
       update_badge_text: "⬆️ Update",
       update_badge_title: "Neues Update verfügbar – zum Installieren klicken",
@@ -786,6 +795,15 @@
       nav_images: "Images",
       nav_models: "Models",
       mm_title: "📦 Models, Plato's Keys & Custom Nodes",
+      mm_hf_token_ph: "Optional: HuggingFace Token (Gated Models)",
+      mm_btn_refresh: "🔄 Check Status",
+      mm_restart_text: "⚠️ ComfyUI restart required to load new models/nodes.",
+      mm_btn_restart_comfy: "🔄 Restart ComfyUI Now",
+      mm_dl_ready: "Ready...",
+      mm_btn_cancel: "Cancel",
+      badge_off: "Off",
+      badge_active: "Active",
+      plato_key_off_opt: "Off (Default Text Encoder)",
       brand_version_title: "Click to check for updates on GitHub",
       update_badge_text: "⬆️ Update",
       update_badge_title: "New update available – click to install",
@@ -1667,6 +1685,9 @@
     }
     if (typeof updateLLMModeUI === "function") {
       updateLLMModeUI(currentLLMMode);
+    }
+    if (typeof updatePlatoKeyBadge === "function") {
+      updatePlatoKeyBadge();
     }
     checkComfyStatus();
     checkLLMStatus();
@@ -9759,13 +9780,13 @@
     if (!platoKeyBadge || !selPlatoKey) return;
     const val = selPlatoKey.value || "";
     if (!val) {
-      platoKeyBadge.textContent = "Aus";
+      platoKeyBadge.textContent = t("badge_off", "Aus");
     } else if (val.startsWith("h3:")) {
       platoKeyBadge.textContent = "H3 Key";
     } else if (val.startsWith("nynxz:")) {
       platoKeyBadge.textContent = "PlatoKey";
     } else {
-      platoKeyBadge.textContent = "Aktiv";
+      platoKeyBadge.textContent = t("badge_active", "Aktiv");
     }
   }
 
@@ -9818,7 +9839,7 @@
       }
 
       if (!selPlatoKey) return;
-      selPlatoKey.innerHTML = '<option value="">Aus (Standard Text-Encoder)</option>';
+      selPlatoKey.innerHTML = `<option value="">${escapeHtml(t("plato_key_off_opt", "Aus (Standard Text-Encoder)"))}</option>`;
       if (h3Keys.length > 0) {
         const grp = document.createElement("optgroup");
         grp.label = "MiniMax H3 (ComfyUI-H3-Text-Encoders)";

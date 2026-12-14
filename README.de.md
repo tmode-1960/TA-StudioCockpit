@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v4.06 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.07 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -184,6 +184,10 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 ---
 
 ## 📝 Letzte Änderungen (Changelog)
+
+* **v4.07:**
+  * **Modelle-Tab & Plato's Key i18n (`web/index.html`, `web/app.js`):** Vollständige DE/EN-Übersetzungsanbindung für `#mmBtnRefresh` (`🔄 Status prüfen` / `🔄 Check Status`), `#mmRestartText`, `#mmBtnRestartComfy`, `#mmDownloadStatusText`, `#mmBtnCancelDownload`, `#platoKeyBadge` und die Standardoption von `#selPlatoKey` ergänzt.
+  * **Flache Theme-getönte Kartenflächen (`web/style.css`, `web/music/style.css`):** `linear-gradient(...)`-Hintergründe bei allen Modulkarten (`.card`, `.studio-layout-video .card`, `.mm-card` sowie MusicMaker `.card`) durch eine dezente, einheitliche `color-mix(in srgb, var(--accent) 6%, ...)`-Theme-Farbe ersetzt.
 
 * **v4.06 (v3.96 – v4.06):**
   * **MusicMaker — ACE-Flash-Engine & FLAC/MP3/WAV-Export (`modules/music_maker/music_service.py`, `workflows/music_maker/ace_flash_api.json`, `web/music/index.html`, `web/music/app.js`, `StudioCockpit.spec`):** Neue **ACE Flash**-Engine (`ace_music_v1_flash_bf16.safetensors`) mit `ace_ready`-/`ace_missing`-Prüfung, wählbarem **FLAC**-, **MP3**- (`SaveAudioAdvanced` `V0`) und **WAV**-Export (FFmpeg `pcm_s16le`, standardmäßig FLAC falls kein Format gewählt ist und ohne Zwischen-`.flac` bei reinem WAV-Export) sowie Bündelung aller `workflows/music_maker/*.json`-Workflows.

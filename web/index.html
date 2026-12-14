@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>thomo.ART StudioCockpit v4.06 (FLEXMOD Edition)</title>
+  <title>thomo.ART StudioCockpit v4.07 (FLEXMOD Edition)</title>
   <link rel="icon" type="image/png" href="/logo.png?v=1.45">
   <link rel="icon" href="/favicon.ico?v=1.45">
   <script>
@@ -188,13 +188,13 @@
           <div class="field-label field-collapsible-toggle" style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 2px; width: 100%;" title="Plato's Key ein-/ausklappen" data-i18n-title="plato_key_toggle_title">
             <span style="font-size:11px; opacity:0.85;">🔑 Plato's Key (Opt-in)</span>
             <span style="display:inline-flex; align-items:center; gap:8px;">
-              <span class="value-badge" id="platoKeyBadge">Aus</span>
+              <span class="value-badge" id="platoKeyBadge" data-i18n="badge_off">Aus</span>
               <span class="field-collapsible-arrow" aria-hidden="true">▾</span>
             </span>
           </div>
           <div class="field-collapsible-body">
             <select id="selPlatoKey" title="Optional: Kleineren Text-Encoder per Plato's Key auf das Zielmodell projizieren">
-              <option value="">Aus (Standard Text-Encoder)</option>
+              <option value="" data-i18n="plato_key_off_opt">Aus (Standard Text-Encoder)</option>
             </select>
             <div id="platoKeyActions" style="display:flex; gap:6px; margin-top:6px; flex-wrap:wrap;">
               <button type="button" class="btn-action" id="btnInstallPlatoNodes" style="display:none; font-size:11px; padding:3px 8px;" title="Optionale Plato's Keys ComfyUI-Nodes installieren">📥 Nodes installieren</button>
@@ -3973,8 +3973,8 @@
           <span class="mm-dir-badge" id="mmModelsDirBadge"></span>
         </div>
         <div class="mm-header-right">
-          <input type="password" id="mmHfTokenInput" class="mm-token-input" placeholder="Optional: HuggingFace Token (Gated Models)">
-          <button type="button" class="btn-action" id="mmBtnRefresh">🔄 Status prüfen</button>
+          <input type="password" id="mmHfTokenInput" class="mm-token-input" data-i18n-placeholder="mm_hf_token_ph" placeholder="Optional: HuggingFace Token (Gated Models)">
+          <button type="button" class="btn-action" id="mmBtnRefresh" data-i18n="mm_btn_refresh">🔄 Status prüfen</button>
         </div>
       </div>
 
@@ -3983,8 +3983,8 @@
       </div>
 
       <div class="mm-restart-banner" id="mmRestartBanner" style="display:none;">
-        <span id="mmRestartText">⚠️ ComfyUI-Neustart erforderlich, damit neue Modelle/Nodes geladen werden.</span>
-        <button type="button" class="btn-action mm-restart-btn" id="mmBtnRestartComfy">🔄 ComfyUI jetzt neu starten</button>
+        <span id="mmRestartText" data-i18n="mm_restart_text">⚠️ ComfyUI-Neustart erforderlich, damit neue Modelle/Nodes geladen werden.</span>
+        <button type="button" class="btn-action mm-restart-btn" id="mmBtnRestartComfy" data-i18n="mm_btn_restart_comfy">🔄 ComfyUI jetzt neu starten</button>
       </div>
 
       <div class="mm-subtabs" id="mmSubTabs">
@@ -3997,10 +3997,10 @@
 
       <div class="mm-progress-wrap" id="mmDownloadProgressWrap" style="display:none;">
         <div class="mm-progress-info">
-          <span id="mmDownloadStatusText">Bereit...</span>
+          <span id="mmDownloadStatusText" data-i18n="mm_dl_ready">Bereit...</span>
           <div style="display:flex; align-items:center; gap:10px;">
             <span id="mmDownloadStatsText"></span>
-            <button type="button" class="btn-action" id="mmBtnCancelDownload" style="display:none; padding:3px 10px; font-size:11px;">Abbrechen</button>
+            <button type="button" class="btn-action" id="mmBtnCancelDownload" data-i18n="mm_btn_cancel" style="display:none; padding:3px 10px; font-size:11px;">Abbrechen</button>
           </div>
         </div>
         <div class="mm-progress-track">
@@ -4451,7 +4451,7 @@
   <!-- Toast Notification Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="/app.js?v=4.06"></script>
+  <script src="/app.js?v=4.07"></script>
   <script src="/gif_module.js?v=0.79"></script>
   <script src="/gallery_module.js?v=6"></script>
   <script src="/video_module.js?v=1.00"></script>
