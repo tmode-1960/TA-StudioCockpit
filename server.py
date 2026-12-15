@@ -7307,6 +7307,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
         if not os.path.isfile(full_real):
             self.send_error(404, "File not found")
             return
+        import mimetypes
         ctype, _ = mimetypes.guess_type(full_real)
         try:
             with open(full_real, "rb") as f:
