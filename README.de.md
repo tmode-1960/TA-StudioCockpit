@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v4.11 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.12 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -185,6 +185,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v4.12:**
+  * **Image Studio — Vollbild-Beenden-Button (`web/index.html`, `web/style.css`, `web/app.js`):** `#btnExitFullscreen` (`.viewer-exit-fullscreen`) oben rechts in `#viewerCanvas` ergänzt; wird automatisch im Zustand `.viewer-canvas:fullscreen` mit Verkleinern-SVG-Icon und DE/EN-Tooltip (`btn_exit_fullscreen_title`) eingeblendet.
+
 * **v4.11:**
   * **Image Edit — Parameter-Speicherung & „Parameter laden“ (`server.py`, `web/index.html`, `web/app.js`):** `studio_image_edit`-Metadaten und ComfyUI-`prompt`-Chunks werden jetzt in gespeicherten Image-Edit-PNGs eingebettet (inkl. ComfyUI-`prompt`-Fallback in `_extract_ie_params()`). Über den neuen Button `#ieBtnApplyAllParams` (**Parameter laden**) lassen sich Prompt, Negativ-Prompt, Modellversion, Sampling-Werte und Input-Bilder 1–4 wiederherstellen.
 
@@ -197,12 +200,12 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v4.08:**
   * **Image2Prompt — Hinweis für inaktiven Style-Prompt (`web/index.html`, `web/app.js`):** `#additionalPromptGroup` wird im `Image2Prompt (I2I)`-Modus abgeblendet, `#txtAdditionalPrompt` deaktiviert und `#badgeAdditionalPrompt` auf `Bei Image2Prompt inaktiv` gesetzt, damit sofort erkennbar ist, dass der Style-Prompt in diesem Modus nicht angewendet wird.
 
+<details>
+<summary>Ältere Releases (v1.21 – v4.07)</summary>
+
 * **v4.07:**
   * **Modelle-Tab & Plato's Key i18n (`web/index.html`, `web/app.js`):** Vollständige DE/EN-Übersetzungsanbindung für `#mmBtnRefresh` (`🔄 Status prüfen` / `🔄 Check Status`), `#mmRestartText`, `#mmBtnRestartComfy`, `#mmDownloadStatusText`, `#mmBtnCancelDownload`, `#platoKeyBadge` und die Standardoption von `#selPlatoKey` ergänzt.
   * **Flache Theme-getönte Kartenflächen (`web/style.css`, `web/music/style.css`):** `linear-gradient(...)`-Hintergründe bei allen Modulkarten (`.card`, `.studio-layout-video .card`, `.mm-card` sowie MusicMaker `.card`) durch eine dezente, einheitliche `color-mix(in srgb, var(--accent) 6%, ...)`-Theme-Farbe ersetzt.
-
-<details>
-<summary>Ältere Releases (v1.21 – v4.06)</summary>
 
 * **v4.06 (v3.96 – v4.06):**
   * **MusicMaker — ACE-Flash-Engine & FLAC/MP3/WAV-Export (`modules/music_maker/music_service.py`, `workflows/music_maker/ace_flash_api.json`, `web/music/index.html`, `web/music/app.js`, `StudioCockpit.spec`):** Neue **ACE Flash**-Engine (`ace_music_v1_flash_bf16.safetensors`) mit `ace_ready`-/`ace_missing`-Prüfung, wählbarem **FLAC**-, **MP3**- (`SaveAudioAdvanced` `V0`) und **WAV**-Export (FFmpeg `pcm_s16le`, standardmäßig FLAC falls kein Format gewählt ist und ohne Zwischen-`.flac` bei reinem WAV-Export) sowie Bündelung aller `workflows/music_maker/*.json`-Workflows.

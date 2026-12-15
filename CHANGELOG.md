@@ -2,6 +2,11 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.12] – 2026-12-15
+### Image Studio — Exit Fullscreen Button
+- **Image Viewer Fullscreen (`web/index.html`, `web/style.css`, `web/app.js`):**
+  - Added `#btnExitFullscreen` (`.viewer-exit-fullscreen`) in the top-right corner of `#viewerCanvas`, automatically shown when `.viewer-canvas:fullscreen` is active, with a shrink SVG icon, DE/EN tooltip (`btn_exit_fullscreen_title`), and `document.exitFullscreen()` click handler.
+
 ## [v4.11] – 2026-12-15
 ### Image Edit — Parameter Persistence & "Load Parameters"
 - **Image Edit Metadata & Restore (`server.py`, `web/index.html`, `web/app.js`):**

@@ -496,6 +496,7 @@
       btn_open_folder_title: "Im Explorer anzeigen",
       btn_fullscreen: "⛶ Vollbild",
       btn_fullscreen_title: "Vollbild-Vorschau",
+      btn_exit_fullscreen_title: "Vollbild beenden (Esc)",
       btn_zoom_reset_title: "Zoom zurücksetzen (Doppelklick)",
       gallery_empty: "Keine Bilder im Ausgabeordner vorhanden.",
       gallery_no_output_dir: "Kein Ausgabeordner konfiguriert (siehe Einstellungen).",
@@ -1257,6 +1258,7 @@
       btn_open_folder_title: "Show in Windows Explorer",
       btn_fullscreen: "⛶ Fullscreen",
       btn_fullscreen_title: "Fullscreen preview",
+      btn_exit_fullscreen_title: "Exit Fullscreen (Esc)",
       btn_zoom_reset_title: "Reset zoom (double-click)",
       gallery_empty: "No images found in output folder.",
       gallery_no_output_dir: "No output folder configured (see Settings).",
@@ -7714,6 +7716,15 @@
   }
 
   // Fullscreen Viewer Toggle
+  const btnExitFullscreen = document.getElementById("btnExitFullscreen");
+  if (btnExitFullscreen) {
+    btnExitFullscreen.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (document.fullscreenElement) {
+        document.exitFullscreen().catch(() => {});
+      }
+    });
+  }
   if (btnFullscreen && mainPreview) {
     btnFullscreen.addEventListener("click", () => {
       if (document.fullscreenElement) {
