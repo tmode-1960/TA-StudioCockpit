@@ -11290,7 +11290,6 @@ const initImageEditModule = () => {
         const img = document.createElement("img");
         img.src = fileObj.url;
         img.alt = fileObj.filename;
-        img.loading = "lazy";
         img.onerror = () => { item.remove(); };
         item.appendChild(img);
 
@@ -11352,6 +11351,10 @@ const initImageEditModule = () => {
     });
   }
 
+  window.loadImageEditGallery = loadImageEditGallery;
+  document.querySelectorAll('.studio-nav-btn[data-module="image-edit"]').forEach((btn) => {
+    btn.addEventListener("click", () => loadImageEditGallery(true));
+  });
   loadImageEditGallery();
 
   const ieBtnProgressFill = document.getElementById("ieBtnProgressFill");
