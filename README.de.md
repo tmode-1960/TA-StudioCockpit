@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v4.13 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.14 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -185,6 +185,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v4.14:**
+  * **Slideshow — Stopp-Icon & direkte Dauer-Steuerung (`web/index.html`, `web/style.css`, `web/app.js`, `web/gallery_module.js`):** `#btnViewerFsSlideshow` und `#btnGalLbSlideshow` wechseln während einer laufenden Slideshow auf **⏹ Stopp** / **⏹ Stop**; die Anzeigedauer (`#inpViewerSlideshowSec` / `#inpGalSlideshowSec`, `1–60s`) wurde aus den Settings entfernt und direkt neben den Slideshow-Buttons in Image-Studio-Vollbild und Galerie-Lightbox platziert.
+
 * **v4.13:**
   * **Image Studio Vollbild — Galerie-HUD, Slideshow & Anzeigedauer-Einstellung (`server.py`, `web/index.html`, `web/style.css`, `web/app.js`, `web/gallery_module.js`):** `#viewerFullscreenHud` im Stil der Galerie-Pure-View-Leiste oben rechts umgesetzt (**▶ Slideshow** + **✕ Vollbild beenden**), eine einstellbare **Slideshow-Anzeigedauer (Sekunden)** (`#inpSlideshowInterval` / `slideshow_interval_sec`, Standard `3.5s`) in den Einstellungen ergänzt und sowohl für Image Studio als auch für die Galerie-Slideshow angebunden.
 
@@ -197,11 +200,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v4.10:**
   * **Image Edit — Untere Galerieleiste (`server.py`, `web/index.html`, `web/app.js`):** `#ieFilmstripGallery` sowie die passende `.viewer-actions-row` (*Galerie leeren*, *Neu laden*, *Galerie einklappen*, *Im Ordner zeigen*) unterhalb von `#ieResultStage` ergänzt, angebunden an `/api/image-edit/history`, `/image-edit-output/`, `/api/image-edit/delete_image` und `/api/image-edit/open_folder` (nur Image-Edit-Ergebnisse) mit identischem Verhalten wie im Image-Modul.
 
+<details>
+<summary>Ältere Releases (v1.21 – v4.09)</summary>
+
 * **v4.09:**
   * **Galerie Full Screen View — Verkleinern-Icon (`web/gallery_module.js`):** `updateLbPureButton()` zeigt im aktiven Full-Screen-/Pure-View-Modus nun ein klares Verkleinern-SVG-Icon oben rechts auf `#btnGalLbPure` an.
-
-<details>
-<summary>Ältere Releases (v1.21 – v4.08)</summary>
 
 * **v4.08:**
   * **Image2Prompt — Hinweis für inaktiven Style-Prompt (`web/index.html`, `web/app.js`):** `#additionalPromptGroup` wird im `Image2Prompt (I2I)`-Modus abgeblendet, `#txtAdditionalPrompt` deaktiviert und `#badgeAdditionalPrompt` auf `Bei Image2Prompt inaktiv` gesetzt, damit sofort erkennbar ist, dass der Style-Prompt in diesem Modus nicht angewendet wird.

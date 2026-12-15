@@ -2,6 +2,12 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.14] – 2026-12-15
+### Slideshow — Stop Icon & Inline Duration Controls
+- **Slideshow Controls (`web/index.html`, `web/style.css`, `web/app.js`, `web/gallery_module.js`):**
+  - Switched `#btnViewerFsSlideshow` and `#btnGalLbSlideshow` to display **⏹ Stop** / **⏹ Stopp** while a slideshow is running.
+  - Moved the slideshow duration setting out of Settings and placed compact inline second inputs (`#inpViewerSlideshowSec` and `#inpGalSlideshowSec`, `1–60s`, default `3.5s`) directly beside the Slideshow buttons in both Image Studio Fullscreen and Gallery Lightbox, synced live via `localStorage`.
+
 ## [v4.13] – 2026-12-15
 ### Image Studio Fullscreen — Gallery-Style HUD, Slideshow & Interval Setting
 - **Image Studio Fullscreen HUD (`web/index.html`, `web/style.css`, `web/app.js`):**

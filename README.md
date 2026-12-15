@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v4.13 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.14 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -185,6 +185,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v4.14:**
+  * **Slideshow — Stop Icon & Inline Duration Controls (`web/index.html`, `web/style.css`, `web/app.js`, `web/gallery_module.js`):** Updated `#btnViewerFsSlideshow` and `#btnGalLbSlideshow` to switch to **⏹ Stop** while running, and moved the slideshow duration input (`#inpViewerSlideshowSec` / `#inpGalSlideshowSec`, `1–60s`) out of Settings directly beside the Slideshow buttons in both Image Studio Fullscreen and Gallery Lightbox.
+
 * **v4.13:**
   * **Image Studio Fullscreen — Gallery-Style HUD, Slideshow & Interval Setting (`server.py`, `web/index.html`, `web/style.css`, `web/app.js`, `web/gallery_module.js`):** Updated `#viewerFullscreenHud` to match Gallery Pure View's top-right pill bar (**▶ Slideshow** + **✕ Exit Full View**), added a configurable **Slideshow interval (seconds)** (`#inpSlideshowInterval` / `slideshow_interval_sec`, default `3.5s`) in Settings, and connected it to both Image Studio Fullscreen and Gallery Lightbox slideshows.
 
@@ -197,11 +200,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v4.10:**
   * **Image Edit — Bottom Gallery Strip (`server.py`, `web/index.html`, `web/app.js`):** Added `#ieFilmstripGallery` and the matching `.viewer-actions-row` (*Clear Gallery*, *Reload*, *Collapse Gallery*, *Show in Folder*) below `#ieResultStage`, backed by `/api/image-edit/history`, `/image-edit-output/`, `/api/image-edit/delete_image`, and `/api/image-edit/open_folder` (scoped to Image Edit outputs) with the same behavior as the Image Studio gallery bar.
 
+<details>
+<summary>Older releases (v1.21 – v4.09)</summary>
+
 * **v4.09:**
   * **Gallery Full Screen View — Shrink Icon (`web/gallery_module.js`):** Updated `updateLbPureButton()` so `#btnGalLbPure` displays a clean inward-pointing shrink SVG icon in the top-right corner when Full Screen / Pure View is active.
-
-<details>
-<summary>Older releases (v1.21 – v4.08)</summary>
 
 * **v4.08:**
   * **Image2Prompt — Inactive Style Prompt Indicator (`web/index.html`, `web/app.js`):** Dimmed `#additionalPromptGroup`, disabled `#txtAdditionalPrompt`, and updated `#badgeAdditionalPrompt` (`Inactive in Image2Prompt`) when `Image2Prompt (I2I)` mode is active so it is immediately clear that the Style Prompt is not applied in this mode.

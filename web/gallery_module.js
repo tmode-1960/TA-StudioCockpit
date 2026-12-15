@@ -169,6 +169,7 @@
       lb_effect_zoom: "Zoom-In",
       lb_effect_slide: "Slide-Up",
       lb_slideshow_btn: "▶ Slideshow",
+      lb_slideshow_stop_btn: "⏹ Stopp",
       lb_slideshow_title: "Slideshow starten/stoppen (S)",
       lb_pure_btn: "👁️ Vollbild",
       lb_pure_title: "Vollbild / Pure View (H)",
@@ -355,6 +356,7 @@
       lb_effect_zoom: "Zoom-In",
       lb_effect_slide: "Slide-Up",
       lb_slideshow_btn: "▶ Slideshow",
+      lb_slideshow_stop_btn: "⏹ Stop",
       lb_slideshow_title: "Start/Stop Slideshow (S)",
       lb_pure_btn: "👁️ Full View",
       lb_pure_title: "Full View / Pure View (H)",
@@ -1645,7 +1647,12 @@
         openLightbox(nextIdx);
       }, intervalMs);
     }
-    $("btnGalLbSlideshow")?.classList.toggle("active", !!lbSlideshowTimer);
+    const ssBtn = $("btnGalLbSlideshow");
+    if (ssBtn) {
+      const isRunning = !!lbSlideshowTimer;
+      ssBtn.classList.toggle("active", isRunning);
+      ssBtn.textContent = gt(isRunning ? "lb_slideshow_stop_btn" : "lb_slideshow_btn");
+    }
   }
 
   function getLbEffect() {
@@ -2783,6 +2790,21 @@
     $("btnGalLbZoom11")?.addEventListener("click", setLbZoom11);
     $("btnGalLbPure")?.addEventListener("click", () => toggleLbPure());
     $("btnGalLbSlideshow")?.addEventListener("click", () => toggleLbSlideshow());
+    const galSecInp = $("inpGalSlideshowSec");
+    if (galSecInp) {
+      if (typeof window.getSlideshowIntervalMs === "function") {
+        galSecInp.value = String(window.getSlideshowIntervalMs() / 1000);
+      }
+      galSecInp.addEventListener("change", () => {
+        if (typeof window.setSlideshowIntervalSec === "function") {
+          window.setSlideshowIntervalSec(galSecInp.value);
+        }
+        if (lbSlideshowTimer) {
+          toggleLbSlideshow(true);
+        }
+      });
+      galSecInp.addEventListener("click", (e) => e.stopPropagation());
+    }
     $("btnGalLbFilmstrip")?.addEventListener("click", () => {
       state.lbFilmstrip = !state.lbFilmstrip;
       renderLbFilmstrip();

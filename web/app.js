@@ -499,6 +499,7 @@
       btn_exit_fullscreen: "✕ Vollbild beenden",
       btn_exit_fullscreen_title: "Vollbild beenden (Esc)",
       lb_slideshow_btn: "▶ Slideshow",
+      lb_slideshow_stop_btn: "⏹ Stopp",
       lb_slideshow_title: "Slideshow starten/stoppen",
       settings_slideshow_interval: "Slideshow-Anzeigedauer (Sekunden)",
       btn_zoom_reset_title: "Zoom zurücksetzen (Doppelklick)",
@@ -1265,6 +1266,7 @@
       btn_exit_fullscreen: "✕ Exit Full View",
       btn_exit_fullscreen_title: "Exit Fullscreen (Esc)",
       lb_slideshow_btn: "▶ Slideshow",
+      lb_slideshow_stop_btn: "⏹ Stop",
       lb_slideshow_title: "Start/Stop Slideshow",
       settings_slideshow_interval: "Slideshow interval (seconds)",
       btn_zoom_reset_title: "Reset zoom (double-click)",
@@ -7724,16 +7726,38 @@
   }
 
   // Fullscreen Viewer Toggle & Slideshow
-  const inpSlideshowInterval = document.getElementById("inpSlideshowInterval");
+  const inpViewerSlideshowSec = document.getElementById("inpViewerSlideshowSec");
   window.getSlideshowIntervalMs = function () {
-    let sec = parseFloat(inpSlideshowInterval ? inpSlideshowInterval.value : "");
-    if (!Number.isFinite(sec)) {
-      try { sec = parseFloat(localStorage.getItem("tAStudio.slideshow_interval_sec") || ""); } catch (_) {}
+    let sec = NaN;
+    try { sec = parseFloat(localStorage.getItem("tAStudio.slideshow_interval_sec") || ""); } catch (_) {}
+    if (!Number.isFinite(sec) && inpViewerSlideshowSec) {
+      sec = parseFloat(inpViewerSlideshowSec.value);
     }
     if (!Number.isFinite(sec)) sec = 3.5;
     sec = Math.max(1, Math.min(60, sec));
     return Math.round(sec * 1000);
   };
+  window.setSlideshowIntervalSec = function (rawVal) {
+    let sec = parseFloat(rawVal);
+    if (!Number.isFinite(sec)) sec = 3.5;
+    sec = Math.max(1, Math.min(60, sec));
+    try { localStorage.setItem("tAStudio.slideshow_interval_sec", String(sec)); } catch (_) {}
+    const vEl = document.getElementById("inpViewerSlideshowSec");
+    const gEl = document.getElementById("inpGalSlideshowSec");
+    if (vEl && vEl.value !== String(sec)) vEl.value = String(sec);
+    if (gEl && gEl.value !== String(sec)) gEl.value = String(sec);
+    return sec;
+  };
+  if (inpViewerSlideshowSec) {
+    inpViewerSlideshowSec.value = String(window.getSlideshowIntervalMs() / 1000);
+    inpViewerSlideshowSec.addEventListener("change", () => {
+      window.setSlideshowIntervalSec(inpViewerSlideshowSec.value);
+      if (viewerFsSlideshowTimer) {
+        toggleViewerFsSlideshow(true);
+      }
+    });
+    inpViewerSlideshowSec.addEventListener("click", (e) => e.stopPropagation());
+  }
 
   const btnExitFullscreen = document.getElementById("btnExitFullscreen");
   const btnViewerFsSlideshow = document.getElementById("btnViewerFsSlideshow");
@@ -7766,7 +7790,11 @@
       }
     }
     if (btnViewerFsSlideshow) {
-      btnViewerFsSlideshow.classList.toggle("active", !!viewerFsSlideshowTimer);
+      const isRunning = !!viewerFsSlideshowTimer;
+      btnViewerFsSlideshow.classList.toggle("active", isRunning);
+      btnViewerFsSlideshow.textContent = isRunning
+        ? t("lb_slideshow_stop_btn", "⏹ Stopp")
+        : t("lb_slideshow_btn", "▶ Slideshow");
     }
   }
 
@@ -8908,7 +8936,6 @@
         output_dir: inpOutputDir ? inpOutputDir.value.trim() : "",
         video_output_dir: inpVideoOutputDir ? inpVideoOutputDir.value.trim() : "",
         image_edit_output_dir: inpImageEditOutputDir ? inpImageEditOutputDir.value.trim() : "",
-        slideshow_interval_sec: inpSlideshowInterval ? Math.max(1, Math.min(60, parseFloat(inpSlideshowInterval.value) || 3.5)) : 3.5,
         music_output_dir: inpMusicOutputDir ? inpMusicOutputDir.value.trim() : "",
         lms_url: inpLmsUrl ? inpLmsUrl.value.trim().replace(/\/+$/, "") : "",
         ollama_url: inpOllamaUrl ? inpOllamaUrl.value.trim().replace(/\/+$/, "") : "",
@@ -10304,12 +10331,6 @@
         if (inpOutputDir) inpOutputDir.value = cfg.output_dir || "";
         if (inpVideoOutputDir) inpVideoOutputDir.value = cfg.video_output_dir || "";
         if (inpImageEditOutputDir) inpImageEditOutputDir.value = cfg.image_edit_output_dir || "";
-        if (inpSlideshowInterval) {
-          const sv = parseFloat(cfg.slideshow_interval_sec);
-          const validSec = Number.isFinite(sv) ? Math.max(1, Math.min(60, sv)) : 3.5;
-          inpSlideshowInterval.value = String(validSec);
-          try { localStorage.setItem("tAStudio.slideshow_interval_sec", String(validSec)); } catch (_) {}
-        }
         if (inpMusicOutputDir) inpMusicOutputDir.value = cfg.music_output_dir || "";
         if (inpLmsUrl) inpLmsUrl.value = cfg.lms_url || "http://127.0.0.1:1234";
         if (inpOllamaUrl) inpOllamaUrl.value = cfg.ollama_url || "http://127.0.0.1:11434";
