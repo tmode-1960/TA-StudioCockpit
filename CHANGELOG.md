@@ -2,6 +2,11 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.16] – 2026-12-15
+### Image Studio — Fix "Load Parameters" Toolbar Button Label Overlap
+- **Viewer Icon Toolbar (`web/app.js`):**
+  - Updated `#btnApplyAllParams` click feedback to target `.btn-label` (`btnApplyAllParams.querySelector(".btn-label")`) instead of overwriting `btnApplyAllParams.textContent`, preserving the SVG icon and preventing the `"⚡ Load Parameters"` text from overflowing into adjacent toolbar buttons.
+
 ## [v4.14] – 2026-12-15
 ### Slideshow — Stop Icon & Inline Duration Controls
 - **Slideshow Controls (`web/index.html`, `web/style.css`, `web/app.js`, `web/gallery_module.js`):**

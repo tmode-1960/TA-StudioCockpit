@@ -32,7 +32,7 @@ a = Analysis(
         ('web/favicon.ico', 'web'),
         ('web/logo.png', 'web'),
         ('web/music', 'web/music'),
-        ('workflows/TA-FLEXMOD-LLM_v2.96.json', 'workflows'),
+        ('workflows/TA-FLEXMOD-LLM_v2.97.json', 'workflows'),
         ('workflows/image_qwen_image_edit_*.json', 'workflows'),
         ('workflows/discord_gif/*.json', 'workflows/discord_gif'),
         ('workflows/music_maker/*.json', 'workflows/music_maker'),

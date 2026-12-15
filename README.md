@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v4.14 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.16 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -200,6 +200,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v4.16:**
+  * **Image Studio — Fix "Load Parameters" Toolbar Button Overlap (`web/app.js`):** Updated `#btnApplyAllParams` click feedback to update `.btn-label` instead of overwriting `btnApplyAllParams.textContent`, preserving the SVG icon and preventing `"⚡ Load Parameters"` text from overlapping adjacent toolbar icons.
+
 * **v4.14:**
   * **Slideshow — Stop Icon & Inline Duration Controls (`web/index.html`, `web/style.css`, `web/app.js`, `web/gallery_module.js`):** Updated `#btnViewerFsSlideshow` and `#btnGalLbSlideshow` to switch to **⏹ Stop** while running, and moved the slideshow duration input (`#inpViewerSlideshowSec` / `#inpGalSlideshowSec`, `1–60s`) out of Settings directly beside the Slideshow buttons in both Image Studio Fullscreen and Gallery Lightbox.
 
@@ -212,11 +215,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v4.11:**
   * **Image Edit — Parameter Persistence & "Load Parameters" (`server.py`, `web/index.html`, `web/app.js`):** Embedded `studio_image_edit` + ComfyUI `prompt` PNG metadata into saved Image Edit outputs (with ComfyUI `prompt` fallback in `_extract_ie_params()`) and added `#ieBtnApplyAllParams` (**Load Parameters**) to restore prompt, negative prompt, model version, sampling settings, and input images 1–4.
 
+<details>
+<summary>Older releases (v1.21 – v4.10)</summary>
+
 * **v4.10:**
   * **Image Edit — Bottom Gallery Strip (`server.py`, `web/index.html`, `web/app.js`):** Added `#ieFilmstripGallery` and the matching `.viewer-actions-row` (*Clear Gallery*, *Reload*, *Collapse Gallery*, *Show in Folder*) below `#ieResultStage`, backed by `/api/image-edit/history`, `/image-edit-output/`, `/api/image-edit/delete_image`, and `/api/image-edit/open_folder` (scoped to Image Edit outputs) with the same behavior as the Image Studio gallery bar.
-
-<details>
-<summary>Older releases (v1.21 – v4.09)</summary>
 
 * **v4.09:**
   * **Gallery Full Screen View — Shrink Icon (`web/gallery_module.js`):** Updated `updateLbPureButton()` so `#btnGalLbPure` displays a clean inward-pointing shrink SVG icon in the top-right corner when Full Screen / Pure View is active.

@@ -5227,22 +5227,16 @@
     }
     const additionalPromptGroup = document.getElementById("additionalPromptGroup");
     const badgeAdditionalPrompt = document.getElementById("badgeAdditionalPrompt");
-    const isI2I = (mode === "i2i");
     if (additionalPromptGroup) {
-      additionalPromptGroup.style.opacity = isI2I ? "0.55" : "";
+      additionalPromptGroup.style.opacity = "";
     }
     if (txtAdditionalPrompt) {
-      txtAdditionalPrompt.disabled = isI2I;
-      txtAdditionalPrompt.title = isI2I ? t("title_style_inactive_i2i", "Wird im Image2Prompt-Modus nicht angewendet, damit das Ergebnis dem Bild entspricht.") : "";
+      txtAdditionalPrompt.disabled = false;
+      txtAdditionalPrompt.title = "";
     }
     if (badgeAdditionalPrompt) {
-      if (isI2I) {
-        badgeAdditionalPrompt.textContent = t("badge_style_inactive_i2i", "Bei Image2Prompt inaktiv");
-        badgeAdditionalPrompt.style.color = "var(--warning, #f59e0b)";
-      } else {
-        badgeAdditionalPrompt.textContent = t("badge_quality_style", "Qualität & Stil");
-        badgeAdditionalPrompt.style.color = "";
-      }
+      badgeAdditionalPrompt.textContent = t("badge_quality_style", "Qualität & Stil");
+      badgeAdditionalPrompt.style.color = "";
     }
     updateLLMSourceBadge();
   }
@@ -7421,9 +7415,9 @@
         const fname = activeImageMeta.filename || (activeImageMeta.url ? activeImageMeta.url.split("/").pop() : "");
         if (fname) {
           extractAndApplyImageMetadata({ filename: decodeURIComponent(fname) });
-          const orig = btnApplyAllParams.textContent;
-          btnApplyAllParams.textContent = t("toast_loaded", "✓ Geladen!");
-          setTimeout(() => { btnApplyAllParams.textContent = orig; }, 1500);
+          const lbl = btnApplyAllParams.querySelector(".btn-label") || btnApplyAllParams;
+          lbl.textContent = t("toast_loaded", "✓ Geladen!");
+          setTimeout(() => { lbl.textContent = t("btn_apply_all", "Parameter laden"); }, 1500);
           return;
         }
       }
