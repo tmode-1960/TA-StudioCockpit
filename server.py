@@ -41,7 +41,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "4.16"
+APP_VERSION = "4.17"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -5225,6 +5225,22 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
             "success": True,
         }
 
+        def _scalar_int(val, default=None):
+            if isinstance(val, (list, dict)) or val is None or isinstance(val, bool):
+                return default
+            try:
+                return int(val)
+            except (TypeError, ValueError):
+                return default
+
+        def _scalar_float(val, default=None):
+            if isinstance(val, (list, dict)) or val is None or isinstance(val, bool):
+                return default
+            try:
+                return float(val)
+            except (TypeError, ValueError):
+                return default
+
         # 1. Prompts (TAPromptHub Node 2061 or by class_type, with workflow & CLIPTextEncode fallback)
         # If TAPromptController is not "Manual Only" or TASmartLLM is enabled (e.g. Image2Prompt / T2I),
         # prefer the actually generated prompt (ShowText|pysssss / sidecar .txt / CLIPTextEncode) over TAPromptHub.
@@ -5382,19 +5398,55 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                         params["seedMode"] = "fixed"
                         break
 
-        # 4. Latent & Resolution (Node 2121 EmptyLatentImage)
-        if "2121" in pr and "inputs" in pr["2121"]:
+        # 4. Latent & Resolution (Node 2121 EmptyLatentImage + Node 2120 ResolutionState fallback)
+        res_state_2120: dict[str, Any] = {}
+        if "2120" in pr and isinstance(pr["2120"], dict) and isinstance(pr["2120"].get("inputs"), dict):
+            inp2120 = pr["2120"]["inputs"]
+            if isinstance(inp2120.get("resolution_ui"), dict):
+                res_state_2120 = inp2120["resolution_ui"]
+            elif isinstance(inp2120.get("ResolutionState"), str):
+                try:
+                    parsed_rs = json.loads(inp2120["ResolutionState"])
+                    if isinstance(parsed_rs, dict):
+                        res_state_2120 = parsed_rs
+                except Exception:
+                    pass
+        if not res_state_2120 and isinstance(wf, dict):
+            for n in wf.get("nodes", []):
+                if isinstance(n, dict) and n.get("id") == 2120:
+                    rs_str = n.get("properties", {}).get("resolutionState", "")
+                    if isinstance(rs_str, str) and rs_str:
+                        try:
+                            parsed_rs = json.loads(rs_str)
+                            if isinstance(parsed_rs, dict):
+                                res_state_2120 = parsed_rs
+                        except Exception:
+                            pass
+                    break
+
+        if "2121" in pr and isinstance(pr["2121"], dict) and "inputs" in pr["2121"]:
             inp = pr["2121"]["inputs"]
-            params["width"] = int(inp.get("width", 1920))
-            params["height"] = int(inp.get("height", 1088))
-            params["batch_size"] = int(inp.get("batch_size", 1))
+            w_val = _scalar_int(inp.get("width"))
+            h_val = _scalar_int(inp.get("height"))
+            b_val = _scalar_int(inp.get("batch_size"))
+            params["width"] = w_val if w_val is not None else (_scalar_int(res_state_2120.get("w"), 1920) or 1920)
+            params["height"] = h_val if h_val is not None else (_scalar_int(res_state_2120.get("h"), 1088) or 1088)
+            params["batch_size"] = b_val if b_val is not None else (_scalar_int(res_state_2120.get("batch"), 1) or 1)
+        elif res_state_2120:
+            params["width"] = _scalar_int(res_state_2120.get("w"), 1920) or 1920
+            params["height"] = _scalar_int(res_state_2120.get("h"), 1088) or 1088
+            params["batch_size"] = _scalar_int(res_state_2120.get("batch"), 1) or 1
 
         # 5. Flux Guidance & Sharpen
         if "2109" in pr and "inputs" in pr["2109"]:
-            params["flux_guidance"] = float(pr["2109"]["inputs"].get("guidance", 3.5))
+            fg = _scalar_float(pr["2109"]["inputs"].get("guidance"), 3.5)
+            if fg is not None:
+                params["flux_guidance"] = fg
         if "2122" in pr and "inputs" in pr["2122"]:
             params["sharpen_enabled"] = True
-            params["sharpen"] = float(pr["2122"]["inputs"].get("strength", 0.26))
+            sh = _scalar_float(pr["2122"]["inputs"].get("strength"), 0.26)
+            if sh is not None:
+                params["sharpen"] = sh
         else:
             params["sharpen_enabled"] = False
 
@@ -5404,18 +5456,18 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
         if "1241" in pr and "inputs" in pr["1241"]:
             inp1241 = pr["1241"]["inputs"]
             params["sve_auto"] = False
-            if "strength" in inp1241:
-                params["sve_strength"] = float(inp1241["strength"])
-            if "randomize_percent" in inp1241:
-                params["sve_randomize_percent"] = float(inp1241["randomize_percent"])
-            if "noise_insert" in inp1241:
+            if (v := _scalar_float(inp1241.get("strength"))) is not None:
+                params["sve_strength"] = v
+            if (v := _scalar_float(inp1241.get("randomize_percent"))) is not None:
+                params["sve_randomize_percent"] = v
+            if "noise_insert" in inp1241 and not isinstance(inp1241["noise_insert"], (list, dict)):
                 params["sve_noise_insert"] = str(inp1241["noise_insert"])
-            if "steps_switchover_percent" in inp1241:
-                params["sve_steps_switchover_percent"] = float(inp1241["steps_switchover_percent"])
-            if "mask_starts_at" in inp1241:
+            if (v := _scalar_float(inp1241.get("steps_switchover_percent"))) is not None:
+                params["sve_steps_switchover_percent"] = v
+            if "mask_starts_at" in inp1241 and not isinstance(inp1241["mask_starts_at"], (list, dict)):
                 params["sve_mask_starts_at"] = str(inp1241["mask_starts_at"])
-            if "mask_percent" in inp1241:
-                params["sve_mask_percent"] = float(inp1241["mask_percent"])
+            if (v := _scalar_float(inp1241.get("mask_percent"))) is not None:
+                params["sve_mask_percent"] = v
 
         # 5b. ProPostFilmGrain (Nodes 1980 & 1983)
         if "1980" in pr and "inputs" in pr["1980"]:
@@ -5423,40 +5475,48 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
         if "1983" in pr and "inputs" in pr["1983"]:
             inp1983 = pr["1983"]["inputs"]
             params["film_grain_gray_scale"] = bool(inp1983.get("gray_scale", False))
-            params["film_grain_type"] = str(inp1983.get("grain_type", "Fine"))
-            params["film_grain_sat"] = float(inp1983.get("grain_sat", 0.15))
-            params["film_grain_power"] = float(inp1983.get("grain_power", 0.40))
-            params["film_grain_shadows"] = float(inp1983.get("shadows", 0.20))
-            params["film_grain_highs"] = float(inp1983.get("highs", 0.20))
-            params["film_grain_scale"] = float(inp1983.get("scale", 0.65))
-            params["film_grain_sharpen"] = int(inp1983.get("sharpen", 0))
-            params["film_grain_src_gamma"] = float(inp1983.get("src_gamma", 1.0))
+            if not isinstance(inp1983.get("grain_type"), (list, dict)):
+                params["film_grain_type"] = str(inp1983.get("grain_type", "Fine"))
+            if (v := _scalar_float(inp1983.get("grain_sat"), 0.15)) is not None:
+                params["film_grain_sat"] = v
+            if (v := _scalar_float(inp1983.get("grain_power"), 0.40)) is not None:
+                params["film_grain_power"] = v
+            if (v := _scalar_float(inp1983.get("shadows"), 0.20)) is not None:
+                params["film_grain_shadows"] = v
+            if (v := _scalar_float(inp1983.get("highs"), 0.20)) is not None:
+                params["film_grain_highs"] = v
+            if (v := _scalar_float(inp1983.get("scale"), 0.65)) is not None:
+                params["film_grain_scale"] = v
+            if (v := _scalar_int(inp1983.get("sharpen"), 0)) is not None:
+                params["film_grain_sharpen"] = v
+            if (v := _scalar_float(inp1983.get("src_gamma"), 1.0)) is not None:
+                params["film_grain_src_gamma"] = v
 
         # 6. SeedVR2 Gate & Detail Nodes (2023, 1592, 1593, 1595)
         if "2023" in pr and "inputs" in pr["2023"]:
             params["use_seed_vr2"] = bool(pr["2023"]["inputs"].get("enabled", False))
         if "1593" in pr and "inputs" in pr["1593"]:
             inp1593 = pr["1593"]["inputs"]
-            if "model" in inp1593:
+            if "model" in inp1593 and not isinstance(inp1593["model"], (list, dict)):
                 params["seedvr2_model"] = str(inp1593["model"])
-            if "blocks_to_swap" in inp1593:
-                params["seedvr2_blocks_to_swap"] = int(inp1593["blocks_to_swap"])
-            if "attention_mode" in inp1593:
+            if (v := _scalar_int(inp1593.get("blocks_to_swap"))) is not None:
+                params["seedvr2_blocks_to_swap"] = v
+            if "attention_mode" in inp1593 and not isinstance(inp1593["attention_mode"], (list, dict)):
                 params["seedvr2_attention_mode"] = str(inp1593["attention_mode"])
             if "cache_model" in inp1593:
                 params["seedvr2_cache_model"] = bool(inp1593["cache_model"])
         if "1595" in pr and "inputs" in pr["1595"]:
             inp1595 = pr["1595"]["inputs"]
-            if "resolution" in inp1595:
-                params["seedvr2_resolution"] = int(inp1595["resolution"])
-            if "max_resolution" in inp1595:
-                params["seedvr2_max_resolution"] = int(inp1595["max_resolution"])
-            if "color_correction" in inp1595:
+            if (v := _scalar_int(inp1595.get("resolution"))) is not None:
+                params["seedvr2_resolution"] = v
+            if (v := _scalar_int(inp1595.get("max_resolution"))) is not None:
+                params["seedvr2_max_resolution"] = v
+            if "color_correction" in inp1595 and not isinstance(inp1595["color_correction"], (list, dict)):
                 params["seedvr2_color_correction"] = str(inp1595["color_correction"])
-            if "input_noise_scale" in inp1595:
-                params["seedvr2_input_noise_scale"] = float(inp1595["input_noise_scale"])
-            if "latent_noise_scale" in inp1595:
-                params["seedvr2_latent_noise_scale"] = float(inp1595["latent_noise_scale"])
+            if (v := _scalar_float(inp1595.get("input_noise_scale"))) is not None:
+                params["seedvr2_input_noise_scale"] = v
+            if (v := _scalar_float(inp1595.get("latent_noise_scale"))) is not None:
+                params["seedvr2_latent_noise_scale"] = v
         if "1592" in pr and "inputs" in pr["1592"]:
             inp1592 = pr["1592"]["inputs"]
             if "encode_tiled" in inp1592:
@@ -5485,23 +5545,23 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
         if active_llm_inp is None and "1878" in pr and "inputs" in pr["1878"]:
             active_llm_inp = pr["1878"]["inputs"]
         if active_llm_inp:
-            if active_llm_inp.get("model"):
-                params["llm_model"] = str(active_llm_inp["model"])
-            if "temperature" in active_llm_inp:
-                params["llm_temperature"] = float(active_llm_inp["temperature"])
-            if "max_tokens" in active_llm_inp:
-                params["llm_max_tokens"] = int(active_llm_inp["max_tokens"])
-            if "request_timeout" in active_llm_inp:
-                params["llm_request_timeout"] = int(active_llm_inp["request_timeout"])
+            if isinstance(active_llm_inp.get("model"), str) and active_llm_inp["model"]:
+                params["llm_model"] = active_llm_inp["model"]
+            if (v := _scalar_float(active_llm_inp.get("temperature"))) is not None:
+                params["llm_temperature"] = v
+            if (v := _scalar_int(active_llm_inp.get("max_tokens"))) is not None:
+                params["llm_max_tokens"] = v
+            if (v := _scalar_int(active_llm_inp.get("request_timeout"))) is not None:
+                params["llm_request_timeout"] = v
             if "thinking_mode" in active_llm_inp:
                 params["llm_thinking_mode"] = bool(active_llm_inp["thinking_mode"])
             if "unload_image_models_first" in active_llm_inp:
                 params["llm_unload_image_models_first"] = bool(active_llm_inp["unload_image_models_first"])
             if "unload_llm_after" in active_llm_inp:
                 params["llm_unload_llm_after"] = bool(active_llm_inp["unload_llm_after"])
-            if "system_prompt" in active_llm_inp:
-                params["llm_system_prompt"] = str(active_llm_inp["system_prompt"])
-            if params.get("llm_mode") == "i2i" and "user_prompt" in active_llm_inp and isinstance(active_llm_inp["user_prompt"], str):
+            if isinstance(active_llm_inp.get("system_prompt"), str):
+                params["llm_system_prompt"] = active_llm_inp["system_prompt"]
+            if params.get("llm_mode") == "i2i" and isinstance(active_llm_inp.get("user_prompt"), str):
                 params["llm_user_prompt"] = active_llm_inp["user_prompt"]
 
         # 8. LoRAs (Node 1518)
@@ -5558,30 +5618,52 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
         if "1981" in pr and "inputs" in pr["1981"]:
             params["overlay_ai_enabled"] = bool(pr["1981"]["inputs"].get("switch", False))
         if "1978" in pr and "inputs" in pr["1978"]:
-            params["overlay_ai_text"] = pr["1978"]["inputs"].get("text", "Created with AI '26")
-            params["overlay_ai_font"] = pr["1978"]["inputs"].get("font_name", "Caveat-VariableFont_wght.ttf")
-            params["overlay_ai_size"] = int(pr["1978"]["inputs"].get("font_size", 14))
-            params["overlay_ai_color"] = str(pr["1978"]["inputs"].get("font_color", "white"))
-            params["overlay_ai_align"] = str(pr["1978"]["inputs"].get("align", "bottom"))
-            params["overlay_ai_justify"] = str(pr["1978"]["inputs"].get("justify", "left"))
-            params["overlay_ai_pos_x"] = int(pr["1978"]["inputs"].get("position_x", 10))
-            params["overlay_ai_pos_y"] = int(pr["1978"]["inputs"].get("position_y", -15))
-            params["overlay_ai_rotation"] = float(pr["1978"]["inputs"].get("rotation_angle", 0))
-            params["overlay_ai_margins"] = int(pr["1978"]["inputs"].get("margins", 0))
+            inp1978 = pr["1978"]["inputs"]
+            if not isinstance(inp1978.get("text"), (list, dict)):
+                params["overlay_ai_text"] = str(inp1978.get("text", "Created with AI '26"))
+            if not isinstance(inp1978.get("font_name"), (list, dict)):
+                params["overlay_ai_font"] = str(inp1978.get("font_name", "Caveat-VariableFont_wght.ttf"))
+            if (v := _scalar_int(inp1978.get("font_size"), 14)) is not None:
+                params["overlay_ai_size"] = v
+            if not isinstance(inp1978.get("font_color"), (list, dict)):
+                params["overlay_ai_color"] = str(inp1978.get("font_color", "white"))
+            if not isinstance(inp1978.get("align"), (list, dict)):
+                params["overlay_ai_align"] = str(inp1978.get("align", "bottom"))
+            if not isinstance(inp1978.get("justify"), (list, dict)):
+                params["overlay_ai_justify"] = str(inp1978.get("justify", "left"))
+            if (v := _scalar_int(inp1978.get("position_x"), 10)) is not None:
+                params["overlay_ai_pos_x"] = v
+            if (v := _scalar_int(inp1978.get("position_y"), -15)) is not None:
+                params["overlay_ai_pos_y"] = v
+            if (v := _scalar_float(inp1978.get("rotation_angle"), 0)) is not None:
+                params["overlay_ai_rotation"] = v
+            if (v := _scalar_int(inp1978.get("margins"), 0)) is not None:
+                params["overlay_ai_margins"] = v
 
         if "1982" in pr and "inputs" in pr["1982"]:
             params["overlay_sig_enabled"] = bool(pr["1982"]["inputs"].get("switch", True))
         if "1979" in pr and "inputs" in pr["1979"]:
-            params["overlay_sig_text"] = pr["1979"]["inputs"].get("text", "thomo.ART")
-            params["overlay_sig_font"] = pr["1979"]["inputs"].get("font_name", "Caveat-VariableFont_wght.ttf")
-            params["overlay_sig_size"] = int(pr["1979"]["inputs"].get("font_size", 14))
-            params["overlay_sig_color"] = str(pr["1979"]["inputs"].get("font_color", "white"))
-            params["overlay_sig_align"] = str(pr["1979"]["inputs"].get("align", "bottom"))
-            params["overlay_sig_justify"] = str(pr["1979"]["inputs"].get("justify", "right"))
-            params["overlay_sig_pos_x"] = int(pr["1979"]["inputs"].get("position_x", -15))
-            params["overlay_sig_pos_y"] = int(pr["1979"]["inputs"].get("position_y", -15))
-            params["overlay_sig_rotation"] = float(pr["1979"]["inputs"].get("rotation_angle", 0))
-            params["overlay_sig_margins"] = int(pr["1979"]["inputs"].get("margins", 0))
+            inp1979 = pr["1979"]["inputs"]
+            if not isinstance(inp1979.get("text"), (list, dict)):
+                params["overlay_sig_text"] = str(inp1979.get("text", "thomo.ART"))
+            if not isinstance(inp1979.get("font_name"), (list, dict)):
+                params["overlay_sig_font"] = str(inp1979.get("font_name", "Caveat-VariableFont_wght.ttf"))
+            if (v := _scalar_int(inp1979.get("font_size"), 14)) is not None:
+                params["overlay_sig_size"] = v
+            if not isinstance(inp1979.get("font_color"), (list, dict)):
+                params["overlay_sig_color"] = str(inp1979.get("font_color", "white"))
+            if not isinstance(inp1979.get("align"), (list, dict)):
+                params["overlay_sig_align"] = str(inp1979.get("align", "bottom"))
+            if not isinstance(inp1979.get("justify"), (list, dict)):
+                params["overlay_sig_justify"] = str(inp1979.get("justify", "right"))
+            if (v := _scalar_int(inp1979.get("position_x"), -15)) is not None:
+                params["overlay_sig_pos_x"] = v
+            if (v := _scalar_int(inp1979.get("position_y"), -15)) is not None:
+                params["overlay_sig_pos_y"] = v
+            if (v := _scalar_float(inp1979.get("rotation_angle"), 0)) is not None:
+                params["overlay_sig_rotation"] = v
+            if (v := _scalar_int(inp1979.get("margins"), 0)) is not None:
+                params["overlay_sig_margins"] = v
 
         # 11. Export & Save settings
         if "1229" in pr and "inputs" in pr["1229"]:

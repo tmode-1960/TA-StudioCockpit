@@ -2,6 +2,12 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.17] – 2026-12-15
+### Image Studio — Fix "Load Parameters" Crash on Wired ComfyUI-Generated Images
+- **Metadata Extraction (`server.py`):**
+  - Updated `handle_extract_image_params()` to guard scalar `int`/`float` conversions with `_scalar_int()` / `_scalar_float()` so wired ComfyUI link values (`[node_id, slot]`) on nodes like `2121` (`EmptyLatentImage`), `2109`, `2122`, `1241`, `1983`, `1593`, `1595`, `1878`/`1879`, `1978`, and `1979` never raise `TypeError` (which previously caused a 500 response and a misleading `"Network error"` toast).
+  - Added `2120` (`PixaromaResolution` `ResolutionState` / `resolution_ui` / workflow `properties.resolutionState`) fallback for `width`, `height`, and `batch_size` when `2121` inputs are wired.
+
 ## [v4.16] – 2026-12-15
 ### Image Studio — Fix "Load Parameters" Toolbar Button Label Overlap
 - **Viewer Icon Toolbar (`web/app.js`):**

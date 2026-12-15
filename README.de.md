@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v4.16 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.17 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -200,6 +200,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v4.17:**
+  * **Image Studio — „Parameter laden“ bei verdrahteten ComfyUI-Bildern behoben (`server.py`):** `_scalar_int()` / `_scalar_float()` sowie ein Fallback auf Node `2120` (`ResolutionState`) in `handle_extract_image_params()` ergänzt, damit verdrahtete `[node_id, slot]`-Eingänge (z. B. `width`/`height`/`batch_size` an Node `2121` bei direkt in ComfyUI erzeugten PNGs) keinen `TypeError` und keine falsche „Netzwerkfehler“-Meldung mehr auslösen.
+
 * **v4.16:**
   * **Image Studio — Überlappung bei „Parameter laden“ behoben (`web/app.js`):** Klick-Feedback von `#btnApplyAllParams` aktualisiert nun gezielt `.btn-label` statt `btnApplyAllParams.textContent` zu überschreiben, sodass das SVG-Icon erhalten bleibt und der Text `„⚡ Load Parameters“` nicht mehr über benachbarte Toolbar-Icons hinausragt.
 
@@ -212,11 +215,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v4.12:**
   * **Image Studio — Vollbild-Beenden-Button (`web/index.html`, `web/style.css`, `web/app.js`):** `#btnExitFullscreen` (`.viewer-exit-fullscreen`) oben rechts in `#viewerCanvas` ergänzt; wird automatisch im Zustand `.viewer-canvas:fullscreen` mit Verkleinern-SVG-Icon und DE/EN-Tooltip (`btn_exit_fullscreen_title`) eingeblendet.
 
+<details>
+<summary>Ältere Releases (v1.21 – v4.11)</summary>
+
 * **v4.11:**
   * **Image Edit — Parameter-Speicherung & „Parameter laden“ (`server.py`, `web/index.html`, `web/app.js`):** `studio_image_edit`-Metadaten und ComfyUI-`prompt`-Chunks werden jetzt in gespeicherten Image-Edit-PNGs eingebettet (inkl. ComfyUI-`prompt`-Fallback in `_extract_ie_params()`). Über den neuen Button `#ieBtnApplyAllParams` (**Parameter laden**) lassen sich Prompt, Negativ-Prompt, Modellversion, Sampling-Werte und Input-Bilder 1–4 wiederherstellen.
-
-<details>
-<summary>Ältere Releases (v1.21 – v4.10)</summary>
 
 * **v4.10:**
   * **Image Edit — Untere Galerieleiste (`server.py`, `web/index.html`, `web/app.js`):** `#ieFilmstripGallery` sowie die passende `.viewer-actions-row` (*Galerie leeren*, *Neu laden*, *Galerie einklappen*, *Im Ordner zeigen*) unterhalb von `#ieResultStage` ergänzt, angebunden an `/api/image-edit/history`, `/image-edit-output/`, `/api/image-edit/delete_image` und `/api/image-edit/open_folder` (nur Image-Edit-Ergebnisse) mit identischem Verhalten wie im Image-Modul.
