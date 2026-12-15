@@ -3931,7 +3931,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
             ie_meta = {
                 "version": version,
                 "prompt": prompt_text,
-                "negative_prompt": neg_prompt,
+                "negative_prompt": neg_text,
                 "steps": steps,
                 "cfg": cfg,
                 "seed": seed,
