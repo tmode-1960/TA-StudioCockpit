@@ -41,7 +41,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "4.10"
+APP_VERSION = "4.11"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -3928,6 +3928,19 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                 self.send_json({"ok": False, "error": "ComfyUI hat keine prompt_id zurückgegeben."}, status=500)
                 return
 
+            ie_meta = {
+                "version": version,
+                "prompt": prompt_text,
+                "negative_prompt": neg_prompt,
+                "steps": steps,
+                "cfg": cfg,
+                "seed": seed,
+                "lora_mode": lora_mode,
+                "target_size": target_size,
+                "with_signature": bool(signature_overlays),
+                "input_images": [x for x in (uploaded_1, uploaded_2, uploaded_3, uploaded_4) if x],
+            }
+
             with ACTIVE_JOBS_LOCK:
                 _prune_active_jobs_locked()
                 ACTIVE_JOBS[prompt_id] = {
@@ -3935,6 +3948,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                     "prompt_id": prompt_id,
                     "type": "image_edit",
                     "start_time": time.time(),
+                    "ie_params": ie_meta,
                 }
 
             def _apply_signature(img_bytes: bytes, overlays: list[dict]) -> bytes:
@@ -4145,6 +4159,21 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                                 out_bytes = resp.read()
                             if signature_overlays:
                                 out_bytes = _apply_signature(out_bytes, signature_overlays)
+                            try:
+                                import io
+                                from PIL import Image, PngImagePlugin
+                                pil_img = Image.open(io.BytesIO(out_bytes))
+                                png_info = PngImagePlugin.PngInfo()
+                                for k, v in (pil_img.info or {}).items():
+                                    if isinstance(v, str):
+                                        png_info.add_text(k, v)
+                                png_info.add_text("studio_image_edit", json.dumps(ie_meta, ensure_ascii=False))
+                                png_info.add_text("prompt", json.dumps(api_prompt, ensure_ascii=False))
+                                buf = io.BytesIO()
+                                pil_img.save(buf, format="PNG", pnginfo=png_info)
+                                out_bytes = buf.getvalue()
+                            except Exception:
+                                pass
                             saved_filename = info["filename"]
                             if ie_out_dir:
                                 if info.get("type") == "temp" or saved_filename.startswith("ComfyUI_temp_"):
@@ -7267,6 +7296,65 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
             return ie_out_dir, True
         return get_output_dir(), False
 
+    def _extract_ie_params(self, fullpath: str, rel_path: str = "") -> dict:
+        """Extracts Image Edit parameters (studio_image_edit chunk or ComfyUI prompt fallback)."""
+        try:
+            from PIL import Image
+            with Image.open(fullpath) as im:
+                info = im.info or {}
+                raw_ie = info.get("studio_image_edit")
+                if raw_ie:
+                    data = json.loads(raw_ie)
+                    if isinstance(data, dict):
+                        return data
+                raw_prompt = info.get("prompt")
+                if raw_prompt:
+                    pr = json.loads(raw_prompt)
+                    if isinstance(pr, dict):
+                        out: dict = {}
+                        load_nodes = []
+                        for nid, node in pr.items():
+                            if not isinstance(node, dict):
+                                continue
+                            ct = node.get("class_type", "")
+                            inp = node.get("inputs") or {}
+                            if ct == "LoadImage" and inp.get("image"):
+                                try:
+                                    sort_k = int(nid)
+                                except Exception:
+                                    sort_k = 999
+                                load_nodes.append((sort_k, str(inp["image"])))
+                            elif ct == "KSampler":
+                                if inp.get("steps") is not None:
+                                    out["steps"] = inp["steps"]
+                                if inp.get("cfg") is not None:
+                                    out["cfg"] = inp["cfg"]
+                                if inp.get("seed") is not None:
+                                    out["seed"] = inp["seed"]
+                            elif ct == "TextEncodeQwenImageEditPlus":
+                                txt = str(inp.get("prompt") or "").strip()
+                                if nid == "10" or (out.get("prompt") and txt != out.get("prompt")):
+                                    out["negative_prompt"] = txt
+                                elif txt and not out.get("prompt"):
+                                    out["prompt"] = txt
+                        if load_nodes:
+                            load_nodes.sort(key=lambda x: x[0])
+                            out["input_images"] = [img_name for _, img_name in load_nodes[:4]]
+                        base = os.path.basename(rel_path or fullpath)
+                        if "2_1_turbo" in base:
+                            out["version"] = "2.1-turbo"
+                        elif "2_1" in base or "2.1" in base:
+                            out["version"] = "2.1"
+                        elif "2509" in base:
+                            out["version"] = "2509"
+                        elif "2511" in base:
+                            out["version"] = "2511"
+                        if out:
+                            return out
+        except Exception:
+            pass
+        return {}
+
     def handle_image_edit_history(self):
         """Scans Image Edit output directory (or shared output dir filtered to Image Edit files)."""
         target_dir, is_dedicated = self._get_image_edit_gallery_dir()
@@ -7281,14 +7369,16 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
         top_files = []
         for mtime, rel_path, fullpath in files[:50]:
             meta = extract_image_metadata(fullpath)
+            ie_params = self._extract_ie_params(fullpath, rel_path)
             top_files.append({
                 "filename": rel_path,
                 "url": f"{url_prefix}{urllib.parse.quote(rel_path, safe='/')}?t={int(mtime * 1000)}",
                 "mtime": mtime,
-                "prompt": meta.get("positive_prompt", ""),
-                "neg_prompt": meta.get("negative_prompt", ""),
-                "seed": meta.get("seed"),
+                "prompt": ie_params.get("prompt") or meta.get("positive_prompt", ""),
+                "neg_prompt": ie_params.get("negative_prompt") or meta.get("negative_prompt", ""),
+                "seed": ie_params.get("seed") if ie_params.get("seed") is not None else meta.get("seed"),
                 "model": meta.get("model", ""),
+                "ie_params": ie_params,
             })
         self.send_json({"files": top_files, "output_dir": target_dir, "dedicated_dir": is_dedicated})
 

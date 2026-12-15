@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v4.10 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.11 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -185,6 +185,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v4.11:**
+  * **Image Edit — Parameter Persistence & "Load Parameters" (`server.py`, `web/index.html`, `web/app.js`):** Embedded `studio_image_edit` + ComfyUI `prompt` PNG metadata into saved Image Edit outputs (with ComfyUI `prompt` fallback in `_extract_ie_params()`) and added `#ieBtnApplyAllParams` (**Load Parameters**) to restore prompt, negative prompt, model version, sampling settings, and input images 1–4.
+
 * **v4.10:**
   * **Image Edit — Bottom Gallery Strip (`server.py`, `web/index.html`, `web/app.js`):** Added `#ieFilmstripGallery` and the matching `.viewer-actions-row` (*Clear Gallery*, *Reload*, *Collapse Gallery*, *Show in Folder*) below `#ieResultStage`, backed by `/api/image-edit/history`, `/image-edit-output/`, `/api/image-edit/delete_image`, and `/api/image-edit/open_folder` (scoped to Image Edit outputs) with the same behavior as the Image Studio gallery bar.
 
@@ -198,13 +201,13 @@ Nothing is written into your media directories unless you explicitly trigger an 
   * **Models Tab & Plato's Key i18n (`web/index.html`, `web/app.js`):** Added full English/German i18n bindings for `#mmBtnRefresh` (`🔄 Check Status`), `#mmRestartText`, `#mmBtnRestartComfy`, `#mmDownloadStatusText`, `#mmBtnCancelDownload`, `#platoKeyBadge`, and `#selPlatoKey`'s default option.
   * **Flat Theme-Tinted Card Surfaces (`web/style.css`, `web/music/style.css`):** Replaced `linear-gradient(...)` card backgrounds across all modules (`.card`, `.studio-layout-video .card`, `.mm-card`, and MusicMaker `.card`) with a subtle solid `color-mix(in srgb, var(--accent) 6%, ...)` theme tint.
 
+<details>
+<summary>Older releases (v1.21 – v4.06)</summary>
+
 * **v4.06 (v3.96 – v4.06):**
   * **MusicMaker — ACE Flash Engine & FLAC/MP3/WAV Export (`modules/music_maker/music_service.py`, `workflows/music_maker/ace_flash_api.json`, `web/music/index.html`, `web/music/app.js`, `StudioCockpit.spec`):** Added the **ACE Flash** engine (`ace_music_v1_flash_bf16.safetensors`) with `ace_ready` / `ace_missing` detection, selectable **FLAC**, **MP3** (`SaveAudioAdvanced` `V0`), and **WAV** (FFmpeg `pcm_s16le`) export handling (defaulting to FLAC when no format is selected and omitting intermediate `.flac` files when only WAV is requested), and bundled all `workflows/music_maker/*.json` workflows.
   * **Models Tab — MusicMaker, Nodes & German Sync (`web/models_module.js`, `web/index.html`, `web/style.css`, `web/app.js`, `server.py`):** Added **🎵 MusicMaker** (`ace_music_flash` in `MODEL_DOWNLOAD_CATALOG`) and **🧩 Nodes** (`all_packs` in `/api/check_nodes`) sub-tabs to **📦 Models**, removed redundant per-module `Models` tabs from VideoMaker, MusicMaker, and Image Edit, fixed German language synchronization (`studio-language-changed`), and added `--glass-bg` glassmorphism to `.mm-card`.
   * **VideoMaker & Theme Alignment (`web/video_module.js`, `web/style.css`, `web/style_library.js`, `web/prompt_library.js`, `web/index.html`):** Added **➕ Add Clip to Storyboard** to **Quick Clip** and **Long Clip** via `addClipToStoryboard()`, automatic `Scene <N>` renumbering on delete/render (`renumberScenes()`), and dynamic `--accent` / `--accent-rgb` theme tokens across Style Library, Prompt Library, and Prompt Builder.
-
-<details>
-<summary>Older releases (v1.21 – v3.95)</summary>
 
 * **v3.95 (v3.93 – v3.95):**
   * **Central `📦 Models` Tab, Model Detection & Responsive Themed Header Dropdown (`web/models_module.js`, `web/index.html`, `web/style.css`, `web/gif_module.js`, `web/app.js`, `web/video_module.js`, `server.py`, `StudioCockpit.spec`):** Consolidated all model downloads, status checks, Plato's Keys, and optional Custom Node installers into a dedicated main tab (`#moduleModelsView`) separated by module (**Image Studio**, **Image Edit**, **VideoMaker**) with per-package VideoMaker cards, `Required` / `Variant` badges + auto-selected dependencies, **Ideogram 4.6 dev** + quantized/FP8 aliases (FLUX, MOSS, Qwen 2.1, Krea 2), exact matched-filename & local fine-tune detection, a custom theme-matched header dropdown (`#studioNavDropdownMenu`) on overflow, and WSL / `extra_model_paths.yaml` VideoMaker target directory resolution.

@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v4.10 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.11 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -185,6 +185,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v4.11:**
+  * **Image Edit — Parameter-Speicherung & „Parameter laden“ (`server.py`, `web/index.html`, `web/app.js`):** `studio_image_edit`-Metadaten und ComfyUI-`prompt`-Chunks werden jetzt in gespeicherten Image-Edit-PNGs eingebettet (inkl. ComfyUI-`prompt`-Fallback in `_extract_ie_params()`). Über den neuen Button `#ieBtnApplyAllParams` (**Parameter laden**) lassen sich Prompt, Negativ-Prompt, Modellversion, Sampling-Werte und Input-Bilder 1–4 wiederherstellen.
+
 * **v4.10:**
   * **Image Edit — Untere Galerieleiste (`server.py`, `web/index.html`, `web/app.js`):** `#ieFilmstripGallery` sowie die passende `.viewer-actions-row` (*Galerie leeren*, *Neu laden*, *Galerie einklappen*, *Im Ordner zeigen*) unterhalb von `#ieResultStage` ergänzt, angebunden an `/api/image-edit/history`, `/image-edit-output/`, `/api/image-edit/delete_image` und `/api/image-edit/open_folder` (nur Image-Edit-Ergebnisse) mit identischem Verhalten wie im Image-Modul.
 
@@ -198,13 +201,13 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
   * **Modelle-Tab & Plato's Key i18n (`web/index.html`, `web/app.js`):** Vollständige DE/EN-Übersetzungsanbindung für `#mmBtnRefresh` (`🔄 Status prüfen` / `🔄 Check Status`), `#mmRestartText`, `#mmBtnRestartComfy`, `#mmDownloadStatusText`, `#mmBtnCancelDownload`, `#platoKeyBadge` und die Standardoption von `#selPlatoKey` ergänzt.
   * **Flache Theme-getönte Kartenflächen (`web/style.css`, `web/music/style.css`):** `linear-gradient(...)`-Hintergründe bei allen Modulkarten (`.card`, `.studio-layout-video .card`, `.mm-card` sowie MusicMaker `.card`) durch eine dezente, einheitliche `color-mix(in srgb, var(--accent) 6%, ...)`-Theme-Farbe ersetzt.
 
+<details>
+<summary>Ältere Releases (v1.21 – v4.06)</summary>
+
 * **v4.06 (v3.96 – v4.06):**
   * **MusicMaker — ACE-Flash-Engine & FLAC/MP3/WAV-Export (`modules/music_maker/music_service.py`, `workflows/music_maker/ace_flash_api.json`, `web/music/index.html`, `web/music/app.js`, `StudioCockpit.spec`):** Neue **ACE Flash**-Engine (`ace_music_v1_flash_bf16.safetensors`) mit `ace_ready`-/`ace_missing`-Prüfung, wählbarem **FLAC**-, **MP3**- (`SaveAudioAdvanced` `V0`) und **WAV**-Export (FFmpeg `pcm_s16le`, standardmäßig FLAC falls kein Format gewählt ist und ohne Zwischen-`.flac` bei reinem WAV-Export) sowie Bündelung aller `workflows/music_maker/*.json`-Workflows.
   * **Modelle-Tab — MusicMaker, Nodes & deutsche Synchronisation (`web/models_module.js`, `web/index.html`, `web/style.css`, `web/app.js`, `server.py`):** Untertabs **🎵 MusicMaker** (`ace_music_flash` in `MODEL_DOWNLOAD_CATALOG`) und **🧩 Nodes** (`all_packs` in `/api/check_nodes`) in **📦 Modelle** ergänzt, redundante `Models`-Tabs in VideoMaker, MusicMaker und Image Edit entfernt, deutsche Sprachsynchronisation (`studio-language-changed`) korrigiert und `.mm-card` mit `--glass-bg`-Glassmorphismus versehen.
   * **VideoMaker & Theme-Anpassung (`web/video_module.js`, `web/style.css`, `web/style_library.js`, `web/prompt_library.js`, `web/index.html`):** **➕ Zum Storyboard hinzufügen** in **Quick Clip** und **Long Clip** über `addClipToStoryboard()` ergänzt, automatische `Scene <N>`-Neunummerierung beim Löschen/Rendern (`renumberScenes()`) hinzugefügt und Style Library, Prompt-Datenbank sowie Prompt Builder auf dynamische `--accent`-/`--accent-rgb`-Theme-Variablen umgestellt.
-
-<details>
-<summary>Ältere Releases (v1.21 – v3.95)</summary>
 
 * **v3.95 (v3.93 – v3.95):**
   * **Zentraler `📦 Modelle`-Tab, Modellerkennung & thematisiertes Header-Dropdown (`web/models_module.js`, `web/index.html`, `web/style.css`, `web/gif_module.js`, `web/app.js`, `web/video_module.js`, `server.py`, `StudioCockpit.spec`):** Alle Modell-Downloads, Status-Prüfungen, Plato's Keys und optionalen Custom-Node-Installer in einem eigenen Haupt-Tab (`#moduleModelsView`) nach Modulen (**Image Studio**, **Image Edit**, **VideoMaker**) gebündelt — inkl. direkter VideoMaker-Paketkarten, `Pflicht`-/Variante-Badges mit automatischer Abhängigkeits-Auswahl, **Ideogram 4.6 dev** + quantisierten/FP8-Aliasen (FLUX, MOSS, Qwen 2.1, Krea 2), Anzeige gefundener Dateinamen & lokaler Finetunes, eigenem Theme-Dropdown (`#studioNavDropdownMenu`) bei Überlauf sowie WSL-/`extra_model_paths.yaml`-Zielordnererkennung im VideoMaker.

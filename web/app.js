@@ -11186,7 +11186,15 @@ const initImageEditModule = () => {
   const ieBtnRefreshGallery = document.getElementById("ieBtnRefreshGallery");
   const ieBtnToggleGallery = document.getElementById("ieBtnToggleGallery");
   const ieBtnOpenFolder = document.getElementById("ieBtnOpenFolder");
+  const ieBtnApplyAllParams = document.getElementById("ieBtnApplyAllParams");
   let ieActiveImageMeta = null;
+
+  function syncIeApplyParamsBtn() {
+    if (!ieBtnApplyAllParams) return;
+    const p = ieActiveImageMeta && ieActiveImageMeta.ie_params;
+    const hasParams = Boolean(p && typeof p === "object" && Object.keys(p).length > 0);
+    ieBtnApplyAllParams.style.display = hasParams ? "" : "none";
+  }
 
   function updateIeGalleryToggleUI(isCollapsed) {
     if (!ieBtnToggleGallery) return;
@@ -11234,6 +11242,7 @@ const initImageEditModule = () => {
       resImg.style.display = "block";
     }
     if (resPlaceholder) resPlaceholder.style.display = "none";
+    syncIeApplyParamsBtn();
   }
 
   async function deleteImageEditHistoryImage(fileObj) {
@@ -11357,6 +11366,77 @@ const initImageEditModule = () => {
       try {
         await fetch("/api/image-edit/open_folder", { method: "POST" });
       } catch (e) {}
+    });
+  }
+
+  if (ieBtnApplyAllParams) {
+    ieBtnApplyAllParams.addEventListener("click", async () => {
+      const p = ieActiveImageMeta && ieActiveImageMeta.ie_params;
+      if (!p || typeof p !== "object" || Object.keys(p).length === 0) {
+        if (typeof window.showToast === "function") {
+          window.showToast(ieT("ie_toast_no_params", "Keine gespeicherten Parameter in diesem Bild gefunden."), "warn", 3000);
+        }
+        return;
+      }
+      if (p.version && sel) {
+        const hasOpt = Array.from(sel.options).some(o => o.value === p.version);
+        if (hasOpt) {
+          sel.value = p.version;
+          syncVersionUI(false);
+        }
+      }
+      const promptEl = document.getElementById("iePrompt");
+      if (promptEl && p.prompt !== undefined) promptEl.value = p.prompt;
+      const negEl = document.getElementById("ieNegPrompt");
+      if (negEl && p.negative_prompt !== undefined) negEl.value = p.negative_prompt;
+      const stepsEl = document.getElementById("ieSteps");
+      if (stepsEl && p.steps !== undefined && p.steps !== null) {
+        stepsEl.value = String(p.steps);
+        const sv = document.getElementById("ieStepsVal");
+        if (sv) sv.textContent = String(p.steps);
+      }
+      const cfgEl = document.getElementById("ieCfg");
+      if (cfgEl && p.cfg !== undefined && p.cfg !== null) {
+        cfgEl.value = String(p.cfg);
+        const cv = document.getElementById("ieCfgVal");
+        if (cv) cv.textContent = String(p.cfg);
+      }
+      const seedEl = document.getElementById("ieSeed");
+      if (seedEl && p.seed !== undefined && p.seed !== null) seedEl.value = String(p.seed);
+      const loraEl = document.getElementById("ieLoraMode");
+      if (loraEl && p.lora_mode) loraEl.value = p.lora_mode;
+      const sizeEl = document.getElementById("ieOutputSize");
+      if (sizeEl && p.target_size) sizeEl.value = p.target_size;
+      if (ieChkSig && p.with_signature !== undefined) {
+        ieChkSig.checked = Boolean(p.with_signature);
+        try { localStorage.setItem("sc_ie_with_signature", ieChkSig.checked ? "1" : "0"); } catch (_) {}
+      }
+      saveIeState();
+
+      // Restore Input Images 1-4 from ComfyUI input/ if available
+      const inImgs = Array.isArray(p.input_images) ? p.input_images : [];
+      document.querySelectorAll("#moduleImageEditView .ie-slot").forEach((slotEl) => {
+        const inp = slotEl.querySelector(".ie-file");
+        if (inp) inp.value = "";
+        setSlot(slotEl, "", "");
+      });
+      let restoredCount = 0;
+      for (let idx = 0; idx < Math.min(inImgs.length, 4); idx++) {
+        const imgName = inImgs[idx];
+        if (!imgName) continue;
+        const slotEl = document.querySelector(`#moduleImageEditView .ie-slot[data-slot="${idx + 1}"]`);
+        if (!slotEl) continue;
+        const viewUrl = `/proxy/comfy/view?filename=${encodeURIComponent(imgName)}&type=input`;
+        await setSlotFromUrl(slotEl, viewUrl);
+        if (slotEl.dataset.b64) restoredCount++;
+      }
+
+      if (typeof window.showToast === "function") {
+        const msg = restoredCount > 0
+          ? ieT("ie_toast_params_loaded_imgs", `Parameter & ${restoredCount} Input-Bild(er) geladen.`).replace("{n}", String(restoredCount))
+          : ieT("ie_toast_params_loaded", "Parameter geladen.");
+        window.showToast(msg, "success", 2500);
+      }
     });
   }
 
@@ -11561,6 +11641,8 @@ const initImageEditModule = () => {
             resImg.style.display = "block";
           }
           if (resPlaceholder) resPlaceholder.style.display = "none";
+          if (data.filename) ieActiveImageMeta = { filename: data.filename, url: data.image_url, ie_params: data.ie_params || {} };
+          syncIeApplyParamsBtn();
           loadImageEditGallery(true);
           const doneMsg = ieT("ie_status_done", "Fertig");
           setStatus(doneMsg, "#22c55e");
@@ -11618,6 +11700,8 @@ const initImageEditModule = () => {
           resImg.style.display = "block";
         }
         if (resPlaceholder) resPlaceholder.style.display = "none";
+        if (jobResult.filename) ieActiveImageMeta = { filename: jobResult.filename, url: jobResult.image_url, ie_params: jobResult.ie_params || {} };
+        syncIeApplyParamsBtn();
         loadImageEditGallery(true);
         const doneMsg = ieT("ie_status_done", "Fertig");
         setStatus(doneMsg, "#22c55e");

@@ -2,6 +2,12 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.11] – 2026-12-15
+### Image Edit — Parameter Persistence & "Load Parameters"
+- **Image Edit Metadata & Restore (`server.py`, `web/index.html`, `web/app.js`):**
+  - Embedded `studio_image_edit` JSON metadata and the ComfyUI `prompt` chunk into saved Image Edit PNG outputs (`_extract_ie_params()` also parses ComfyUI `prompt` chunks as a fallback for existing ComfyUI-saved edits).
+  - Added `#ieBtnApplyAllParams` (**Load Parameters** / **Parameter laden**) to the Image Edit gallery action bar to restore model version, prompt, negative prompt, steps, CFG, seed, Lightning LoRA, output size, signature toggle, and input images 1–4 from ComfyUI `input/`.
+
 ## [v4.10] – 2026-12-15
 ### Image Edit — Bottom Gallery Strip
 - **Image Edit Gallery Bar (`server.py`, `web/index.html`, `web/app.js`):**
