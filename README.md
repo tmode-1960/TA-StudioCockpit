@@ -31,6 +31,21 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
 
 </details>
 
+### ✏️ Image Edit
+* **Multi-Image Input (Up to 4 Images):** Upload or drag-and-drop 1 required base image plus up to 3 optional reference images (`PNG`, `JPG`, `WEBP`) for targeted edits and multi-image composition.
+* **Natural-Language Edit Instructions:** Describe the desired changes in plain text under **Edit Instruction** with an optional **Negative Prompt** to exclude unwanted elements.
+* **Result Viewer & Session Gallery:** Inspect generated edits in the main **Result** viewport with a collapsible bottom session gallery, **Reload**, **Clear Gallery**, and 1-click **Show in Folder**.
+
+![Image Edit — Multi-Image Input, Edit Instructions & Result Viewer](assets/Modul-Image-Edit-1.jpg)
+
+<details>
+<summary>Technical details (Image Edit)</summary>
+
+* **Workflow & Backends:** Runs dedicated ComfyUI image-editing workflows with 1–4 image inputs and instruction-driven conditioning.
+* **Quick Access:** Supports drag-and-drop or file browser selection per image slot and stores outputs directly in your configured output directory.
+
+</details>
+
 ### 🖼️ Gallery
 * **Fast Multi-Root Indexer:** Browse local images and videos (`.png`, `.jpg`, `.webp`, `.mp4`, `.webm`, `.mov`) across multiple persisted root folders with a persistent JPEG/FFmpeg thumbnail cache and infinite scroll auto-loading.
 * **Flexible Views & Organization:** Switch between **Masonry**, **1:1 Grid**, and **Explorer Rows** with live layout tuning, custom user folders, favorites, search/filtering, and a personal-notes filter.

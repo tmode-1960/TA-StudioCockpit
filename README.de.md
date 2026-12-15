@@ -31,6 +31,21 @@ Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverw
 
 </details>
 
+### ✏️ Image Edit
+* **Multi-Image-Input (bis zu 4 Bilder):** Lade 1 erforderliches Basisbild sowie bis zu 3 optionale Referenzbilder (`PNG`, `JPG`, `WEBP`) per Klick oder Drag-and-Drop für gezielte Bearbeitungen und Multi-Image-Kompositionen.
+* **Natürliche Edit-Anweisungen:** Beschreibe gewünschte Änderungen im Klartext unter **Edit Instruction**, ergänzt durch einen optionalen **Negative Prompt** zum Ausschließen unerwünschter Elemente.
+* **Result-Viewer & Session-Galerie:** Prüfe Ergebnisse direkt im **Result**-Viewport inklusive einklappbarer Session-Galerie, **Reload**, **Clear Gallery** und 1-Klick **Show in Folder**.
+
+![Image Edit — Multi-Image-Input, Edit-Anweisungen & Result-Viewer](assets/Modul-Image-Edit-1.jpg)
+
+<details>
+<summary>Technische Details (Image Edit)</summary>
+
+* **Workflow & Backends:** Nutzt dedizierte ComfyUI-Image-Editing-Workflows mit 1–4 Bildeingängen und anweisungsbasiertem Conditioning.
+* **Schnellzugriff:** Unterstützt Drag-and-Drop oder Dateiauswahl pro Bild-Slot und speichert Ergebnisse direkt im konfigurierten Ausgabeordner.
+
+</details>
+
 ### 🖼️ Gallery
 * **Schneller Multi-Root-Indexer:** Durchsuche lokale Bilder und Videos (`.png`, `.jpg`, `.webp`, `.mp4`, `.webm`, `.mov`) über mehrere gespeicherte Root-Ordner hinweg mit persistentem JPEG/FFmpeg-Thumbnail-Cache und automatischem Nachladen per Infinite Scroll.
 * **Flexible Ansichten & Organisation:** Wechsle zwischen **Masonry**, **1:1 Grid** und **Explorer Rows** mit Live-Layout-Anpassung, eigenen Benutzerordnern, Favoriten, Suche/Filterung und einem Filter für persönliche Notizen.
