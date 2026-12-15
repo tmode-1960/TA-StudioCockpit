@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v4.12 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.13 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -185,6 +185,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v4.13:**
+  * **Image Studio Vollbild — Galerie-HUD, Slideshow & Anzeigedauer-Einstellung (`server.py`, `web/index.html`, `web/style.css`, `web/app.js`, `web/gallery_module.js`):** `#viewerFullscreenHud` im Stil der Galerie-Pure-View-Leiste oben rechts umgesetzt (**▶ Slideshow** + **✕ Vollbild beenden**), eine einstellbare **Slideshow-Anzeigedauer (Sekunden)** (`#inpSlideshowInterval` / `slideshow_interval_sec`, Standard `3.5s`) in den Einstellungen ergänzt und sowohl für Image Studio als auch für die Galerie-Slideshow angebunden.
+
 * **v4.12:**
   * **Image Studio — Vollbild-Beenden-Button (`web/index.html`, `web/style.css`, `web/app.js`):** `#btnExitFullscreen` (`.viewer-exit-fullscreen`) oben rechts in `#viewerCanvas` ergänzt; wird automatisch im Zustand `.viewer-canvas:fullscreen` mit Verkleinern-SVG-Icon und DE/EN-Tooltip (`btn_exit_fullscreen_title`) eingeblendet.
 
@@ -197,11 +200,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v4.09:**
   * **Galerie Full Screen View — Verkleinern-Icon (`web/gallery_module.js`):** `updateLbPureButton()` zeigt im aktiven Full-Screen-/Pure-View-Modus nun ein klares Verkleinern-SVG-Icon oben rechts auf `#btnGalLbPure` an.
 
+<details>
+<summary>Ältere Releases (v1.21 – v4.08)</summary>
+
 * **v4.08:**
   * **Image2Prompt — Hinweis für inaktiven Style-Prompt (`web/index.html`, `web/app.js`):** `#additionalPromptGroup` wird im `Image2Prompt (I2I)`-Modus abgeblendet, `#txtAdditionalPrompt` deaktiviert und `#badgeAdditionalPrompt` auf `Bei Image2Prompt inaktiv` gesetzt, damit sofort erkennbar ist, dass der Style-Prompt in diesem Modus nicht angewendet wird.
-
-<details>
-<summary>Ältere Releases (v1.21 – v4.07)</summary>
 
 * **v4.07:**
   * **Modelle-Tab & Plato's Key i18n (`web/index.html`, `web/app.js`):** Vollständige DE/EN-Übersetzungsanbindung für `#mmBtnRefresh` (`🔄 Status prüfen` / `🔄 Check Status`), `#mmRestartText`, `#mmBtnRestartComfy`, `#mmDownloadStatusText`, `#mmBtnCancelDownload`, `#platoKeyBadge` und die Standardoption von `#selPlatoKey` ergänzt.

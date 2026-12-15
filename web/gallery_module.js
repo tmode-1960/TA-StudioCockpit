@@ -1633,6 +1633,9 @@
       lbSlideshowTimer = null;
     }
     if (active && state.items.length > 1) {
+      const intervalMs = typeof window.getSlideshowIntervalMs === "function"
+        ? window.getSlideshowIntervalMs()
+        : 3500;
       lbSlideshowTimer = setInterval(() => {
         if ($("galLightbox")?.hidden) {
           toggleLbSlideshow(false);
@@ -1640,7 +1643,7 @@
         }
         const nextIdx = (state.lbIndex + 1) % state.items.length;
         openLightbox(nextIdx);
-      }, 3500);
+      }, intervalMs);
     }
     $("btnGalLbSlideshow")?.classList.toggle("active", !!lbSlideshowTimer);
   }

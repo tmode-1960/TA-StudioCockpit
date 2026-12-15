@@ -2144,33 +2144,41 @@ input[type="range"] {
   transform: translateY(-1px);
 }
 
-.viewer-exit-fullscreen {
+.viewer-fs-hud {
   position: absolute;
-  top: 18px;
-  right: 18px;
+  top: 16px;
+  right: 16px;
   z-index: 30;
   display: none;
   align-items: center;
-  justify-content: center;
-  width: 38px;
-  height: 38px;
-  border-radius: 999px;
+  gap: 4px;
+  padding: 4px 6px;
+  border-radius: 10px;
   border: 1px solid rgba(255, 255, 255, 0.22);
-  background: rgba(15, 17, 24, 0.84);
+  background: rgba(15, 17, 23, 0.88);
   backdrop-filter: blur(8px);
-  color: #e6e9f2;
-  cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+  opacity: 0.92;
+  transition: opacity 0.15s ease, background 0.15s ease;
 }
 
-.viewer-exit-fullscreen:hover {
-  background: rgba(30, 35, 48, 0.96);
-  border-color: rgba(var(--accent-rgb, 124, 92, 255), 0.85);
-  transform: scale(1.06);
+.viewer-fs-hud:hover {
+  opacity: 1;
 }
 
-.viewer-canvas:fullscreen .viewer-exit-fullscreen {
-  display: inline-flex;
+.viewer-fs-hud #btnExitFullscreen.active {
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  padding: 6px 12px;
+  font-size: 12.5px;
+}
+
+.viewer-fs-hud #btnExitFullscreen.active:hover {
+  background: var(--accent);
+}
+
+.viewer-canvas:fullscreen .viewer-fs-hud {
+  display: flex;
 }
 
 /* Empty State */

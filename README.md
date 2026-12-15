@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v4.12 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.13 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -185,6 +185,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v4.13:**
+  * **Image Studio Fullscreen — Gallery-Style HUD, Slideshow & Interval Setting (`server.py`, `web/index.html`, `web/style.css`, `web/app.js`, `web/gallery_module.js`):** Updated `#viewerFullscreenHud` to match Gallery Pure View's top-right pill bar (**▶ Slideshow** + **✕ Exit Full View**), added a configurable **Slideshow interval (seconds)** (`#inpSlideshowInterval` / `slideshow_interval_sec`, default `3.5s`) in Settings, and connected it to both Image Studio Fullscreen and Gallery Lightbox slideshows.
+
 * **v4.12:**
   * **Image Studio — Exit Fullscreen Button (`web/index.html`, `web/style.css`, `web/app.js`):** Added `#btnExitFullscreen` (`.viewer-exit-fullscreen`) in the top-right corner of `#viewerCanvas`, visible when `.viewer-canvas:fullscreen` is active, with a shrink SVG icon and DE/EN tooltip (`btn_exit_fullscreen_title`).
 
@@ -197,11 +200,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v4.09:**
   * **Gallery Full Screen View — Shrink Icon (`web/gallery_module.js`):** Updated `updateLbPureButton()` so `#btnGalLbPure` displays a clean inward-pointing shrink SVG icon in the top-right corner when Full Screen / Pure View is active.
 
+<details>
+<summary>Older releases (v1.21 – v4.08)</summary>
+
 * **v4.08:**
   * **Image2Prompt — Inactive Style Prompt Indicator (`web/index.html`, `web/app.js`):** Dimmed `#additionalPromptGroup`, disabled `#txtAdditionalPrompt`, and updated `#badgeAdditionalPrompt` (`Inactive in Image2Prompt`) when `Image2Prompt (I2I)` mode is active so it is immediately clear that the Style Prompt is not applied in this mode.
-
-<details>
-<summary>Older releases (v1.21 – v4.07)</summary>
 
 * **v4.07:**
   * **Models Tab & Plato's Key i18n (`web/index.html`, `web/app.js`):** Added full English/German i18n bindings for `#mmBtnRefresh` (`🔄 Check Status`), `#mmRestartText`, `#mmBtnRestartComfy`, `#mmDownloadStatusText`, `#mmBtnCancelDownload`, `#platoKeyBadge`, and `#selPlatoKey`'s default option.

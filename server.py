@@ -41,7 +41,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "4.12"
+APP_VERSION = "4.13"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -352,7 +352,7 @@ ALLOWED_CONFIG_KEYS = {
     "language", "theme_base", "theme_accent", "theme_custom_accent", "confirm_close",
     "deleted_default_model_presets", "deleted_default_sampler_presets",
     "custom_res_presets", "ui_state", "comfy_dir", "last_i2i_dir", "window",
-    "llm_provider", "ollama_model", "gemini_model", "civitai_auto_embed",
+    "llm_provider", "ollama_model", "gemini_model", "civitai_auto_embed", "slideshow_interval_sec",
 }
 
 

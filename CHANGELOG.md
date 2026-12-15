@@ -2,6 +2,13 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.13] – 2026-12-15
+### Image Studio Fullscreen — Gallery-Style HUD, Slideshow & Interval Setting
+- **Image Studio Fullscreen HUD (`web/index.html`, `web/style.css`, `web/app.js`):**
+  - Replaced the single exit icon with `#viewerFullscreenHud` (`.viewer-fs-hud`), matching Gallery Pure View's top-right pill bar with **▶ Slideshow** (`#btnViewerFsSlideshow`, cycling through `#filmstripGallery`) and **✕ Exit Full View** / **✕ Vollbild beenden** (`#btnExitFullscreen`).
+- **Configurable Slideshow Interval (`server.py`, `web/index.html`, `web/app.js`, `web/gallery_module.js`):**
+  - Added **Slideshow interval (seconds)** (`#inpSlideshowInterval` / `slideshow_interval_sec`, default `3.5s`, range `1–60s`) to Settings (`#settingsModal`) and wired `window.getSlideshowIntervalMs()` to both Image Studio Fullscreen Slideshow and Gallery Lightbox Slideshow.
+
 ## [v4.12] – 2026-12-15
 ### Image Studio — Exit Fullscreen Button
 - **Image Viewer Fullscreen (`web/index.html`, `web/style.css`, `web/app.js`):**

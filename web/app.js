@@ -496,7 +496,11 @@
       btn_open_folder_title: "Im Explorer anzeigen",
       btn_fullscreen: "⛶ Vollbild",
       btn_fullscreen_title: "Vollbild-Vorschau",
+      btn_exit_fullscreen: "✕ Vollbild beenden",
       btn_exit_fullscreen_title: "Vollbild beenden (Esc)",
+      lb_slideshow_btn: "▶ Slideshow",
+      lb_slideshow_title: "Slideshow starten/stoppen",
+      settings_slideshow_interval: "Slideshow-Anzeigedauer (Sekunden)",
       btn_zoom_reset_title: "Zoom zurücksetzen (Doppelklick)",
       gallery_empty: "Keine Bilder im Ausgabeordner vorhanden.",
       gallery_no_output_dir: "Kein Ausgabeordner konfiguriert (siehe Einstellungen).",
@@ -1258,7 +1262,11 @@
       btn_open_folder_title: "Show in Windows Explorer",
       btn_fullscreen: "⛶ Fullscreen",
       btn_fullscreen_title: "Fullscreen preview",
+      btn_exit_fullscreen: "✕ Exit Full View",
       btn_exit_fullscreen_title: "Exit Fullscreen (Esc)",
+      lb_slideshow_btn: "▶ Slideshow",
+      lb_slideshow_title: "Start/Stop Slideshow",
+      settings_slideshow_interval: "Slideshow interval (seconds)",
       btn_zoom_reset_title: "Reset zoom (double-click)",
       gallery_empty: "No images found in output folder.",
       gallery_no_output_dir: "No output folder configured (see Settings).",
@@ -7715,11 +7723,70 @@
     });
   }
 
-  // Fullscreen Viewer Toggle
+  // Fullscreen Viewer Toggle & Slideshow
+  const inpSlideshowInterval = document.getElementById("inpSlideshowInterval");
+  window.getSlideshowIntervalMs = function () {
+    let sec = parseFloat(inpSlideshowInterval ? inpSlideshowInterval.value : "");
+    if (!Number.isFinite(sec)) {
+      try { sec = parseFloat(localStorage.getItem("tAStudio.slideshow_interval_sec") || ""); } catch (_) {}
+    }
+    if (!Number.isFinite(sec)) sec = 3.5;
+    sec = Math.max(1, Math.min(60, sec));
+    return Math.round(sec * 1000);
+  };
+
   const btnExitFullscreen = document.getElementById("btnExitFullscreen");
+  const btnViewerFsSlideshow = document.getElementById("btnViewerFsSlideshow");
+  let viewerFsSlideshowTimer = null;
+
+  function toggleViewerFsSlideshow(force) {
+    const active = typeof force === "boolean" ? force : !viewerFsSlideshowTimer;
+    if (viewerFsSlideshowTimer) {
+      clearInterval(viewerFsSlideshowTimer);
+      viewerFsSlideshowTimer = null;
+    }
+    if (active && filmstripGallery) {
+      const items = Array.from(filmstripGallery.querySelectorAll(".filmstrip-item"));
+      if (items.length > 1) {
+        const intervalMs = window.getSlideshowIntervalMs();
+        viewerFsSlideshowTimer = setInterval(() => {
+          if (!document.fullscreenElement) {
+            toggleViewerFsSlideshow(false);
+            return;
+          }
+          const curItems = Array.from(filmstripGallery.querySelectorAll(".filmstrip-item"));
+          if (curItems.length < 2) {
+            toggleViewerFsSlideshow(false);
+            return;
+          }
+          const curIdx = curItems.findIndex((el) => el.classList.contains("active"));
+          const nextIdx = curIdx >= 0 ? (curIdx + 1) % curItems.length : 0;
+          curItems[nextIdx].click();
+        }, intervalMs);
+      }
+    }
+    if (btnViewerFsSlideshow) {
+      btnViewerFsSlideshow.classList.toggle("active", !!viewerFsSlideshowTimer);
+    }
+  }
+
+  if (btnViewerFsSlideshow) {
+    btnViewerFsSlideshow.addEventListener("click", (e) => {
+      e.stopPropagation();
+      toggleViewerFsSlideshow();
+    });
+  }
+
+  document.addEventListener("fullscreenchange", () => {
+    if (!document.fullscreenElement) {
+      toggleViewerFsSlideshow(false);
+    }
+  });
+
   if (btnExitFullscreen) {
     btnExitFullscreen.addEventListener("click", (e) => {
       e.stopPropagation();
+      toggleViewerFsSlideshow(false);
       if (document.fullscreenElement) {
         document.exitFullscreen().catch(() => {});
       }
@@ -8841,6 +8908,7 @@
         output_dir: inpOutputDir ? inpOutputDir.value.trim() : "",
         video_output_dir: inpVideoOutputDir ? inpVideoOutputDir.value.trim() : "",
         image_edit_output_dir: inpImageEditOutputDir ? inpImageEditOutputDir.value.trim() : "",
+        slideshow_interval_sec: inpSlideshowInterval ? Math.max(1, Math.min(60, parseFloat(inpSlideshowInterval.value) || 3.5)) : 3.5,
         music_output_dir: inpMusicOutputDir ? inpMusicOutputDir.value.trim() : "",
         lms_url: inpLmsUrl ? inpLmsUrl.value.trim().replace(/\/+$/, "") : "",
         ollama_url: inpOllamaUrl ? inpOllamaUrl.value.trim().replace(/\/+$/, "") : "",
@@ -10236,6 +10304,12 @@
         if (inpOutputDir) inpOutputDir.value = cfg.output_dir || "";
         if (inpVideoOutputDir) inpVideoOutputDir.value = cfg.video_output_dir || "";
         if (inpImageEditOutputDir) inpImageEditOutputDir.value = cfg.image_edit_output_dir || "";
+        if (inpSlideshowInterval) {
+          const sv = parseFloat(cfg.slideshow_interval_sec);
+          const validSec = Number.isFinite(sv) ? Math.max(1, Math.min(60, sv)) : 3.5;
+          inpSlideshowInterval.value = String(validSec);
+          try { localStorage.setItem("tAStudio.slideshow_interval_sec", String(validSec)); } catch (_) {}
+        }
         if (inpMusicOutputDir) inpMusicOutputDir.value = cfg.music_output_dir || "";
         if (inpLmsUrl) inpLmsUrl.value = cfg.lms_url || "http://127.0.0.1:1234";
         if (inpOllamaUrl) inpOllamaUrl.value = cfg.ollama_url || "http://127.0.0.1:11434";
