@@ -11187,13 +11187,14 @@ const initImageEditModule = () => {
   const ieBtnToggleGallery = document.getElementById("ieBtnToggleGallery");
   const ieBtnOpenFolder = document.getElementById("ieBtnOpenFolder");
   const ieBtnApplyAllParams = document.getElementById("ieBtnApplyAllParams");
+  const ieViewerIconToolbar = document.getElementById("ieViewerIconToolbar");
   let ieActiveImageMeta = null;
 
   function syncIeApplyParamsBtn() {
-    if (!ieBtnApplyAllParams) return;
+    if (!ieViewerIconToolbar) return;
     const p = ieActiveImageMeta && ieActiveImageMeta.ie_params;
     const hasParams = Boolean(p && typeof p === "object" && Object.keys(p).length > 0);
-    ieBtnApplyAllParams.style.display = hasParams ? "" : "none";
+    ieViewerIconToolbar.style.display = hasParams ? "flex" : "none";
   }
 
   function updateIeGalleryToggleUI(isCollapsed) {
