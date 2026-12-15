@@ -9542,6 +9542,7 @@
   const confirmDeleteThumb = document.getElementById("confirmDeleteThumb");
   const confirmDeleteFilename = document.getElementById("confirmDeleteFilename");
 
+  window.promptConfirmDelete = promptConfirmDelete;
   function promptConfirmDelete(fileObj) {
     return new Promise((resolve) => {
       if (!confirmDeleteModal) {
@@ -11190,15 +11191,15 @@ const initImageEditModule = () => {
   function updateIeGalleryToggleUI(isCollapsed) {
     if (!ieBtnToggleGallery) return;
     const labelEl = ieBtnToggleGallery.querySelector(".btn-label") || ieBtnToggleGallery;
-    const shortWord = t("nav_gallery", "Galerie");
+    const shortWord = ieT("nav_gallery", "Galerie");
     if (isCollapsed) {
-      labelEl.textContent = t("btn_expand_gallery", "Galerie anzeigen");
+      labelEl.textContent = ieT("btn_expand_gallery", "Galerie anzeigen");
       ieBtnToggleGallery.dataset.compactLabel = shortWord;
-      ieBtnToggleGallery.title = t("btn_expand_gallery_title", "Galerieleiste ausklappen");
+      ieBtnToggleGallery.title = ieT("btn_expand_gallery_title", "Galerieleiste ausklappen");
     } else {
-      labelEl.textContent = t("btn_collapse_gallery", "Galerie einklappen");
+      labelEl.textContent = ieT("btn_collapse_gallery", "Galerie einklappen");
       ieBtnToggleGallery.dataset.compactLabel = shortWord;
-      ieBtnToggleGallery.title = t("btn_collapse_gallery_title", "Galerieleiste einklappen");
+      ieBtnToggleGallery.title = ieT("btn_collapse_gallery_title", "Galerieleiste einklappen");
     }
     const svg = ieBtnToggleGallery.querySelector("svg");
     if (svg) svg.style.transform = isCollapsed ? "rotate(180deg)" : "";
@@ -11237,7 +11238,9 @@ const initImageEditModule = () => {
 
   async function deleteImageEditHistoryImage(fileObj) {
     if (!fileObj || !fileObj.filename) return;
-    const confirmed = await promptConfirmDelete(fileObj);
+    const confirmed = typeof window.promptConfirmDelete === "function"
+      ? await window.promptConfirmDelete(fileObj)
+      : window.confirm(`"${fileObj.filename}" löschen?`);
     if (!confirmed) return;
     try {
       const res = await fetch("/api/image-edit/delete_image", {
@@ -11246,14 +11249,20 @@ const initImageEditModule = () => {
         body: JSON.stringify({ filename: fileObj.filename }),
       });
       if (res.ok) {
-        showToast(t("toast_image_deleted", `Bild "${fileObj.filename}" wurde gelöscht.`).replace("{filename}", fileObj.filename), "info", 2500);
+        if (typeof window.showToast === "function") {
+          window.showToast(ieT("toast_image_deleted", `Bild "${fileObj.filename}" wurde gelöscht.`).replace("{filename}", fileObj.filename), "info", 2500);
+        }
         await loadImageEditGallery();
       } else {
         const err = await res.json().catch(() => ({}));
-        showToast(t("toast_delete_error", "Fehler beim Löschen: ") + (err.error || res.statusText), "error", 4000);
+        if (typeof window.showToast === "function") {
+          window.showToast(ieT("toast_delete_error", "Fehler beim Löschen: ") + (err.error || res.statusText), "error", 4000);
+        }
       }
     } catch (e) {
-      showToast(t("toast_delete_error", "Fehler beim Löschen: ") + e.message, "error", 4000);
+      if (typeof window.showToast === "function") {
+        window.showToast(ieT("toast_delete_error", "Fehler beim Löschen: ") + e.message, "error", 4000);
+      }
     }
   }
 
@@ -11268,8 +11277,8 @@ const initImageEditModule = () => {
       if (files.length === 0 && !preserveActivePreview) {
         const emptyStateKey = data.output_dir ? "empty" : "no_output_dir";
         const emptyMsg = data.output_dir
-          ? t("gallery_empty", "Keine Bilder im Ausgabeordner vorhanden.")
-          : t("gallery_no_output_dir", "Kein Ausgabeordner konfiguriert (siehe Einstellungen).");
+          ? ieT("gallery_empty", "Keine Bilder im Ausgabeordner vorhanden.")
+          : ieT("gallery_no_output_dir", "Kein Ausgabeordner konfiguriert (siehe Einstellungen).");
         ieFilmstripGallery.innerHTML = `
           <div data-empty-state="${emptyStateKey}" style="color:var(--text-muted); font-size:12px; padding: 0 16px; white-space:nowrap; display:flex; align-items:center;">
             <span>${emptyMsg}</span>
@@ -11297,7 +11306,7 @@ const initImageEditModule = () => {
         delBtn.type = "button";
         delBtn.className = "filmstrip-del-btn";
         delBtn.dataset.filename = fileObj.filename;
-        delBtn.title = t("delete_btn_title", `"${fileObj.filename}" von Festplatte & Galerie löschen`).replace("{filename}", fileObj.filename);
+        delBtn.title = ieT("delete_btn_title", `"${fileObj.filename}" von Festplatte & Galerie löschen`).replace("{filename}", fileObj.filename);
         delBtn.innerHTML = "🗑️";
         delBtn.addEventListener("click", (e) => {
           e.stopPropagation();
@@ -11320,8 +11329,8 @@ const initImageEditModule = () => {
     ieBtnClearGallery.addEventListener("click", () => {
       ieFilmstripGallery.innerHTML = `
         <div data-empty-state="cleared" style="color:var(--text-muted); font-size:12px; padding: 0 16px; white-space:nowrap; display:flex; align-items:center; gap:10px;">
-          <span>🧹 ${t("gallery_cleared", "Galerieansicht geleert. (Alle Dateien bleiben sicher auf deiner Festplatte erhalten.)")}</span>
-          <button type="button" class="btn-action" id="ieBtnRestoreGalleryHint" style="padding: 3px 8px; font-size: 11px;">🔄 ${t("gallery_restore_hint", "Bilder neu laden")}</button>
+          <span>🧹 ${ieT("gallery_cleared", "Galerieansicht geleert. (Alle Dateien bleiben sicher auf deiner Festplatte erhalten.)")}</span>
+          <button type="button" class="btn-action" id="ieBtnRestoreGalleryHint" style="padding: 3px 8px; font-size: 11px;">🔄 ${ieT("gallery_restore_hint", "Bilder neu laden")}</button>
         </div>
       `;
       const restoreBtn = document.getElementById("ieBtnRestoreGalleryHint");
@@ -11329,17 +11338,17 @@ const initImageEditModule = () => {
         restoreBtn.addEventListener("click", () => loadImageEditGallery());
       }
       const lbl = ieBtnClearGallery.querySelector(".btn-label") || ieBtnClearGallery;
-      lbl.textContent = t("toast_cleared", "✓ Geleert!");
-      setTimeout(() => { lbl.textContent = t("btn_clear_gallery", "Galerie leeren"); }, 1500);
+      lbl.textContent = ieT("toast_cleared", "✓ Geleert!");
+      setTimeout(() => { lbl.textContent = ieT("btn_clear_gallery", "Galerie leeren"); }, 1500);
     });
   }
 
   if (ieBtnRefreshGallery) {
     ieBtnRefreshGallery.addEventListener("click", async () => {
       const lbl = ieBtnRefreshGallery.querySelector(".btn-label") || ieBtnRefreshGallery;
-      lbl.textContent = t("loading_status", "Lade...");
+      lbl.textContent = ieT("loading_status", "Lade...");
       await loadImageEditGallery(true);
-      lbl.textContent = t("btn_refresh_gallery", "Neu laden");
+      lbl.textContent = ieT("btn_refresh_gallery", "Neu laden");
     });
   }
 
