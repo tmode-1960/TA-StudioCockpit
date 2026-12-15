@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>thomo.ART StudioCockpit v4.09 (FLEXMOD Edition)</title>
+  <title>thomo.ART StudioCockpit v4.10 (FLEXMOD Edition)</title>
   <link rel="icon" type="image/png" href="/logo.png?v=1.45">
   <link rel="icon" href="/favicon.ico?v=1.45">
   <script>
@@ -3601,11 +3601,22 @@
         </div>
 
         <div id="ieTabResult" style="flex:1; display:flex; flex-direction:column; max-height:calc(100vh - 170px);">
-          <div id="ieResultStage" style="flex:1; display:flex; align-items:center; justify-content:center; min-height:300px; max-height:calc(100vh - 170px); border:1px dashed var(--border, #2a2f3a); border-radius:10px; overflow:hidden; position:relative; user-select:none;">
+          <div id="ieResultStage" style="flex:1; display:flex; align-items:center; justify-content:center; min-height:240px; border:1px dashed var(--border, #2a2f3a); border-radius:10px; overflow:hidden; position:relative; user-select:none;">
             <span id="ieResultPlaceholder" data-i18n="ie_result_empty" style="color:var(--mute, #9aa4b2);">Noch kein bearbeitetes Bild erzeugt.</span>
             <img id="ieResultImg" alt="Ergebnis" draggable="false" style="display:none; max-width:100%; max-height:100%; object-fit:contain; transform-origin:center center; transition:transform 0.05s linear;">
             <button class="viewer-zoom-badge" id="ieZoomBadge" type="button" style="display:none;" title="Zoom zurücksetzen (Doppelklick)" data-i18n-title="btn_zoom_reset_title">🔍 100% ✕</button>
           </div>
+          <div class="viewer-actions-row" style="margin-top:8px;">
+            <div class="action-group">
+              <button class="btn-action btn-compact-icon" id="ieBtnClearGallery" title="Galerieansicht leeren (Dateien auf der Festplatte bleiben sicher erhalten)" data-i18n-title="btn_clear_gallery_title"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg> <span class="btn-label" data-i18n="btn_clear_gallery">Galerie leeren</span></button>
+              <button class="btn-action btn-compact-icon" id="ieBtnRefreshGallery" title="Bilder aus Ausgabeordner neu laden" data-i18n-title="btn_refresh_gallery_title"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg> <span class="btn-label" data-i18n="btn_refresh_gallery">Neu laden</span></button>
+              <button class="btn-action btn-compact-short" id="ieBtnToggleGallery" data-compact-label="Galerie" title="Galerieleiste ein- oder ausklappen" data-i18n-title="btn_collapse_gallery_title"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg> <span class="btn-label" data-i18n="btn_collapse_gallery">Galerie einklappen</span></button>
+            </div>
+            <div class="action-group">
+              <button class="btn-action btn-compact-icon" id="ieBtnOpenFolder" data-compact-icon="📁" title="Im Explorer anzeigen" data-i18n-title="btn_open_folder_title"><span class="btn-label" data-i18n="btn_open_folder">📁 Im Ordner zeigen</span></button>
+            </div>
+          </div>
+          <div class="filmstrip" id="ieFilmstripGallery" style="margin-top:8px;"></div>
         </div>
 
         <div id="ieTabModels" style="display:none; flex:1; flex-direction:column; gap:12px;">
@@ -4451,7 +4462,7 @@
   <!-- Toast Notification Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="/app.js?v=4.09"></script>
+  <script src="/app.js?v=4.10"></script>
   <script src="/gif_module.js?v=0.79"></script>
   <script src="/gallery_module.js?v=6"></script>
   <script src="/video_module.js?v=1.00"></script>

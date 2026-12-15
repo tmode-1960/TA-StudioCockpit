@@ -2,6 +2,12 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.10] – 2026-12-15
+### Image Edit — Bottom Gallery Strip
+- **Image Edit Gallery Bar (`server.py`, `web/index.html`, `web/app.js`):**
+  - Added `/api/image-edit/history`, `/image-edit-output/<path>`, `/api/image-edit/delete_image`, and `/api/image-edit/open_folder` endpoints in `server.py` (using `image_edit_output_dir` when configured, or filtering the shared output directory to Image Edit outputs).
+  - Added `#ieFilmstripGallery` and the matching `.viewer-actions-row` (`#ieBtnClearGallery`, `#ieBtnRefreshGallery`, `#ieBtnToggleGallery`, `#ieBtnOpenFolder`) below `#ieResultStage` in `web/index.html` and wired it in `web/app.js` with the same behavior as the Image Studio gallery bar.
+
 ## [v4.09] – 2026-12-14
 ### Gallery Full Screen View — Shrink / Exit Icon
 - **Gallery Lightbox (`web/gallery_module.js`):**

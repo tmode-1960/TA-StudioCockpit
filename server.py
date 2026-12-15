@@ -41,7 +41,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "4.09"
+APP_VERSION = "4.10"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -2000,6 +2000,12 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
         elif path == "/api/history":
             self.handle_history()
             return
+        elif path == "/api/image-edit/history":
+            self.handle_image_edit_history()
+            return
+        elif path.startswith("/image-edit-output/"):
+            self.handle_image_edit_output_file(path[len("/image-edit-output/"):])
+            return
         elif path == "/api/poll_generation":
             query_params = urllib.parse.parse_qs(parsed.query)
             pid = query_params.get("prompt_id", [""])[0]
@@ -2150,6 +2156,12 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
             return
         elif path == "/api/image-edit/models/download":
             self.handle_ie_models_download(post_body)
+            return
+        elif path == "/api/image-edit/delete_image":
+            self.handle_image_edit_delete_image(post_body)
+            return
+        elif path == "/api/image-edit/open_folder":
+            self.handle_image_edit_open_folder()
             return
         elif path == "/api/cancel_generation":
             self.handle_cancel_generation()
@@ -7246,6 +7258,108 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                 "model": meta.get("model", ""),
             })
         self.send_json({"files": top_files, "output_dir": out_dir})
+
+    def _get_image_edit_gallery_dir(self) -> tuple[str, bool]:
+        """Returns (directory_path, is_dedicated_dir) for Image Edit outputs."""
+        cfg_data = load_config()
+        ie_out_dir = str(cfg_data.get("image_edit_output_dir") or "").strip()
+        if ie_out_dir:
+            return ie_out_dir, True
+        return get_output_dir(), False
+
+    def handle_image_edit_history(self):
+        """Scans Image Edit output directory (or shared output dir filtered to Image Edit files)."""
+        target_dir, is_dedicated = self._get_image_edit_gallery_dir()
+        files = scan_output_images(target_dir) if target_dir and os.path.isdir(target_dir) else []
+        if not is_dedicated:
+            files = [
+                (mtime, rel_path, fullpath)
+                for (mtime, rel_path, fullpath) in files
+                if os.path.basename(rel_path).startswith(("Qwen_Edit_", "ImageEdit_", "qwen_edit_"))
+            ]
+        url_prefix = "/image-edit-output/" if is_dedicated else "/output/"
+        top_files = []
+        for mtime, rel_path, fullpath in files[:50]:
+            meta = extract_image_metadata(fullpath)
+            top_files.append({
+                "filename": rel_path,
+                "url": f"{url_prefix}{urllib.parse.quote(rel_path, safe='/')}?t={int(mtime * 1000)}",
+                "mtime": mtime,
+                "prompt": meta.get("positive_prompt", ""),
+                "neg_prompt": meta.get("negative_prompt", ""),
+                "seed": meta.get("seed"),
+                "model": meta.get("model", ""),
+            })
+        self.send_json({"files": top_files, "output_dir": target_dir, "dedicated_dir": is_dedicated})
+
+    def handle_image_edit_output_file(self, rel_path_raw: str):
+        """Serves an image file from the dedicated image_edit_output_dir."""
+        target_dir, is_dedicated = self._get_image_edit_gallery_dir()
+        if not is_dedicated or not target_dir or not os.path.isdir(target_dir):
+            self.send_error(404, "Image Edit output directory not configured")
+            return
+        rel_path = urllib.parse.unquote(rel_path_raw.split("?", 1)[0]).lstrip("/\\")
+        base_real = os.path.realpath(target_dir)
+        full_real = os.path.realpath(os.path.join(base_real, rel_path))
+        if not (full_real == base_real or full_real.startswith(base_real + os.sep)):
+            self.send_error(403, "Forbidden")
+            return
+        if not os.path.isfile(full_real):
+            self.send_error(404, "File not found")
+            return
+        ctype, _ = mimetypes.guess_type(full_real)
+        try:
+            with open(full_real, "rb") as f:
+                data = f.read()
+            self.send_response(200)
+            self.send_header("Content-Type", ctype or "application/octet-stream")
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Cache-Control", "no-cache")
+            self.end_headers()
+            self.wfile.write(data)
+        except Exception as exc:
+            self.send_error(500, str(exc))
+
+    def handle_image_edit_delete_image(self, post_body: bytes):
+        """Deletes an Image Edit output image from disk."""
+        try:
+            payload = json.loads(post_body.decode("utf-8")) if post_body else {}
+        except Exception:
+            self.send_json({"error": "Invalid JSON"}, status=400)
+            return
+        filename = str(payload.get("filename") or "").strip().lstrip("/\\")
+        if not filename:
+            self.send_json({"error": "Missing filename"}, status=400)
+            return
+        target_dir, _ = self._get_image_edit_gallery_dir()
+        if not target_dir or not os.path.isdir(target_dir):
+            self.send_json({"error": "Output directory not found"}, status=404)
+            return
+        base_real = os.path.realpath(target_dir)
+        full_real = os.path.realpath(os.path.join(base_real, filename))
+        if not (full_real == base_real or full_real.startswith(base_real + os.sep)):
+            self.send_json({"error": "Forbidden"}, status=403)
+            return
+        if not os.path.isfile(full_real):
+            self.send_json({"error": "File not found"}, status=404)
+            return
+        try:
+            os.remove(full_real)
+            self.send_json({"ok": True})
+        except Exception as exc:
+            self.send_json({"error": str(exc)}, status=500)
+
+    def handle_image_edit_open_folder(self):
+        """Opens the Image Edit output folder in Windows Explorer."""
+        target_dir, _ = self._get_image_edit_gallery_dir()
+        if not target_dir or not os.path.isdir(target_dir):
+            self.send_json({"error": "Output directory not found"}, status=404)
+            return
+        try:
+            os.startfile(target_dir)
+            self.send_json({"ok": True})
+        except Exception as exc:
+            self.send_json({"error": str(exc)}, status=500)
 
     def forward_to_comfy(self, method: str, target_path: str, query: str, body: bytes | None):
         """Forwards request to ComfyUI without Origin header to prevent ComfyUI 403 Forbidden."""

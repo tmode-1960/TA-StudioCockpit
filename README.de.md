@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v4.09 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.10 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -185,6 +185,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v4.10:**
+  * **Image Edit — Untere Galerieleiste (`server.py`, `web/index.html`, `web/app.js`):** `#ieFilmstripGallery` sowie die passende `.viewer-actions-row` (*Galerie leeren*, *Neu laden*, *Galerie einklappen*, *Im Ordner zeigen*) unterhalb von `#ieResultStage` ergänzt, angebunden an `/api/image-edit/history`, `/image-edit-output/`, `/api/image-edit/delete_image` und `/api/image-edit/open_folder` (nur Image-Edit-Ergebnisse) mit identischem Verhalten wie im Image-Modul.
+
 * **v4.09:**
   * **Galerie Full Screen View — Verkleinern-Icon (`web/gallery_module.js`):** `updateLbPureButton()` zeigt im aktiven Full-Screen-/Pure-View-Modus nun ein klares Verkleinern-SVG-Icon oben rechts auf `#btnGalLbPure` an.
 
@@ -200,11 +203,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
   * **Modelle-Tab — MusicMaker, Nodes & deutsche Synchronisation (`web/models_module.js`, `web/index.html`, `web/style.css`, `web/app.js`, `server.py`):** Untertabs **🎵 MusicMaker** (`ace_music_flash` in `MODEL_DOWNLOAD_CATALOG`) und **🧩 Nodes** (`all_packs` in `/api/check_nodes`) in **📦 Modelle** ergänzt, redundante `Models`-Tabs in VideoMaker, MusicMaker und Image Edit entfernt, deutsche Sprachsynchronisation (`studio-language-changed`) korrigiert und `.mm-card` mit `--glass-bg`-Glassmorphismus versehen.
   * **VideoMaker & Theme-Anpassung (`web/video_module.js`, `web/style.css`, `web/style_library.js`, `web/prompt_library.js`, `web/index.html`):** **➕ Zum Storyboard hinzufügen** in **Quick Clip** und **Long Clip** über `addClipToStoryboard()` ergänzt, automatische `Scene <N>`-Neunummerierung beim Löschen/Rendern (`renumberScenes()`) hinzugefügt und Style Library, Prompt-Datenbank sowie Prompt Builder auf dynamische `--accent`-/`--accent-rgb`-Theme-Variablen umgestellt.
 
+<details>
+<summary>Ältere Releases (v1.21 – v3.95)</summary>
+
 * **v3.95 (v3.93 – v3.95):**
   * **Zentraler `📦 Modelle`-Tab, Modellerkennung & thematisiertes Header-Dropdown (`web/models_module.js`, `web/index.html`, `web/style.css`, `web/gif_module.js`, `web/app.js`, `web/video_module.js`, `server.py`, `StudioCockpit.spec`):** Alle Modell-Downloads, Status-Prüfungen, Plato's Keys und optionalen Custom-Node-Installer in einem eigenen Haupt-Tab (`#moduleModelsView`) nach Modulen (**Image Studio**, **Image Edit**, **VideoMaker**) gebündelt — inkl. direkter VideoMaker-Paketkarten, `Pflicht`-/Variante-Badges mit automatischer Abhängigkeits-Auswahl, **Ideogram 4.6 dev** + quantisierten/FP8-Aliasen (FLUX, MOSS, Qwen 2.1, Krea 2), Anzeige gefundener Dateinamen & lokaler Finetunes, eigenem Theme-Dropdown (`#studioNavDropdownMenu`) bei Überlauf sowie WSL-/`extra_model_paths.yaml`-Zielordnererkennung im VideoMaker.
-
-<details>
-<summary>Ältere Releases (v1.21 – v3.92)</summary>
 
 * **v3.92 (v3.88 – v3.92):**
   * **Gallery-UI, universeller DWM-Titelleisten-Sync & ComfyUI-Statusfarben (`web/style.css`, `web/index.html`, `web/app.js`, `web/gallery_module.js`, `web/gif_module.js`, `server.py`):** Obsidian-Standardtheme aktiviert, einheitliche akzentgetönte `.card`-Oberflächen in Image Studio & VideoMaker, universelle Windows-DWM-Titelleiste passend zu `--panel2` + Akzent in allen Themes, verschiebbare Gallery-Preview-Leiste und grüne/rote ComfyUI-Statusfarben im Header wiederhergestellt.
