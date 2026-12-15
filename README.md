@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v4.17 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.18 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -200,6 +200,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v4.18:**
+  * **Models & Nodes Overview — Add `ComfyUI-MiniMaxH3-Director` (`server.py`, `web/models_module.js`):** Added `ComfyUI-MiniMaxH3-Director` to `OPTIONAL_NODE_PACKS`, added `h3_director_installed` detection via `MiniMaxH3ChunkFeedForward`, and listed it in the **Plato's Keys & Custom Nodes (MiniMax H3)** section of the VideoMaker Models & Nodes overview with one-click install support.
+
 * **v4.17:**
   * **Image Studio — Fix "Load Parameters" on Wired ComfyUI Images (`server.py`):** Added `_scalar_int()` / `_scalar_float()` guards and node `2120` (`ResolutionState`) fallback in `handle_extract_image_params()` so wired `[node_id, slot]` inputs (e.g. `width`/`height`/`batch_size` on `2121` in ComfyUI-generated PNGs) no longer raise `TypeError` and trigger a false `"Network error"` toast.
 
@@ -212,11 +215,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v4.13:**
   * **Image Studio Fullscreen — Gallery-Style HUD, Slideshow & Interval Setting (`server.py`, `web/index.html`, `web/style.css`, `web/app.js`, `web/gallery_module.js`):** Updated `#viewerFullscreenHud` to match Gallery Pure View's top-right pill bar (**▶ Slideshow** + **✕ Exit Full View**), added a configurable **Slideshow interval (seconds)** (`#inpSlideshowInterval` / `slideshow_interval_sec`, default `3.5s`) in Settings, and connected it to both Image Studio Fullscreen and Gallery Lightbox slideshows.
 
+<details>
+<summary>Older releases (v1.21 – v4.12)</summary>
+
 * **v4.12:**
   * **Image Studio — Exit Fullscreen Button (`web/index.html`, `web/style.css`, `web/app.js`):** Added `#btnExitFullscreen` (`.viewer-exit-fullscreen`) in the top-right corner of `#viewerCanvas`, visible when `.viewer-canvas:fullscreen` is active, with a shrink SVG icon and DE/EN tooltip (`btn_exit_fullscreen_title`).
-
-<details>
-<summary>Older releases (v1.21 – v4.11)</summary>
 
 * **v4.11:**
   * **Image Edit — Parameter Persistence & "Load Parameters" (`server.py`, `web/index.html`, `web/app.js`):** Embedded `studio_image_edit` + ComfyUI `prompt` PNG metadata into saved Image Edit outputs (with ComfyUI `prompt` fallback in `_extract_ie_params()`) and added `#ieBtnApplyAllParams` (**Load Parameters**) to restore prompt, negative prompt, model version, sampling settings, and input images 1–4.

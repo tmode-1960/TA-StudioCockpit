@@ -168,9 +168,22 @@
         }).join("")
       : `<div style="font-size:12px; color:var(--mute); padding:8px;">${de ? "Katalog nicht verfügbar (ComfyUI prüfen)." : "Catalog unavailable."}</div>`;
 
-    const nodeBadge = nodeInstalled
-      ? `<span class="mm-badge-ok">${de ? "✓ Installiert" : "✓ Installed"}</span>`
-      : `<button type="button" class="btn-action mm-node-install-btn" data-node-id="${escapeHtml(nodeInfo.id)}" style="padding:4px 10px; font-size:11.5px;">📥 ${de ? "Node installieren" : "Install Node"}</button>`;
+    const nodeList = Array.isArray(nodeInfo) ? nodeInfo : [nodeInfo];
+    const nodeRowsHtml = nodeList.map((ni) => {
+      const isInst = ni.installed !== undefined ? Boolean(ni.installed) : nodeInstalled;
+      const badge = isInst
+        ? `<span class="mm-badge-ok">${de ? "✓ Installiert" : "✓ Installed"}</span>`
+        : `<button type="button" class="btn-action mm-node-install-btn" data-node-id="${escapeHtml(ni.id)}" style="padding:4px 10px; font-size:11.5px;">📥 ${de ? "Node installieren" : "Install Node"}</button>`;
+      return `
+        <div class="mm-item-row">
+          <div class="mm-item-main">
+            <span class="mm-role-tag mm-role-node">Node</span>
+            <span><strong>${escapeHtml(ni.id)}</strong> <span style="color:var(--mute); font-size:11.5px;">(${escapeHtml(ni.desc)})</span></span>
+          </div>
+          <div class="mm-item-meta">${badge}</div>
+        </div>
+      `;
+    }).join("");
 
     return `
       <div class="mm-card" id="mmPlatoKeysSection">
@@ -179,13 +192,7 @@
           <span class="mm-card-sub">${de ? "Kleinere Text-Encoder per Ridge/LoRA-Projektion" : "Smaller text encoders via Ridge/LoRA projection"}</span>
         </div>
         <div class="mm-sub-group-title">${de ? "Custom Node" : "Custom Node"}</div>
-        <div class="mm-item-row">
-          <div class="mm-item-main">
-            <span class="mm-role-tag mm-role-node">Node</span>
-            <span><strong>${escapeHtml(nodeInfo.id)}</strong> <span style="color:var(--mute); font-size:11.5px;">(${escapeHtml(nodeInfo.desc)})</span></span>
-          </div>
-          <div class="mm-item-meta">${nodeBadge}</div>
-        </div>
+        ${nodeRowsHtml}
         <div class="mm-sub-group-title" style="margin-top:8px;">${de ? "Plato's Keys (.safetensors)" : "Plato's Keys (.safetensors)"}</div>
         <div class="mm-items-list">${rowsHtml}</div>
       </div>
@@ -653,7 +660,10 @@
     const platoHtml = renderPlatoSectionHtml(
       "h3",
       de ? "Plato's Keys & Custom Nodes (MiniMax H3)" : "Plato's Keys & Custom Nodes (MiniMax H3)",
-      { id: "ComfyUI-H3-Text-Encoders", desc: "MiniMax H3" }
+      [
+        { id: "ComfyUI-H3-Text-Encoders", desc: "MiniMax H3", installed: Boolean((state.lastPlato || {}).h3_installed) },
+        { id: "ComfyUI-MiniMaxH3-Director", desc: de ? "MiniMax H3 Lipsync & Director" : "MiniMax H3 Lipsync & Director", installed: Boolean((state.lastPlato || {}).h3_director_installed) },
+      ]
     );
 
     container.innerHTML = `

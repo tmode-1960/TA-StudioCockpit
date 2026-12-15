@@ -2,6 +2,11 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.18] – 2026-12-15
+### Models & Nodes Overview — Add `ComfyUI-MiniMaxH3-Director`
+- **Models & Nodes Overview (`server.py`, `web/models_module.js`):**
+  - Added `ComfyUI-MiniMaxH3-Director` (`https://github.com/seesee75-commits/ComfyUI-MiniMaxH3-Director`) to `OPTIONAL_NODE_PACKS`, added `h3_director_installed` detection via `MiniMaxH3ChunkFeedForward` in the Plato/Nodes status endpoint, and listed it in the **Plato's Keys & Custom Nodes (MiniMax H3)** section of the VideoMaker Models & Nodes overview with one-click install support.
+
 ## [v4.17] – 2026-12-15
 ### Image Studio — Fix "Load Parameters" Crash on Wired ComfyUI-Generated Images
 - **Metadata Extraction (`server.py`):**

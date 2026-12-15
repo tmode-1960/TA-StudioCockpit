@@ -41,7 +41,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "4.17"
+APP_VERSION = "4.18"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -549,6 +549,15 @@ OPTIONAL_NODE_PACKS = [
         "description_de": "Optional für Plato's Keys mit MiniMax H3 (Qwen 3.5 / Gemma 4 statt 32B-Encoder)",
         "description_en": "Optional for Plato's Keys with MiniMax H3 (Qwen 3.5 / Gemma 4 instead of 32B encoder)",
         "nodes": ["PlatosKeyPatchCLIP"],
+    },
+    {
+        "id": "ComfyUI-MiniMaxH3-Director",
+        "name": "ComfyUI-MiniMaxH3-Director",
+        "repo": "https://github.com/seesee75-commits/ComfyUI-MiniMaxH3-Director",
+        "required": False,
+        "description_de": "Optional für MiniMax H3 Lipsync, Director, ChunkFeedForward & RetakeStitch",
+        "description_en": "Optional for MiniMax H3 Lipsync, Director, ChunkFeedForward & RetakeStitch",
+        "nodes": ["MiniMaxH3Director", "MiniMaxH3ChunkFeedForward"],
     },
     {
         "id": "ComfyUI-PlatoKeys",
@@ -2788,6 +2797,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
         cfg = load_config()
         comfy_url = cfg.get("comfy_url", COMFY_URL).rstrip("/")
         h3_installed = False
+        h3_director_installed = False
         h3_keys: list[str] = []
         nynxz_installed = False
         nynxz_keys: list[str] = []
@@ -2798,6 +2808,13 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                 h3_installed = True
                 req = h3_info["PlatosKeyPatchCLIP"].get("input", {}).get("required", {})
                 h3_keys = self._extract_combo_options(req.get("key_file"))
+        except Exception:
+            pass
+
+        try:
+            h3_dir_info = self._fetch_comfy_json(f"{comfy_url}/object_info/MiniMaxH3ChunkFeedForward", timeout=2.5)
+            if isinstance(h3_dir_info, dict) and "MiniMaxH3ChunkFeedForward" in h3_dir_info:
+                h3_director_installed = True
         except Exception:
             pass
 
@@ -2859,6 +2876,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
 
         self.send_json({
             "h3_installed": h3_installed,
+            "h3_director_installed": h3_director_installed,
             "h3_keys": sorted(h3_keys),
             "nynxz_installed": nynxz_installed,
             "nynxz_keys": sorted(nynxz_keys),
