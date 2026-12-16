@@ -2,6 +2,15 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.19] – 2026-12-16
+### MusicMaker — Plenio 2.5 Integration (YuE2 + ACE Score & Quality Presets)
+- **Workflow & Backend (`workflows/music_maker/YuE2-Song.json`, `modules/music_maker/music_service.py`):**
+  - Updated `YuE2-Song.json` to Plenio `2.5.0` (`1 · YuE2 · Song.json`), adding support for `PlenioComposerChoice` (node `27`) and `PlenioPreset` (node `25`) with automatic fallback/bypass on older ComfyUI/Plenio installations.
+  - Added the `yue2_ace` engine mode (`ACE Music v1 Flash` writes the ABC score, `YuE2` performs and sings it) while keeping standalone `ACE Flash`, `YuE2`, and `MiniMax Music 3` modes intact.
+  - Added `PLENIO_QUALITY_PRESETS` (`draft`, `standard`, `high`, `ultra`) mapping `abc_loop`, `yue2_steps`, `lyrics_fidelity`, and `hq_mastering` in `build_render_prompt()`.
+- **Web UI (`web/music/index.html`, `web/music/app.js`, `web/music/i18n.js`):**
+  - Updated the Studio Tools badge to **Plenio 2.5**, added the **YuE2 + ACE Score** button (`data-engine="yue2_ace"`) to `#engineSeg`, and added the **Quality Preset** selector (`#qualityPresetSeg`) with EN/DE localization.
+
 ## [v4.18] – 2026-12-15
 ### Models & Nodes Overview — Add `ComfyUI-MiniMaxH3-Director`
 - **Models & Nodes Overview (`server.py`, `web/models_module.js`):**

@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v4.18 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.19 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -200,6 +200,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v4.19:**
+  * **MusicMaker — Plenio-2.5-Integration (`workflows/music_maker/YuE2-Song.json`, `modules/music_maker/music_service.py`, `web/music/`):** `YuE2-Song.json` auf Plenio 2.5.0 aktualisiert, den Hybrid-Modus **YuE2 + ACE Score** (`yue2_ace`) ergänzt (ACE Music v1 Flash schreibt den ABC-Score, YuE2 singt/rendert ihn – reine ACE-Flash-, YuE2- und MiniMax-Music-3-Modi bleiben erhalten) sowie **Qualitäts-Presets** (`Entwurf`, `Standard`, `Hohe Qualität`, `Ultra`) für `abc_loop`, `yue2_steps`, `lyrics_fidelity` und `hq_mastering` hinzugefügt.
+
 * **v4.18:**
   * **Modelle- & Nodes-Übersicht — `ComfyUI-MiniMaxH3-Director` ergänzt (`server.py`, `web/models_module.js`):** `ComfyUI-MiniMaxH3-Director` zu `OPTIONAL_NODE_PACKS` hinzugefügt, `h3_director_installed`-Prüfung über `MiniMaxH3ChunkFeedForward` ergänzt und den Node im Bereich **Plato's Keys & Custom Nodes (MiniMax H3)** der VideoMaker-Modelle-Übersicht mit Ein-Klick-Installation gelistet.
 
@@ -212,11 +215,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v4.14:**
   * **Slideshow — Stopp-Icon & direkte Dauer-Steuerung (`web/index.html`, `web/style.css`, `web/app.js`, `web/gallery_module.js`):** `#btnViewerFsSlideshow` und `#btnGalLbSlideshow` wechseln während einer laufenden Slideshow auf **⏹ Stopp** / **⏹ Stop**; die Anzeigedauer (`#inpViewerSlideshowSec` / `#inpGalSlideshowSec`, `1–60s`) wurde aus den Settings entfernt und direkt neben den Slideshow-Buttons in Image-Studio-Vollbild und Galerie-Lightbox platziert.
 
+<details>
+<summary>Ältere Releases (v1.21 – v4.13)</summary>
+
 * **v4.13:**
   * **Image Studio Vollbild — Galerie-HUD, Slideshow & Anzeigedauer-Einstellung (`server.py`, `web/index.html`, `web/style.css`, `web/app.js`, `web/gallery_module.js`):** `#viewerFullscreenHud` im Stil der Galerie-Pure-View-Leiste oben rechts umgesetzt (**▶ Slideshow** + **✕ Vollbild beenden**), eine einstellbare **Slideshow-Anzeigedauer (Sekunden)** (`#inpSlideshowInterval` / `slideshow_interval_sec`, Standard `3.5s`) in den Einstellungen ergänzt und sowohl für Image Studio als auch für die Galerie-Slideshow angebunden.
-
-<details>
-<summary>Ältere Releases (v1.21 – v4.12)</summary>
 
 * **v4.12:**
   * **Image Studio — Vollbild-Beenden-Button (`web/index.html`, `web/style.css`, `web/app.js`):** `#btnExitFullscreen` (`.viewer-exit-fullscreen`) oben rechts in `#viewerCanvas` ergänzt; wird automatisch im Zustand `.viewer-canvas:fullscreen` mit Verkleinern-SVG-Icon und DE/EN-Tooltip (`btn_exit_fullscreen_title`) eingeblendet.

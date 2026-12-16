@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v4.18 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.19 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -200,6 +200,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v4.19:**
+  * **MusicMaker — Plenio 2.5 Integration (`workflows/music_maker/YuE2-Song.json`, `modules/music_maker/music_service.py`, `web/music/`):** Updated `YuE2-Song.json` to Plenio 2.5.0, added the **YuE2 + ACE Score** (`yue2_ace`) hybrid mode where ACE Music v1 Flash composes the ABC score and YuE2 performs it (while keeping standalone ACE Flash, YuE2, and MiniMax Music 3 intact), and added **Quality Presets** (`Draft`, `Standard`, `High Quality`, `Ultra`) controlling `abc_loop`, `yue2_steps`, `lyrics_fidelity`, and `hq_mastering`.
+
 * **v4.18:**
   * **Models & Nodes Overview — Add `ComfyUI-MiniMaxH3-Director` (`server.py`, `web/models_module.js`):** Added `ComfyUI-MiniMaxH3-Director` to `OPTIONAL_NODE_PACKS`, added `h3_director_installed` detection via `MiniMaxH3ChunkFeedForward`, and listed it in the **Plato's Keys & Custom Nodes (MiniMax H3)** section of the VideoMaker Models & Nodes overview with one-click install support.
 
@@ -212,11 +215,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v4.14:**
   * **Slideshow — Stop Icon & Inline Duration Controls (`web/index.html`, `web/style.css`, `web/app.js`, `web/gallery_module.js`):** Updated `#btnViewerFsSlideshow` and `#btnGalLbSlideshow` to switch to **⏹ Stop** while running, and moved the slideshow duration input (`#inpViewerSlideshowSec` / `#inpGalSlideshowSec`, `1–60s`) out of Settings directly beside the Slideshow buttons in both Image Studio Fullscreen and Gallery Lightbox.
 
+<details>
+<summary>Older releases (v1.21 – v4.13)</summary>
+
 * **v4.13:**
   * **Image Studio Fullscreen — Gallery-Style HUD, Slideshow & Interval Setting (`server.py`, `web/index.html`, `web/style.css`, `web/app.js`, `web/gallery_module.js`):** Updated `#viewerFullscreenHud` to match Gallery Pure View's top-right pill bar (**▶ Slideshow** + **✕ Exit Full View**), added a configurable **Slideshow interval (seconds)** (`#inpSlideshowInterval` / `slideshow_interval_sec`, default `3.5s`) in Settings, and connected it to both Image Studio Fullscreen and Gallery Lightbox slideshows.
-
-<details>
-<summary>Older releases (v1.21 – v4.12)</summary>
 
 * **v4.12:**
   * **Image Studio — Exit Fullscreen Button (`web/index.html`, `web/style.css`, `web/app.js`):** Added `#btnExitFullscreen` (`.viewer-exit-fullscreen`) in the top-right corner of `#viewerCanvas`, visible when `.viewer-canvas:fullscreen` is active, with a shrink SVG icon and DE/EN tooltip (`btn_exit_fullscreen_title`).

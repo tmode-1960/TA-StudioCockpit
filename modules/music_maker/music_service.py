@@ -282,7 +282,8 @@ def get_workflow_nodes(conv: WorkflowConverter) -> dict[str, Any]:
         "sheet_score": 13, "take_seed": 14, "render": 15, "best_take": 16,
         "master": 17, "master_eq": "17:405", "master_loudness": "17:406",
         "preview": 18, "export": 19, "cover": 21, "cover_preview": 22,
-        "cover_seed": 23, "hq_mastering": 24, "loras": 25, "refine": 14, "refine_model": 13, "stems": 1107,
+        "cover_seed": 23, "hq_mastering": 24, "preset": 25, "loras": 26,
+        "composer": 27, "refine": 14, "refine_model": 13, "stems": 1107,
     }
     # Fallback to older 19-node layout if present
     if 19 not in nodes and 17 in nodes:
@@ -306,6 +307,10 @@ def get_workflow_nodes(conv: WorkflowConverter) -> dict[str, Any]:
             res["writer_model"] = nid
         elif ntype == "PlenioHQMastering":
             res["hq_mastering"] = nid
+        elif ntype == "PlenioPreset":
+            res["preset"] = nid
+        elif ntype == "PlenioComposerChoice":
+            res["composer"] = nid
         elif ntype == "PlenioLoras":
             res["loras"] = nid
         elif ntype == "PlenioSongSheet":
@@ -1135,6 +1140,13 @@ def _brief_supports_creativity() -> bool:
 
 _LOCAL_ONLY_TEMPLATES = {"folk/viking-dark-nordic-vocal"}
 
+PLENIO_QUALITY_PRESETS: dict[str, dict[str, Any]] = {
+    "draft": {"abc_loop": 1, "yue2_steps": 16, "lyrics_fidelity": "standard", "hq_mastering": False},
+    "standard": {"abc_loop": 3, "yue2_steps": 32, "lyrics_fidelity": "standard", "hq_mastering": False},
+    "high": {"abc_loop": 3, "yue2_steps": 48, "lyrics_fidelity": "high - best of 2 takes", "hq_mastering": False},
+    "ultra": {"abc_loop": 4, "yue2_steps": 64, "lyrics_fidelity": "highest - best of 3 takes", "hq_mastering": True},
+}
+
 
 def _coerce_brief(brief: dict) -> dict:
     out = {}
@@ -1154,6 +1166,16 @@ def _coerce_brief(brief: dict) -> dict:
         if key == "genre_closeness":
             try:
                 value = int(value)
+            except (TypeError, ValueError):
+                continue
+        if key == "abc_loop":
+            try:
+                value = max(1, min(10, int(value)))
+            except (TypeError, ValueError):
+                continue
+        if key == "yue2_steps":
+            try:
+                value = max(4, min(128, int(value)))
             except (TypeError, ValueError):
                 continue
         if key == "lines_under_singing":
@@ -1285,6 +1307,14 @@ def build_render_prompt(conv: WorkflowConverter, req: dict, auto: bool) -> dict:
     creativity = _extract_creativity(raw_brief)
     brief = _coerce_brief(raw_brief)
     brief["mode"] = MODE_AUTO if auto else brief.get("mode") or MODE_REVIEW
+
+    quality_preset = str(options.get("quality_preset") or "").strip().lower()
+    preset_cfg = PLENIO_QUALITY_PRESETS.get(quality_preset)
+    if preset_cfg:
+        brief["abc_loop"] = preset_cfg["abc_loop"]
+        brief["yue2_steps"] = preset_cfg["yue2_steps"]
+        brief["lyrics_fidelity"] = preset_cfg["lyrics_fidelity"]
+
     sheet = req.get("sheet") or {}
     rnd = lambda: random.randint(1, 2**53 - 1)  # noqa: E731
 
@@ -1316,11 +1346,24 @@ def build_render_prompt(conv: WorkflowConverter, req: dict, auto: bool) -> dict:
     else:
         overrides[wn["sheet_score"]] = {"review": "continue", "sheet_state": EMPTY_SHEET_STATE}
 
+    plan_ov: dict[str, Any] = {}
     plan_seed = req.get("plan_seed")
     if auto or "plan_seed" in req:
-        overrides[wn["plan"]] = {"seed": int(plan_seed) if (plan_seed not in (None, "") and not auto) else rnd()}
+        seed_val = int(plan_seed) if (plan_seed not in (None, "") and not auto) else rnd()
+        plan_ov["seed"] = seed_val
         if wn.get("plan_seed") and wn["plan_seed"] in conv.top.nodes:
-            overrides[wn["plan_seed"]] = {"seed": int(plan_seed) if (plan_seed not in (None, "") and not auto) else rnd()}
+            overrides[wn["plan_seed"]] = {"seed": seed_val}
+
+    engine_opt = str(options.get("engine") or "yue2")
+    abc_composer = "ACE Music v1 Flash" if engine_opt == "yue2_ace" else "YuE2"
+    if abc_composer == "ACE Music v1 Flash" and not _check_ace_flash_model()[0]:
+        abc_composer = "YuE2"
+    plan_ov["composer"] = abc_composer
+    if preset_cfg:
+        plan_ov["abc_loop"] = preset_cfg["abc_loop"]
+        overrides[wn["render"]] = {"steps": preset_cfg["yue2_steps"]}
+    if plan_ov:
+        overrides[wn["plan"]] = plan_ov
 
     sheet_states = req.get("sheet_states")
     if isinstance(sheet_states, dict):
@@ -1408,12 +1451,26 @@ def build_render_prompt(conv: WorkflowConverter, req: dict, auto: bool) -> dict:
         # pass through cleanly from the YuE2 Model Loader without triggering HTTP 400.
         if not bool(get_object_info("PlenioLoras")):
             modes[loras_nid] = 4
+    if wn.get("composer") and wn["composer"] in conv.top.nodes:
+        if get_object_info("PlenioComposerChoice"):
+            overrides[wn["composer"]] = {"composer": abc_composer}
+        else:
+            modes[wn["composer"]] = 4
+            unlinks.setdefault(wn["plan"], []).append("composer")
+    if wn.get("preset") and wn["preset"] in conv.top.nodes:
+        if get_object_info("PlenioPreset"):
+            overrides[wn["preset"]] = {"preset": quality_preset or "standard"}
+        else:
+            modes[wn["preset"]] = 2
     if options.get("stems") and wn.get("stems") in conv.top.nodes:
         modes[wn["stems"]] = 0
 
     if wn.get("hq_mastering") and wn["hq_mastering"] in conv.top.nodes:
+        hq_on = bool(options.get("audio_hq", {}).get("enabled") or options.get("mastering", {}).get("enabled", True))
+        if preset_cfg and preset_cfg.get("hq_mastering"):
+            hq_on = True
         overrides[wn["hq_mastering"]] = {
-            "hq_mastering": bool(options.get("audio_hq", {}).get("enabled") or options.get("mastering", {}).get("enabled", True))
+            "hq_mastering": hq_on
         }
 
     mst = options.get("mastering") or {}
