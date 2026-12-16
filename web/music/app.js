@@ -1152,7 +1152,6 @@ function setLanguage(lang) {
   setMode(S.mode);
   updateLyricCount();
   if (typeof updateAudioRangeUI === "function" && videoAudioRange.totalDuration > 0) updateAudioRangeUI();
-  loadPresets();
   loadHistory();
   refreshStatus();
   persist();
