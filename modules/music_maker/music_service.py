@@ -2567,6 +2567,9 @@ def _build_yue2_cover_prompt(uploaded_audio: str, req: dict) -> dict:
         "vocals": vocals,
         "original_notes": int(fields.get("original_notes", 100)),
     }
+    if vocals == "new lyrics":
+        brief_ov["vocals.theme"] = str(fields.get("vocals.theme") or "")
+        brief_ov["vocals.phrasing_reference"] = bool(fields.get("vocals.phrasing_reference", False))
     for k in ("genre", "mood", "description"):
         if fields.get(k):
             brief_ov[k] = str(fields[k])
