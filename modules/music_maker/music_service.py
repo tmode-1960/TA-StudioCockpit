@@ -419,6 +419,24 @@ DEFAULT_BRIEF_OPTIONS: dict[str, list[str]] = {
 }
 
 
+def _custom_templates_path() -> str:
+    return os.path.join(DATA_DIR, "custom_templates.json")
+
+
+def _load_merged_templates() -> dict:
+    merged: dict = {}
+    bundle_tmpls_path = os.path.join(BUNDLE_DIR, "data", "plenio_templates.json")
+    for tp in (bundle_tmpls_path, PLENIO_TEMPLATES_PATH, _custom_templates_path()):
+        if tp and os.path.isfile(tp):
+            try:
+                d = load_json(tp, {})
+                if isinstance(d, dict):
+                    merged.update(d)
+            except Exception:
+                pass
+    return merged
+
+
 def brief_options() -> dict:
     """Option lists for the brief's combo fields, read live from ComfyUI with offline fallbacks."""
     result: dict = {k: list(v) for k, v in DEFAULT_BRIEF_OPTIONS.items()}
@@ -446,16 +464,7 @@ def brief_options() -> dict:
                         result["_audio_sr_models"] = sr_opts
     except Exception:
         pass
-    merged_tmpls = {}
-    bundle_tmpls_path = os.path.join(BUNDLE_DIR, "data", "plenio_templates.json")
-    for tp in (bundle_tmpls_path, PLENIO_TEMPLATES_PATH):
-        if tp and os.path.isfile(tp):
-            try:
-                d = load_json(tp, {})
-                if isinstance(d, dict):
-                    merged_tmpls.update(d)
-            except Exception:
-                pass
+    merged_tmpls = _load_merged_templates()
     if merged_tmpls:
         existing = list(result.get("template") or [])
         if not existing:
@@ -1180,7 +1189,7 @@ def _coerce_brief(brief: dict) -> dict:
     for key, value in (brief or {}).items():
         if value is None:
             continue
-        if key == "template" and value in _LOCAL_ONLY_TEMPLATES:
+        if key == "template" and (value in _LOCAL_ONLY_TEMPLATES or value in load_json(_custom_templates_path(), {})):
             value = "none"
         if key == "creativity":
             if not supports_creativity:
@@ -3874,14 +3883,7 @@ class _MusicHandlerProxy:
             if path == "/api/options":
                 return self._json(brief_options())
             if path == "/api/templates":
-                merged = {}
-                bundle_tmpls_path = os.path.join(BUNDLE_DIR, "data", "plenio_templates.json")
-                for tp in (bundle_tmpls_path, PLENIO_TEMPLATES_PATH):
-                    if tp and os.path.isfile(tp):
-                        d = load_json(tp, {})
-                        if isinstance(d, dict):
-                            merged.update(d)
-                return self._json(merged)
+                return self._json(_load_merged_templates())
             if path == "/api/last_settings":
                 return self._json(load_json(LAST_SETTINGS_PATH, {}))
             if path == "/api/config":
@@ -3937,6 +3939,30 @@ class _MusicHandlerProxy:
                 })
 
             body = self._body()
+            if path == "/api/templates":
+                cpath = _custom_templates_path()
+                custom = load_json(cpath, {})
+                if not isinstance(custom, dict):
+                    custom = {}
+                action = str(body.get("action") or "save").strip().lower()
+                raw_name = str(body.get("name") or "").strip()
+                if action == "delete":
+                    if raw_name in custom:
+                        del custom[raw_name]
+                        save_json(cpath, custom)
+                    return self._json({"ok": True, "templates": _load_merged_templates()})
+                if not raw_name:
+                    return self._fail("Template name required", 400)
+                slug = re.sub(r"[^a-zA-Z0-9_/-]+", "-", raw_name).strip("-/")
+                if not slug:
+                    return self._fail("Invalid template name", 400)
+                key = slug if "/" in slug else f"custom/{slug}"
+                fields = body.get("fields")
+                if not isinstance(fields, dict):
+                    return self._fail("Invalid template fields", 400)
+                custom[key] = {k: v for k, v in fields.items() if k != "template" and v is not None}
+                save_json(cpath, custom)
+                return self._json({"ok": True, "name": key, "templates": _load_merged_templates()})
             if path in ("/api/draft", "/api/render"):
                 try:
                     save_json(LAST_SETTINGS_PATH, {

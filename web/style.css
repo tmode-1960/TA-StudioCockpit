@@ -257,6 +257,13 @@
 
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
+html, body {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
 body {
   background: var(--bg);
   color: var(--text);
@@ -814,8 +821,8 @@ header {
 /* Studio Layout (3-Column Architecture) */
 .studio-layout {
   display: flex;
-  flex: 1;
-  height: calc(100vh - 52px);
+  flex: 1 1 0;
+  min-height: 0;
   overflow: hidden;
 }
 
@@ -823,6 +830,8 @@ header {
 .controls-col {
   display: flex;
   flex-direction: column;
+  min-height: 0;
+  height: 100%;
   overflow-y: auto;
   padding: 14px;
   gap: 12px;

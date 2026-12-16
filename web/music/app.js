@@ -437,8 +437,9 @@ function buildCombobox(f, val) {
     S.brief[f.k] = opt;
     persist();
     closeMenu();
-    if (f.k === "template" && opt && opt !== "none") {
-      applyTemplateValues(opt, false);
+    if (f.k === "template") {
+      if ($("#btnDeleteTemplate")) $("#btnDeleteTemplate").hidden = !String(opt || "").startsWith("custom/");
+      if (opt && opt !== "none") applyTemplateValues(opt, false);
     }
   }
 
@@ -4336,6 +4337,42 @@ async function init() {
   updateActiveModelInfo();
 
   $("#btnResetBrief")?.addEventListener("click", resetBriefing);
+  $("#btnSaveTemplate")?.addEventListener("click", async () => {
+    const suggested = String(S.brief.template || "").startsWith("custom/")
+      ? String(S.brief.template).slice("custom/".length)
+      : (S.brief.genre ? String(S.brief.genre).split(",")[0].trim().toLowerCase().replace(/[^a-z0-9]+/g, "-") : "");
+    const name = window.prompt(t("promptTemplateName"), suggested);
+    if (!name || !name.trim()) return;
+    try {
+      const res = await api("/api/music/templates", { name: name.trim(), fields: { ...S.brief } });
+      if (res?.templates) S.templates = res.templates;
+      if (res?.name) {
+        if (S.options?.template && !S.options.template.includes(res.name)) {
+          S.options.template.push(res.name);
+        }
+        S.brief.template = res.name;
+        buildForm();
+        if ($("#btnDeleteTemplate")) $("#btnDeleteTemplate").hidden = !res.name.startsWith("custom/");
+        persist();
+      }
+      toast(t("templateSaved"));
+    } catch (e) { toast(e.message, true); }
+  });
+  $("#btnDeleteTemplate")?.addEventListener("click", async () => {
+    const cur = String(S.brief.template || "");
+    if (!cur.startsWith("custom/")) return;
+    try {
+      const res = await api("/api/music/templates", { action: "delete", name: cur });
+      if (res?.templates) S.templates = res.templates;
+      if (S.options?.template) S.options.template = S.options.template.filter((x) => x !== cur);
+      S.brief.template = "none";
+      buildForm();
+      if ($("#btnDeleteTemplate")) $("#btnDeleteTemplate").hidden = true;
+      persist();
+      toast(t("templateDeleted"));
+    } catch (e) { toast(e.message, true); }
+  });
+  if ($("#btnDeleteTemplate")) $("#btnDeleteTemplate").hidden = !String(S.brief.template || "").startsWith("custom/");
   $("#btnRefillTemplate")?.addEventListener("click", () => {
     if (S.brief.template && S.brief.template !== "none") {
       applyTemplateValues(S.brief.template, true);
