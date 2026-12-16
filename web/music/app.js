@@ -4294,28 +4294,25 @@ async function init() {
   function hideCtxMenu() {
     if (ctxMenu) ctxMenu.hidden = true;
   }
-  for (const id of ["shTitle", "shStyle", "shLyrics", "shArt"]) {
-    const el = $("#" + id);
-    if (!el) continue;
-    el.addEventListener("contextmenu", (ev) => {
-      if (!ctxMenu) return;
-      ev.preventDefault();
-      ctxTarget = el;
-      const s = el.selectionStart ?? 0;
-      const e = el.selectionEnd ?? 0;
-      ctxSel = [s, e];
-      const hasSel = e > s;
-      const btnCopy = ctxMenu.querySelector('[data-ctx="copy"]');
-      const btnCut = ctxMenu.querySelector('[data-ctx="cut"]');
-      if (btnCopy) btnCopy.disabled = !hasSel && !el.value;
-      if (btnCut) btnCut.disabled = !hasSel;
-      ctxMenu.hidden = false;
-      const maxX = Math.max(8, window.innerWidth - 180);
-      const maxY = Math.max(8, window.innerHeight - 160);
-      ctxMenu.style.left = Math.min(ev.clientX, maxX) + "px";
-      ctxMenu.style.top = Math.min(ev.clientY, maxY) + "px";
-    });
-  }
+  document.addEventListener("contextmenu", (ev) => {
+    const el = ev.target?.closest?.('textarea, input[type="text"], input:not([type])');
+    if (!el || !ctxMenu) return;
+    ev.preventDefault();
+    ctxTarget = el;
+    const s = el.selectionStart ?? 0;
+    const e = el.selectionEnd ?? 0;
+    ctxSel = [s, e];
+    const hasSel = e > s;
+    const btnCopy = ctxMenu.querySelector('[data-ctx="copy"]');
+    const btnCut = ctxMenu.querySelector('[data-ctx="cut"]');
+    if (btnCopy) btnCopy.disabled = !hasSel && !el.value;
+    if (btnCut) btnCut.disabled = !hasSel || el.readOnly || el.disabled;
+    ctxMenu.hidden = false;
+    const maxX = Math.max(8, window.innerWidth - 180);
+    const maxY = Math.max(8, window.innerHeight - 160);
+    ctxMenu.style.left = Math.min(ev.clientX, maxX) + "px";
+    ctxMenu.style.top = Math.min(ev.clientY, maxY) + "px";
+  });
   ctxMenu?.addEventListener("click", async (ev) => {
     const btn = ev.target.closest("button[data-ctx]");
     if (!btn || !ctxTarget) return;
