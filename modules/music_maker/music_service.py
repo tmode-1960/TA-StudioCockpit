@@ -642,6 +642,18 @@ def resolve_prompt_models(prompt: dict) -> dict:
             inputs = node_data.get("inputs")
             if not class_type or not isinstance(inputs, dict):
                 continue
+            if class_type == "PlenioYuE2Model" and inputs.get("checkpoint") == "auto":
+                info = get_object_info("PlenioYuE2Model")
+                req_in = (info.get("input") or {}).get("required") or {}
+                opt_in = (info.get("input") or {}).get("optional") or {}
+                spec = req_in.get("checkpoint") or opt_in.get("checkpoint")
+                choices = spec[0] if isinstance(spec, (list, tuple)) and spec and isinstance(spec[0], list) else []
+                real_choices = [c for c in choices if isinstance(c, str) and c.lower() != "auto"]
+                has_bf16 = any("bf16" in c.lower() for c in real_choices)
+                if not has_bf16 and real_choices:
+                    preferred = next((c for c in real_choices if "yue2" in c.lower()), real_choices[0])
+                    print(f"[Model Resolver] Node {node_id} (PlenioYuE2Model.checkpoint): 'auto' -> '{preferred}'")
+                    inputs["checkpoint"] = preferred
             for field_name, val in list(inputs.items()):
                 if isinstance(val, str) and val.strip():
                     new_val = resolve_model_field_value(class_type, field_name, val, inputs)

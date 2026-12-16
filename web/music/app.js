@@ -4252,6 +4252,44 @@ async function init() {
     if (ev.key === "Escape") hideCtxMenu();
   });
 
+  const colResizer = $("#colResizer");
+  const LEFT_COL_KEY = "ta_music_left_col_w";
+  const savedColW = parseInt(localStorage.getItem(LEFT_COL_KEY) || "", 10);
+  if (savedColW >= 280 && savedColW <= 720) {
+    document.documentElement.style.setProperty("--left-col-w", savedColW + "px");
+  }
+  if (colResizer) {
+    colResizer.addEventListener("mousedown", (ev) => {
+      ev.preventDefault();
+      colResizer.classList.add("dragging");
+      document.body.style.cursor = "col-resize";
+      document.body.style.userSelect = "none";
+      const mainEl = document.querySelector("main");
+      const mainRect = mainEl ? mainEl.getBoundingClientRect() : { left: 18 };
+      const onMove = (m) => {
+        const w = Math.max(280, Math.min(720, Math.round(m.clientX - mainRect.left)));
+        document.documentElement.style.setProperty("--left-col-w", w + "px");
+        localStorage.setItem(LEFT_COL_KEY, String(w));
+      };
+      const onUp = () => {
+        colResizer.classList.remove("dragging");
+        document.body.style.cursor = "";
+        document.body.style.userSelect = "";
+        window.removeEventListener("mousemove", onMove);
+        window.removeEventListener("mouseup", onUp);
+      };
+      window.addEventListener("mousemove", onMove);
+      window.addEventListener("mouseup", onUp);
+    });
+  }
+
+  const progEl = $("#progressBox");
+  if (progEl) {
+    const syncProgPad = () => document.querySelector("main")?.classList.toggle("has-progress", !progEl.hidden);
+    new MutationObserver(syncProgPad).observe(progEl, { attributes: true, attributeFilter: ["hidden"] });
+    syncProgPad();
+  }
+
   $("#btnResetBrief")?.addEventListener("click", resetBriefing);
   $("#btnRefillTemplate")?.addEventListener("click", () => {
     if (S.brief.template && S.brief.template !== "none") {
