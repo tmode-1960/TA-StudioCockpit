@@ -642,18 +642,20 @@ def resolve_model_field_value(class_type: str, field_name: str, current_val: Any
 
 def _resolved_yue2_checkpoint() -> str | None:
     """Returns the installed YuE2 checkpoint (preferring bf16 if present, else installed int8/other)."""
-    info = get_object_info("PlenioYuE2Model")
-    req_in = (info.get("input") or {}).get("required") or {}
-    opt_in = (info.get("input") or {}).get("optional") or {}
-    spec = req_in.get("checkpoint") or opt_in.get("checkpoint")
-    choices = spec[0] if isinstance(spec, (list, tuple)) and spec and isinstance(spec[0], list) else []
-    real_choices = [c for c in choices if isinstance(c, str) and c.lower() != "auto"]
-    if not real_choices:
-        return None
-    bf16 = next((c for c in real_choices if "bf16" in c.lower()), None)
-    if bf16:
-        return bf16
-    return next((c for c in real_choices if "yue2" in c.lower()), real_choices[0])
+    for ct, field in (("PlenioModelChoice", "component.file"), ("PlenioYuE2Model", "checkpoint")):
+        info = get_object_info(ct)
+        req_in = (info.get("input") or {}).get("required") or {}
+        opt_in = (info.get("input") or {}).get("optional") or {}
+        spec = req_in.get(field) or opt_in.get(field)
+        choices = spec[0] if isinstance(spec, (list, tuple)) and spec and isinstance(spec[0], list) else []
+        real_choices = [c for c in choices if isinstance(c, str) and c.lower() != "auto"]
+        if not real_choices:
+            continue
+        bf16 = next((c for c in real_choices if "bf16" in c.lower()), None)
+        if bf16:
+            return bf16
+        return next((c for c in real_choices if "yue2" in c.lower()), real_choices[0])
+    return None
 
 
 def resolve_prompt_models(prompt: dict) -> dict:
@@ -667,6 +669,11 @@ def resolve_prompt_models(prompt: dict) -> dict:
             inputs = node_data.get("inputs")
             if not class_type or not isinstance(inputs, dict):
                 continue
+            if class_type == "PlenioModelChoice" and inputs.get("component") == "yue2" and inputs.get("component.file") == "auto":
+                preferred = _resolved_yue2_checkpoint()
+                if preferred and "bf16" not in preferred.lower():
+                    print(f"[Model Resolver] Node {node_id} (PlenioModelChoice.component.file): 'auto' -> '{preferred}'")
+                    inputs["component.file"] = preferred
             if class_type == "PlenioYuE2Model" and inputs.get("checkpoint") == "auto":
                 preferred = _resolved_yue2_checkpoint()
                 if preferred and "bf16" not in preferred.lower():
@@ -2533,12 +2540,90 @@ def _run_plenio_comfy_stems_fallback(
     return stem_media
 
 
+def _cover_workflow_path() -> str:
+    for p in (
+        os.path.join(BUNDLE_DIR, "workflows", "music_maker", "YuE2-Cover.json"),
+        os.path.join(APP_DIR, "workflows", "music_maker", "YuE2-Cover.json"),
+    ):
+        if os.path.isfile(p):
+            return p
+    return os.path.join(BUNDLE_DIR, "workflows", "music_maker", "YuE2-Cover.json")
+
+
+def _build_yue2_cover_prompt(uploaded_audio: str, req: dict) -> dict:
+    wf_file = _cover_workflow_path()
+    if not os.path.isfile(wf_file):
+        raise FileNotFoundError(f"YuE2-Cover workflow not found: {wf_file}")
+    conv = WorkflowConverter(load_json(wf_file, {}))
+    fields = dict(req.get("fields") or {})
+    vocals = fields.get("vocals") or "original lyrics"
+    if vocals == "sung":
+        vocals = "new lyrics" if str(fields.get("lyrics") or "").strip() else "original lyrics"
+
+    brief_ov: dict[str, Any] = {
+        "mode": "new cover every run",
+        "vocals": vocals,
+        "original_notes": int(fields.get("original_notes", 100)),
+    }
+    for k in ("genre", "mood", "description"):
+        if fields.get(k):
+            brief_ov[k] = str(fields[k])
+
+    overrides: dict[Any, Any] = {
+        2: {"audio": uploaded_audio},
+        4: brief_ov,
+        10: {"review": "continue"},
+        20: {"review": "continue"},
+        35: {"hq_mastering": bool(fields.get("finish.hq_mastering", True))},
+    }
+    lyrics_txt = str(fields.get("lyrics") or "").strip()
+    unlinks: dict[Any, list[str]] = {}
+    if lyrics_txt:
+        overrides[20]["sheet_state"] = json.dumps(
+            {"schema": "plenio.sheet_state/1", "docs": {"lyrics": {"state": "manual", "text": lyrics_txt}}},
+            ensure_ascii=False,
+            separators=(",", ":"),
+        )
+        unlinks[20] = ["lyrics"]
+
+    rel = req.get("release") or {}
+    overrides[29] = {
+        "flac": bool(rel.get("flac", True)),
+        "mp3": bool(rel.get("mp3", False)),
+        "wav": bool(rel.get("wav", False)),
+    }
+
+    modes: dict[int, int] = {}
+    outputs = [28, 29]
+    if fields.get("finish.cover_art"):
+        modes[31] = 0
+        modes[32] = 0
+        outputs.append(32)
+        overrides[31] = {"noise_seed": random.randint(1, 2**53 - 1)}
+    else:
+        modes[31] = 2
+        modes[32] = 2
+        unlinks.setdefault(29, []).append("cover")
+
+    if vocals != "instrumental":
+        lora_info = get_object_info("LoraLoader")
+        req_l = (lora_info.get("input") or {}).get("required") or {}
+        l_spec = req_l.get("lora_name")
+        l_choices = l_spec[0] if isinstance(l_spec, (list, tuple)) and l_spec and isinstance(l_spec[0], list) else []
+        if not any("ar_lora_inst_v3abc_comfyui" in str(c).lower() for c in l_choices):
+            modes[6] = 4
+
+    prompt = conv.convert(outputs, overrides=overrides, modes=modes, unlinks=unlinks)
+    return resolve_prompt_models(prompt)
+
+
 def start_plenio_v2_job(req: dict) -> dict:
-    """Runs an Enhance & Master or YuE2 Cover job via Plenio 2.0 Song API v2."""
+    """Runs an Enhance & Master or YuE2 Cover job."""
     template = (req.get("template") or "").strip()
     if template not in ("enhance-master", "yue2-cover"):
         raise ValueError(f"Unsupported Plenio v2 template: {template}")
-    _require_plenio_v2()
+    if template == "enhance-master":
+        _require_plenio_v2()
     audio_b64 = req.get("audio_b64") or ""
     audio_name = os.path.basename(req.get("audio_name") or "source.mp3")
     if not audio_b64:
@@ -2546,6 +2631,36 @@ def start_plenio_v2_job(req: dict) -> dict:
     if "," in audio_b64 and audio_b64.startswith("data:"):
         audio_b64 = audio_b64.split(",", 1)[1]
     raw_bytes = base64.b64decode(audio_b64)
+
+    if template == "yue2-cover" and os.path.isfile(_cover_workflow_path()):
+        job = new_job("render", 1)
+        title_hint = (req.get("title") or os.path.splitext(audio_name)[0] or "Cover").strip()
+
+        def cover_worker():
+            try:
+                job["status"] = "running"
+                job["phase"] = "phase.preparing"
+                job["progress"] = 0.05
+                up_name = client().upload_input_file(audio_name, raw_bytes)
+                prompt = _build_yue2_cover_prompt(up_name, req)
+                cover_req = {
+                    "mode": "review",
+                    "brief": {"vocals": (req.get("fields") or {}).get("vocals", "original lyrics")},
+                    "sheet": {"title": f"🎤 {title_hint}"},
+                    "options": {"engine": "yue2", "cover": bool((req.get("fields") or {}).get("finish.cover_art"))},
+                }
+
+                def finish_cover(j):
+                    _postprocess_song_results(j, cover_req, False)
+
+                run_job(job, [prompt], cover_req, finish_cover)
+            except Exception as err:  # noqa: BLE001
+                traceback.print_exc()
+                job["status"] = "error"
+                job["error"] = str(err)
+
+        threading.Thread(target=cover_worker, daemon=True).start()
+        return job
 
     job = new_job(f"v2_{template}", 1)
     fields = dict(req.get("fields") or {})

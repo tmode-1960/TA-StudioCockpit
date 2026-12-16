@@ -135,6 +135,33 @@ class ComfyClient:
     def plenio_v2_get_job(self, job_id: str) -> dict:
         return self._request("/plenio/api/v2/jobs/" + urllib.parse.quote(str(job_id)), timeout=15)
 
+    def upload_input_file(self, filename: str, data: bytes) -> str:
+        """Uploads a file into ComfyUI's input/ folder via /upload/image and returns its registered name."""
+        boundary = "----StudioCockpitBoundary" + uuid.uuid4().hex
+        safe_name = os.path.basename(filename) or "input.bin"
+        body = (
+            f"--{boundary}\r\n"
+            f'Content-Disposition: form-data; name="image"; filename="{safe_name}"\r\n'
+            f"Content-Type: application/octet-stream\r\n\r\n"
+        ).encode("utf-8") + data + f"\r\n--{boundary}--\r\n".encode("utf-8")
+        req = urllib.request.Request(
+            self.base_url + "/upload/image",
+            data=body,
+            headers={"Content-Type": f"multipart/form-data; boundary={boundary}"},
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=60) as resp:
+                res = json.loads(resp.read().decode("utf-8"))
+                sub = str(res.get("subfolder") or "").strip("/")
+                name = str(res.get("name") or safe_name)
+                return f"{sub}/{name}" if sub else name
+        except urllib.error.HTTPError as err:
+            detail = err.read().decode("utf-8", "replace")
+            raise ComfyError(self._tr(f"Upload HTTP {err.code}: {detail}", f"Upload HTTP {err.code}: {detail}")) from err
+        except (urllib.error.URLError, socket.timeout, ConnectionError) as err:
+            raise ComfyError(self._tr(f"ComfyUI unreachable: {err}", f"ComfyUI nicht erreichbar: {err}")) from err
+
     def plenio_v2_approve_job(self, job_id: str, documents: dict | None = None) -> dict:
         body = {"documents": documents} if documents else {}
         return self._request(

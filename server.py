@@ -8408,6 +8408,31 @@ MODEL_DOWNLOAD_CATALOG = [
             },
         ],
     },
+    {
+        "id": "yue2_cover_models",
+        "category": "music",
+        "name": "YuE2 AI Cover (SheetSage2 & Instrumental LoRA)",
+        "desc": "Zusatzmodelle für AI Cover (Melodie-Transkription & Instrumental-Cover-Adapter)",
+        "gated": False,
+        "items": [
+            {
+                "role": "audio_encoder",
+                "label": "SheetSage2 (bf16)",
+                "repo": "Comfy-Org/YuE2",
+                "file": "audio_encoders/sheetsage2_bf16.safetensors",
+                "subdir": "audio_encoders",
+                "size": "1.2 GB",
+            },
+            {
+                "role": "lora",
+                "label": "YuE2 Instrumental Adapter LoRA",
+                "repo": "Mothersuperior/YuE2-instrumental-cot-full-loras",
+                "file": "ar_lora_inst_v3abc_comfyui.safetensors",
+                "subdir": "loras",
+                "size": "0.4 GB",
+            },
+        ],
+    },
 ]
 
 _HF_DL_LOCK = threading.Lock()
