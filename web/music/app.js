@@ -4156,6 +4156,102 @@ async function init() {
     });
   });
 
+  async function copyText(txt) {
+    if (!txt) return false;
+    try {
+      await navigator.clipboard.writeText(txt);
+      return true;
+    } catch {
+      const tmp = document.createElement("textarea");
+      tmp.value = txt;
+      tmp.style.position = "fixed";
+      tmp.style.opacity = "0";
+      document.body.appendChild(tmp);
+      tmp.select();
+      let ok = false;
+      try { ok = document.execCommand("copy"); } catch {}
+      tmp.remove();
+      return ok;
+    }
+  }
+
+  $("#btnCopyLyrics")?.addEventListener("click", async () => {
+    const ta = $("#shLyrics");
+    if (!ta) return;
+    const s = ta.selectionStart ?? 0;
+    const e = ta.selectionEnd ?? 0;
+    const hasSel = e > s;
+    const txt = hasSel ? ta.value.slice(s, e) : ta.value;
+    if (!txt) return;
+    if (await copyText(txt)) {
+      toast(t(hasSel ? "copiedSelection" : "copiedAll"));
+    }
+  });
+
+  const ctxMenu = $("#editorContextMenu");
+  let ctxTarget = null;
+  let ctxSel = [0, 0];
+  function hideCtxMenu() {
+    if (ctxMenu) ctxMenu.hidden = true;
+  }
+  for (const id of ["shTitle", "shStyle", "shLyrics", "shArt"]) {
+    const el = $("#" + id);
+    if (!el) continue;
+    el.addEventListener("contextmenu", (ev) => {
+      if (!ctxMenu) return;
+      ev.preventDefault();
+      ctxTarget = el;
+      const s = el.selectionStart ?? 0;
+      const e = el.selectionEnd ?? 0;
+      ctxSel = [s, e];
+      const hasSel = e > s;
+      const btnCopy = ctxMenu.querySelector('[data-ctx="copy"]');
+      const btnCut = ctxMenu.querySelector('[data-ctx="cut"]');
+      if (btnCopy) btnCopy.disabled = !hasSel && !el.value;
+      if (btnCut) btnCut.disabled = !hasSel;
+      ctxMenu.hidden = false;
+      const maxX = Math.max(8, window.innerWidth - 180);
+      const maxY = Math.max(8, window.innerHeight - 160);
+      ctxMenu.style.left = Math.min(ev.clientX, maxX) + "px";
+      ctxMenu.style.top = Math.min(ev.clientY, maxY) + "px";
+    });
+  }
+  ctxMenu?.addEventListener("click", async (ev) => {
+    const btn = ev.target.closest("button[data-ctx]");
+    if (!btn || !ctxTarget) return;
+    const act = btn.dataset.ctx;
+    const [s, e] = ctxSel;
+    ctxTarget.focus();
+    ctxTarget.setSelectionRange(s, e);
+    if (act === "copy") {
+      const txt = e > s ? ctxTarget.value.slice(s, e) : ctxTarget.value;
+      if (await copyText(txt)) toast(t(e > s ? "copiedSelection" : "copiedAll"));
+    } else if (act === "cut" && e > s) {
+      const txt = ctxTarget.value.slice(s, e);
+      if (await copyText(txt)) {
+        ctxTarget.setRangeText("", s, e, "start");
+        ctxTarget.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+    } else if (act === "paste") {
+      try {
+        const clip = await navigator.clipboard.readText();
+        if (clip !== undefined) {
+          ctxTarget.setRangeText(clip, s, e, "end");
+          ctxTarget.dispatchEvent(new Event("input", { bubbles: true }));
+        }
+      } catch {}
+    } else if (act === "selectall") {
+      ctxTarget.select();
+    }
+    hideCtxMenu();
+  });
+  document.addEventListener("click", (ev) => {
+    if (ctxMenu && !ctxMenu.hidden && !ctxMenu.contains(ev.target)) hideCtxMenu();
+  });
+  document.addEventListener("keydown", (ev) => {
+    if (ev.key === "Escape") hideCtxMenu();
+  });
+
   $("#btnResetBrief")?.addEventListener("click", resetBriefing);
   $("#btnRefillTemplate")?.addEventListener("click", () => {
     if (S.brief.template && S.brief.template !== "none") {

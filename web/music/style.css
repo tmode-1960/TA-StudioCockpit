@@ -701,3 +701,9 @@ body.embedded .embedded-settings-btn { display: inline-flex; align-items: center
 :root[data-accent="amber"] { --accent:#f59e0b; }
 :root[data-accent="rose"] { --accent:#f43f5e; }
 :root[data-accent="crimson"] { --accent:#ef4444; }
+.ctx-menu{position:fixed;z-index:9999;min-width:165px;background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:4px;box-shadow:0 8px 24px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:2px}
+.ctx-menu[hidden]{display:none}
+.ctx-menu button{border:0;background:transparent;color:var(--text);text-align:left;padding:6px 10px;border-radius:6px;font-size:12.5px;cursor:pointer}
+.ctx-menu button:hover:not(:disabled){background:var(--accent);color:#fff}
+.ctx-menu button:disabled{opacity:.4;cursor:default}
+.ctx-menu hr{border:0;border-top:1px solid var(--line);margin:3px 4px}

@@ -164,6 +164,7 @@
           <div class="doc-head">
             <div class="doc-title"><span data-i18n="lyrics"></span> <span class="badge" id="badge-lyrics">auto</span> <em id="lyricCount"></em></div>
             <div class="doc-btns">
+              <button type="button" class="mini" id="btnCopyLyrics" data-i18n="copyLyrics"></button>
               <button type="button" class="mini" data-doc-auto="lyrics" data-i18n="backToAuto"></button>
               <button type="button" class="mini" data-doc-manual="lyrics" data-i18n="useOwnLyrics"></button>
             </div>
@@ -892,5 +893,12 @@
 <div id="toast" class="toast" hidden></div>
 <script src="./i18n.js?v=15"></script>
 <script src="./app.js?v=15"></script>
+<div id="editorContextMenu" class="ctx-menu" hidden>
+  <button type="button" data-ctx="copy" data-i18n="ctxCopy"></button>
+  <button type="button" data-ctx="cut" data-i18n="ctxCut"></button>
+  <button type="button" data-ctx="paste" data-i18n="ctxPaste"></button>
+  <hr>
+  <button type="button" data-ctx="selectall" data-i18n="ctxSelectAll"></button>
+</div>
 </body>
 </html>
