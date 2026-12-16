@@ -2573,6 +2573,8 @@ def _build_yue2_cover_prompt(uploaded_audio: str, req: dict) -> dict:
     for k in ("genre", "mood", "description"):
         if fields.get(k):
             brief_ov[k] = str(fields[k])
+    if vocals != "instrumental" and "vocals.voice" in fields:
+        brief_ov["vocals.voice"] = str(fields.get("vocals.voice") or "")
 
     overrides: dict[Any, Any] = {
         2: {"audio": uploaded_audio},

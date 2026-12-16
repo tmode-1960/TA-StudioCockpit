@@ -4717,10 +4717,12 @@ async function runPlenioV2Cover() {
   if (coverVocals === "sung" || (coverVocals === "original lyrics" && lyrics)) {
     coverVocals = lyrics ? "new lyrics" : "original lyrics";
   }
+  const coverVoice = $("#coverVoice")?.value || "";
   const fields = {
     "finish.hq_mastering": !!$("#coverHq")?.checked,
     "finish.cover_art": !!$("#coverArt")?.checked,
     vocals: coverVocals,
+    "vocals.voice": coverVoice,
     original_notes: Number($("#coverOrigNotes")?.value ?? 100),
   };
   const genre = $("#coverGenre")?.value?.trim();
