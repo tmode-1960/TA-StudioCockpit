@@ -3029,30 +3029,39 @@ def _postprocess_song_results(j: dict, req: dict, auto: bool) -> None:
             if html_items:
                 extra_exports.extend(html_items)
             else:
-                src_a = audio[0]
+                src_a = next((m for m in audio if not m.get("temp")), audio[0])
                 stem_a = os.path.splitext(os.path.basename(src_a.get("name") or ""))[0]
                 sub_a = src_a.get("subfolder", "")
-                tp_a = "temp" if src_a.get("temp") else "output"
+                exp_folder = str((options.get("export") or {}).get("folder") or "plenio").strip("/")
                 if stem_a:
-                    for cand_html in (f"{stem_a}.html", re.sub(r"_[^_]+_final$", "", stem_a) + ".html"):
-                        try:
-                            raw_html, _ = client().view(cand_html, sub_a, tp_a)
-                            if raw_html:
-                                local_html = os.path.join(RENDERS_DIR, os.path.basename(cand_html))
-                                with open(local_html, "wb") as hf:
-                                    hf.write(raw_html)
-                                hm = {
-                                    "node": "song_page_html",
-                                    "kind": "other",
-                                    "name": os.path.basename(cand_html),
-                                    "url": _build_local_view_url(os.path.basename(cand_html)),
-                                    "temp": False,
-                                }
-                                extra_exports.append(hm)
-                                res["media"].append(hm)
-                                break
-                        except Exception:
-                            pass
+                    cands = (f"{stem_a}.html", re.sub(r"_[^_]+_final$", "", stem_a) + ".html")
+                    locs = [(sub_a, "temp" if src_a.get("temp") else "output")]
+                    if (exp_folder, "output") not in locs:
+                        locs.append((exp_folder, "output"))
+                    found_html = False
+                    for cand_html in cands:
+                        if found_html:
+                            break
+                        for try_sub, try_tp in locs:
+                            try:
+                                raw_html, _ = client().view(cand_html, try_sub, try_tp)
+                                if raw_html:
+                                    local_html = os.path.join(RENDERS_DIR, os.path.basename(cand_html))
+                                    with open(local_html, "wb") as hf:
+                                        hf.write(raw_html)
+                                    hm = {
+                                        "node": "song_page_html",
+                                        "kind": "other",
+                                        "name": os.path.basename(cand_html),
+                                        "url": _build_local_view_url(os.path.basename(cand_html)),
+                                        "temp": False,
+                                    }
+                                    extra_exports.append(hm)
+                                    res["media"].append(hm)
+                                    found_html = True
+                                    break
+                            except Exception:
+                                pass
 
         kept_media = (audio if is_ace_flash else (audio[:2] if vswap else audio[:1])) + sub_items + extra_exports
         req_sheet = dict(req.get("sheet") or {})
