@@ -1193,9 +1193,14 @@ function setLanguage(lang) {
 }
 
 // ---------------------------------------------------------------- jobs
-function updateActiveModelInfo() {
+function updateActiveModelInfo(overrideText = "") {
   const el = $("#activeModelInfo");
   if (!el) return;
+  if (overrideText) {
+    el.textContent = `🎧 ${t("activeModelPrefix")}: ${overrideText}`;
+    el.hidden = false;
+    return;
+  }
   const eng = $("#engineSeg button.active")?.dataset?.engine || "yue2";
   const yue2File = S.status?.yue2_checkpoint || "yue2_3b (auto)";
   let txt = "";
@@ -1222,6 +1227,7 @@ function busy(on) {
     if ($("#autoBtnFill")) { $("#autoBtnFill").style.width = "0%"; $("#autoBtnFill").classList.remove("is-indeterminate"); }
     if ($("#renderBtnLabel")) $("#renderBtnLabel").textContent = t("btnRender");
     if ($("#autoBtnLabel")) $("#autoBtnLabel").textContent = t("btnAuto");
+    updateActiveModelInfo();
     updateLyricCount();
   }
 }
@@ -4733,6 +4739,8 @@ async function runPlenioV2Cover() {
   if (desc) fields.description = desc;
   if (lyrics) fields.lyrics = lyrics;
   $("#dlgAiCover")?.close();
+  const yue2File = S.status?.yue2_checkpoint || "yue2_3b (auto)";
+  updateActiveModelInfo(`AI Cover · ${yue2File} + sheetsage2_bf16.safetensors`);
   await startJob("/api/music/plenio/v2/job", {
     template: "yue2-cover",
     audio_name: file.name,
