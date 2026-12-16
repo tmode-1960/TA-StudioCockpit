@@ -4738,6 +4738,7 @@ async function runPlenioV2Cover() {
     audio_name: file.name,
     audio_b64: b64,
     fields,
+    quality_preset: $("#qualityPresetSeg button.active")?.dataset?.preset || "standard",
     release: {
       flac: $("#expFlac") ? !!$("#expFlac").checked : true,
       mp3: !!$("#expMp3")?.checked,

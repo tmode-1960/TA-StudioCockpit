@@ -2570,19 +2570,36 @@ def _build_yue2_cover_prompt(uploaded_audio: str, req: dict) -> dict:
     if vocals == "new lyrics":
         brief_ov["vocals.theme"] = str(fields.get("vocals.theme") or "")
         brief_ov["vocals.phrasing_reference"] = bool(fields.get("vocals.phrasing_reference", False))
+        if fields.get("vocals.language"):
+            brief_ov["vocals.language"] = str(fields["vocals.language"])
+        elif re.search(r"[äöüßÄÖÜ]", str(fields.get("lyrics") or "")):
+            brief_ov["vocals.language"] = "German"
+
+    quality_preset = str(req.get("quality_preset") or "").strip().lower()
+    preset_cfg = PLENIO_QUALITY_PRESETS.get(quality_preset)
+    if preset_cfg:
+        brief_ov["yue2_steps"] = preset_cfg["yue2_steps"]
+        brief_ov["lyrics_fidelity"] = preset_cfg["lyrics_fidelity"]
+
     for k in ("genre", "mood", "description"):
         if fields.get(k):
             brief_ov[k] = str(fields[k])
     if vocals != "instrumental" and "vocals.voice" in fields:
         brief_ov["vocals.voice"] = str(fields.get("vocals.voice") or "")
 
+    hq_on = bool(fields.get("finish.hq_mastering", True))
+    if preset_cfg and preset_cfg.get("hq_mastering"):
+        hq_on = True
+
     overrides: dict[Any, Any] = {
         2: {"audio": uploaded_audio},
         4: brief_ov,
         10: {"review": "continue"},
         20: {"review": "continue"},
-        35: {"hq_mastering": bool(fields.get("finish.hq_mastering", True))},
+        35: {"hq_mastering": hq_on},
     }
+    if 36 in conv.top.nodes and get_object_info("PlenioPreset"):
+        overrides[36] = {"preset": quality_preset or "standard"}
     lyrics_txt = str(fields.get("lyrics") or "").strip()
     unlinks: dict[Any, list[str]] = {}
     if lyrics_txt:
