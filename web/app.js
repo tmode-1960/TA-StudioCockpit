@@ -8520,6 +8520,12 @@
           consecutiveOfflineCount = 0;
           const justCameOnline = lastComfyOnlineState === false;
           lastComfyOnlineState = true;
+          if (justCameOnline) {
+            ["mmRestartBanner", "nodesRestartBanner", "platoRestartBanner"].forEach((bid) => {
+              const b = document.getElementById(bid);
+              if (b) b.style.display = "none";
+            });
+          }
           updateLaunchButtonState(true);
           if (brandComfy) {
             const comfyVer = String(data.comfyui_version || "").trim();
@@ -10126,6 +10132,10 @@
             btnEl.disabled = false;
             btnEl.textContent = origBtnText;
             if (bannerEl) bannerEl.style.display = "none";
+            ["mmRestartBanner", "nodesRestartBanner", "platoRestartBanner"].forEach((bid) => {
+              const b = document.getElementById(bid);
+              if (b) b.style.display = "none";
+            });
             showToast(st.message || "ComfyUI wurde neu gestartet!", "success");
             checkComfyStatus();
             refreshPresetsFromComfy();
