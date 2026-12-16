@@ -8510,8 +8510,11 @@
   }
 
   let consecutiveOfflineCount = 0;
+  let comfyStatusInFlight = false;
 
   async function checkComfyStatus() {
+    if (comfyStatusInFlight) return;
+    comfyStatusInFlight = true;
     try {
       const res = await fetch("/api/status");
       if (res.ok) {
@@ -8529,41 +8532,45 @@
             });
           }
           updateLaunchButtonState(true);
-          if (brandComfy) {
-            const comfyVer = String(data.comfyui_version || "").trim();
-            if (comfyVer) {
-              brandComfy.textContent = comfyVer.startsWith("v") ? `ComfyUI ${comfyVer}` : `ComfyUI v${comfyVer}`;
-              brandComfy.style.display = "";
-            } else {
-              brandComfy.style.display = "none";
-            }
-          }
-          updateGpuDisplay({
-            online: true,
-            gpu: data.gpu,
-            vramFree: data.vram_free,
-          });
-          fetchHwMonitor();
-          if (!missingNodesCheckedOnce || justCameOnline) {
-            if (justCameOnline) {
-              refreshPresetsFromComfy();
-              loadLLMModelsFromComfy();
-              if (typeof window.checkIeModels === "function") {
-                window.checkIeModels();
+          if (!data.busy) {
+            if (brandComfy) {
+              const comfyVer = String(data.comfyui_version || "").trim();
+              if (comfyVer) {
+                brandComfy.textContent = comfyVer.startsWith("v") ? `ComfyUI ${comfyVer}` : `ComfyUI v${comfyVer}`;
+                brandComfy.style.display = "";
+              } else {
+                brandComfy.style.display = "none";
               }
             }
-            const ok = await checkMissingNodes(false);
-            if (ok) {
-              missingNodesCheckedOnce = true;
+            updateGpuDisplay({
+              online: true,
+              gpu: data.gpu,
+              vramFree: data.vram_free,
+            });
+            fetchHwMonitor();
+            if (!missingNodesCheckedOnce || justCameOnline) {
+              if (justCameOnline) {
+                refreshPresetsFromComfy();
+                loadLLMModelsFromComfy();
+                if (typeof window.checkIeModels === "function") {
+                  window.checkIeModels();
+                }
+              }
+              const ok = await checkMissingNodes(false);
+              if (ok) {
+                missingNodesCheckedOnce = true;
+              }
             }
-          }
-          if (!bgRemoveState.checkedOnce || justCameOnline) {
-            checkBgRemoveStatus();
+            if (!bgRemoveState.checkedOnce || justCameOnline) {
+              checkBgRemoveStatus();
+            }
           }
           return;
         }
       }
-    } catch (e) {}
+    } catch (e) {} finally {
+      comfyStatusInFlight = false;
+    }
 
     consecutiveOfflineCount++;
     if (lastComfyOnlineState === true && consecutiveOfflineCount < 2) {

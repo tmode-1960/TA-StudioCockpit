@@ -2,6 +2,13 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.20] – 2026-12-16
+### ComfyUI Connection Status — Prevent False Offline State During Busy / Cancelled Generations
+- **Backend Status Check (`server.py`):**
+  - Updated `handle_status()` so that when `/system_stats` times out (e.g., while ComfyUI's event loop is blocked during heavy Qwen-Image-2.1 steps, model loading, or interrupt/cleanup after cancellation), it checks whether ComfyUI's TCP port is still accepting connections via `socket.create_connection(..., timeout=1.5)` and returns `"online": true, "busy": true` instead of falsely reporting ComfyUI as offline.
+- **Frontend Polling (`web/app.js`):**
+  - Updated `checkComfyStatus()` with an in-flight guard (`comfyStatusInFlight`) and `data.busy` handling so transient ComfyUI stalls keep the green `✓ ComfyUI running` status and preserve the current GPU/version badges instead of flashing red (`Launch ComfyUI`) and `GPU: —`.
+
 ## [v4.19] – 2026-12-16
 ### MusicMaker — Plenio 2.5 Integration (YuE2 + ACE Score & Quality Presets)
 - **Workflow & Backend (`workflows/music_maker/YuE2-Song.json`, `modules/music_maker/music_service.py`):**

@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v4.19 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.20 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -200,6 +200,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v4.20:**
+  * **ComfyUI-Verbindungsstatus — Falschen Offline-Status verhindern (`server.py`, `web/app.js`):** `handle_status()` prüft bei Timeouts von `/system_stats` (z. B. während aufwendiger Sampling-Schritte oder beim Abbruch/Cleanup von Image Edit) nun zuerst per TCP-Connect, ob der ComfyUI-Port noch erreichbar ist, und liefert `"online": true, "busy": true`; `checkComfyStatus()` behält im `busy`-Zustand den grünen Status sowie GPU-/Versions-Badges bei.
+
 * **v4.19:**
   * **MusicMaker — Plenio-2.5-Integration (`workflows/music_maker/YuE2-Song.json`, `modules/music_maker/music_service.py`, `web/music/`):** `YuE2-Song.json` auf Plenio 2.5.0 aktualisiert, den Hybrid-Modus **YuE2 + ACE Score** (`yue2_ace`) ergänzt (ACE Music v1 Flash schreibt den ABC-Score, YuE2 singt/rendert ihn – reine ACE-Flash-, YuE2- und MiniMax-Music-3-Modi bleiben erhalten) sowie **Qualitäts-Presets** (`Entwurf`, `Standard`, `Hohe Qualität`, `Ultra`) für `abc_loop`, `yue2_steps`, `lyrics_fidelity` und `hq_mastering` hinzugefügt.
 
@@ -212,11 +215,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v4.16:**
   * **Image Studio — Überlappung bei „Parameter laden“ behoben (`web/app.js`):** Klick-Feedback von `#btnApplyAllParams` aktualisiert nun gezielt `.btn-label` statt `btnApplyAllParams.textContent` zu überschreiben, sodass das SVG-Icon erhalten bleibt und der Text `„⚡ Load Parameters“` nicht mehr über benachbarte Toolbar-Icons hinausragt.
 
+<details>
+<summary>Ältere Releases (v1.21 – v4.14)</summary>
+
 * **v4.14:**
   * **Slideshow — Stopp-Icon & direkte Dauer-Steuerung (`web/index.html`, `web/style.css`, `web/app.js`, `web/gallery_module.js`):** `#btnViewerFsSlideshow` und `#btnGalLbSlideshow` wechseln während einer laufenden Slideshow auf **⏹ Stopp** / **⏹ Stop**; die Anzeigedauer (`#inpViewerSlideshowSec` / `#inpGalSlideshowSec`, `1–60s`) wurde aus den Settings entfernt und direkt neben den Slideshow-Buttons in Image-Studio-Vollbild und Galerie-Lightbox platziert.
-
-<details>
-<summary>Ältere Releases (v1.21 – v4.13)</summary>
 
 * **v4.13:**
   * **Image Studio Vollbild — Galerie-HUD, Slideshow & Anzeigedauer-Einstellung (`server.py`, `web/index.html`, `web/style.css`, `web/app.js`, `web/gallery_module.js`):** `#viewerFullscreenHud` im Stil der Galerie-Pure-View-Leiste oben rechts umgesetzt (**▶ Slideshow** + **✕ Vollbild beenden**), eine einstellbare **Slideshow-Anzeigedauer (Sekunden)** (`#inpSlideshowInterval` / `slideshow_interval_sec`, Standard `3.5s`) in den Einstellungen ergänzt und sowohl für Image Studio als auch für die Galerie-Slideshow angebunden.

@@ -23,6 +23,7 @@ import random
 import re
 import shlex
 import shutil
+import socket
 import socketserver
 import subprocess
 import sys
@@ -41,7 +42,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "4.19"
+APP_VERSION = "4.20"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -7608,14 +7609,19 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
 
     def handle_status(self):
         online = False
+        busy = False
         gpu_info = "RTX 3090"
         vram_free = "21.4"
         comfyui_version = ""
 
+        parsed_comfy = urllib.parse.urlparse(COMFY_URL)
+        comfy_host = parsed_comfy.hostname or "127.0.0.1"
+        comfy_port = parsed_comfy.port or (443 if parsed_comfy.scheme == "https" else 80)
+
         try:
             req = urllib.request.Request(
                 f"{COMFY_URL}/system_stats",
-                headers={"User-Agent": "tA-StudioCockpit", "Host": urllib.parse.urlparse(COMFY_URL).netloc}
+                headers={"User-Agent": "tA-StudioCockpit", "Host": parsed_comfy.netloc}
             )
             with urllib.request.urlopen(req, timeout=6.0) as resp:
                 if resp.status == 200:
@@ -7629,11 +7635,27 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                     sys_info = data.get("system", {})
                     if isinstance(sys_info, dict):
                         comfyui_version = str(sys_info.get("comfyui_version") or "").strip()
-        except Exception:
-            online = False
+        except Exception as exc:
+            # ComfyUI's event loop can stall >6s during heavy CUDA steps, model loads,
+            # or interrupt/cleanup. Verify whether the TCP port is still accepting
+            # connections before declaring ComfyUI offline.
+            is_timeout = isinstance(exc, (TimeoutError, socket.timeout)) or (
+                isinstance(exc, urllib.error.URLError)
+                and isinstance(getattr(exc, "reason", None), (TimeoutError, socket.timeout))
+            )
+            if is_timeout:
+                try:
+                    with socket.create_connection((comfy_host, comfy_port), timeout=1.5):
+                        online = True
+                        busy = True
+                except Exception:
+                    online = False
+            else:
+                online = False
 
         resp_data = {
             "online": online,
+            "busy": busy,
             "comfy_url": COMFY_URL,
             "output_dir": OUTPUT_DIR,
             "gpu": gpu_info,
