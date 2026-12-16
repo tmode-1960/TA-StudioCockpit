@@ -4677,16 +4677,20 @@ async function runPlenioV2Cover() {
   const file = $("#coverFile")?.files?.[0];
   if (!file) { toast(t("selectAudioFirst") || "Please choose an audio file first.", true); return; }
   const b64 = await readFileDataUrl(file);
+  const lyrics = $("#coverLyrics")?.value?.trim();
+  let coverVocals = $("#coverVocals")?.value || "original lyrics";
+  if (coverVocals === "sung" || (coverVocals === "original lyrics" && lyrics)) {
+    coverVocals = lyrics ? "new lyrics" : "original lyrics";
+  }
   const fields = {
     "finish.hq_mastering": !!$("#coverHq")?.checked,
     "finish.cover_art": !!$("#coverArt")?.checked,
-    vocals: $("#coverVocals")?.value || "sung",
+    vocals: coverVocals,
     original_notes: Number($("#coverOrigNotes")?.value ?? 100),
   };
   const genre = $("#coverGenre")?.value?.trim();
   const mood = $("#coverMood")?.value?.trim();
   const desc = $("#coverDesc")?.value?.trim();
-  const lyrics = $("#coverLyrics")?.value?.trim();
   if (genre) fields.genre = genre;
   if (mood) fields.mood = mood;
   if (desc) fields.description = desc;

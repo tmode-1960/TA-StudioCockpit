@@ -2549,6 +2549,8 @@ def start_plenio_v2_job(req: dict) -> dict:
 
     job = new_job(f"v2_{template}", 1)
     fields = dict(req.get("fields") or {})
+    if template == "yue2-cover" and fields.get("vocals") == "sung":
+        fields["vocals"] = "new lyrics" if str(fields.get("lyrics") or "").strip() else "original lyrics"
     stems = bool(req.get("stems", False))
     title_hint = (req.get("title") or os.path.splitext(audio_name)[0] or template).strip()
 
