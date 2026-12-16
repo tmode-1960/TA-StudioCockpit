@@ -642,20 +642,22 @@ def resolve_model_field_value(class_type: str, field_name: str, current_val: Any
 
 def _resolved_yue2_checkpoint() -> str | None:
     """Returns the installed YuE2 checkpoint (preferring bf16 if present, else installed int8/other)."""
-    for ct, field in (("PlenioModelChoice", "component.file"), ("PlenioYuE2Model", "checkpoint")):
+    candidates: list[str] = []
+    for ct, field in (("PlenioModelChoice", "component.file"), ("PlenioYuE2Model", "checkpoint"), ("CheckpointLoaderSimple", "ckpt_name")):
         info = get_object_info(ct)
         req_in = (info.get("input") or {}).get("required") or {}
         opt_in = (info.get("input") or {}).get("optional") or {}
         spec = req_in.get(field) or opt_in.get(field)
         choices = spec[0] if isinstance(spec, (list, tuple)) and spec and isinstance(spec[0], list) else []
-        real_choices = [c for c in choices if isinstance(c, str) and c.lower() != "auto"]
-        if not real_choices:
-            continue
-        bf16 = next((c for c in real_choices if "bf16" in c.lower()), None)
-        if bf16:
-            return bf16
-        return next((c for c in real_choices if "yue2" in c.lower()), real_choices[0])
-    return None
+        for c in choices:
+            if isinstance(c, str) and c.lower() != "auto" and "yue2" in c.lower():
+                candidates.append(c)
+        if candidates:
+            break
+    if not candidates:
+        return None
+    bf16 = next((c for c in candidates if "bf16" in c.lower()), None)
+    return bf16 or candidates[0]
 
 
 def resolve_prompt_models(prompt: dict) -> dict:
