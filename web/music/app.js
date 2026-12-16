@@ -4669,6 +4669,7 @@ async function runPlenioV2Enhance() {
       flac: $("#expFlac") ? !!$("#expFlac").checked : true,
       mp3: !!$("#expMp3")?.checked,
       wav: !!$("#expWav")?.checked,
+      song_page: !!$("#expSongPage")?.checked,
     },
   });
 }
@@ -4705,6 +4706,7 @@ async function runPlenioV2Cover() {
       flac: $("#expFlac") ? !!$("#expFlac").checked : true,
       mp3: !!$("#expMp3")?.checked,
       wav: !!$("#expWav")?.checked,
+      song_page: !!$("#expSongPage")?.checked,
     },
   });
 }

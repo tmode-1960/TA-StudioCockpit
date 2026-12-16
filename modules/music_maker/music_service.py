@@ -2593,6 +2593,7 @@ def _build_yue2_cover_prompt(uploaded_audio: str, req: dict) -> dict:
         "flac": bool(rel.get("flac", True)),
         "mp3": bool(rel.get("mp3", False)),
         "wav": bool(rel.get("wav", False)),
+        "song_page": bool(rel.get("song_page", False)),
     }
 
     modes: dict[int, int] = {}
@@ -2649,7 +2650,11 @@ def start_plenio_v2_job(req: dict) -> dict:
                     "mode": "review",
                     "brief": {"vocals": (req.get("fields") or {}).get("vocals", "original lyrics")},
                     "sheet": {"title": title_hint},
-                    "options": {"engine": "yue2", "cover": bool((req.get("fields") or {}).get("finish.cover_art"))},
+                    "options": {
+                        "engine": "yue2",
+                        "cover": bool((req.get("fields") or {}).get("finish.cover_art")),
+                        "export": {"song_page": bool((req.get("release") or {}).get("song_page", False))},
+                    },
                 }
 
                 def finish_cover(j):
@@ -2981,7 +2986,38 @@ def _postprocess_song_results(j: dict, req: dict, auto: bool) -> None:
                 except Exception as ex:
                     print("ACE Flash WAV export failed:", ex)
 
-        kept_media = (audio if is_ace_flash else (audio[:2] if vswap else audio[:1])) + sub_items
+        extra_exports: list[dict] = []
+        if (options.get("export") or {}).get("song_page") and audio:
+            html_items = [m for m in media if str(m.get("name", "")).lower().endswith(".html")]
+            if html_items:
+                extra_exports.extend(html_items)
+            else:
+                src_a = audio[0]
+                stem_a = os.path.splitext(os.path.basename(src_a.get("name") or ""))[0]
+                sub_a = src_a.get("subfolder", "")
+                tp_a = "temp" if src_a.get("temp") else "output"
+                if stem_a:
+                    for cand_html in (f"{stem_a}.html", re.sub(r"_[^_]+_final$", "", stem_a) + ".html"):
+                        try:
+                            raw_html, _ = client().view(cand_html, sub_a, tp_a)
+                            if raw_html:
+                                local_html = os.path.join(RENDERS_DIR, os.path.basename(cand_html))
+                                with open(local_html, "wb") as hf:
+                                    hf.write(raw_html)
+                                hm = {
+                                    "node": "song_page_html",
+                                    "kind": "other",
+                                    "name": os.path.basename(cand_html),
+                                    "url": _build_local_view_url(os.path.basename(cand_html)),
+                                    "temp": False,
+                                }
+                                extra_exports.append(hm)
+                                res["media"].append(hm)
+                                break
+                        except Exception:
+                            pass
+
+        kept_media = (audio if is_ace_flash else (audio[:2] if vswap else audio[:1])) + sub_items + extra_exports
         req_sheet = dict(req.get("sheet") or {})
         req_brief = req.get("brief") or {}
         if isinstance(rec, dict):
