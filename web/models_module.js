@@ -485,6 +485,8 @@
           <select id="mmIeVersionSelect" style="padding:5px 10px; border-radius:8px; background:var(--bg); border:1px solid var(--line); color:var(--text);">
             <option value="2511" ${version === "2511" ? "selected" : ""}>Qwen-Image-Edit 2511</option>
             <option value="2509" ${version === "2509" ? "selected" : ""}>Qwen-Image-Edit 2509</option>
+            <option value="2.1" ${version === "2.1" ? "selected" : ""}>Qwen-Image 2.1</option>
+            <option value="2.1-turbo" ${version === "2.1-turbo" ? "selected" : ""}>Qwen-Image 2.1 Turbo</option>
           </select>
         </div>
         ${missingReq.length > 0 ? `<button type="button" class="btn-primary" id="mmBtnIeDlAll">⬇ ${de ? "Alle fehlenden laden" : "Download Missing"}</button>` : ""}
