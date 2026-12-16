@@ -2682,7 +2682,11 @@ def start_plenio_v2_job(req: dict) -> dict:
                 cover_req = {
                     "mode": "review",
                     "brief": {"vocals": (req.get("fields") or {}).get("vocals", "original lyrics")},
-                    "sheet": {"title": title_hint},
+                    "sheet": {
+                        "title": title_hint,
+                        "style": str((req.get("fields") or {}).get("description") or (req.get("fields") or {}).get("genre") or "").strip(),
+                        "lyrics": str((req.get("fields") or {}).get("lyrics") or "").strip(),
+                    },
                     "options": {
                         "engine": "yue2",
                         "cover": bool((req.get("fields") or {}).get("finish.cover_art")),
