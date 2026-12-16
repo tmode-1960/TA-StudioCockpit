@@ -1845,7 +1845,7 @@ def _song_subfolders_enabled() -> bool:
 
 def _sanitize_song_folder_name(title: str, fallback: str = "Song") -> str:
     """Create a filesystem-safe folder name from a song title."""
-    cleaned = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "", str(title or ""))
+    cleaned = re.sub(r'[<>:"/\\|?*\x00-\x1f\u2600-\u27bf\ufe0f\u200d\U00010000-\U0010ffff]', "", str(title or ""))
     cleaned = re.sub(r"\s+", " ", cleaned).strip(" .")
     if not cleaned or cleaned in (".", ".."):
         cleaned = fallback
@@ -2648,7 +2648,7 @@ def start_plenio_v2_job(req: dict) -> dict:
                 cover_req = {
                     "mode": "review",
                     "brief": {"vocals": (req.get("fields") or {}).get("vocals", "original lyrics")},
-                    "sheet": {"title": f"🎤 {title_hint}"},
+                    "sheet": {"title": title_hint},
                     "options": {"engine": "yue2", "cover": bool((req.get("fields") or {}).get("finish.cover_art"))},
                 }
 
