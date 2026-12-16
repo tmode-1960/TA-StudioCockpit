@@ -1198,7 +1198,7 @@ async function startJob(path, body) {
   try {
     const job = await api(path, body);
     S.job = job; busy(true);
-    $("#progress").hidden = false; $("#pBar").style.width = "0%"; $("#pBar").classList.remove("is-indeterminate");
+    $("#progress").hidden = true; $("#pBar").style.width = "0%"; $("#pBar").classList.remove("is-indeterminate");
     clearInterval(S.timer); S.timer = setInterval(pollJob, 800); pollJob();
   } catch (e) { toast(e.message, true); }
 }

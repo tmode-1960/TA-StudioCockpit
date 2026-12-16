@@ -106,6 +106,7 @@ button.ghost{background:transparent}button.danger{color:var(--danger);border-col
 .active-model-info[hidden]{display:none}
 .seg button.active{background:rgba(var(--accent-rgb,139,92,246),0.26);border:1px solid var(--accent);color:#fff;box-shadow:0 0 14px var(--accent-glow,rgba(139,92,246,0.35)),inset 0 1px 0 rgba(255,255,255,0.18)}
 .tabs button.active{box-shadow:0 0 16px var(--accent-glow,rgba(139,92,246,0.35)),inset 0 1px 0 rgba(255,255,255,0.18)}
+button:not(.btn-generate):not(.btn-cancel-gen):not(.btn-studio-secondary):not(.tip-icon):not(.clear-btn):hover:not(:disabled){background:rgba(var(--accent-rgb,139,92,246),0.18);border-color:var(--accent);color:#fff;box-shadow:0 0 18px rgba(var(--accent-rgb,139,92,246),0.45),0 0 6px rgba(var(--accent-rgb,139,92,246),0.28),inset 0 1px 0 rgba(255,255,255,0.18);transition:all .15s ease}
 details{margin-top:6px}summary{cursor:pointer;color:var(--mute);margin-bottom:6px}
 .empty{color:var(--mute);text-align:center;padding:40px}
 .progress{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--line);padding:12px 18px}
