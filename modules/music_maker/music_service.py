@@ -676,6 +676,11 @@ KNOWN_MODELS: dict[str, dict[str, str]] = {
         "url": "https://github.com/ZFTurbo/Music-Source-Separation-Training/releases/download/v1.0.12/model_bs_roformer_ep_17_sdr_9.6568.ckpt",
         "directory": "audio_separation",
     },
+    "yue2_3b_bf16.safetensors": {
+        "name": "yue2_3b_bf16.safetensors",
+        "url": "https://huggingface.co/Comfy-Org/YuE2/resolve/main/checkpoints/yue2_3b_bf16.safetensors",
+        "directory": "checkpoints",
+    },
     "yue2_3b_int8_convrot.safetensors": {
         "name": "yue2_3b_int8_convrot.safetensors",
         "url": "https://huggingface.co/Comfy-Org/YuE2/resolve/main/checkpoints/yue2_3b_int8_convrot.safetensors",

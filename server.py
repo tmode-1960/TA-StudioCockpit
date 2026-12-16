@@ -8383,6 +8383,31 @@ MODEL_DOWNLOAD_CATALOG = [
             },
         ],
     },
+    {
+        "id": "yue2_music",
+        "category": "music",
+        "name": "YuE2 3B (Plenio / MusicMaker)",
+        "desc": "YuE2 Song-Checkpoint: bf16 (höchste Qualität, ab 24 GB VRAM) oder int8 (kompakt, 3.7 GB)",
+        "gated": False,
+        "items": [
+            {
+                "role": "model",
+                "label": "YuE2 3B (bf16)",
+                "repo": "Comfy-Org/YuE2",
+                "file": "checkpoints/yue2_3b_bf16.safetensors",
+                "subdir": "checkpoints",
+                "size": "6.4 GB",
+            },
+            {
+                "role": "model",
+                "label": "YuE2 3B (int8 convrot)",
+                "repo": "Comfy-Org/YuE2",
+                "file": "checkpoints/yue2_3b_int8_convrot.safetensors",
+                "subdir": "checkpoints",
+                "size": "3.7 GB",
+            },
+        ],
+    },
 ]
 
 _HF_DL_LOCK = threading.Lock()
