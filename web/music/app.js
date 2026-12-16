@@ -1000,6 +1000,40 @@ function uiConfirm(msg, { title, okText, danger = false } = {}) {
   });
 }
 
+function uiPrompt(title, label, defaultValue = "") {
+  const dlg = $("#dlgPrompt");
+  const titleEl = $("#dlgPromptTitle");
+  const labelEl = $("#dlgPromptLabel");
+  const inp = $("#dlgPromptInput");
+  const btnOk = $("#dlgPromptOk");
+  const btnCancel = $("#dlgPromptCancel");
+  if (!dlg || !inp) return Promise.resolve(window.prompt(label, defaultValue));
+  titleEl.textContent = title || "";
+  labelEl.textContent = label || "";
+  inp.value = defaultValue || "";
+  return new Promise((resolve) => {
+    const form = dlg.querySelector("form");
+    const finish = (val) => {
+      dlg.removeEventListener("cancel", onCancel);
+      btnCancel.onclick = null;
+      if (form) form.onsubmit = null;
+      if (dlg.open) dlg.close();
+      resolve(val);
+    };
+    const onCancel = (e) => { e.preventDefault(); finish(null); };
+    dlg.addEventListener("cancel", onCancel);
+    btnCancel.onclick = () => finish(null);
+    if (form) {
+      form.onsubmit = (e) => {
+        e.preventDefault();
+        finish(inp.value);
+      };
+    }
+    dlg.showModal();
+    requestAnimationFrame(() => { inp.focus(); inp.select(); });
+  });
+}
+
 async function resetBriefing() {
   if (!(await uiConfirm(t("confirmResetBrief") || "Song-Briefing auf die Standardwerte zurücksetzen?", { okText: t("resetBrief") || "OK" }))) return;
   S.brief = { ...(S.defaults?.brief || {}) };
@@ -4341,7 +4375,7 @@ async function init() {
     const suggested = String(S.brief.template || "").startsWith("custom/")
       ? String(S.brief.template).slice("custom/".length)
       : (S.brief.genre ? String(S.brief.genre).split(",")[0].trim().toLowerCase().replace(/[^a-z0-9]+/g, "-") : "");
-    const name = window.prompt(t("promptTemplateName"), suggested);
+    const name = await uiPrompt(t("btnSaveTemplate"), t("promptTemplateName"), suggested);
     if (!name || !name.trim()) return;
     try {
       const res = await api("/api/music/templates", { name: name.trim(), fields: { ...S.brief } });

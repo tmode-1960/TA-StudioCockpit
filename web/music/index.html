@@ -902,6 +902,20 @@
   </form>
 </dialog>
 
+<dialog id="dlgPrompt" style="width:420px;max-width:92vw">
+  <form method="dialog">
+    <h2 id="dlgPromptTitle" style="margin:0 0 8px"></h2>
+    <label class="field" style="margin-bottom:14px">
+      <span id="dlgPromptLabel"></span>
+      <input id="dlgPromptInput" type="text" autocomplete="off">
+    </label>
+    <div class="actions">
+      <button type="button" id="dlgPromptCancel" class="ghost" data-i18n="cancel"></button>
+      <button type="submit" id="dlgPromptOk" class="btn-generate" style="width:auto;min-width:110px;padding:8px 16px" data-i18n="save"></button>
+    </div>
+  </form>
+</dialog>
+
 <div id="toast" class="toast" hidden></div>
 <script src="./i18n.js?v=15"></script>
 <script src="./app.js?v=15"></script>
