@@ -2649,7 +2649,35 @@ def start_plenio_v2_job(req: dict) -> dict:
                 job["status"] = "running"
                 job["phase"] = "phase.preparing"
                 job["progress"] = 0.05
-                up_name = client().upload_input_file(audio_name, raw_bytes)
+                upload_name = audio_name
+                upload_bytes = raw_bytes
+                ffmpeg_bin = shutil.which("ffmpeg")
+                if ffmpeg_bin and os.path.splitext(audio_name)[1].lower() not in (".wav",):
+                    tmp_in = os.path.join(RENDERS_DIR, f"_cov_in_{uuid.uuid4().hex[:8]}{os.path.splitext(audio_name)[1] or '.mp3'}")
+                    tmp_out = os.path.join(RENDERS_DIR, f"_cov_clean_{uuid.uuid4().hex[:8]}.flac")
+                    try:
+                        with open(tmp_in, "wb") as tf:
+                            tf.write(raw_bytes)
+                        subprocess.run(
+                            [ffmpeg_bin, "-y", "-i", tmp_in, "-vn", "-map_metadata", "-1", "-c:a", "flac", tmp_out],
+                            check=True,
+                            stdout=subprocess.DEVNULL,
+                            stderr=subprocess.PIPE,
+                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                        )
+                        with open(tmp_out, "rb") as tf:
+                            upload_bytes = tf.read()
+                        upload_name = (os.path.splitext(audio_name)[0] or "source") + ".flac"
+                    except Exception as conv_err:
+                        print("[AI Cover] ffmpeg pre-clean skipped:", conv_err)
+                    finally:
+                        for tp in (tmp_in, tmp_out):
+                            try:
+                                if os.path.isfile(tp):
+                                    os.remove(tp)
+                            except OSError:
+                                pass
+                up_name = client().upload_input_file(upload_name, upload_bytes)
                 prompt = _build_yue2_cover_prompt(up_name, req)
                 cover_req = {
                     "mode": "review",
