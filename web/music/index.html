@@ -196,10 +196,20 @@
           </div>
         </details>
       </div>
-      <div class="actions">
-        <button id="btnDraft" class="primary" data-i18n="btnDraft"></button>
-        <button id="btnRender" class="accent" data-i18n="btnRender"></button>
-        <button id="btnAuto" class="accent" data-i18n="btnAuto" hidden></button>
+      <div class="actions-wrap">
+        <div class="actions actions-row">
+          <button id="btnDraft" class="btn-studio-secondary" data-i18n="btnDraft"></button>
+          <button id="btnRender" class="btn-generate">
+            <span class="generate-progress-fill" id="renderBtnFill"></span>
+            <span class="btn-gen-label" id="renderBtnLabel" data-i18n="btnRender"></span>
+          </button>
+          <button id="btnAuto" class="btn-generate" hidden>
+            <span class="generate-progress-fill" id="autoBtnFill"></span>
+            <span class="btn-gen-label" id="autoBtnLabel" data-i18n="btnAuto"></span>
+          </button>
+        </div>
+        <button type="button" id="btnInlineCancel" class="btn-cancel-gen" hidden data-i18n="cancel"></button>
+        <div id="activeModelInfo" class="active-model-info" hidden></div>
       </div>
     </div>
 

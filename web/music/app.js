@@ -1159,9 +1159,37 @@ function setLanguage(lang) {
 }
 
 // ---------------------------------------------------------------- jobs
+function updateActiveModelInfo() {
+  const el = $("#activeModelInfo");
+  if (!el) return;
+  const eng = $("#engineSeg button.active")?.dataset?.engine || "yue2";
+  const yue2File = S.status?.yue2_checkpoint || "yue2_3b (auto)";
+  let txt = "";
+  if (eng === "yue2_ace") {
+    txt = `YuE2 + ACE Score · ${yue2File} + ace_music_v1_flash_bf16.safetensors`;
+  } else if (eng === "ace_flash") {
+    txt = "ACE Flash · ace_music_v1_flash_bf16.safetensors";
+  } else if (eng === "minimax") {
+    txt = "MiniMax Music 3";
+  } else {
+    txt = `YuE2 · ${yue2File}`;
+  }
+  el.textContent = `🎧 ${t("activeModelPrefix")}: ${txt}`;
+  el.hidden = false;
+}
+
 function busy(on) {
   ["btnDraft", "btnRender", "btnAuto"].forEach((id) => ($("#" + id).disabled = on || (id === "btnRender" && $("#btnRender").disabled)));
-  if (!on) updateLyricCount();
+  $("#btnRender")?.classList.toggle("generating", !!on);
+  $("#btnAuto")?.classList.toggle("generating", !!on);
+  if ($("#btnInlineCancel")) $("#btnInlineCancel").hidden = !on;
+  if (!on) {
+    if ($("#renderBtnFill")) { $("#renderBtnFill").style.width = "0%"; $("#renderBtnFill").classList.remove("is-indeterminate"); }
+    if ($("#autoBtnFill")) { $("#autoBtnFill").style.width = "0%"; $("#autoBtnFill").classList.remove("is-indeterminate"); }
+    if ($("#renderBtnLabel")) $("#renderBtnLabel").textContent = t("btnRender");
+    if ($("#autoBtnLabel")) $("#autoBtnLabel").textContent = t("btnAuto");
+    updateLyricCount();
+  }
 }
 
 async function startJob(path, body) {
@@ -1180,11 +1208,25 @@ async function pollJob() {
   let job;
   try { job = await api("/api/music/job/" + S.job.id); } catch (e) { return; }
   const ph = t(job.phase);
-  $("#pPhase").textContent = job.runs > 1 ? `${ph} (Song ${job.run}/${job.runs})` : ph;
+  const phText = job.runs > 1 ? `${ph} (Song ${job.run}/${job.runs})` : ph;
+  const pct = Math.round(job.progress * 100);
+  const elapsed = fmtTime(Date.now() / 1000 - job.started);
+  $("#pPhase").textContent = phText;
   $("#pDetail").textContent = job.detail || "";
-  $("#pBar").style.width = Math.round(job.progress * 100) + "%";
+  $("#pBar").style.width = pct + "%";
   $("#pBar").classList.toggle("is-indeterminate", !!job.indeterminate);
-  $("#pTime").textContent = fmtTime(Date.now() / 1000 - job.started);
+  $("#pTime").textContent = elapsed;
+  const btnText = job.indeterminate ? `${phText} (${elapsed})` : `${phText} · ${pct}% (${elapsed})`;
+  if ($("#renderBtnLabel")) $("#renderBtnLabel").textContent = btnText;
+  if ($("#autoBtnLabel")) $("#autoBtnLabel").textContent = btnText;
+  if ($("#renderBtnFill")) {
+    $("#renderBtnFill").style.width = pct + "%";
+    $("#renderBtnFill").classList.toggle("is-indeterminate", !!job.indeterminate);
+  }
+  if ($("#autoBtnFill")) {
+    $("#autoBtnFill").style.width = pct + "%";
+    $("#autoBtnFill").classList.toggle("is-indeterminate", !!job.indeterminate);
+  }
   if (["done", "error", "cancelled"].includes(job.status)) {
     clearInterval(S.timer); S.job = null; busy(false);
     $("#pBar").classList.remove("is-indeterminate");
@@ -3831,6 +3873,7 @@ async function refreshStatus() {
       }
     }
     updateLaunchButtonState(st.comfy);
+    updateActiveModelInfo();
     if ($("#plenio2Card")) $("#plenio2Card").hidden = !(st.comfy && st.plenio_api_v2);
     const btnMinimax = $("#engineSeg button[data-engine='minimax']");
     const btnAce = $("#engineSeg button[data-engine='ace_flash']");
@@ -4118,6 +4161,7 @@ async function init() {
   $("#btnRender").onclick = () => { ensureVoice(); startJob("/api/music/render", { ...base(), mode: "review", sheet: sheetData(), sheet_states: { ...S.sheetState } }); };
   $("#btnAuto").onclick = () => { ensureVoice(); startJob("/api/music/render", { ...base(), mode: "auto", count: Number($("#autoCount").value) || 1, sheet: sheetData(), sheet_states: { ...S.sheetState } }); };
   $("#btnCancel").onclick = () => S.job && api("/api/music/cancel", { id: S.job.id });
+  $("#btnInlineCancel")?.addEventListener("click", () => S.job && api("/api/music/cancel", { id: S.job.id }));
   $("#btnSettings").onclick = openSettings;
   $("#btnBrowseCmd")?.addEventListener("click", async () => {
     const btn = $("#btnBrowseCmd");
@@ -4146,6 +4190,7 @@ async function init() {
       if ($("#qualityPresetField")) {
         $("#qualityPresetField").hidden = !["yue2", "yue2_ace"].includes(btn.dataset.engine);
       }
+      updateActiveModelInfo();
       persist();
     });
   });
@@ -4283,12 +4328,13 @@ async function init() {
     });
   }
 
-  const progEl = $("#progressBox");
+  const progEl = $("#progress");
   if (progEl) {
     const syncProgPad = () => document.querySelector("main")?.classList.toggle("has-progress", !progEl.hidden);
     new MutationObserver(syncProgPad).observe(progEl, { attributes: true, attributeFilter: ["hidden"] });
     syncProgPad();
   }
+  updateActiveModelInfo();
 
   $("#btnResetBrief")?.addEventListener("click", resetBriefing);
   $("#btnRefillTemplate")?.addEventListener("click", () => {

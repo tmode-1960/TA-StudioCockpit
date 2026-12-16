@@ -631,6 +631,22 @@ def resolve_model_field_value(class_type: str, field_name: str, current_val: Any
     return current_val
 
 
+def _resolved_yue2_checkpoint() -> str | None:
+    """Returns the installed YuE2 checkpoint (preferring bf16 if present, else installed int8/other)."""
+    info = get_object_info("PlenioYuE2Model")
+    req_in = (info.get("input") or {}).get("required") or {}
+    opt_in = (info.get("input") or {}).get("optional") or {}
+    spec = req_in.get("checkpoint") or opt_in.get("checkpoint")
+    choices = spec[0] if isinstance(spec, (list, tuple)) and spec and isinstance(spec[0], list) else []
+    real_choices = [c for c in choices if isinstance(c, str) and c.lower() != "auto"]
+    if not real_choices:
+        return None
+    bf16 = next((c for c in real_choices if "bf16" in c.lower()), None)
+    if bf16:
+        return bf16
+    return next((c for c in real_choices if "yue2" in c.lower()), real_choices[0])
+
+
 def resolve_prompt_models(prompt: dict) -> dict:
     """Inspects all nodes in the API prompt and resolves any model paths to the exact
     path format registered in the active ComfyUI instance (e.g. root vs subfolders)."""
@@ -643,15 +659,8 @@ def resolve_prompt_models(prompt: dict) -> dict:
             if not class_type or not isinstance(inputs, dict):
                 continue
             if class_type == "PlenioYuE2Model" and inputs.get("checkpoint") == "auto":
-                info = get_object_info("PlenioYuE2Model")
-                req_in = (info.get("input") or {}).get("required") or {}
-                opt_in = (info.get("input") or {}).get("optional") or {}
-                spec = req_in.get("checkpoint") or opt_in.get("checkpoint")
-                choices = spec[0] if isinstance(spec, (list, tuple)) and spec and isinstance(spec[0], list) else []
-                real_choices = [c for c in choices if isinstance(c, str) and c.lower() != "auto"]
-                has_bf16 = any("bf16" in c.lower() for c in real_choices)
-                if not has_bf16 and real_choices:
-                    preferred = next((c for c in real_choices if "yue2" in c.lower()), real_choices[0])
+                preferred = _resolved_yue2_checkpoint()
+                if preferred and "bf16" not in preferred.lower():
                     print(f"[Model Resolver] Node {node_id} (PlenioYuE2Model.checkpoint): 'auto' -> '{preferred}'")
                     inputs["checkpoint"] = preferred
             for field_name, val in list(inputs.items()):
@@ -4206,6 +4215,7 @@ class _MusicHandlerProxy:
                 "plenio_api": plenio_api, "plenio_api_v2": plenio_api_v2, "plenio_version": plenio_ver,
                 "minimax_ready": minimax_ready, "minimax_missing": minimax_missing,
                 "ace_ready": ace_ready, "ace_missing": ace_missing,
+                "yue2_checkpoint": _resolved_yue2_checkpoint() if alive else None,
                 "ffmpeg": bool(shutil.which("ffmpeg"))}
         if alive:
             try:
