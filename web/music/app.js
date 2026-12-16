@@ -4273,6 +4273,21 @@ async function init() {
     }
   });
 
+  $("#btnCopyBrief")?.addEventListener("click", async () => {
+    const lines = [];
+    for (const f of FIELDS) {
+      const val = S.brief[f.k];
+      if (val === undefined || val === null || val === "" || val === false) continue;
+      const lbl = t(f.label) || f.k;
+      lines.push(`${lbl}: ${val === true ? "Yes" : val}`);
+    }
+    const txt = lines.join("\n");
+    if (!txt) return;
+    if (await copyText(txt)) {
+      toast(t("copiedAll"));
+    }
+  });
+
   const ctxMenu = $("#editorContextMenu");
   let ctxTarget = null;
   let ctxSel = [0, 0];

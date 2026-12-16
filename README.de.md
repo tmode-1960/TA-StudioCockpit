@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v4.20 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.21 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -200,6 +200,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v4.21:**
+  * **MusicMaker — Song-Brief-Kopierbutton (`web/music/index.html`, `web/music/app.js`):** `#btnCopyBrief` (`📋 Kopieren` / `📋 Copy`) in der **SONG BRIEF**-Leiste ergänzt, um alle ausgefüllten Brief-Felder als `Label: Wert`-Zeilen in die Zwischenablage zu kopieren.
+
 * **v4.20:**
   * **ComfyUI-Verbindungsstatus — Falschen Offline-Status verhindern (`server.py`, `web/app.js`):** `handle_status()` prüft bei Timeouts von `/system_stats` (z. B. während aufwendiger Sampling-Schritte oder beim Abbruch/Cleanup von Image Edit) nun zuerst per TCP-Connect, ob der ComfyUI-Port noch erreichbar ist, und liefert `"online": true, "busy": true`; `checkComfyStatus()` behält im `busy`-Zustand den grünen Status sowie GPU-/Versions-Badges bei.
 
@@ -212,11 +215,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v4.17:**
   * **Image Studio — „Parameter laden“ bei verdrahteten ComfyUI-Bildern behoben (`server.py`):** `_scalar_int()` / `_scalar_float()` sowie ein Fallback auf Node `2120` (`ResolutionState`) in `handle_extract_image_params()` ergänzt, damit verdrahtete `[node_id, slot]`-Eingänge (z. B. `width`/`height`/`batch_size` an Node `2121` bei direkt in ComfyUI erzeugten PNGs) keinen `TypeError` und keine falsche „Netzwerkfehler“-Meldung mehr auslösen.
 
+<details>
+<summary>Ältere Releases (v1.21 – v4.16)</summary>
+
 * **v4.16:**
   * **Image Studio — Überlappung bei „Parameter laden“ behoben (`web/app.js`):** Klick-Feedback von `#btnApplyAllParams` aktualisiert nun gezielt `.btn-label` statt `btnApplyAllParams.textContent` zu überschreiben, sodass das SVG-Icon erhalten bleibt und der Text `„⚡ Load Parameters“` nicht mehr über benachbarte Toolbar-Icons hinausragt.
-
-<details>
-<summary>Ältere Releases (v1.21 – v4.14)</summary>
 
 * **v4.14:**
   * **Slideshow — Stopp-Icon & direkte Dauer-Steuerung (`web/index.html`, `web/style.css`, `web/app.js`, `web/gallery_module.js`):** `#btnViewerFsSlideshow` und `#btnGalLbSlideshow` wechseln während einer laufenden Slideshow auf **⏹ Stopp** / **⏹ Stop**; die Anzeigedauer (`#inpViewerSlideshowSec` / `#inpGalSlideshowSec`, `1–60s`) wurde aus den Settings entfernt und direkt neben den Slideshow-Buttons in Image-Studio-Vollbild und Galerie-Lightbox platziert.

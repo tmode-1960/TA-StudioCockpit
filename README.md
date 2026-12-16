@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v4.20 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.21 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -200,6 +200,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v4.21:**
+  * **MusicMaker — Song Brief Copy Button (`web/music/index.html`, `web/music/app.js`):** Added `#btnCopyBrief` (`📋 Copy` / `📋 Kopieren`) in the **SONG BRIEF** toolbar to copy all filled brief fields as `Label: Value` lines to the clipboard.
+
 * **v4.20:**
   * **ComfyUI Connection Status — Prevent False Offline State (`server.py`, `web/app.js`):** Updated `handle_status()` to verify ComfyUI's TCP port when `/system_stats` times out during heavy sampling or interrupt/cleanup (e.g., cancelling Image Edit) and return `"online": true, "busy": true`, and updated `checkComfyStatus()` to preserve the green status and GPU/version badges while `busy` is set.
 
@@ -212,11 +215,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v4.17:**
   * **Image Studio — Fix "Load Parameters" on Wired ComfyUI Images (`server.py`):** Added `_scalar_int()` / `_scalar_float()` guards and node `2120` (`ResolutionState`) fallback in `handle_extract_image_params()` so wired `[node_id, slot]` inputs (e.g. `width`/`height`/`batch_size` on `2121` in ComfyUI-generated PNGs) no longer raise `TypeError` and trigger a false `"Network error"` toast.
 
+<details>
+<summary>Older releases (v1.21 – v4.16)</summary>
+
 * **v4.16:**
   * **Image Studio — Fix "Load Parameters" Toolbar Button Overlap (`web/app.js`):** Updated `#btnApplyAllParams` click feedback to update `.btn-label` instead of overwriting `btnApplyAllParams.textContent`, preserving the SVG icon and preventing `"⚡ Load Parameters"` text from overlapping adjacent toolbar icons.
-
-<details>
-<summary>Older releases (v1.21 – v4.14)</summary>
 
 * **v4.14:**
   * **Slideshow — Stop Icon & Inline Duration Controls (`web/index.html`, `web/style.css`, `web/app.js`, `web/gallery_module.js`):** Updated `#btnViewerFsSlideshow` and `#btnGalLbSlideshow` to switch to **⏹ Stop** while running, and moved the slideshow duration input (`#inpViewerSlideshowSec` / `#inpGalSlideshowSec`, `1–60s`) out of Settings directly beside the Slideshow buttons in both Image Studio Fullscreen and Gallery Lightbox.

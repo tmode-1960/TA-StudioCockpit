@@ -2,6 +2,11 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.21] – 2026-12-16
+### MusicMaker — Song Brief Copy Button
+- **Song Brief Toolbar (`web/music/index.html`, `web/music/app.js`):**
+  - Added `#btnCopyBrief` (`📋 Copy` / `📋 Kopieren` via `copyLyrics` i18n key) next to `#btnRefillTemplate` in the **SONG BRIEF** header, copying all filled `S.brief` fields as `Label: Value` lines to the clipboard with toast feedback.
+
 ## [v4.20] – 2026-12-16
 ### ComfyUI Connection Status — Prevent False Offline State During Busy / Cancelled Generations
 - **Backend Status Check (`server.py`):**
