@@ -2991,7 +2991,7 @@ def _postprocess_song_results(j: dict, req: dict, auto: bool) -> None:
 
         extra_exports: list[dict] = []
         if (options.get("export") or {}).get("song_page") and audio:
-            html_items = [m for m in media if str(m.get("name", "")).lower().endswith(".html")]
+            html_items = [m for m in (res.get("media") or []) if str(m.get("name", "")).lower().endswith(".html")]
             if html_items:
                 extra_exports.extend(html_items)
             else:
