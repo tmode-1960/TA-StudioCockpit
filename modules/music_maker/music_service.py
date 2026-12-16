@@ -168,7 +168,7 @@ DEFAULT_CONFIG = {
     "voice_models_dir": "",
     "theme": "dark",
     "language": "en",
-    "song_subfolders": False,
+    "song_subfolders": True,
 }
 
 # Node ids in YuE2-Song.json (top level defaults, updated dynamically if v1.3+ detected)
@@ -3871,8 +3871,7 @@ def delete_history_item(del_id: str) -> dict:
 
             if s_label:
                 try:
-                    if not os.listdir(cur_dir):
-                        os.rmdir(cur_dir)
+                    shutil.rmtree(cur_dir, ignore_errors=True)
                 except OSError:
                     pass
 
