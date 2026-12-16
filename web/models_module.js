@@ -29,6 +29,8 @@
   }
 
   function showRestartBanner(msgDe, msgEn) {
+    window.__ieNeedsRestart = true;
+    if (typeof window.checkIeModels === "function") window.checkIeModels();
     const banner = $("mmRestartBanner");
     const textEl = $("mmRestartText");
     if (!banner) return;

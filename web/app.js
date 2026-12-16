@@ -8521,6 +8521,8 @@
           const justCameOnline = lastComfyOnlineState === false;
           lastComfyOnlineState = true;
           if (justCameOnline) {
+            window.__ieNeedsRestart = false;
+            if (typeof window.checkIeModels === "function") window.checkIeModels();
             ["mmRestartBanner", "nodesRestartBanner", "platoRestartBanner"].forEach((bid) => {
               const b = document.getElementById(bid);
               if (b) b.style.display = "none";
@@ -11269,9 +11271,6 @@ const initImageEditModule = () => {
       const ieRstHint = document.getElementById("ieRestartHint");
       const isComfyOnline = Boolean(data.comfy_checked);
       const anyNotInComfy = isComfyOnline && items.some((it) => it.installed && it.in_comfy === false);
-      if (isComfyOnline && !anyNotInComfy) {
-        window.__ieNeedsRestart = false;
-      }
       const showRestartBlink = Boolean(window.__ieNeedsRestart || anyNotInComfy);
       if (ieRstBtn) ieRstBtn.classList.toggle("btn-restart-blink", showRestartBlink);
       if (ieRstHint) ieRstHint.style.display = showRestartBlink ? "block" : "none";
