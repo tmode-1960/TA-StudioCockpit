@@ -3857,7 +3857,8 @@ function showTab(name) {
   if (name === "player") {
     ensurePlayerTabLoaded();
   } else if (name === "history") {
-    loadHistory();
+    const hasPlayingAudio = Array.from(document.querySelectorAll("#historyList audio")).some((a) => !a.paused && !a.ended);
+    if (!hasPlayingAudio) loadHistory();
   } else if (name === "models") {
     checkPlenioModels();
   }
