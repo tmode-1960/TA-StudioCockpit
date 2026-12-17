@@ -4764,7 +4764,9 @@ async function runPlenioV2Cover() {
   if (genre) fields.genre = genre;
   if (mood) fields.mood = mood;
   if (desc) fields.description = desc;
-  if (lyrics) fields.lyrics = lyrics;
+  if (lyrics) {
+    fields.lyrics = /^\s*\[[^\]]+\]/m.test(lyrics) ? lyrics : `[Verse]\n${lyrics}`;
+  }
   $("#dlgAiCover")?.close();
   const yue2File = S.status?.yue2_checkpoint || "yue2_3b (auto)";
   updateActiveModelInfo(`AI Cover · ${yue2File} + sheetsage2_bf16.safetensors`);
