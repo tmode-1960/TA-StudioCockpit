@@ -1143,6 +1143,24 @@ _CREATIVITY_ANCHORS: dict[str, dict[int, tuple[float, float, int]]] = {
         100: (1.10, 0.97, 150),
         200: (1.15, 0.98, 200),
     },
+    "ace_score": {
+        0: (0.55, 0.85, 20),
+        50: (0.70, 0.90, 30),
+        100: (0.85, 0.94, 45),
+        200: (0.95, 0.955, 60),
+    },
+    "ace_plan": {
+        0: (0.80, 0.85, 20),
+        50: (1.00, 0.90, 30),
+        100: (1.05, 0.92, 40),
+        200: (1.10, 0.94, 50),
+    },
+    "ace_take": {
+        0: (0.85, 0.92, 60),
+        50: (1.00, 0.95, 100),
+        100: (1.07, 0.965, 130),
+        200: (1.12, 0.975, 170),
+    },
 }
 
 
@@ -2601,6 +2619,13 @@ def _build_yue2_cover_prompt(uploaded_audio: str, req: dict) -> dict:
     }
     if 36 in conv.top.nodes and get_object_info("PlenioPreset"):
         overrides[36] = {"preset": quality_preset or "standard"}
+    asr_info = get_object_info("PlenioTranscribeLyrics")
+    asr_req = (asr_info.get("input") or {}).get("required") or {}
+    asr_spec = asr_req.get("engine")
+    asr_choices = asr_spec[0] if isinstance(asr_spec, (list, tuple)) and asr_spec and isinstance(asr_spec[0], list) else []
+    if asr_choices and "Cohere Transcribe 2" not in asr_choices:
+        overrides[13] = {"engine": "Qwen3-ASR 1.7B"}
+        overrides[25] = {"engine": "Qwen3-ASR 1.7B"}
     lyrics_txt = str(fields.get("lyrics") or "").strip()
     unlinks: dict[Any, list[str]] = {}
     if lyrics_txt:
@@ -3269,15 +3294,32 @@ def _build_ace_flash_prompt(req: dict, auto: bool) -> dict:
     if seed <= 0:
         seed = random.randint(1, 2**31 - 1)
 
+    creativity = _extract_creativity(brief)
+    ap_temp, ap_top_p, ap_top_k = _creativity_sampling(creativity, "ace_plan")
+    as_temp, as_top_p, as_top_k = _creativity_sampling(creativity, "ace_score")
+    at_temp, at_top_p, at_top_k = _creativity_sampling(creativity, "ace_take")
+
     prompt["2"]["inputs"]["caption"] = caption
     prompt["2"]["inputs"]["lyrics"] = lyrics
     prompt["2"]["inputs"]["duration"] = duration
     prompt["2"]["inputs"]["seed"] = seed
+    prompt["2"]["inputs"]["plan_mode.plan_temperature"] = ap_temp
+    prompt["2"]["inputs"]["plan_mode.plan_top_p"] = ap_top_p
+    prompt["2"]["inputs"]["plan_mode.plan_top_k"] = ap_top_k
+    prompt["2"]["inputs"]["abc_temperature"] = as_temp
+    prompt["2"]["inputs"]["abc_top_p"] = as_top_p
+    prompt["2"]["inputs"]["abc_top_k"] = as_top_k
 
     prompt["3"]["inputs"]["caption"] = caption
     prompt["3"]["inputs"]["lyrics"] = lyrics
     prompt["3"]["inputs"]["duration"] = duration
     prompt["3"]["inputs"]["seed"] = seed
+    prompt["3"]["inputs"]["abc_temperature"] = as_temp
+    prompt["3"]["inputs"]["abc_top_p"] = as_top_p
+    prompt["3"]["inputs"]["abc_top_k"] = as_top_k
+    prompt["3"]["inputs"]["music_temperature"] = at_temp
+    prompt["3"]["inputs"]["music_top_p"] = at_top_p
+    prompt["3"]["inputs"]["music_top_k"] = at_top_k
 
     prompt["4"]["inputs"]["seconds"] = duration
     prompt["6"]["inputs"]["seed"] = seed

@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v4.21 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.22 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -200,6 +200,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v4.22:**
+  * **MusicMaker — Plenio 2.5.1 Integration (`workflows/music_maker/YuE2-Cover.json`, `modules/music_maker/music_service.py`, `web/music/`):** Updated `PlenioTranscribeLyrics` in `YuE2-Cover.json` to Plenio 2.5.1's **Cohere Transcribe 2** ASR with automatic `Qwen3-ASR 1.7B` fallback for older Plenio versions; wired `creativity` (0–200) into standalone **ACE Flash** (`ace_plan`, `ace_score`, `ace_take` sampling curves); added dynamic `#plenioVersionBadge` updated from ComfyUI's live `plenio_version`.
+
 * **v4.21:**
   * **MusicMaker — AI Cover Tab, Inline Help Boxes, Subfolders & Song Brief UX (`web/music/`, `modules/music_maker/music_service.py`):** Moved AI Cover from a modal dialog into a dedicated `#tab-cover` main tab with **📋 Use Song Brief** and automatic `[Verse]` tag fallback; replaced floating `.tip-icon` hover tooltips with clickable inline `.inline-help-box` panels; added `#btnCopyBrief` and global right-click Copy/Cut/Paste on all text inputs; preserved playing History audio across tab switches; enabled `song_subfolders` by default and deleted full song subfolders via `shutil.rmtree()` on History delete.
 
@@ -212,11 +215,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v4.18:**
   * **Models & Nodes Overview — Add `ComfyUI-MiniMaxH3-Director` (`server.py`, `web/models_module.js`):** Added `ComfyUI-MiniMaxH3-Director` to `OPTIONAL_NODE_PACKS`, added `h3_director_installed` detection via `MiniMaxH3ChunkFeedForward`, and listed it in the **Plato's Keys & Custom Nodes (MiniMax H3)** section of the VideoMaker Models & Nodes overview with one-click install support.
 
+<details>
+<summary>Older releases (v1.21 – v4.17)</summary>
+
 * **v4.17:**
   * **Image Studio — Fix "Load Parameters" on Wired ComfyUI Images (`server.py`):** Added `_scalar_int()` / `_scalar_float()` guards and node `2120` (`ResolutionState`) fallback in `handle_extract_image_params()` so wired `[node_id, slot]` inputs (e.g. `width`/`height`/`batch_size` on `2121` in ComfyUI-generated PNGs) no longer raise `TypeError` and trigger a false `"Network error"` toast.
-
-<details>
-<summary>Older releases (v1.21 – v4.16)</summary>
 
 * **v4.16:**
   * **Image Studio — Fix "Load Parameters" Toolbar Button Overlap (`web/app.js`):** Updated `#btnApplyAllParams` click feedback to update `.btn-label` instead of overwriting `btnApplyAllParams.textContent`, preserving the SVG icon and preventing `"⚡ Load Parameters"` text from overlapping adjacent toolbar icons.

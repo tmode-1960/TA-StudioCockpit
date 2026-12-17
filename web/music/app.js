@@ -3916,6 +3916,9 @@ async function refreshStatus() {
     updateLaunchButtonState(st.comfy);
     updateActiveModelInfo();
     if ($("#plenio2Card")) $("#plenio2Card").hidden = !(st.comfy && st.plenio_api_v2);
+    if ($("#plenioVersionBadge") && st.plenio_version) {
+      $("#plenioVersionBadge").textContent = `Plenio ${String(st.plenio_version).trim()}`;
+    }
     const btnMinimax = $("#engineSeg button[data-engine='minimax']");
     const btnAce = $("#engineSeg button[data-engine='ace_flash']");
     const btnYue2Ace = $("#engineSeg button[data-engine='yue2_ace']");

@@ -1352,7 +1352,7 @@
     "Node name for S&R": "PlenioTranscribeLyrics"
    },
    "widgets_values": [
-    "Qwen3-ASR 1.7B",
+    "Cohere Transcribe 2",
     "auto",
     "auto"
    ]
@@ -2490,7 +2490,7 @@
     "Node name for S&R": "PlenioTranscribeLyrics"
    },
    "widgets_values": [
-    "Qwen3-ASR 1.7B",
+    "Cohere Transcribe 2",
     "auto",
     "auto"
    ]

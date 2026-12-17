@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v4.21 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.22 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -200,6 +200,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v4.22:**
+  * **MusicMaker — Plenio-2.5.1-Integration (`workflows/music_maker/YuE2-Cover.json`, `modules/music_maker/music_service.py`, `web/music/`):** `PlenioTranscribeLyrics` in `YuE2-Cover.json` auf Plenio 2.5.1s **Cohere Transcribe 2** umgestellt (mit automatischem Fallback auf `Qwen3-ASR 1.7B` für ältere Plenio-Versionen); `creativity` (0–200) im Standalone-**ACE Flash**-Modus über die Sampling-Kurven `ace_plan`, `ace_score` und `ace_take` angebunden; dynamisches `#plenioVersionBadge` ergänzt, das die von ComfyUI gemeldete `plenio_version` live anzeigt.
+
 * **v4.21:**
   * **MusicMaker — AI-Cover-Tab, Inline-Hilfeboxen, Unterordner & Song-Brief-UX (`web/music/`, `modules/music_maker/music_service.py`):** AI Cover vom kleinen Modal-Fenster in einen eigenen `#tab-cover`-Haupttab mit **📋 Aus Song Brief übernehmen** und automatischem `[Verse]`-Tag-Fallback verschoben; schwebende `.tip-icon`-Hover-Tooltips durch anklickbare Inline-`.inline-help-box`-Panels ersetzt; `#btnCopyBrief` sowie Rechtsklick-Kopieren/Einfügen in allen Textfeldern ergänzt; laufendes History-Audio beim Tab-Wechsel erhalten; `song_subfolders` standardmäßig aktiviert und beim Löschen aus der History den gesamten Song-Unterordner per `shutil.rmtree()` entfernt.
 
@@ -212,11 +215,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v4.18:**
   * **Modelle- & Nodes-Übersicht — `ComfyUI-MiniMaxH3-Director` ergänzt (`server.py`, `web/models_module.js`):** `ComfyUI-MiniMaxH3-Director` zu `OPTIONAL_NODE_PACKS` hinzugefügt, `h3_director_installed`-Prüfung über `MiniMaxH3ChunkFeedForward` ergänzt und den Node im Bereich **Plato's Keys & Custom Nodes (MiniMax H3)** der VideoMaker-Modelle-Übersicht mit Ein-Klick-Installation gelistet.
 
+<details>
+<summary>Ältere Releases (v1.21 – v4.17)</summary>
+
 * **v4.17:**
   * **Image Studio — „Parameter laden“ bei verdrahteten ComfyUI-Bildern behoben (`server.py`):** `_scalar_int()` / `_scalar_float()` sowie ein Fallback auf Node `2120` (`ResolutionState`) in `handle_extract_image_params()` ergänzt, damit verdrahtete `[node_id, slot]`-Eingänge (z. B. `width`/`height`/`batch_size` an Node `2121` bei direkt in ComfyUI erzeugten PNGs) keinen `TypeError` und keine falsche „Netzwerkfehler“-Meldung mehr auslösen.
-
-<details>
-<summary>Ältere Releases (v1.21 – v4.16)</summary>
 
 * **v4.16:**
   * **Image Studio — Überlappung bei „Parameter laden“ behoben (`web/app.js`):** Klick-Feedback von `#btnApplyAllParams` aktualisiert nun gezielt `.btn-label` statt `btnApplyAllParams.textContent` zu überschreiben, sodass das SVG-Icon erhalten bleibt und der Text `„⚡ Load Parameters“` nicht mehr über benachbarte Toolbar-Icons hinausragt.

@@ -2,6 +2,15 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.22] – 2026-12-17
+### MusicMaker — Plenio 2.5.1 Integration (Cohere Transcribe 2 & ACE Flash Creativity)
+- **Cohere Transcribe 2 Default ASR (`workflows/music_maker/YuE2-Cover.json`, `modules/music_maker/music_service.py`):**
+  - Updated `PlenioTranscribeLyrics` nodes (`13` and `25`) in `YuE2-Cover.json` to use Plenio 2.5.1's new **Cohere Transcribe 2** ASR engine by default, with an automatic fallback to `Qwen3-ASR 1.7B` in `_build_yue2_cover_prompt()` when connected to older Plenio installations.
+- **ACE Flash Creativity Sampling (`modules/music_maker/music_service.py`):**
+  - Added Plenio 2.5.1's `ace_plan`, `ace_score`, and `ace_take` sampling curves to `_CREATIVITY_ANCHORS` and wired `brief.creativity` (0–200) in `_build_ace_flash_prompt()` to `AceMusicFlashGenerateABC` (`plan_mode.plan_*`, `abc_*`) and `TextEncodeAceMusicFlash` (`abc_*`, `music_*`).
+- **Dynamic Plenio Version Badge (`web/music/index.html`, `web/music/app.js`):**
+  - Added `#plenioVersionBadge` (defaulting to `Plenio 2.5.1`) and updated `refreshStatus()` to display the live `plenio_version` reported by ComfyUI.
+
 ## [v4.21] – 2026-12-16
 ### MusicMaker — AI Cover Tab, Inline Help Boxes, Subfolders & Song Brief UX
 - **AI Cover as Dedicated Main Tab (`web/music/index.html`, `web/music/app.js`, `web/music/i18n.js`):**
