@@ -3,9 +3,15 @@
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
 ## [v4.21] – 2026-12-16
-### MusicMaker — Song Brief Copy Button
-- **Song Brief Toolbar (`web/music/index.html`, `web/music/app.js`):**
-  - Added `#btnCopyBrief` (`📋 Copy` / `📋 Kopieren` via `copyLyrics` i18n key) next to `#btnRefillTemplate` in the **SONG BRIEF** header, copying all filled `S.brief` fields as `Label: Value` lines to the clipboard with toast feedback.
+### MusicMaker — AI Cover Tab, Inline Help Boxes, Subfolders & Song Brief UX
+- **AI Cover as Dedicated Main Tab (`web/music/index.html`, `web/music/app.js`, `web/music/i18n.js`):**
+  - Replaced `#dlgAiCover` modal with a full `#tab-cover` tab in the main MusicMaker tab bar (`btnAiCover`), including **📋 Use Song Brief** (`#btnCoverFromBrief`), **Create Cover** (`#btnRunCover`), and **Cancel** (`#btnCancelCover`), plus automatic `[Verse]` section-tag prefixing in `runPlenioV2Cover()` when custom lyrics lack section tags.
+- **Inline Collapsible Help Boxes (`web/music/style.css`, `web/music/app.js`):**
+  - Replaced floating hover tooltips on `.tip-icon` with clickable inline `.inline-help-box` panels (styled like Image Studio's `.card-help-box`), preventing tooltips from covering adjacent toolbar buttons.
+- **Song Brief Copy & Global Right-Click Context Menu (`web/music/index.html`, `web/music/app.js`):**
+  - Added `#btnCopyBrief` (`📋 Copy` / `📋 Kopieren`) in the **SONG BRIEF** toolbar and enabled `#editorContextMenu` (Copy/Cut/Paste/Select all) via event delegation on all text inputs and textareas.
+- **History Playback & Subfolder Management (`web/music/app.js`, `modules/music_maker/music_service.py`):**
+  - Preserved active `<audio>` playback in `#historyList` when switching tabs, enabled `"song_subfolders": True` by default, and updated `delete_history_item()` to delete the entire song subfolder via `shutil.rmtree()`.
 
 ## [v4.20] – 2026-12-16
 ### ComfyUI Connection Status — Prevent False Offline State During Busy / Cancelled Generations

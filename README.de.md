@@ -201,7 +201,7 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 ## 📝 Letzte Änderungen (Changelog)
 
 * **v4.21:**
-  * **MusicMaker — Song-Brief-Kopierbutton (`web/music/index.html`, `web/music/app.js`):** `#btnCopyBrief` (`📋 Kopieren` / `📋 Copy`) in der **SONG BRIEF**-Leiste ergänzt, um alle ausgefüllten Brief-Felder als `Label: Wert`-Zeilen in die Zwischenablage zu kopieren.
+  * **MusicMaker — AI-Cover-Tab, Inline-Hilfeboxen, Unterordner & Song-Brief-UX (`web/music/`, `modules/music_maker/music_service.py`):** AI Cover vom kleinen Modal-Fenster in einen eigenen `#tab-cover`-Haupttab mit **📋 Aus Song Brief übernehmen** und automatischem `[Verse]`-Tag-Fallback verschoben; schwebende `.tip-icon`-Hover-Tooltips durch anklickbare Inline-`.inline-help-box`-Panels ersetzt; `#btnCopyBrief` sowie Rechtsklick-Kopieren/Einfügen in allen Textfeldern ergänzt; laufendes History-Audio beim Tab-Wechsel erhalten; `song_subfolders` standardmäßig aktiviert und beim Löschen aus der History den gesamten Song-Unterordner per `shutil.rmtree()` entfernt.
 
 * **v4.20:**
   * **ComfyUI-Verbindungsstatus — Falschen Offline-Status verhindern (`server.py`, `web/app.js`):** `handle_status()` prüft bei Timeouts von `/system_stats` (z. B. während aufwendiger Sampling-Schritte oder beim Abbruch/Cleanup von Image Edit) nun zuerst per TCP-Connect, ob der ComfyUI-Port noch erreichbar ist, und liefert `"online": true, "busy": true`; `checkComfyStatus()` behält im `busy`-Zustand den grünen Status sowie GPU-/Versions-Badges bei.

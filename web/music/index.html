@@ -89,6 +89,7 @@
     <nav class="tabs" id="tabs">
       <button data-tab="sheet" class="active" data-i18n="tabSheet"></button>
       <button data-tab="mastering" data-i18n="tabMastering"></button>
+      <button data-tab="cover" data-i18n="btnAiCover"></button>
       <button data-tab="player" data-i18n="tabPlayer"></button>
       <button data-tab="result" data-i18n="tabResult"></button>
       <button data-tab="history" data-i18n="tabHistory"></button>
@@ -504,6 +505,62 @@
       </div>
     </div>
 
+    <div class="tab" id="tab-cover" hidden>
+      <div class="card">
+        <div class="row between" style="margin-bottom:6px;gap:8px;flex-wrap:wrap">
+          <h2 data-i18n="coverTitle" style="margin:0"></h2>
+          <button type="button" id="btnCoverFromBrief" class="mini ghost" data-i18n="btnCoverFromBrief" style="padding:3px 9px;font-size:11px">📋 Aus Song Brief übernehmen</button>
+        </div>
+        <p class="hint" data-i18n="coverHint" style="margin:0 0 12px"></p>
+        <div class="form">
+          <label class="field"><span data-i18n="sourceAudioFile"></span>
+            <input type="file" id="coverFile" accept=".mp3,.flac,.wav,.ogg,.m4a,.opus,.aac,.aiff">
+          </label>
+          <div class="row" style="gap:10px">
+            <label class="field" style="flex:1"><span data-i18n="f_genre"></span><input id="coverGenre" placeholder="e.g. synthwave, acoustic folk"></label>
+            <label class="field" style="flex:1"><span data-i18n="f_mood"></span><input id="coverMood" placeholder="e.g. uplifting, melancholic"></label>
+          </div>
+          <label class="field"><span data-i18n="f_description"></span><input id="coverDesc" data-i18n-ph="coverDescPh"></label>
+          <div class="row" style="gap:10px">
+            <label class="field" style="flex:1"><span data-i18n="f_vocals"></span>
+              <select id="coverVocals">
+                <option value="original lyrics">original lyrics</option>
+                <option value="new lyrics">new lyrics</option>
+                <option value="instrumental">instrumental</option>
+              </select>
+            </label>
+            <label class="field" style="flex:1"><span data-i18n="f_voice"></span>
+              <select id="coverVoice">
+                <option value="">auto</option>
+                <option value="male vocal">male vocal</option>
+                <option value="deep male vocal">deep male vocal</option>
+                <option value="raspy male vocal">raspy male vocal</option>
+                <option value="female vocal">female vocal</option>
+                <option value="soft female vocal">soft female vocal</option>
+                <option value="raspy female vocal">raspy female vocal</option>
+                <option value="whispered &amp; intimate vocal">whispered &amp; intimate vocal</option>
+                <option value="choir / duet">choir / duet</option>
+              </select>
+            </label>
+            <label class="field" style="flex:0.75"><span data-i18n="coverOrigNotes"></span>
+              <input type="number" id="coverOrigNotes" value="100" min="0" max="100" step="5">
+            </label>
+          </div>
+          <label class="field"><span data-i18n="coverLyricsOpt"></span>
+            <textarea id="coverLyrics" rows="8" data-i18n-ph="coverLyricsPh"></textarea>
+          </label>
+          <div class="row" style="gap:14px;margin-top:6px">
+            <label class="check"><input type="checkbox" id="coverHq" checked> <span data-i18n="enhanceHqLabel"></span></label>
+            <label class="check"><input type="checkbox" id="coverArt"> <span data-i18n="optCover"></span></label>
+          </div>
+          <div class="actions" style="margin-top:14px;justify-content:flex-end">
+            <button type="button" id="btnCancelCover" class="ghost" data-i18n="cancel"></button>
+            <button type="button" id="btnRunCover" class="accent" data-i18n="btnRunCover"></button>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <div class="tab" id="tab-player" hidden><div id="playerBox"><p class="empty" data-i18n="playerSelectPrompt"></p></div></div>
     <div class="tab" id="tab-result" hidden><div id="resultBox"><p class="empty" data-i18n="noResult"></p></div></div>
     <div class="tab" id="tab-history" hidden><div id="historyBox"></div></div>
@@ -547,60 +604,6 @@
     <div class="actions" style="margin-top:14px">
       <button value="cancel" class="ghost" data-i18n="cancel"></button>
       <button type="button" id="btnRunEnhance" class="accent" data-i18n="btnRunEnhance"></button>
-    </div>
-  </form>
-</dialog>
-
-<dialog id="dlgAiCover">
-  <form method="dialog" novalidate>
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:4px">
-      <h2 data-i18n="coverTitle" style="margin:0"></h2>
-      <button type="button" id="btnCoverFromBrief" class="mini ghost" data-i18n="btnCoverFromBrief" style="padding:3px 9px;font-size:11px">📋 Aus Song Brief übernehmen</button>
-    </div>
-    <p class="hint" data-i18n="coverHint" style="margin-bottom:10px"></p>
-    <label class="field"><span data-i18n="sourceAudioFile"></span>
-      <input type="file" id="coverFile" accept=".mp3,.flac,.wav,.ogg,.m4a,.opus,.aac,.aiff">
-    </label>
-    <div class="row" style="gap:8px">
-      <label class="field" style="flex:1"><span data-i18n="f_genre"></span><input id="coverGenre" placeholder="e.g. synthwave, acoustic folk"></label>
-      <label class="field" style="flex:1"><span data-i18n="f_mood"></span><input id="coverMood" placeholder="e.g. uplifting, melancholic"></label>
-    </div>
-    <label class="field"><span data-i18n="f_description"></span><input id="coverDesc" data-i18n-ph="coverDescPh"></label>
-    <div class="row" style="gap:8px">
-      <label class="field" style="flex:1"><span data-i18n="f_vocals"></span>
-        <select id="coverVocals">
-          <option value="original lyrics">original lyrics</option>
-          <option value="new lyrics">new lyrics</option>
-          <option value="instrumental">instrumental</option>
-        </select>
-      </label>
-      <label class="field" style="flex:1"><span data-i18n="f_voice"></span>
-        <select id="coverVoice">
-          <option value="">auto</option>
-          <option value="male vocal">male vocal</option>
-          <option value="deep male vocal">deep male vocal</option>
-          <option value="raspy male vocal">raspy male vocal</option>
-          <option value="female vocal">female vocal</option>
-          <option value="soft female vocal">soft female vocal</option>
-          <option value="raspy female vocal">raspy female vocal</option>
-          <option value="whispered &amp; intimate vocal">whispered &amp; intimate vocal</option>
-          <option value="choir / duet">choir / duet</option>
-        </select>
-      </label>
-      <label class="field" style="flex:0.75"><span data-i18n="coverOrigNotes"></span>
-        <input type="number" id="coverOrigNotes" value="100" min="0" max="100" step="5">
-      </label>
-    </div>
-    <label class="field"><span data-i18n="coverLyricsOpt"></span>
-      <textarea id="coverLyrics" rows="4" data-i18n-ph="coverLyricsPh"></textarea>
-    </label>
-    <div class="row" style="gap:14px;margin-top:6px">
-      <label class="check"><input type="checkbox" id="coverHq" checked> <span data-i18n="enhanceHqLabel"></span></label>
-      <label class="check"><input type="checkbox" id="coverArt"> <span data-i18n="optCover"></span></label>
-    </div>
-    <div class="actions" style="margin-top:14px">
-      <button value="cancel" class="ghost" data-i18n="cancel"></button>
-      <button type="button" id="btnRunCover" class="accent" data-i18n="btnRunCover"></button>
     </div>
   </form>
 </dialog>

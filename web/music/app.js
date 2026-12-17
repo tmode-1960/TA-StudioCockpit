@@ -3850,7 +3850,7 @@ async function ensurePlayerTabLoaded() {
 
 function showTab(name) {
   document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
-  ["sheet", "mastering", "player", "result", "history", "models"].forEach((tab) => {
+  ["sheet", "mastering", "cover", "player", "result", "history", "models"].forEach((tab) => {
     const el = $("#tab-" + tab);
     if (el) el.hidden = tab !== name;
   });
@@ -4007,96 +4007,32 @@ async function openSettings(opts = {}) {
 }
 
 function setupTooltips() {
-  let box = $("#globalTooltip");
-  if (!box) {
-    box = document.createElement("div");
-    box.id = "globalTooltip";
-    box.className = "tooltip-popup";
-    if ("popover" in box) box.setAttribute("popover", "manual");
-    box.hidden = true;
-    document.body.appendChild(box);
-  }
-
-  let activeIcon = null;
-  let pinnedIcon = null;
-
-  function show(icon) {
-    if (!icon) return;
-    const text = icon.dataset.tip;
-    if (!text) return;
-    if (activeIcon && activeIcon !== icon) activeIcon.classList.remove("is-open");
-    activeIcon = icon;
-    if (pinnedIcon === icon) icon.classList.add("is-open");
-
-    // Fallback for browsers without Popover API: mount inside open <dialog> so it stays above backdrop
-    if (typeof box.showPopover !== "function") {
-      const targetParent = document.querySelector("dialog[open]") || document.body;
-      if (box.parentElement !== targetParent) targetParent.appendChild(box);
-    }
-
-    box.textContent = text;
-    box.hidden = false;
-    box.classList.remove("show");
-    if (typeof box.showPopover === "function") {
-      try {
-        if (!box.matches(":popover-open")) box.showPopover();
-      } catch (_) {}
-    }
-
-    const r = icon.getBoundingClientRect();
-    const b = box.getBoundingClientRect();
-    let top = r.top - b.height - 8;
-    if (top < 8) top = r.bottom + 8;
-    let left = r.left + r.width / 2 - b.width / 2;
-    if (left < 8) left = 8;
-    if (left + b.width > window.innerWidth - 8) left = window.innerWidth - b.width - 8;
-    box.style.top = `${top}px`;
-    box.style.left = `${left}px`;
-    requestAnimationFrame(() => box.classList.add("show"));
-  }
-
-  function hide() {
-    if (activeIcon) activeIcon.classList.remove("is-open");
-    activeIcon = null;
-    pinnedIcon = null;
-    box.classList.remove("show");
-    if (typeof box.hidePopover === "function") {
-      try {
-        if (box.matches(":popover-open")) box.hidePopover();
-      } catch (_) {}
-    }
-    box.hidden = true;
-  }
-
-  document.addEventListener("pointerover", (e) => {
-    const icon = e.target.closest(".tip-icon");
-    if (icon && !pinnedIcon) show(icon);
-  });
-  document.addEventListener("pointerout", (e) => {
-    const icon = e.target.closest(".tip-icon");
-    if (icon && pinnedIcon !== icon) hide();
-  });
   document.addEventListener("click", (e) => {
     const icon = e.target.closest(".tip-icon");
-    if (icon) {
-      e.preventDefault();
-      e.stopPropagation();
-      if (pinnedIcon === icon) {
-        hide();
-      } else {
-        pinnedIcon = icon;
-        show(icon);
-      }
-    } else if (activeIcon && !box.contains(e.target)) {
-      hide();
+    if (!icon) return;
+    e.preventDefault();
+    e.stopPropagation();
+
+    if (icon._helpBox && icon._helpBox.isConnected) {
+      icon._helpBox.remove();
+      icon._helpBox = null;
+      icon.classList.remove("is-open");
+      return;
     }
+
+    const text = icon.dataset.tip || (icon.dataset.i18nTip ? t(icon.dataset.i18nTip) : "");
+    if (!text) return;
+
+    const anchor = icon.closest(".field-head") || icon.closest(".row") || icon.closest(".check") || icon.parentElement;
+    if (!anchor || !anchor.parentElement) return;
+
+    const box = document.createElement("div");
+    box.className = "inline-help-box";
+    box.textContent = text;
+    anchor.insertAdjacentElement("afterend", box);
+    icon._helpBox = box;
+    icon.classList.add("is-open");
   }, true);
-  window.addEventListener("scroll", () => {
-    if (!pinnedIcon) hide();
-  }, true);
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && activeIcon) hide();
-  });
 }
 
 // ---------------------------------------------------------------- wiring
@@ -4221,7 +4157,8 @@ async function init() {
   });
   $("#btnCheckPlenioModels")?.addEventListener("click", checkPlenioModels);
   $("#btnOpenEnhance")?.addEventListener("click", () => $("#dlgEnhanceMaster")?.showModal());
-  $("#btnOpenCover")?.addEventListener("click", () => $("#dlgAiCover")?.showModal());
+  $("#btnOpenCover")?.addEventListener("click", () => showTab("cover"));
+  $("#btnCancelCover")?.addEventListener("click", () => showTab("sheet"));
   $("#btnRunEnhance")?.addEventListener("click", runPlenioV2Enhance);
   $("#btnRunCover")?.addEventListener("click", runPlenioV2Cover);
   $("#btnCoverFromBrief")?.addEventListener("click", () => {
@@ -4767,7 +4704,6 @@ async function runPlenioV2Cover() {
   if (lyrics) {
     fields.lyrics = /^\s*\[[^\]]+\]/m.test(lyrics) ? lyrics : `[Verse]\n${lyrics}`;
   }
-  $("#dlgAiCover")?.close();
   const yue2File = S.status?.yue2_checkpoint || "yue2_3b (auto)";
   updateActiveModelInfo(`AI Cover · ${yue2File} + sheetsage2_bf16.safetensors`);
   await startJob("/api/music/plenio/v2/job", {

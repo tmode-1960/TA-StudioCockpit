@@ -201,7 +201,7 @@ Nothing is written into your media directories unless you explicitly trigger an 
 ## 📝 Recent Changes (Changelog)
 
 * **v4.21:**
-  * **MusicMaker — Song Brief Copy Button (`web/music/index.html`, `web/music/app.js`):** Added `#btnCopyBrief` (`📋 Copy` / `📋 Kopieren`) in the **SONG BRIEF** toolbar to copy all filled brief fields as `Label: Value` lines to the clipboard.
+  * **MusicMaker — AI Cover Tab, Inline Help Boxes, Subfolders & Song Brief UX (`web/music/`, `modules/music_maker/music_service.py`):** Moved AI Cover from a modal dialog into a dedicated `#tab-cover` main tab with **📋 Use Song Brief** and automatic `[Verse]` tag fallback; replaced floating `.tip-icon` hover tooltips with clickable inline `.inline-help-box` panels; added `#btnCopyBrief` and global right-click Copy/Cut/Paste on all text inputs; preserved playing History audio across tab switches; enabled `song_subfolders` by default and deleted full song subfolders via `shutil.rmtree()` on History delete.
 
 * **v4.20:**
   * **ComfyUI Connection Status — Prevent False Offline State (`server.py`, `web/app.js`):** Updated `handle_status()` to verify ComfyUI's TCP port when `/system_stats` times out during heavy sampling or interrupt/cleanup (e.g., cancelling Image Edit) and return `"online": true, "busy": true`, and updated `checkComfyStatus()` to preserve the green status and GPU/version badges while `busy` is set.
