@@ -2,6 +2,13 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.24] – 2026-12-17
+### Style Mixer — Editable Weight Input & Expanded Range (0.2–2.0)
+- **Editable Weight Combobox (`web/style_library.js`, `web/style.css`):**
+  - Replaced the fixed `<select>` weight dropdown (`0.4×`–`1.4×`) in `renderStyleMixerBar()` with an editable `.style-mixer-weight-wrap` combobox supporting free decimal input (accepting `.` and `,`, clamped to `0.1–2.0`, `ArrowUp`/`ArrowDown` stepping) alongside a preset dropdown menu (`0.2×`, `0.4×`, `0.6×`, `0.8×`, `1×`, `1.2×`, `1.4×`, `1.6×`, `1.8×`, `2×`).
+- **Backend Weight Range & Formatting (`modules/style_library.py`):**
+  - Expanded weight clamping in `_combine_styles_deterministic()` and `mix_styles()` from `0.2–1.8` to `0.1–2.0`, tightened the `1.0` identity check to `< 0.005`, and added `_format_style_weight()` so custom 2-decimal weights (e.g. `1.25`) are preserved in deterministic Combine and AI Mix prompts.
+
 ## [v4.23] – 2026-12-17
 ### MusicMaker — Extensible Genre Multi-Select & Key Dropdown
 - **Genre Multi-Select with Custom Genres (`web/music/app.js`, `web/music/style.css`):**

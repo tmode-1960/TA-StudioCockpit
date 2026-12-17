@@ -619,6 +619,11 @@ def _merge_negative_prompts(negatives: list[str]) -> str:
     return ", ".join(tokens)
 
 
+def _format_style_weight(weight: float) -> str:
+    """Format a style weight up to 2 decimal places without trailing zeros."""
+    return f"{round(weight, 2):.2f}".rstrip("0").rstrip(".")
+
+
 def _combine_styles_deterministic(items: list[dict[str, Any]]) -> str:
     """Combine multiple style texts deterministically with optional ComfyUI/A1111 weight syntax."""
     parts: list[str] = []
@@ -630,11 +635,11 @@ def _combine_styles_deterministic(items: list[dict[str, Any]]) -> str:
             weight = float(item.get("weight", 1.0))
         except (TypeError, ValueError):
             weight = 1.0
-        weight = max(0.2, min(1.8, weight))
-        if abs(weight - 1.0) < 0.05:
+        weight = max(0.1, min(2.0, weight))
+        if abs(weight - 1.0) < 0.005:
             parts.append(add)
         else:
-            parts.append(f"({add}:{weight:.2g})")
+            parts.append(f"({add}:{_format_style_weight(weight)})")
     return ", ".join(parts)
 
 
@@ -660,7 +665,7 @@ def mix_styles(
             weight = float(item.get("weight", 1.0))
         except (TypeError, ValueError):
             weight = 1.0
-        weight = max(0.2, min(1.8, weight))
+        weight = max(0.1, min(2.0, weight))
         if additional:
             resolved.append({
                 "id": sid,
@@ -680,7 +685,7 @@ def mix_styles(
 
     if callable(_LLM_CALL_FN):
         style_blocks = "\n\n".join(
-            f"- Style {idx + 1}: {s['title']} (weight: {s['weight']:.2g})\n  Text: {s['additional']}"
+            f"- Style {idx + 1}: {s['title']} (weight: {_format_style_weight(s['weight'])})\n  Text: {s['additional']}"
             for idx, s in enumerate(resolved)
         )
         subject_ctx = f"\n\nMain subject context (for harmony only, do NOT include the subject in the output):\n{prompt_text}" if prompt_text else ""

@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v4.23 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.24 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -200,6 +200,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v4.24:**
+  * **Style Mixer — Editable Weight Input & Expanded Range (`web/style_library.js`, `web/style.css`, `modules/style_library.py`):** Replaced the fixed `0.4×–1.4×` weight `<select>` with a freely editable combobox (`0.1–2.0`, `.` / `,` decimal support, `↑`/`↓` stepping) plus preset menu (`0.2×` through `2×`), and updated backend clamping and formatting in `_combine_styles_deterministic()` and `mix_styles()` to `0.1–2.0` with full 2-decimal precision.
+
 * **v4.23:**
   * **MusicMaker — Extensible Genre Multi-Select & Key Dropdown (`web/music/app.js`, `web/music/style.css`):** Replaced the free-text `Genre` field in Song Brief with a checkbox multi-select dropdown containing 25 common genres and an inline input to add/remove custom genres persisted in `localStorage`; converted `Key` to a single-select dropdown with `auto` plus all 12 Major and 12 Minor keys.
 
@@ -212,11 +215,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v4.20:**
   * **ComfyUI Connection Status — Prevent False Offline State (`server.py`, `web/app.js`):** Updated `handle_status()` to verify ComfyUI's TCP port when `/system_stats` times out during heavy sampling or interrupt/cleanup (e.g., cancelling Image Edit) and return `"online": true, "busy": true`, and updated `checkComfyStatus()` to preserve the green status and GPU/version badges while `busy` is set.
 
+<details>
+<summary>Older releases (v1.21 – v4.19)</summary>
+
 * **v4.19:**
   * **MusicMaker — Plenio 2.5 Integration (`workflows/music_maker/YuE2-Song.json`, `modules/music_maker/music_service.py`, `web/music/`):** Updated `YuE2-Song.json` to Plenio 2.5.0, added the **YuE2 + ACE Score** (`yue2_ace`) hybrid mode where ACE Music v1 Flash composes the ABC score and YuE2 performs it (while keeping standalone ACE Flash, YuE2, and MiniMax Music 3 intact), and added **Quality Presets** (`Draft`, `Standard`, `High Quality`, `Ultra`) controlling `abc_loop`, `yue2_steps`, `lyrics_fidelity`, and `hq_mastering`.
-
-<details>
-<summary>Older releases (v1.21 – v4.18)</summary>
 
 * **v4.18:**
   * **Models & Nodes Overview — Add `ComfyUI-MiniMaxH3-Director` (`server.py`, `web/models_module.js`):** Added `ComfyUI-MiniMaxH3-Director` to `OPTIONAL_NODE_PACKS`, added `h3_director_installed` detection via `MiniMaxH3ChunkFeedForward`, and listed it in the **Plato's Keys & Custom Nodes (MiniMax H3)** section of the VideoMaker Models & Nodes overview with one-click install support.

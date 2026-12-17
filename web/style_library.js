@@ -369,6 +369,19 @@
       aiBtn.textContent = isMixingStyles ? tr("mixer_ai_loading") : tr("mixer_ai");
     }
 
+    const WEIGHT_PRESETS = [0.2, 0.4, 0.6, 0.8, 1.0, 1.2, 1.4, 1.6, 1.8, 2.0];
+    const formatWeight = (w) => {
+      const rounded = Math.round(w * 100) / 100;
+      return String(rounded);
+    };
+    const parseWeight = (raw) => {
+      const normalized = String(raw ?? "").trim().replace(",", ".");
+      if (!normalized) return null;
+      const val = Number(normalized);
+      if (!Number.isFinite(val)) return null;
+      return Math.round(Math.max(0.1, Math.min(2.0, val)) * 100) / 100;
+    };
+
     chipsEl.innerHTML = "";
     for (const entry of mixedStyles) {
       const chip = document.createElement("div");
@@ -377,18 +390,109 @@
       const nameSpan = document.createElement("span");
       nameSpan.textContent = entry.title || "Style";
 
-      const weightSel = document.createElement("select");
-      weightSel.className = "style-mixer-weight";
-      for (const w of [0.4, 0.6, 0.8, 1.0, 1.2, 1.4]) {
-        const opt = document.createElement("option");
-        opt.value = String(w);
-        opt.textContent = `${w}×`;
-        if (Math.abs((entry.weight || 1.0) - w) < 0.05) opt.selected = true;
-        weightSel.appendChild(opt);
+      const weightWrap = document.createElement("div");
+      weightWrap.className = "style-mixer-weight-wrap";
+
+      const weightInput = document.createElement("input");
+      weightInput.type = "text";
+      weightInput.inputMode = "decimal";
+      weightInput.className = "style-mixer-weight-input";
+      weightInput.value = formatWeight(entry.weight || 1.0);
+      weightInput.title = "0.1 – 2.0";
+
+      const unitSpan = document.createElement("span");
+      unitSpan.className = "style-mixer-weight-unit";
+      unitSpan.textContent = "×";
+
+      const toggleBtn = document.createElement("button");
+      toggleBtn.type = "button";
+      toggleBtn.className = "style-mixer-weight-toggle";
+      toggleBtn.textContent = "▾";
+      toggleBtn.setAttribute("aria-label", "Weight presets");
+
+      const menu = document.createElement("div");
+      menu.className = "style-mixer-weight-menu";
+      menu.hidden = true;
+
+      const syncMenuActive = () => {
+        const cur = Number(entry.weight || 1.0);
+        menu.querySelectorAll(".style-mixer-weight-option").forEach((btn) => {
+          const w = Number(btn.dataset.weight);
+          btn.classList.toggle("active", Math.abs(cur - w) < 0.005);
+        });
+      };
+
+      for (const w of WEIGHT_PRESETS) {
+        const optBtn = document.createElement("button");
+        optBtn.type = "button";
+        optBtn.className = "style-mixer-weight-option";
+        optBtn.dataset.weight = String(w);
+        optBtn.textContent = `${w}×`;
+        optBtn.addEventListener("mousedown", (ev) => {
+          ev.preventDefault();
+          entry.weight = w;
+          weightInput.value = formatWeight(w);
+          syncMenuActive();
+          menu.hidden = true;
+        });
+        menu.appendChild(optBtn);
       }
-      weightSel.addEventListener("change", () => {
-        entry.weight = parseFloat(weightSel.value) || 1.0;
+      syncMenuActive();
+
+      weightInput.addEventListener("input", () => {
+        const parsed = parseWeight(weightInput.value);
+        if (parsed !== null) {
+          entry.weight = parsed;
+          syncMenuActive();
+        }
       });
+
+      const commitWeight = () => {
+        const parsed = parseWeight(weightInput.value);
+        if (parsed !== null) {
+          entry.weight = parsed;
+        }
+        weightInput.value = formatWeight(entry.weight || 1.0);
+        syncMenuActive();
+      };
+
+      weightInput.addEventListener("blur", () => {
+        commitWeight();
+        setTimeout(() => { menu.hidden = true; }, 120);
+      });
+
+      weightInput.addEventListener("keydown", (ev) => {
+        if (ev.key === "Enter") {
+          ev.preventDefault();
+          commitWeight();
+          menu.hidden = true;
+          weightInput.blur();
+        } else if (ev.key === "Escape") {
+          menu.hidden = true;
+        } else if (ev.key === "ArrowUp" || ev.key === "ArrowDown") {
+          ev.preventDefault();
+          const cur = Number(entry.weight || 1.0);
+          const delta = ev.key === "ArrowUp" ? 0.1 : -0.1;
+          const next = Math.round(Math.max(0.1, Math.min(2.0, cur + delta)) * 100) / 100;
+          entry.weight = next;
+          weightInput.value = formatWeight(next);
+          syncMenuActive();
+        }
+      });
+
+      toggleBtn.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        const willOpen = menu.hidden;
+        chipsEl.querySelectorAll(".style-mixer-weight-menu").forEach((m) => {
+          m.hidden = true;
+        });
+        if (willOpen) {
+          syncMenuActive();
+          menu.hidden = false;
+        }
+      });
+
+      weightWrap.append(weightInput, unitSpan, toggleBtn, menu);
 
       const remBtn = document.createElement("button");
       remBtn.type = "button";
@@ -400,7 +504,7 @@
         renderStyleList();
       });
 
-      chip.append(nameSpan, weightSel, remBtn);
+      chip.append(nameSpan, weightWrap, remBtn);
       chipsEl.appendChild(chip);
     }
   }
@@ -441,8 +545,8 @@
     for (const s of mixedStyles) {
       const add = (s.additional || "").trim();
       if (!add) continue;
-      const w = Number(s.weight || 1.0);
-      if (Math.abs(w - 1.0) < 0.05) {
+      const w = Math.round(Math.max(0.1, Math.min(2.0, Number(s.weight || 1.0))) * 100) / 100;
+      if (Math.abs(w - 1.0) < 0.005) {
         parts.push(add);
       } else {
         parts.push(`(${add}:${w})`);
@@ -941,6 +1045,13 @@
     $("btnStyleMixAi")?.addEventListener("click", aiMixSelectedStyles);
     $("btnStyleMixClear")?.addEventListener("click", clearMixedStyles);
     $("selLLMModel")?.addEventListener("change", renderStyleMixerBar);
+    document.addEventListener("click", (ev) => {
+      if (!ev.target.closest?.(".style-mixer-weight-wrap")) {
+        $("styleMixerChips")?.querySelectorAll(".style-mixer-weight-menu").forEach((m) => {
+          m.hidden = true;
+        });
+      }
+    });
     $("btnStyleSaveClose")?.addEventListener("click", () => closeModal("styleSaveModal"));
     $("btnStyleSaveCancel")?.addEventListener("click", () => closeModal("styleSaveModal"));
     $("btnStyleSaveConfirm")?.addEventListener("click", saveCurrentStyle);
