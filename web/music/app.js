@@ -650,17 +650,20 @@ function buildGenreMultiSelect(f, val) {
 
   let selected = parseSelected(val);
 
-  const trigger = document.createElement("button");
-  trigger.type = "button";
+  const trigger = document.createElement("div");
   trigger.className = "genre-ms-trigger";
 
   const triggerText = document.createElement("span");
   triggerText.className = "genre-ms-text";
 
-  const chevron = document.createElement("span");
+  const actions = document.createElement("div");
+  actions.className = "combobox-actions";
+  const chevron = document.createElement("button");
+  chevron.type = "button";
   chevron.className = "combobox-toggle";
   chevron.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>`;
-  trigger.append(triggerText, chevron);
+  actions.appendChild(chevron);
+  trigger.append(triggerText, actions);
 
   const panel = document.createElement("div");
   panel.className = "genre-ms-panel";
@@ -835,17 +838,20 @@ function buildCustomSelect(f, val, opts) {
     return o;
   };
 
-  const trigger = document.createElement("button");
-  trigger.type = "button";
+  const trigger = document.createElement("div");
   trigger.className = "custom-select-trigger";
 
   const triggerText = document.createElement("span");
   triggerText.className = "custom-select-text";
 
-  const chevron = document.createElement("span");
+  const actions = document.createElement("div");
+  actions.className = "combobox-actions";
+  const chevron = document.createElement("button");
+  chevron.type = "button";
   chevron.className = "combobox-toggle";
   chevron.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>`;
-  trigger.append(triggerText, chevron);
+  actions.appendChild(chevron);
+  trigger.append(triggerText, actions);
 
   const menu = document.createElement("div");
   menu.className = "custom-select-menu";

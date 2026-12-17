@@ -748,24 +748,23 @@ body.embedded .embedded-settings-btn { display: inline-flex; align-items: center
 }
 .genre-ms-trigger,
 .custom-select-trigger {
+  position: relative;
   width: 100%;
+  box-sizing: border-box;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 6px 8px 6px 10px;
+  padding: 8px 36px 8px 10px;
   border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(15, 18, 28, 0.72);
+  border: 1px solid var(--line);
+  background: var(--input-bg, rgba(15, 18, 28, 0.72));
   color: inherit;
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition: border-color 0.15s;
 }
-.genre-ms-trigger:hover,
-.custom-select-trigger:hover {
-  border-color: rgba(255, 255, 255, 0.25);
+.genre-multiselect.open .genre-ms-trigger,
+.custom-select.open .custom-select-trigger {
+  border-color: var(--accent);
 }
 .genre-ms-text,
 .custom-select-text {
@@ -775,18 +774,6 @@ body.embedded .embedded-settings-btn { display: inline-flex; align-items: center
 }
 .genre-ms-text.is-placeholder {
   opacity: 0.55;
-}
-.genre-ms-trigger .combobox-toggle,
-.custom-select-trigger .combobox-toggle {
-  border: 1px solid transparent;
-  transition: color 0.15s, background 0.15s, border-color 0.15s, box-shadow 0.15s;
-}
-.genre-ms-trigger:hover .combobox-toggle,
-.custom-select-trigger:hover .combobox-toggle {
-  background: rgba(var(--accent-rgb, 139, 92, 246), 0.18);
-  border-color: var(--accent);
-  color: #fff;
-  box-shadow: 0 0 18px rgba(var(--accent-rgb, 139, 92, 246), 0.45), 0 0 6px rgba(var(--accent-rgb, 139, 92, 246), 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.18);
 }
 .genre-multiselect.open .combobox-toggle svg,
 .custom-select.open .combobox-toggle svg {
