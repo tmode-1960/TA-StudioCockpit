@@ -772,9 +772,27 @@ body.embedded .embedded-settings-btn { display: inline-flex; align-items: center
   opacity: 0.55;
 }
 .genre-ms-chevron {
-  opacity: 0.7;
-  font-size: 0.85em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  border-radius: 6px;
+  color: var(--mute);
   flex-shrink: 0;
+  transition: color 0.15s, background 0.15s, box-shadow 0.15s;
+}
+.genre-ms-trigger:hover .genre-ms-chevron {
+  color: var(--text);
+  background: rgba(124, 92, 255, 0.2);
+  box-shadow: 0 0 10px rgba(124, 92, 255, 0.45);
+}
+.genre-ms-chevron svg {
+  width: 14px;
+  height: 14px;
+  transition: transform 0.2s ease;
+}
+.genre-multiselect.open .genre-ms-chevron svg {
+  transform: rotate(180deg);
 }
 .genre-ms-panel {
   position: absolute;

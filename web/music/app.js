@@ -659,7 +659,7 @@ function buildGenreMultiSelect(f, val) {
 
   const chevron = document.createElement("span");
   chevron.className = "genre-ms-chevron";
-  chevron.textContent = "▾";
+  chevron.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>`;
   trigger.append(triggerText, chevron);
 
   const panel = document.createElement("div");
@@ -779,11 +779,15 @@ function buildGenreMultiSelect(f, val) {
   trigger.addEventListener("click", () => {
     const willOpen = panel.hidden;
     panel.hidden = !willOpen;
+    wrap.classList.toggle("open", willOpen);
     if (willOpen) renderList();
   });
 
   document.addEventListener("click", (e) => {
-    if (!wrap.contains(e.target)) panel.hidden = true;
+    if (!wrap.contains(e.target)) {
+      panel.hidden = true;
+      wrap.classList.remove("open");
+    }
   });
 
   syncTrigger();
