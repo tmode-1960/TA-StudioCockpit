@@ -756,8 +756,8 @@ body.embedded .embedded-settings-btn { display: inline-flex; align-items: center
   padding: 8px 36px 8px 10px;
   border-radius: 8px;
   border: 1px solid var(--line);
-  background: var(--input-bg, rgba(15, 18, 28, 0.72));
-  color: inherit;
+  background: var(--panel2);
+  color: var(--text);
   font: inherit;
   text-align: left;
   cursor: pointer;
@@ -784,12 +784,17 @@ body.embedded .embedded-settings-btn { display: inline-flex; align-items: center
   top: calc(100% + 4px);
   left: 0;
   right: 0;
-  z-index: 40;
-  background: #171b26;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 10px;
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+  z-index: 1000;
+  background: var(--panel2);
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
   overflow: hidden;
+}
+:root[data-theme="light"] .custom-select-menu,
+:root[data-theme="light"] .genre-ms-panel {
+  background: #ffffff;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
 }
 .custom-select-list {
   max-height: 220px;
@@ -801,17 +806,17 @@ body.embedded .embedded-settings-btn { display: inline-flex; align-items: center
 }
 .dropdown-search-wrap {
   padding: 6px 8px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(0, 0, 0, 0.2);
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
 }
 .dropdown-search-input {
   width: 100%;
   box-sizing: border-box;
   padding: 6px 8px;
   border-radius: 6px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(15, 18, 28, 0.85);
-  color: inherit;
+  border: 1px solid var(--line);
+  background: var(--panel2);
+  color: var(--text);
   font: inherit;
   font-size: 0.88em;
 }
@@ -822,20 +827,20 @@ body.embedded .embedded-settings-btn { display: inline-flex; align-items: center
 .custom-select-item {
   width: 100%;
   text-align: left;
-  padding: 6px 9px;
+  padding: 7px 10px;
   border: none;
   border-radius: 6px;
   background: transparent;
-  color: inherit;
+  color: var(--text);
   font: inherit;
-  font-size: 0.92em;
+  font-size: 13px;
   cursor: pointer;
 }
 .custom-select-item:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(139, 92, 246, 0.14);
 }
 .custom-select-item.is-active {
-  background: rgba(var(--accent-rgb, 139, 92, 246), 0.25);
+  background: var(--accent);
   color: #fff;
 }
 .genre-ms-panel {
@@ -843,11 +848,11 @@ body.embedded .embedded-settings-btn { display: inline-flex; align-items: center
   top: calc(100% + 4px);
   left: 0;
   right: 0;
-  z-index: 40;
-  background: #171b26;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 10px;
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+  z-index: 1000;
+  background: var(--panel2);
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
   overflow: hidden;
 }
 .genre-ms-list {
@@ -896,17 +901,17 @@ body.embedded .embedded-settings-btn { display: inline-flex; align-items: center
   display: flex;
   gap: 6px;
   padding: 8px;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(0, 0, 0, 0.2);
+  border-top: 1px solid var(--line);
+  background: var(--panel);
 }
 .genre-ms-add-input {
   flex: 1;
   min-width: 0;
   padding: 6px 8px;
   border-radius: 6px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(15, 18, 28, 0.85);
-  color: inherit;
+  border: 1px solid var(--line);
+  background: var(--panel2);
+  color: var(--text);
   font: inherit;
   font-size: 0.88em;
 }
