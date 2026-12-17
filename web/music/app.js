@@ -658,7 +658,7 @@ function buildGenreMultiSelect(f, val) {
   triggerText.className = "genre-ms-text";
 
   const chevron = document.createElement("span");
-  chevron.className = "genre-ms-chevron";
+  chevron.className = "combobox-toggle";
   chevron.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>`;
   trigger.append(triggerText, chevron);
 
@@ -790,6 +790,94 @@ function buildGenreMultiSelect(f, val) {
     }
   });
 
+  Object.defineProperty(wrap, "value", {
+    get() { return selected.join(", "); },
+    set(v) { selected = parseSelected(v); syncTrigger(); if (!panel.hidden) renderList(); },
+  });
+
+  syncTrigger();
+  return wrap;
+}
+
+function buildCustomSelect(f, val, opts) {
+  const wrap = document.createElement("div");
+  wrap.className = "custom-select";
+  wrap.dataset.key = f.k;
+
+  let current = val != null ? String(val) : "";
+  const all = opts.includes(current) || val == null ? opts : [current, ...opts];
+
+  const optionLabel = (o) => {
+    if (o === "") return "auto";
+    if (o === "written from the idea below") return t("opt_written_from_idea") || o;
+    if (o === "my own, sung as written below") return t("opt_my_own_lyrics") || o;
+    return o;
+  };
+
+  const trigger = document.createElement("button");
+  trigger.type = "button";
+  trigger.className = "custom-select-trigger";
+
+  const triggerText = document.createElement("span");
+  triggerText.className = "custom-select-text";
+
+  const chevron = document.createElement("span");
+  chevron.className = "combobox-toggle";
+  chevron.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>`;
+  trigger.append(triggerText, chevron);
+
+  const menu = document.createElement("div");
+  menu.className = "custom-select-menu";
+  menu.hidden = true;
+
+  function syncTrigger() {
+    triggerText.textContent = optionLabel(current);
+  }
+
+  function renderMenu() {
+    menu.innerHTML = "";
+    for (const o of all) {
+      const item = document.createElement("button");
+      item.type = "button";
+      item.className = "custom-select-item" + (o === current ? " is-active" : "");
+      item.textContent = optionLabel(o);
+      item.addEventListener("click", () => {
+        current = o;
+        S.brief[f.k] = o;
+        persist();
+        if (f.k === "vocals.lyrics_from") updateLyricsPlaceholder();
+        syncTrigger();
+        menu.hidden = true;
+        wrap.classList.remove("open");
+      });
+      menu.appendChild(item);
+    }
+  }
+
+  trigger.addEventListener("click", () => {
+    const willOpen = menu.hidden;
+    menu.hidden = !willOpen;
+    wrap.classList.toggle("open", willOpen);
+    if (willOpen) renderMenu();
+  });
+
+  document.addEventListener("click", (e) => {
+    if (!wrap.contains(e.target)) {
+      menu.hidden = true;
+      wrap.classList.remove("open");
+    }
+  });
+
+  Object.defineProperty(wrap, "value", {
+    get() { return current; },
+    set(v) {
+      current = v != null ? String(v) : "";
+      if (!all.includes(current)) all.unshift(current);
+      syncTrigger();
+    },
+  });
+
+  wrap.append(trigger, menu);
   syncTrigger();
   return wrap;
 }
@@ -846,18 +934,18 @@ function buildForm() {
     else {
       const opts = S.options[f.k] || f.fallback;
       if (opts && opts.length) {
-        el = document.createElement("select");
-        const all = opts.includes(val) || val == null ? opts : [val, ...opts];
-        for (const o of all) {
-          const op = document.createElement("option");
-          op.value = o;
-          if (o === "") op.textContent = "auto";
-          else if (o === "written from the idea below") op.textContent = t("opt_written_from_idea") || o;
-          else if (o === "my own, sung as written below") op.textContent = t("opt_my_own_lyrics") || o;
-          else op.textContent = o;
-          el.appendChild(op);
-        }
-      } else el = document.createElement("input");
+        const el = buildCustomSelect(f, val, opts);
+        const head = document.createElement("span");
+        head.className = "field-head";
+        const span = document.createElement("span");
+        span.textContent = lbl;
+        head.append(span);
+        if (tipEl) head.append(tipEl);
+        wrap.append(head, el);
+        root.appendChild(wrap);
+        continue;
+      }
+      el = document.createElement("input");
     }
     el.dataset.key = f.k;
     if (f.type !== "checkbox" && val != null) el.value = val;
