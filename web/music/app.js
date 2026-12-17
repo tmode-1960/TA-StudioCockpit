@@ -4224,6 +4224,20 @@ async function init() {
   $("#btnOpenCover")?.addEventListener("click", () => $("#dlgAiCover")?.showModal());
   $("#btnRunEnhance")?.addEventListener("click", runPlenioV2Enhance);
   $("#btnRunCover")?.addEventListener("click", runPlenioV2Cover);
+  $("#btnCoverFromBrief")?.addEventListener("click", () => {
+    const b = S.brief || {};
+    if (b.genre && $("#coverGenre")) $("#coverGenre").value = b.genre;
+    if (b.mood && $("#coverMood")) $("#coverMood").value = b.mood;
+    if (b.description && $("#coverDesc")) $("#coverDesc").value = b.description;
+    if (b["vocals.voice"] && $("#coverVoice")) {
+      const sel = $("#coverVoice");
+      if (Array.from(sel.options).some((o) => o.value === b["vocals.voice"])) {
+        sel.value = b["vocals.voice"];
+      }
+    }
+    if (b["vocals.lyrics"] && $("#coverLyrics")) $("#coverLyrics").value = b["vocals.lyrics"];
+    toast(t("coverFromBriefApplied"));
+  });
   $$("#engineSeg button").forEach((btn) => {
     btn.addEventListener("click", () => {
       if (btn.disabled) return;

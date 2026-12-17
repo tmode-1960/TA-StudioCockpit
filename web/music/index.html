@@ -553,7 +553,10 @@
 
 <dialog id="dlgAiCover">
   <form method="dialog" novalidate>
-    <h2 data-i18n="coverTitle"></h2>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:4px">
+      <h2 data-i18n="coverTitle" style="margin:0"></h2>
+      <button type="button" id="btnCoverFromBrief" class="mini ghost" data-i18n="btnCoverFromBrief" style="padding:3px 9px;font-size:11px">📋 Aus Song Brief übernehmen</button>
+    </div>
     <p class="hint" data-i18n="coverHint" style="margin-bottom:10px"></p>
     <label class="field"><span data-i18n="sourceAudioFile"></span>
       <input type="file" id="coverFile" accept=".mp3,.flac,.wav,.ogg,.m4a,.opus,.aac,.aiff">
