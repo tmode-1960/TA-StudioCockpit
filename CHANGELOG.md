@@ -2,6 +2,12 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.25] – 2026-12-17
+### Style Mixer — Compact Weight Input & Enlarged Dropdown Arrow
+- **CSS Specificity & Sizing (`web/style.css`):**
+  - Scoped `.style-mixer-weight-wrap input.style-mixer-weight-input` so it cleanly overrides the global `input[type="text"]` padding, width, border, and focus-ring rules (`width: 32px`, `padding: 1px 0`, `font-size: 12px`).
+  - Excluded `.style-mixer-weight-toggle`, `.style-mixer-weight-option`, and `.style-mixer-chip-remove` from the global Atelier button polish rules and enlarged `.style-mixer-weight-toggle` (`20×20px` hit area, `font-size: 15px` arrow) without pill borders.
+
 ## [v4.24] – 2026-12-17
 ### Style Mixer — Editable Weight Input & Expanded Range (0.2–2.0)
 - **Editable Weight Combobox (`web/style_library.js`, `web/style.css`):**

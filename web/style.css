@@ -6629,23 +6629,33 @@ header.is-nav-compact .studio-nav-dropdown-wrap {
   position: relative;
   display: inline-flex;
   align-items: center;
+  gap: 2px;
   background: var(--panel2, #11131b);
   border: 1px solid var(--line, rgba(255, 255, 255, 0.14));
   border-radius: 6px;
-  padding: 1px 4px;
+  padding: 2px 4px 2px 6px;
 }
 .style-mixer-weight-wrap:focus-within {
   border-color: var(--accent, #8b5cf6);
 }
-.style-mixer-weight-input {
-  width: 34px;
+.style-mixer-weight-wrap input.style-mixer-weight-input {
+  width: 32px;
+  min-width: 0;
   background: transparent;
   border: none;
+  border-radius: 0;
+  box-shadow: none;
   outline: none;
-  color: var(--text, #cbd5e1);
-  font-size: 11px;
+  color: var(--text-strong, #f8fafc);
+  font-size: 12px;
+  line-height: 1.2;
   text-align: right;
   padding: 1px 0;
+}
+.style-mixer-weight-wrap input.style-mixer-weight-input:focus {
+  border: none;
+  box-shadow: none;
+  outline: none;
 }
 .style-mixer-weight-unit {
   color: var(--mute, #94a3b8);
@@ -6653,17 +6663,28 @@ header.is-nav-compact .studio-nav-dropdown-wrap {
   margin-left: 1px;
   user-select: none;
 }
-.style-mixer-weight-toggle {
-  background: none;
+.style-mixer-weight-wrap button.style-mixer-weight-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  background: transparent;
   border: none;
-  color: var(--mute, #94a3b8);
+  border-radius: 4px;
+  box-shadow: none;
+  color: var(--text, #cbd5e1);
   cursor: pointer;
-  padding: 0 2px 0 4px;
-  font-size: 11px;
+  padding: 0 2px;
+  margin-left: 2px;
+  font-size: 15px;
   line-height: 1;
 }
-.style-mixer-weight-toggle:hover {
-  color: var(--text-strong, #f8fafc);
+.style-mixer-weight-wrap button.style-mixer-weight-toggle:hover {
+  background: rgba(var(--accent-rgb), 0.18) !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: var(--text-strong, #f8fafc) !important;
 }
 .style-mixer-weight-menu {
   position: absolute;
@@ -6685,36 +6706,46 @@ header.is-nav-compact .studio-nav-dropdown-wrap {
 .style-mixer-weight-menu[hidden] {
   display: none;
 }
-.style-mixer-weight-option {
-  background: none;
+.style-mixer-weight-menu button.style-mixer-weight-option {
+  background: transparent;
   border: none;
   border-radius: 4px;
+  box-shadow: none;
   color: var(--text, #cbd5e1);
   font-size: 11.5px;
   text-align: left;
   padding: 4px 8px;
   cursor: pointer;
 }
-.style-mixer-weight-option:hover {
-  background: rgba(var(--accent-rgb), 0.18);
-  color: var(--text-strong, #f8fafc);
+.style-mixer-weight-menu button.style-mixer-weight-option:hover {
+  background: rgba(var(--accent-rgb), 0.18) !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: var(--text-strong, #f8fafc) !important;
 }
-.style-mixer-weight-option.active {
-  background: rgba(var(--accent-rgb), 0.28);
-  color: var(--text-strong, #f8fafc);
+.style-mixer-weight-menu button.style-mixer-weight-option.active {
+  background: rgba(var(--accent-rgb), 0.28) !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: var(--text-strong, #f8fafc) !important;
   font-weight: 600;
 }
-.style-mixer-chip-remove {
-  background: none;
+.style-mixer-chip button.style-mixer-chip-remove {
+  background: transparent;
   border: none;
+  border-radius: 4px;
+  box-shadow: none;
   color: var(--mute, #94a3b8);
   cursor: pointer;
   padding: 0 2px;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1;
 }
-.style-mixer-chip-remove:hover {
-  color: var(--danger, #f43f5e);
+.style-mixer-chip button.style-mixer-chip-remove:hover {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: var(--danger, #f43f5e) !important;
 }
 .btn-mix-active {
   background: rgba(var(--accent-rgb), 0.22) !important;
@@ -7230,7 +7261,7 @@ header.is-nav-compact .studio-nav-dropdown-wrap {
 
 
 /* === Atelier Button, Tab & Chip Polish (All Themes) === */
-button:not(.btn-primary):not(.btn-launch-comfy):not(.theme-accent-dot):not(.card-help-btn):not(.gal-lb-close):not(.gal-lb-nav),
+button:not(.btn-primary):not(.btn-launch-comfy):not(.theme-accent-dot):not(.card-help-btn):not(.gal-lb-close):not(.gal-lb-nav):not(.style-mixer-weight-toggle):not(.style-mixer-weight-option):not(.style-mixer-chip-remove),
 .btn:not(.btn-primary),
 .tab-btn,
 .chip,
@@ -7243,7 +7274,7 @@ button:not(.btn-primary):not(.btn-launch-comfy):not(.theme-accent-dot):not(.card
   transition: background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, transform 0.15s ease;
 }
 
-button:not(.btn-primary):not(.btn-generate):not(.btn-cancel-gen):not(.btn-launch-comfy):not(.theme-accent-dot):not(.card-help-btn):not(.gal-lb-close):not(.gal-lb-nav):hover,
+button:not(.btn-primary):not(.btn-generate):not(.btn-cancel-gen):not(.btn-launch-comfy):not(.theme-accent-dot):not(.card-help-btn):not(.gal-lb-close):not(.gal-lb-nav):not(.style-mixer-weight-toggle):not(.style-mixer-weight-option):not(.style-mixer-chip-remove):hover,
 .btn:not(.btn-primary):hover,
 .tab-btn:hover,
 .chip:hover,
@@ -7254,7 +7285,7 @@ button:not(.btn-primary):not(.btn-generate):not(.btn-cancel-gen):not(.btn-launch
   box-shadow: 0 0 22px rgba(var(--accent-rgb), 0.55), 0 0 8px rgba(var(--accent-rgb), 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.2) !important;
 }
 
-button:not(.btn-primary):not(.theme-accent-dot):not(.card-help-btn):is(.active, .is-active, .selected, .on, [aria-pressed="true"], [aria-selected="true"]),
+button:not(.btn-primary):not(.theme-accent-dot):not(.card-help-btn):not(.style-mixer-weight-toggle):not(.style-mixer-weight-option):not(.style-mixer-chip-remove):is(.active, .is-active, .selected, .on, [aria-pressed="true"], [aria-selected="true"]),
 .btn:not(.btn-primary):is(.active, .is-active, .selected, .on, [aria-pressed="true"], [aria-selected="true"]),
 .tab-btn:is(.active, .is-active, .selected),
 .chip:is(.active, .is-active, .selected),
@@ -7280,12 +7311,12 @@ button:not(.btn-primary):not(.theme-accent-dot):not(.card-help-btn):is(.active, 
 }
 
 /* Light-Theme Button Adjustments (Pastel Pink & Studio Light) */
-:root[data-theme="pastel_pink"] button:not(.btn-primary):not(.theme-accent-dot):not(.card-help-btn):not(.gal-lb-close):not(.gal-lb-nav),
+:root[data-theme="pastel_pink"] button:not(.btn-primary):not(.theme-accent-dot):not(.card-help-btn):not(.gal-lb-close):not(.gal-lb-nav):not(.style-mixer-weight-toggle):not(.style-mixer-weight-option):not(.style-mixer-chip-remove),
 :root[data-theme="pastel_pink"] .btn:not(.btn-primary),
 :root[data-theme="pastel_pink"] .tab-btn,
 :root[data-theme="pastel_pink"] .chip,
 :root[data-theme="pastel_pink"] .preset-chip,
-:root[data-theme="studio_light"] button:not(.btn-primary):not(.theme-accent-dot):not(.card-help-btn):not(.gal-lb-close):not(.gal-lb-nav),
+:root[data-theme="studio_light"] button:not(.btn-primary):not(.theme-accent-dot):not(.card-help-btn):not(.gal-lb-close):not(.gal-lb-nav):not(.style-mixer-weight-toggle):not(.style-mixer-weight-option):not(.style-mixer-chip-remove),
 :root[data-theme="studio_light"] .btn:not(.btn-primary),
 :root[data-theme="studio_light"] .tab-btn,
 :root[data-theme="studio_light"] .chip,

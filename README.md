@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v4.24 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.25 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -200,6 +200,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v4.25:**
+  * **Style Mixer — Compact Weight Input & Enlarged Dropdown Arrow (`web/style.css`):** Scoped `.style-mixer-weight-wrap input.style-mixer-weight-input` to override global `input[type="text"]` sizing/padding (`width: 32px`, `font-size: 12px`), excluded `.style-mixer-weight-toggle`, `.style-mixer-weight-option`, and `.style-mixer-chip-remove` from global Atelier button pill borders, and enlarged the dropdown arrow button (`20×20px`, `font-size: 15px`).
+
 * **v4.24:**
   * **Style Mixer — Editable Weight Input & Expanded Range (`web/style_library.js`, `web/style.css`, `modules/style_library.py`):** Replaced the fixed `0.4×–1.4×` weight `<select>` with a freely editable combobox (`0.1–2.0`, `.` / `,` decimal support, `↑`/`↓` stepping) plus preset menu (`0.2×` through `2×`), and updated backend clamping and formatting in `_combine_styles_deterministic()` and `mix_styles()` to `0.1–2.0` with full 2-decimal precision.
 
@@ -212,11 +215,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v4.21:**
   * **MusicMaker — AI Cover Tab, Inline Help Boxes, Subfolders & Song Brief UX (`web/music/`, `modules/music_maker/music_service.py`):** Moved AI Cover from a modal dialog into a dedicated `#tab-cover` main tab with **📋 Use Song Brief** and automatic `[Verse]` tag fallback; replaced floating `.tip-icon` hover tooltips with clickable inline `.inline-help-box` panels; added `#btnCopyBrief` and global right-click Copy/Cut/Paste on all text inputs; preserved playing History audio across tab switches; enabled `song_subfolders` by default and deleted full song subfolders via `shutil.rmtree()` on History delete.
 
+<details>
+<summary>Older releases (v1.21 – v4.20)</summary>
+
 * **v4.20:**
   * **ComfyUI Connection Status — Prevent False Offline State (`server.py`, `web/app.js`):** Updated `handle_status()` to verify ComfyUI's TCP port when `/system_stats` times out during heavy sampling or interrupt/cleanup (e.g., cancelling Image Edit) and return `"online": true, "busy": true`, and updated `checkComfyStatus()` to preserve the green status and GPU/version badges while `busy` is set.
-
-<details>
-<summary>Older releases (v1.21 – v4.19)</summary>
 
 * **v4.19:**
   * **MusicMaker — Plenio 2.5 Integration (`workflows/music_maker/YuE2-Song.json`, `modules/music_maker/music_service.py`, `web/music/`):** Updated `YuE2-Song.json` to Plenio 2.5.0, added the **YuE2 + ACE Score** (`yue2_ace`) hybrid mode where ACE Music v1 Flash composes the ABC score and YuE2 performs it (while keeping standalone ACE Flash, YuE2, and MiniMax Music 3 intact), and added **Quality Presets** (`Draft`, `Standard`, `High Quality`, `Ultra`) controlling `abc_loop`, `yue2_steps`, `lyrics_fidelity`, and `hq_mastering`.
