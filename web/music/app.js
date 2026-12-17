@@ -4693,7 +4693,7 @@ async function runPlenioV2Cover() {
     "finish.cover_art": !!$("#coverArt")?.checked,
     vocals: coverVocals,
     "vocals.voice": coverVoice,
-    original_notes: Number($("#coverOrigNotes")?.value ?? 100),
+    original_notes: Number($("#coverOrigNotes")?.value ?? 50),
   };
   const genre = $("#coverGenre")?.value?.trim();
   const mood = $("#coverMood")?.value?.trim();

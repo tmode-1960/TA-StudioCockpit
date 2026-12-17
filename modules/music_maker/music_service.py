@@ -2565,7 +2565,7 @@ def _build_yue2_cover_prompt(uploaded_audio: str, req: dict) -> dict:
     brief_ov: dict[str, Any] = {
         "mode": "new cover every run",
         "vocals": vocals,
-        "original_notes": int(fields.get("original_notes", 100)),
+        "original_notes": int(fields.get("original_notes", 50)),
     }
     if vocals == "new lyrics":
         brief_ov["creativity"] = int(fields.get("creativity", 50))
