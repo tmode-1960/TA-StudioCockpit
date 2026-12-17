@@ -798,16 +798,39 @@ body.embedded .embedded-settings-btn { display: inline-flex; align-items: center
   left: 0;
   right: 0;
   z-index: 40;
-  max-height: 240px;
-  overflow-y: auto;
-  padding: 4px;
   background: #171b26;
   border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: 10px;
   box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+}
+.custom-select-list {
+  max-height: 220px;
+  overflow-y: auto;
+  padding: 4px;
   display: flex;
   flex-direction: column;
   gap: 2px;
+}
+.dropdown-search-wrap {
+  padding: 6px 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(0, 0, 0, 0.2);
+}
+.dropdown-search-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(15, 18, 28, 0.85);
+  color: inherit;
+  font: inherit;
+  font-size: 0.88em;
+}
+.dropdown-search-input:focus {
+  outline: none;
+  border-color: var(--accent);
 }
 .custom-select-item {
   width: 100%;

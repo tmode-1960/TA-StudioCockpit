@@ -666,6 +666,15 @@ function buildGenreMultiSelect(f, val) {
   panel.className = "genre-ms-panel";
   panel.hidden = true;
 
+  const searchWrap = document.createElement("div");
+  searchWrap.className = "dropdown-search-wrap";
+  const searchInput = document.createElement("input");
+  searchInput.type = "text";
+  searchInput.className = "dropdown-search-input";
+  searchInput.placeholder = "Suchen…";
+  searchInput.autocomplete = "off";
+  searchWrap.appendChild(searchInput);
+
   const listEl = document.createElement("div");
   listEl.className = "genre-ms-list";
 
@@ -682,7 +691,7 @@ function buildGenreMultiSelect(f, val) {
   addBtn.textContent = "+";
   addRow.append(addInput, addBtn);
 
-  panel.append(listEl, addRow);
+  panel.append(searchWrap, listEl, addRow);
   wrap.append(trigger, panel);
 
   function syncTrigger() {
@@ -703,6 +712,7 @@ function buildGenreMultiSelect(f, val) {
 
   function renderList() {
     listEl.innerHTML = "";
+    const q = searchInput.value.trim().toLowerCase();
     const custom = loadCustomGenres();
     const seen = new Set();
     const all = [];
@@ -710,7 +720,9 @@ function buildGenreMultiSelect(f, val) {
       const low = g.toLowerCase();
       if (!seen.has(low)) {
         seen.add(low);
-        all.push({ name: g, isCustom: custom.some((c) => c.toLowerCase() === low) && !GENRE_DEFAULT_LIST.some((d) => d.toLowerCase() === low) });
+        if (!q || low.includes(q)) {
+          all.push({ name: g, isCustom: custom.some((c) => c.toLowerCase() === low) && !GENRE_DEFAULT_LIST.some((d) => d.toLowerCase() === low) });
+        }
       }
     }
     for (const item of all) {
@@ -776,11 +788,20 @@ function buildGenreMultiSelect(f, val) {
     else if (e.key === "Escape") { panel.hidden = true; }
   });
 
+  searchInput.addEventListener("input", renderList);
+  searchInput.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") { panel.hidden = true; wrap.classList.remove("open"); }
+  });
+
   trigger.addEventListener("click", () => {
     const willOpen = panel.hidden;
     panel.hidden = !willOpen;
     wrap.classList.toggle("open", willOpen);
-    if (willOpen) renderList();
+    if (willOpen) {
+      searchInput.value = "";
+      renderList();
+      setTimeout(() => searchInput.focus(), 0);
+    }
   });
 
   document.addEventListener("click", (e) => {
@@ -830,35 +851,69 @@ function buildCustomSelect(f, val, opts) {
   menu.className = "custom-select-menu";
   menu.hidden = true;
 
+  const searchWrap = document.createElement("div");
+  searchWrap.className = "dropdown-search-wrap";
+  const searchInput = document.createElement("input");
+  searchInput.type = "text";
+  searchInput.className = "dropdown-search-input";
+  searchInput.placeholder = "Suchen…";
+  searchInput.autocomplete = "off";
+  searchWrap.appendChild(searchInput);
+
+  const listEl = document.createElement("div");
+  listEl.className = "custom-select-list";
+  menu.append(searchWrap, listEl);
+
   function syncTrigger() {
     triggerText.textContent = optionLabel(current);
   }
 
+  function selectOption(o) {
+    current = o;
+    S.brief[f.k] = o;
+    persist();
+    if (f.k === "vocals.lyrics_from") updateLyricsPlaceholder();
+    syncTrigger();
+    menu.hidden = true;
+    wrap.classList.remove("open");
+  }
+
   function renderMenu() {
-    menu.innerHTML = "";
-    for (const o of all) {
+    listEl.innerHTML = "";
+    const q = searchInput.value.trim().toLowerCase();
+    const filtered = all.filter((o) => !q || optionLabel(o).toLowerCase().includes(q));
+    for (const o of filtered) {
       const item = document.createElement("button");
       item.type = "button";
       item.className = "custom-select-item" + (o === current ? " is-active" : "");
       item.textContent = optionLabel(o);
-      item.addEventListener("click", () => {
-        current = o;
-        S.brief[f.k] = o;
-        persist();
-        if (f.k === "vocals.lyrics_from") updateLyricsPlaceholder();
-        syncTrigger();
-        menu.hidden = true;
-        wrap.classList.remove("open");
-      });
-      menu.appendChild(item);
+      item.addEventListener("click", () => selectOption(o));
+      listEl.appendChild(item);
     }
   }
+
+  searchInput.addEventListener("input", renderMenu);
+  searchInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      const q = searchInput.value.trim().toLowerCase();
+      const first = all.find((o) => !q || optionLabel(o).toLowerCase().includes(q));
+      if (first !== undefined) selectOption(first);
+    } else if (e.key === "Escape") {
+      menu.hidden = true;
+      wrap.classList.remove("open");
+    }
+  });
 
   trigger.addEventListener("click", () => {
     const willOpen = menu.hidden;
     menu.hidden = !willOpen;
     wrap.classList.toggle("open", willOpen);
-    if (willOpen) renderMenu();
+    if (willOpen) {
+      searchInput.value = "";
+      renderMenu();
+      setTimeout(() => searchInput.focus(), 0);
+    }
   });
 
   document.addEventListener("click", (e) => {
