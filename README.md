@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v4.22 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.23 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -200,6 +200,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v4.23:**
+  * **MusicMaker — Extensible Genre Multi-Select & Key Dropdown (`web/music/app.js`, `web/music/style.css`):** Replaced the free-text `Genre` field in Song Brief with a checkbox multi-select dropdown containing 25 common genres and an inline input to add/remove custom genres persisted in `localStorage`; converted `Key` to a single-select dropdown with `auto` plus all 12 Major and 12 Minor keys.
+
 * **v4.22:**
   * **MusicMaker — Plenio 2.5.1 Integration (`workflows/music_maker/YuE2-Cover.json`, `modules/music_maker/music_service.py`, `web/music/`):** Updated `PlenioTranscribeLyrics` in `YuE2-Cover.json` to Plenio 2.5.1's **Cohere Transcribe 2** ASR with automatic `Qwen3-ASR 1.7B` fallback for older Plenio versions; wired `creativity` (0–200) into standalone **ACE Flash** (`ace_plan`, `ace_score`, `ace_take` sampling curves); added dynamic `#plenioVersionBadge` updated from ComfyUI's live `plenio_version`.
 
@@ -212,11 +215,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v4.19:**
   * **MusicMaker — Plenio 2.5 Integration (`workflows/music_maker/YuE2-Song.json`, `modules/music_maker/music_service.py`, `web/music/`):** Updated `YuE2-Song.json` to Plenio 2.5.0, added the **YuE2 + ACE Score** (`yue2_ace`) hybrid mode where ACE Music v1 Flash composes the ABC score and YuE2 performs it (while keeping standalone ACE Flash, YuE2, and MiniMax Music 3 intact), and added **Quality Presets** (`Draft`, `Standard`, `High Quality`, `Ultra`) controlling `abc_loop`, `yue2_steps`, `lyrics_fidelity`, and `hq_mastering`.
 
+<details>
+<summary>Older releases (v1.21 – v4.18)</summary>
+
 * **v4.18:**
   * **Models & Nodes Overview — Add `ComfyUI-MiniMaxH3-Director` (`server.py`, `web/models_module.js`):** Added `ComfyUI-MiniMaxH3-Director` to `OPTIONAL_NODE_PACKS`, added `h3_director_installed` detection via `MiniMaxH3ChunkFeedForward`, and listed it in the **Plato's Keys & Custom Nodes (MiniMax H3)** section of the VideoMaker Models & Nodes overview with one-click install support.
-
-<details>
-<summary>Older releases (v1.21 – v4.17)</summary>
 
 * **v4.17:**
   * **Image Studio — Fix "Load Parameters" on Wired ComfyUI Images (`server.py`):** Added `_scalar_int()` / `_scalar_float()` guards and node `2120` (`ResolutionState`) fallback in `handle_extract_image_params()` so wired `[node_id, slot]` inputs (e.g. `width`/`height`/`batch_size` on `2121` in ComfyUI-generated PNGs) no longer raise `TypeError` and trigger a false `"Network error"` toast.

@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v4.22 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.23 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -200,6 +200,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v4.23:**
+  * **MusicMaker — Erweiterbares Genre-Multi-Select & Key-Dropdown (`web/music/app.js`, `web/music/style.css`):** Das Freitextfeld `Genre` im Song Brief durch ein Checkbox-Multi-Select-Dropdown mit 25 gängigen Genres und Inline-Eingabe für eigene, per `localStorage` gespeicherte Genres ersetzt; `Key` als Single-Select-Dropdown mit `auto` sowie allen 12 Dur- und 12 Moll-Tonarten umgesetzt.
+
 * **v4.22:**
   * **MusicMaker — Plenio-2.5.1-Integration (`workflows/music_maker/YuE2-Cover.json`, `modules/music_maker/music_service.py`, `web/music/`):** `PlenioTranscribeLyrics` in `YuE2-Cover.json` auf Plenio 2.5.1s **Cohere Transcribe 2** umgestellt (mit automatischem Fallback auf `Qwen3-ASR 1.7B` für ältere Plenio-Versionen); `creativity` (0–200) im Standalone-**ACE Flash**-Modus über die Sampling-Kurven `ace_plan`, `ace_score` und `ace_take` angebunden; dynamisches `#plenioVersionBadge` ergänzt, das die von ComfyUI gemeldete `plenio_version` live anzeigt.
 
@@ -212,11 +215,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v4.19:**
   * **MusicMaker — Plenio-2.5-Integration (`workflows/music_maker/YuE2-Song.json`, `modules/music_maker/music_service.py`, `web/music/`):** `YuE2-Song.json` auf Plenio 2.5.0 aktualisiert, den Hybrid-Modus **YuE2 + ACE Score** (`yue2_ace`) ergänzt (ACE Music v1 Flash schreibt den ABC-Score, YuE2 singt/rendert ihn – reine ACE-Flash-, YuE2- und MiniMax-Music-3-Modi bleiben erhalten) sowie **Qualitäts-Presets** (`Entwurf`, `Standard`, `Hohe Qualität`, `Ultra`) für `abc_loop`, `yue2_steps`, `lyrics_fidelity` und `hq_mastering` hinzugefügt.
 
+<details>
+<summary>Ältere Releases (v1.21 – v4.18)</summary>
+
 * **v4.18:**
   * **Modelle- & Nodes-Übersicht — `ComfyUI-MiniMaxH3-Director` ergänzt (`server.py`, `web/models_module.js`):** `ComfyUI-MiniMaxH3-Director` zu `OPTIONAL_NODE_PACKS` hinzugefügt, `h3_director_installed`-Prüfung über `MiniMaxH3ChunkFeedForward` ergänzt und den Node im Bereich **Plato's Keys & Custom Nodes (MiniMax H3)** der VideoMaker-Modelle-Übersicht mit Ein-Klick-Installation gelistet.
-
-<details>
-<summary>Ältere Releases (v1.21 – v4.17)</summary>
 
 * **v4.17:**
   * **Image Studio — „Parameter laden“ bei verdrahteten ComfyUI-Bildern behoben (`server.py`):** `_scalar_int()` / `_scalar_float()` sowie ein Fallback auf Node `2120` (`ResolutionState`) in `handle_extract_image_params()` ergänzt, damit verdrahtete `[node_id, slot]`-Eingänge (z. B. `width`/`height`/`batch_size` an Node `2121` bei direkt in ComfyUI erzeugten PNGs) keinen `TypeError` und keine falsche „Netzwerkfehler“-Meldung mehr auslösen.

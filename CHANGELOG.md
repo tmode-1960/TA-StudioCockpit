@@ -2,6 +2,13 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.23] – 2026-12-17
+### MusicMaker — Extensible Genre Multi-Select & Key Dropdown
+- **Genre Multi-Select with Custom Genres (`web/music/app.js`, `web/music/style.css`):**
+  - Replaced the free-text `Genre` field in Song Brief with a checkbox multi-select dropdown containing 25 common genres (`GENRE_DEFAULT_LIST`), comma-separated value serialization, and an inline input to add/remove custom genres persisted in `localStorage` (`ta_music_custom_genres`).
+- **Musical Key Dropdown (`web/music/app.js`):**
+  - Converted the `Key` field in Song Brief to a single-select dropdown (`KEY_FALLBACK`) offering `auto` plus all 12 Major and 12 Minor keys.
+
 ## [v4.22] – 2026-12-17
 ### MusicMaker — Plenio 2.5.1 Integration (Cohere Transcribe 2 & ACE Flash Creativity)
 - **Cohere Transcribe 2 Default ASR (`workflows/music_maker/YuE2-Cover.json`, `modules/music_maker/music_service.py`):**

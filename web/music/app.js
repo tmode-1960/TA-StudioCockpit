@@ -293,13 +293,30 @@ const TEMPLATE_FALLBACK = [
   "world/turkish-folk-instrumental"
 ];
 
+const GENRE_DEFAULT_LIST = [
+  "pop", "rock", "indie rock", "alternative rock", "hard rock",
+  "metal", "punk", "hip-hop", "trap", "r&b",
+  "funk", "jazz", "blues", "folk", "country",
+  "electronic", "house", "techno", "trance", "synthwave",
+  "lo-fi", "ambient", "classical", "reggae", "latin",
+];
+const GENRE_CUSTOM_STORE = "ta_music_custom_genres";
+
+const KEY_FALLBACK = [
+  "",
+  "C major", "C# major", "Db major", "D major", "Eb major", "E major",
+  "F major", "F# major", "Gb major", "G major", "Ab major", "A major", "Bb major", "B major",
+  "C minor", "C# minor", "D minor", "Eb minor", "E minor",
+  "F minor", "F# minor", "G minor", "G# minor", "A minor", "Bb minor", "B minor",
+];
+
 const FIELDS = [
   { k: "template", label: "f_template", fallback: TEMPLATE_FALLBACK, tip: "tip_template", searchable: true },
   { k: "description", label: "f_description", type: "textarea", rows: 3, tip: "tip_description" },
-  { k: "genre", label: "f_genre", tip: "tip_genre" },
+  { k: "genre", label: "f_genre", type: "multiselect", tip: "tip_genre" },
   { k: "mood", label: "f_mood", tip: "tip_mood" },
   { k: "tempo", label: "f_tempo", tip: "tip_tempo" },
-  { k: "key", label: "f_key", tip: "tip_key" },
+  { k: "key", label: "f_key", fallback: KEY_FALLBACK, tip: "tip_key" },
   { k: "meter", label: "f_meter", tip: "tip_meter" },
   { k: "length", label: "f_length", fallback: LENGTH_FALLBACK, tip: "tip_length" },
   { k: "vocals", label: "f_vocals", fallback: ["sung", "sparse vocals", "instrumental"], tip: "tip_vocals" },
@@ -612,6 +629,167 @@ function applyTemplateValues(opt, force = false) {
   toast((t("templateApplied") || "Vorlage übernommen: {name}").replace("{name}", name));
 }
 
+function loadCustomGenres() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(GENRE_CUSTOM_STORE) || "[]");
+    return Array.isArray(raw) ? raw.filter((g) => typeof g === "string" && g.trim()) : [];
+  } catch { return []; }
+}
+
+function saveCustomGenres(list) {
+  try { localStorage.setItem(GENRE_CUSTOM_STORE, JSON.stringify(list)); } catch {}
+}
+
+function buildGenreMultiSelect(f, val) {
+  const wrap = document.createElement("div");
+  wrap.className = "genre-multiselect";
+  wrap.dataset.key = f.k;
+
+  const parseSelected = (v) =>
+    String(v || "").split(",").map((s) => s.trim()).filter(Boolean);
+
+  let selected = parseSelected(val);
+
+  const trigger = document.createElement("button");
+  trigger.type = "button";
+  trigger.className = "genre-ms-trigger";
+
+  const triggerText = document.createElement("span");
+  triggerText.className = "genre-ms-text";
+
+  const chevron = document.createElement("span");
+  chevron.className = "genre-ms-chevron";
+  chevron.textContent = "▾";
+  trigger.append(triggerText, chevron);
+
+  const panel = document.createElement("div");
+  panel.className = "genre-ms-panel";
+  panel.hidden = true;
+
+  const listEl = document.createElement("div");
+  listEl.className = "genre-ms-list";
+
+  const addRow = document.createElement("div");
+  addRow.className = "genre-ms-add";
+  const addInput = document.createElement("input");
+  addInput.type = "text";
+  addInput.className = "genre-ms-add-input";
+  addInput.placeholder = "Eigenes Genre hinzufügen…";
+  addInput.autocomplete = "off";
+  const addBtn = document.createElement("button");
+  addBtn.type = "button";
+  addBtn.className = "genre-ms-add-btn";
+  addBtn.textContent = "+";
+  addRow.append(addInput, addBtn);
+
+  panel.append(listEl, addRow);
+  wrap.append(trigger, panel);
+
+  function syncTrigger() {
+    if (selected.length) {
+      triggerText.textContent = selected.join(", ");
+      triggerText.classList.remove("is-placeholder");
+    } else {
+      triggerText.textContent = "Genre wählen…";
+      triggerText.classList.add("is-placeholder");
+    }
+  }
+
+  function commit() {
+    S.brief[f.k] = selected.join(", ");
+    persist();
+    syncTrigger();
+  }
+
+  function renderList() {
+    listEl.innerHTML = "";
+    const custom = loadCustomGenres();
+    const seen = new Set();
+    const all = [];
+    for (const g of [...GENRE_DEFAULT_LIST, ...custom, ...selected]) {
+      const low = g.toLowerCase();
+      if (!seen.has(low)) {
+        seen.add(low);
+        all.push({ name: g, isCustom: custom.some((c) => c.toLowerCase() === low) && !GENRE_DEFAULT_LIST.some((d) => d.toLowerCase() === low) });
+      }
+    }
+    for (const item of all) {
+      const row = document.createElement("label");
+      row.className = "genre-ms-item";
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.checked = selected.some((s) => s.toLowerCase() === item.name.toLowerCase());
+      cb.addEventListener("change", () => {
+        if (cb.checked) {
+          if (!selected.some((s) => s.toLowerCase() === item.name.toLowerCase())) selected.push(item.name);
+        } else {
+          selected = selected.filter((s) => s.toLowerCase() !== item.name.toLowerCase());
+        }
+        commit();
+      });
+      const lbl = document.createElement("span");
+      lbl.className = "genre-ms-item-label";
+      lbl.textContent = item.name;
+      row.append(cb, lbl);
+
+      if (item.isCustom) {
+        const del = document.createElement("button");
+        del.type = "button";
+        del.className = "genre-ms-del";
+        del.title = "Entfernen";
+        del.textContent = "×";
+        del.addEventListener("click", (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const nextCustom = loadCustomGenres().filter((c) => c.toLowerCase() !== item.name.toLowerCase());
+          saveCustomGenres(nextCustom);
+          selected = selected.filter((s) => s.toLowerCase() !== item.name.toLowerCase());
+          commit();
+          renderList();
+        });
+        row.append(del);
+      }
+      listEl.appendChild(row);
+    }
+  }
+
+  function addCustom() {
+    const raw = addInput.value.trim();
+    if (!raw) return;
+    const custom = loadCustomGenres();
+    const exists = [...GENRE_DEFAULT_LIST, ...custom].some((g) => g.toLowerCase() === raw.toLowerCase());
+    if (!exists) {
+      custom.push(raw);
+      saveCustomGenres(custom);
+    }
+    if (!selected.some((s) => s.toLowerCase() === raw.toLowerCase())) {
+      selected.push(raw);
+    }
+    addInput.value = "";
+    commit();
+    renderList();
+  }
+
+  addBtn.addEventListener("click", addCustom);
+  addInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); addCustom(); }
+    else if (e.key === "Escape") { panel.hidden = true; }
+  });
+
+  trigger.addEventListener("click", () => {
+    const willOpen = panel.hidden;
+    panel.hidden = !willOpen;
+    if (willOpen) renderList();
+  });
+
+  document.addEventListener("click", (e) => {
+    if (!wrap.contains(e.target)) panel.hidden = true;
+  });
+
+  syncTrigger();
+  return wrap;
+}
+
 function buildForm() {
   const root = $("#briefForm");
   root.innerHTML = "";
@@ -644,6 +822,19 @@ function buildForm() {
       continue;
     }
 
+    if (f.type === "multiselect") {
+      const el = buildGenreMultiSelect(f, val);
+      const head = document.createElement("span");
+      head.className = "field-head";
+      const span = document.createElement("span");
+      span.textContent = lbl;
+      head.append(span);
+      if (tipEl) head.append(tipEl);
+      wrap.append(head, el);
+      root.appendChild(wrap);
+      continue;
+    }
+
     let el;
     if (f.type === "textarea") { el = document.createElement("textarea"); el.rows = f.rows || 3; }
     else if (f.type === "checkbox") { el = document.createElement("input"); el.type = "checkbox"; el.checked = !!val; }
@@ -656,7 +847,8 @@ function buildForm() {
         for (const o of all) {
           const op = document.createElement("option");
           op.value = o;
-          if (o === "written from the idea below") op.textContent = t("opt_written_from_idea") || o;
+          if (o === "") op.textContent = "auto";
+          else if (o === "written from the idea below") op.textContent = t("opt_written_from_idea") || o;
           else if (o === "my own, sung as written below") op.textContent = t("opt_my_own_lyrics") || o;
           else op.textContent = o;
           el.appendChild(op);
