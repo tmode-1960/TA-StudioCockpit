@@ -42,7 +42,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "4.27"
+APP_VERSION = "4.28"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -1991,6 +1991,12 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
             return
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path
+        if path.startswith("/api/"):
+            origin = self.headers.get("Origin", "").strip()
+            sec_fetch_site = self.headers.get("Sec-Fetch-Site", "").strip().lower()
+            if (origin and not _is_allowed_origin(origin)) or sec_fetch_site == "cross-site":
+                self.send_json({"error": "Cross-Origin-Anfrage blockiert."}, status=403)
+                return
 
         if path == "/api/status":
             self.handle_status()
@@ -8111,7 +8117,7 @@ def main():
         BUNDLE_DIR,
         load_config,
         get_video_output_dir,
-        lambda field: get_decrypted_api_keys().get("GEMINI_API_KEY", "") if field == "gemini_api_key" else "",
+        lambda field: get_cloud_api_keys().get("GEMINI_API_KEY", "") if field == "gemini_api_key" else "",
     )
     gallery_indexer.init_module(DATA_ROOT, get_output_dir, extract_image_metadata, load_config)
     music_maker.init_module(DATA_ROOT, BUNDLE_DIR, load_config)
@@ -8613,10 +8619,8 @@ def _hf_download_worker(tasks, hf_token):
                 _HF_DL_STATE["total_mb"] = 0.0
                 _HF_DL_STATE["speed_mb_s"] = 0.0
 
-            dest_dir = os.path.join(base, it["subdir"])
+            dest_dir, dest_path = _resolve_model_download_target(base, it)
             os.makedirs(dest_dir, exist_ok=True)
-            fname = os.path.basename(it["file"])
-            dest_path = os.path.join(dest_dir, fname)
             part_path = dest_path + ".part"
 
             url = f"https://huggingface.co/{it['repo']}/resolve/main/{it['file']}"
@@ -8661,6 +8665,31 @@ def _hf_download_worker(tasks, hf_token):
             _HF_DL_STATE["active"] = False
 
 
+def _resolve_model_download_target(base_dir: str, item: dict) -> tuple[str, str]:
+    """Validate a model download task and return safe (dest_dir, dest_path) inside base_dir."""
+    if not isinstance(item, dict):
+        raise ValueError("Ungültiger Download-Eintrag.")
+    repo = str(item.get("repo") or "").strip()
+    if not re.fullmatch(r"[A-Za-z0-9._-]+/[A-Za-z0-9._-]+", repo):
+        raise ValueError(f"Ungültiges HuggingFace-Repo: {repo}")
+    raw_file = str(item.get("file") or "").strip().replace("\\", "/")
+    if not raw_file or raw_file.startswith("/") or "://" in raw_file or ".." in raw_file.split("/"):
+        raise ValueError(f"Ungültiger Dateipfad: {raw_file}")
+    fname = os.path.basename(raw_file)
+    if not fname or fname in (".", ".."):
+        raise ValueError("Ungültiger Dateiname.")
+    raw_subdir = str(item.get("subdir") or "").strip().replace("\\", "/").strip("/")
+    if not raw_subdir or ":" in raw_subdir or ".." in raw_subdir.split("/"):
+        raise ValueError(f"Ungültiger Ziel-Unterordner: {raw_subdir}")
+    dest_dir = os.path.normpath(os.path.join(base_dir, *raw_subdir.split("/")))
+    if not _is_path_within(base_dir, dest_dir):
+        raise ValueError("Ziel-Unterordner liegt außerhalb des Model-Basisordners.")
+    dest_path = os.path.normpath(os.path.join(dest_dir, fname))
+    if not _is_path_within(dest_dir, dest_path):
+        raise ValueError("Zieldatei liegt außerhalb des Zielordners.")
+    return dest_dir, dest_path
+
+
 def _handle_models_download(handler, post_body):
     try:
         data = json.loads((post_body or b"{}").decode("utf-8"))
@@ -8669,8 +8698,15 @@ def _handle_models_download(handler, post_body):
         return
     tasks = data.get("items") or []
     hf_token = str(data.get("hf_token") or "").strip()
-    if not tasks:
+    if not tasks or not isinstance(tasks, list):
         handler.send_json({"error": "Keine Dateien ausgewählt"}, status=400)
+        return
+    base = _get_models_base_dir()
+    try:
+        for it in tasks:
+            _resolve_model_download_target(base, it)
+    except ValueError as exc:
+        handler.send_json({"error": str(exc)}, status=400)
         return
     with _HF_DL_LOCK:
         if _HF_DL_STATE["active"]:

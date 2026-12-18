@@ -70,7 +70,13 @@ def _migrate_legacy_musicmaker_data() -> None:
         break
 
 
-_FORBIDDEN_LAUNCH_TOKENS = (";", "&&", "||", "|", "&", "`", "$(", "<", ">")
+_FORBIDDEN_LAUNCH_TOKENS = (";", "&&", "||", "|", "&", "`", "$(", "${", "<", ">")
+_INLINE_EXEC_RE = re.compile(
+    r"(?:^|\s)(?:eval|exec)\b|"
+    r"\b(?:python\d*(?:\.\d+)?|bash|sh|zsh|dash|ksh|perl|ruby|node|php|pwsh|powershell)\b"
+    r"[^\r\n]*\s-(?:[a-zA-Z]*c[a-zA-Z]*|-command|-encodedcommand)\b",
+    re.IGNORECASE,
+)
 
 
 def _is_path_within(base_dir: str, target_path: str) -> bool:
@@ -102,13 +108,17 @@ def _validate_http_url(url: str, field_name: str = "url") -> str:
 
 
 def _validate_launch_command(cmd: str) -> str:
-    """Reject control characters and shell injection operators in configured launch commands."""
+    """Reject control characters, shell injection operators, and inline code flags in launch commands."""
     val = str(cmd or "").strip()
     if not val:
         return ""
-    if any(ch in val for ch in ("\r", "\n", "\x00")) or any(tok in val for tok in _FORBIDDEN_LAUNCH_TOKENS):
+    if (
+        any(ch in val for ch in ("\r", "\n", "\x00"))
+        or any(tok in val for tok in _FORBIDDEN_LAUNCH_TOKENS)
+        or _INLINE_EXEC_RE.search(val)
+    ):
         raise ValueError(
-            "Invalid characters in start command (shell operators like ; & | < > ` $() are not allowed)."
+            "Invalid characters or inline execution flags in start command (shell operators and -c/eval/exec are not allowed)."
         )
     return val
 
@@ -4864,11 +4874,7 @@ class _MusicHandlerProxy:
                     "Incomplete WSL start command. Please provide the script path.",
                     "Unvollständiger WSL-Start-Befehl. Bitte Skriptpfad angeben.",
                 ))
-            if any(tok in clean_subcmd for tok in _FORBIDDEN_LAUNCH_TOKENS) or any(ch in clean_subcmd for ch in ("\r", "\n", "\x00")):
-                raise ValueError(_tr(
-                    "Invalid characters in WSL start command.",
-                    "Ungültige Zeichen im WSL-Startbefehl.",
-                ))
+            _validate_launch_command(clean_subcmd)
             wsl_argv = ["wsl", "--cd", "~", "bash", "-l", "-c", clean_subcmd]
 
         if sys.platform == "win32":
@@ -5199,6 +5205,7 @@ class _MusicHandlerProxy:
             # Fallback to local renders if ComfyUI is offline or file is local
             target_fn = os.path.basename(query.get("filename", [""])[0])
             if target_fn:
+                custom_music_dir = _get_custom_music_output_dir()
                 fallback_dirs = [RENDERS_DIR]
                 if custom_music_dir:
                     fallback_dirs.insert(0, custom_music_dir)

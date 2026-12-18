@@ -1731,7 +1731,14 @@ def handle_get(handler, path: str, parsed) -> bool:
         return True
 
     if path == "/api/gif/ai/status":
-        url_param = urllib.parse.parse_qs(parsed.query).get("url", [""])[0]
+        url_param = urllib.parse.parse_qs(parsed.query).get("url", [""])[0].strip()
+        if url_param:
+            parsed_u = urllib.parse.urlparse(url_param)
+            cfg_host = (urllib.parse.urlparse(_get_comfy_url()).hostname or "").lower()
+            req_host = (parsed_u.hostname or "").lower()
+            if parsed_u.scheme not in ("http", "https") or req_host not in ("127.0.0.1", "localhost", "::1", cfg_host):
+                handler.send_json({"ok": False, "error": "Ungültige ComfyUI-URL."}, status=400)
+                return True
         handler.send_json(check_comfyui_status(url_param))
         return True
 

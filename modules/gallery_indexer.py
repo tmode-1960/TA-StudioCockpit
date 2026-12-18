@@ -17,6 +17,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import urllib.parse
@@ -618,26 +619,26 @@ class GalleryIndexer:
                     try:
                         with Image.open(side_img) as im:
                             im = ImageOps.exif_transpose(im)
-                            if im.mode in ("RGBA", "LA", "P"):
-                                im = im.convert("RGB")
-                            im.thumbnail((max_edge, max_edge), Image.Resampling.LANCZOS)
-                            im.save(thumb_path, format="JPEG", quality=86)
-                            return thumb_path
+                            if im.mode not in ("RGB", "RGBA"):
+                                im = im.convert("RGBA" if "A" in im.getbands() else "RGB")
+                            buf = io.BytesIO()
+                            im.save(buf, format="PNG")
+                            return buf.getvalue()
                     except Exception:
                         pass
             ffmpeg = _find_ffmpeg()
             if ffmpeg:
-                tmp = f"{thumb_path}.{uuid.uuid4().hex[:6]}.jpg"
+                tmp_fd, tmp = tempfile.mkstemp(suffix=".png")
+                os.close(tmp_fd)
                 try:
                     cmd = [
                         ffmpeg, "-y", "-i", full, "-an", "-vframes", "1",
-                        "-vf", f"scale='min({max_edge},iw)':'min({max_edge},ih)':force_original_aspect_ratio=decrease",
-                        "-q:v", "3", tmp,
+                        tmp,
                     ]
                     res = subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=8, creationflags=_NO_WINDOW_FLAGS)
                     if res.returncode == 0 and os.path.isfile(tmp) and os.path.getsize(tmp) > 0:
-                        os.replace(tmp, thumb_path)
-                        return thumb_path
+                        with open(tmp, "rb") as tf:
+                            return tf.read()
                 except Exception:
                     pass
                 finally:
@@ -766,26 +767,26 @@ class GalleryIndexer:
                     try:
                         with Image.open(side_img) as im:
                             im = ImageOps.exif_transpose(im)
-                            if im.mode in ("RGBA", "LA", "P"):
-                                im = im.convert("RGB")
-                            im.thumbnail((max_edge, max_edge), Image.Resampling.LANCZOS)
-                            im.save(thumb_path, format="JPEG", quality=86)
-                            return thumb_path
+                            if im.mode not in ("RGB", "RGBA"):
+                                im = im.convert("RGBA" if "A" in im.getbands() else "RGB")
+                            buf = io.BytesIO()
+                            im.save(buf, format="PNG")
+                            return buf.getvalue()
                     except Exception:
                         pass
             ffmpeg = _find_ffmpeg()
             if ffmpeg:
-                tmp = f"{thumb_path}.{uuid.uuid4().hex[:6]}.jpg"
+                tmp_fd, tmp = tempfile.mkstemp(suffix=".png")
+                os.close(tmp_fd)
                 try:
                     cmd = [
                         ffmpeg, "-y", "-i", full, "-an", "-vframes", "1",
-                        "-vf", f"scale='min({max_edge},iw)':'min({max_edge},ih)':force_original_aspect_ratio=decrease",
-                        "-q:v", "3", tmp,
+                        tmp,
                     ]
                     res = subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=8, creationflags=_NO_WINDOW_FLAGS)
                     if res.returncode == 0 and os.path.isfile(tmp) and os.path.getsize(tmp) > 0:
-                        os.replace(tmp, thumb_path)
-                        return thumb_path
+                        with open(tmp, "rb") as tf:
+                            return tf.read()
                 except Exception:
                     pass
                 finally:

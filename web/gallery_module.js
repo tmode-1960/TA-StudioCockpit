@@ -2512,11 +2512,11 @@
               ${g.items.map((it, idx) => `
                 <label style="display:flex; flex-direction:column; gap:6px; font-size:12px; cursor:pointer; padding:6px; border-radius:6px; background:rgba(255,255,255,0.03);">
                   <div style="display:flex; align-items:center; gap:6px;">
-                    <input type="checkbox" class="gal-dup-chk" data-path="${it.path.replace(/"/g, "&quot;")}" ${idx > 0 ? "checked" : ""}>
+                    <input type="checkbox" class="gal-dup-chk" data-path="${escapeHtml(it.path)}" ${idx > 0 ? "checked" : ""}>
                     <span style="opacity:${idx === 0 ? "1" : "0.75"}; font-weight:${idx === 0 ? "600" : "400"};">${idx === 0 ? "⭐ Original" : (isDe ? "Duplikat" : "Duplicate")}</span>
                   </div>
-                  <img src="${it.thumb_url}" loading="lazy" style="width:100%; height:220px; object-fit:contain; background:rgba(0,0,0,0.35); border-radius:4px;">
-                  <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${it.path.replace(/"/g, "&quot;")}">${it.name}</span>
+                  <img src="${escapeHtml(it.thumb_url || "")}" loading="lazy" style="width:100%; height:220px; object-fit:contain; background:rgba(0,0,0,0.35); border-radius:4px;">
+                  <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${escapeHtml(it.path)}">${escapeHtml(it.name)}</span>
                 </label>
               `).join("")}
             </div>

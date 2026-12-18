@@ -2,6 +2,20 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.28] – 2026-12-18
+### Security & Stability Hardening (Critical Bugfixes)
+- **Crash Fixes (`server.py`, `modules/gallery_indexer.py`, `modules/music_maker/music_service.py`):**
+  - Fixed `NameError` in `music_service._view()` fallback (`custom_music_dir` now resolved via `_get_custom_music_output_dir()` when ComfyUI is offline).
+  - Fixed `NameError` and return type in `gallery_indexer.get_clean_png_bytes()` for audio files (removed undefined `max_edge`/`thumb_path` references and returned clean PNG `bytes` via `io.BytesIO` / `tempfile.mkstemp`).
+  - Fixed `NameError` in `server.py` VideoMaker Gemini key callback (`get_cloud_api_keys()` instead of non-existent `get_decrypted_api_keys()`).
+- **Path Traversal, Command & Extension Hardening (`server.py`, `modules/music_maker/music_service.py`, `modules/video_comfy.py`, `modules/discord_gif.py`):**
+  - Added `_resolve_model_download_target()` in `/api/models/download` to validate `repo`, `file`, and `subdir` with `_is_path_within()` before queuing downloads.
+  - Hardened `_validate_launch_command()` and the WSL launcher against `${`, `eval`/`exec`, and inline interpreter `-c` / `--command` flags.
+  - Restricted `install_extension()` in `modules/video_comfy.py` to the curated `list_essential_extensions()` repository allowlist.
+  - Added `Origin` / `Sec-Fetch-Site` cross-origin blocking for `/api/*` GET requests in `StudioHandler.do_GET()` and host validation on `/api/gif/ai/status?url=...` to prevent GET SSRF.
+- **Frontend XSS Escaping (`web/gallery_module.js`, `web/app.js`):**
+  - Escaped dynamic fields (`it.thumb_url`, `it.name`, `it.path`, and model catalog attributes/labels) with `escapeHtml()` before inserting into `innerHTML`.
+
 ## [v4.27] – 2026-12-18
 ### Models Manager — Smoothed Download Speed Calculation
 - **EMA Speed Averaging & Resume Baseline (`modules/video_maker.py`):**

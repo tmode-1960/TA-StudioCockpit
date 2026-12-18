@@ -11922,7 +11922,7 @@ if (document.readyState === "loading") {
         box.style.cssText = "padding:10px 12px; border-radius:10px; border:1px solid var(--line); background:rgba(255,255,255,0.025); display:flex; flex-direction:column; gap:6px;";
         const hdr = document.createElement("div");
         hdr.style.cssText = "display:flex; justify-content:space-between; align-items:center;";
-        hdr.innerHTML = `<strong>${group.name}</strong><span style="font-size:11px; color:var(--mute);">${group.desc || ""}</span>`;
+        hdr.innerHTML = `<strong>${escapeHtml(group.name)}</strong><span style="font-size:11px; color:var(--mute);">${escapeHtml(group.desc || "")}</span>`;
         box.appendChild(hdr);
 
         (group.items || []).forEach((it) => {
@@ -11930,11 +11930,11 @@ if (document.readyState === "loading") {
           row.style.cssText = `display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:12px; padding:4px 6px; border-radius:6px; cursor:${it.installed ? "not-allowed" : "pointer"}; opacity:${it.installed ? "0.48" : "1"};`;
           const badge = it.installed
             ? `<span style="color:#10b981; font-weight:600;">${de ? "✓ Bereits installiert" : "✓ Already installed"}</span>`
-            : `<span style="color:var(--mute);">${it.size || ""} · ${it.subdir}</span>`;
+            : `<span style="color:var(--mute);">${escapeHtml(it.size || "")} · ${escapeHtml(it.subdir)}</span>`;
           row.innerHTML = `
             <span style="display:flex; align-items:center; gap:8px;">
-              <input type="checkbox" class="hf-dl-chk" data-repo="${it.repo}" data-file="${it.file}" data-subdir="${it.subdir}" ${it.installed ? "disabled" : ""}>
-              <span><b>[${it.role}]</b> ${it.label}</span>
+              <input type="checkbox" class="hf-dl-chk" data-repo="${escapeHtml(it.repo)}" data-file="${escapeHtml(it.file)}" data-subdir="${escapeHtml(it.subdir)}" ${it.installed ? "disabled" : ""}>
+              <span><b>[${escapeHtml(it.role)}]</b> ${escapeHtml(it.label)}</span>
             </span>
             ${badge}
           `;

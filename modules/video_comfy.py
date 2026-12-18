@@ -1234,6 +1234,15 @@ class ComfyClient:
         if parsed_repo.scheme not in ("https", "http") or not parsed_repo.netloc:
             return False, "Repository-URL muss mit https:// oder http:// beginnen."
 
+        allowed_repos = {
+            ext["repo_url"].rstrip("/").removesuffix(".git").lower()
+            for ext in self.list_essential_extensions(configured_comfy_dir)
+            if ext.get("repo_url")
+        }
+        norm_repo = raw_url.rstrip("/").removesuffix(".git").lower()
+        if norm_repo not in allowed_repos:
+            return False, "Repository-URL ist nicht in der erlaubten Erweiterungsliste enthalten."
+
         safe_folder = os.path.basename(str(folder_name or "").strip().rstrip("/\\"))
         if not safe_folder or safe_folder in (".", "..") or any(sep in safe_folder for sep in ("/", "\\", "\x00")):
             return False, "Ungültiger Zielordnername."

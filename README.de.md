@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v4.27 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.28 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -200,6 +200,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v4.28:**
+  * **Sicherheits- & Stabilitäts-Härtung (`server.py`, `modules/`, `web/`):** Drei `NameError`-Abstürze in `music_service._view()` (`custom_music_dir`), `gallery_indexer.get_clean_png_bytes()` (Audio-Cover-PNG-Bytes) und `server.py` (`get_cloud_api_keys()`) behoben; `/api/models/download` mit `_is_path_within()` abgesichert; WSL-Startbefehlsprüfung gegen Inline-`-c`/`eval`/`exec` gehärtet; `install_extension()` auf die kuratierte Erweiterungs-Allowlist beschränkt; Cross-Site-GET-Anfragen auf `/api/*` sowie unvalidierte `/api/gif/ai/status?url=`-Hosts blockiert (GET-SSRF); dynamische Felder in `web/gallery_module.js` und `web/app.js` per `escapeHtml()` escaped.
+
 * **v4.27:**
   * **Modelle-Manager — Geglättete Download-Geschwindigkeitsanzeige (`modules/video_maker.py`):** Ungeglättete `0,25 s`-Momentanmessung in `_download_file_highspeed()` durch ein gemeinsames `0,75 s`-Messfenster mit exponentiell gleitendem Durchschnitt (`0.3 * instant + 0.7 * prev`) für Multi-Part- und Single-Stream-Downloads ersetzt sowie die Messbasis nach Gutschrift bereits geladener Resume-Chunks zurückgesetzt, um TCP-Buffer-Spitzen über dem realen Leitungslimit zu vermeiden.
 
@@ -212,11 +215,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v4.24:**
   * **Style Mixer — Frei editierbare Gewichtung & erweiterter Bereich (`web/style_library.js`, `web/style.css`, `modules/style_library.py`):** Das feste `0.4×–1.4×`-Gewichtungs-`<select>` durch eine frei editierbare Combobox (`0.1–2.0`, `.`-/`,-`Dezimalunterstützung, `↑`/`↓`-Schritte) samt Preset-Menü (`0.2×` bis `2×`) ersetzt sowie das Backend-Clamping und die Formatierung in `_combine_styles_deterministic()` und `mix_styles()` auf `0.1–2.0` mit 2-Nachkommastellen-Genauigkeit erweitert.
 
+<details>
+<summary>Ältere Releases (v1.21 – v4.23)</summary>
+
 * **v4.23:**
   * **MusicMaker — Erweiterbares Genre-Multi-Select & Key-Dropdown (`web/music/app.js`, `web/music/style.css`):** Das Freitextfeld `Genre` im Song Brief durch ein Checkbox-Multi-Select-Dropdown mit 25 gängigen Genres und Inline-Eingabe für eigene, per `localStorage` gespeicherte Genres ersetzt; `Key` als Single-Select-Dropdown mit `auto` sowie allen 12 Dur- und 12 Moll-Tonarten umgesetzt.
-
-<details>
-<summary>Ältere Releases (v1.21 – v4.22)</summary>
 
 * **v4.22:**
   * **MusicMaker — Plenio-2.5.1-Integration (`workflows/music_maker/YuE2-Cover.json`, `modules/music_maker/music_service.py`, `web/music/`):** `PlenioTranscribeLyrics` in `YuE2-Cover.json` auf Plenio 2.5.1s **Cohere Transcribe 2** umgestellt (mit automatischem Fallback auf `Qwen3-ASR 1.7B` für ältere Plenio-Versionen); `creativity` (0–200) im Standalone-**ACE Flash**-Modus über die Sampling-Kurven `ace_plan`, `ace_score` und `ace_take` angebunden; dynamisches `#plenioVersionBadge` ergänzt, das die von ComfyUI gemeldete `plenio_version` live anzeigt.
