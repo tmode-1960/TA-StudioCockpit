@@ -94,6 +94,7 @@ def format_h3_structured_prompt(
     dialogue_lang: str = "German",
     camera_instruction: str = "",
     music_style: str = "",
+    is_reference_image: bool = False,
 ) -> str:
     """Formats a prompt using MiniMax H3 Storyboard conventions:
     - Anchors uploaded reference images via <Subject 1> / <Picture 1> (and <Subject 2> / <Picture 2>).
@@ -104,12 +105,22 @@ def format_h3_structured_prompt(
 
     subj_clean = (subject_name or "").strip()
     if has_first_image:
-        if subj_clean:
-            anchor = f"{subj_clean} (<Subject 1>, <Picture 1>)"
+        if is_reference_image:
+            if subj_clean:
+                anchor = f"{subj_clean} (<Subject 1>, <Picture 1>)"
+            else:
+                anchor = "<Subject 1> (<Picture 1>)"
+            if has_second_image:
+                anchor += " (additional visual reference: <Picture 2>)"
         else:
-            anchor = "<Subject 1> (<Picture 1>)"
-        if has_second_image:
-            anchor += " transitioning smoothly toward <Picture 2>"
+            if subj_clean:
+                anchor = f"{subj_clean} (<Subject 1>, <Picture 1>)"
+            else:
+                anchor = "<Subject 1> (<Picture 1>)"
+            if has_second_image:
+                anchor += " transitioning smoothly toward <Picture 2>"
+    elif is_reference_image and has_second_image:
+        anchor = f"{subj_clean} (<Picture 1>)" if subj_clean else "<Picture 1>"
     else:
         anchor = subj_clean
 
@@ -169,6 +180,28 @@ _H3_REF_TAG_RE = re.compile(
 _H3_DIALOGUE_TAG_RE = re.compile(r"<d>([\s\S]*?)</d>", re.IGNORECASE)
 _H3_AT_REF_RE = re.compile(r"@ref\d+\b", re.IGNORECASE)
 _H3_SHOT_TAG_RE = re.compile(r"\[Shot\s+\d+\]", re.IGNORECASE)
+
+
+def _ensure_h3_ref_picture_tags(prompt: str, has_first: bool, has_second: bool) -> str:
+    """Prepends <Picture 1> (and optional <Picture 2>) anchor tags for MiniMaxH3ReferenceToVideo
+    when the prompt does not already contain explicit <Picture n> / <Subject n> / @refN tokens."""
+    base = (prompt or "").strip()
+    if not has_first and not has_second:
+        return base or "Cinematic scene, high quality, natural lighting"
+    if re.search(r"<(?:Picture|Subject|Character)\s+\d+>|@ref\d+\b", base, re.IGNORECASE):
+        return base
+    if has_first and has_second:
+        prefix = "Using the subject and visual style from <Picture 1> and <Picture 2>:"
+    else:
+        prefix = "Using the subject and visual appearance from <Picture 1>:"
+    return f"{prefix} {base}" if base else prefix
+
+
+def _normalize_image_mode(image_mode: Optional[str]) -> str:
+    val = str(image_mode or "first_frame").strip().lower()
+    if val in ("reference", "ref", "ref2v", "ref2va", "subject_reference"):
+        return "reference"
+    return "first_frame"
 
 
 def extract_h3_protected_tokens(text: str) -> dict:
@@ -2538,8 +2571,10 @@ class ComfyClient:
         for idx, sc in enumerate(scenes):
             dur = float(sc.get("duration", 4.0))
             shot_media = []
+            sc_img_mode = _normalize_image_mode(sc.get("image_mode"))
+            sc_is_ref = sc_img_mode == "reference"
 
-            # Process First Frame (Start Frame / Keyframe)
+            # Process First Frame (Start Frame / Keyframe OR Subject/Character Reference)
             ff_path = sc.get("first_frame")
             has_ff = bool(ff_path and os.path.isfile(ff_path))
             if has_ff:
@@ -2547,16 +2582,20 @@ class ComfyClient:
                     ff_comfy_name = self.upload_image(ff_path)
                     node_id = str(next_node_id)
                     next_node_id += 1
-                    ctx_id = f"ctx_s{idx + 1}_first"
+                    ctx_id = f"ctx_s{idx + 1}_{'ref1' if sc_is_ref else 'first'}"
 
                     context_image_nodes[node_id] = {
                         "class_type": "NGContextImage",
                         "inputs": {
                             "image": ff_comfy_name,
-                            "name": sc.get("subject_name") or f"Shot_{idx + 1}_Start",
-                            "description": "Opening keyframe (<Picture 1> / <Subject 1>)",
-                            "content": "composition",
-                            "usage": "first_frame",
+                            "name": sc.get("subject_name") or (f"Shot_{idx + 1}_Ref" if sc_is_ref else f"Shot_{idx + 1}_Start"),
+                            "description": (
+                                "Character/subject reference image (<Picture 1> / <Subject 1>)"
+                                if sc_is_ref
+                                else "Opening keyframe (<Picture 1> / <Subject 1>)"
+                            ),
+                            "content": "character" if sc_is_ref else "composition",
+                            "usage": "reference" if sc_is_ref else "first_frame",
                             "preserve": "high",
                             "context_id": ctx_id,
                             "color": "",
@@ -2569,12 +2608,12 @@ class ComfyClient:
                     shot_media.append({
                         "schema_version": 1,
                         "context_id": ctx_id,
-                        "role": "first_frame",
+                        "role": "reference" if sc_is_ref else "first_frame",
                     })
                 except Exception as ex:
                     print(f"[Director] Startframe Upload fehlgeschlagen: {ex}")
 
-            # Process Last Frame (End Frame / Target Keyframe)
+            # Process Last Frame (End Frame / Target Keyframe OR Second Reference)
             lf_path = sc.get("last_frame")
             has_lf = bool(lf_path and os.path.isfile(lf_path))
             if has_lf:
@@ -2582,16 +2621,20 @@ class ComfyClient:
                     lf_comfy_name = self.upload_image(lf_path)
                     node_id = str(next_node_id)
                     next_node_id += 1
-                    ctx_id = f"ctx_s{idx + 1}_last"
+                    ctx_id = f"ctx_s{idx + 1}_{'ref2' if sc_is_ref else 'last'}"
 
                     context_image_nodes[node_id] = {
                         "class_type": "NGContextImage",
                         "inputs": {
                             "image": lf_comfy_name,
-                            "name": f"Shot_{idx + 1}_End",
-                            "description": "Ending keyframe (<Picture 2>)",
-                            "content": "composition",
-                            "usage": "last_frame",
+                            "name": f"Shot_{idx + 1}_Ref2" if sc_is_ref else f"Shot_{idx + 1}_End",
+                            "description": (
+                                "Additional reference image (<Picture 2>)"
+                                if sc_is_ref
+                                else "Ending keyframe (<Picture 2>)"
+                            ),
+                            "content": "character" if sc_is_ref else "composition",
+                            "usage": "reference" if sc_is_ref else "last_frame",
                             "preserve": "high",
                             "context_id": ctx_id,
                             "color": "",
@@ -2604,7 +2647,7 @@ class ComfyClient:
                     shot_media.append({
                         "schema_version": 1,
                         "context_id": ctx_id,
-                        "role": "last_frame",
+                        "role": "reference" if sc_is_ref else "last_frame",
                     })
                 except Exception as ex:
                     print(f"[Director] Endframe Upload fehlgeschlagen: {ex}")
@@ -2624,6 +2667,7 @@ class ComfyClient:
                 dialogue_lang=dlg_lang,
                 camera_instruction=cam_text,
                 music_style="",
+                is_reference_image=sc_is_ref,
             )
 
             spoken_entries = []
@@ -3156,6 +3200,7 @@ class ComfyClient:
         h3_fused_mod: bool = False,
         retake_stitch: Optional[dict] = None,
         plato_key: str = "",
+        image_mode: str = "first_frame",
     ) -> dict:
         """Constructs a native ComfyUI MiniMax H3 image/text-to-video workflow."""
         resolved = self.resolve_minimax_models(plato_key=plato_key)
@@ -3236,7 +3281,12 @@ class ComfyClient:
         # which drops Python instance-method overrides (tokenize / encode_from_tokens_scheduled).
         clip_out = self._inject_h3_plato_key_patch(wf, clip_out, plato_key=plato_key)
 
-        # Handle optional RefPacks OR standard input keyframes
+        # Handle optional RefPacks OR native Ref2V (MiniMaxH3ReferenceToVideo) OR standard I2V keyframes
+        norm_img_mode = _normalize_image_mode(image_mode)
+        has_ff_file = bool(first_frame_path and os.path.isfile(first_frame_path))
+        has_lf_file = bool(last_frame_path and os.path.isfile(last_frame_path))
+        use_ref2vid = (norm_img_mode == "reference") and not refpacks and (has_ff_file or has_lf_file)
+
         if refpacks:
             model_out, pos_cond, neg_cond, lat_out, vae_out = self._attach_refpacks_to_h3_workflow(
                 wf=wf,
@@ -3250,6 +3300,55 @@ class ComfyClient:
                 length=length,
                 generation_mode="Video",
             )
+        elif use_ref2vid:
+            if not self.check_node_exists("MiniMaxH3ReferenceToVideo"):
+                raise RuntimeError(
+                    "Der Node 'MiniMaxH3ReferenceToVideo' ist in deiner ComfyUI-Installation nicht verfügbar. "
+                    "Bitte aktualisiere ComfyUI oder nutze die optionalen BExplains RefPacks."
+                )
+            ref_inputs = {
+                "clip": clip_out,
+                "vae": ["3", 0],
+                "audio_vae": ["4", 0],
+                "prompt": _ensure_h3_ref_picture_tags(prompt, has_ff_file, has_lf_file),
+                "width": w,
+                "height": h,
+                "length": length,
+                "ref_image_size": "match",
+            }
+            ref_idx = 0
+            if has_ff_file:
+                try:
+                    ff_name = self.upload_image(first_frame_path)
+                    wf["5"] = {
+                        "class_type": "LoadImage",
+                        "inputs": {"image": ff_name}
+                    }
+                    # Pass original image without center-cropping so multi-view character sheets stay intact
+                    ref_inputs[f"ref_images.ref_image_{ref_idx}"] = ["5", 0]
+                    ref_idx += 1
+                except Exception as ex:
+                    print(f"[QuickClip] Reference image 1 upload error: {ex}")
+            if has_lf_file:
+                try:
+                    lf_name = self.upload_image(last_frame_path)
+                    wf["6"] = {
+                        "class_type": "LoadImage",
+                        "inputs": {"image": lf_name}
+                    }
+                    ref_inputs[f"ref_images.ref_image_{ref_idx}"] = ["6", 0]
+                    ref_idx += 1
+                except Exception as ex:
+                    print(f"[QuickClip] Reference image 2 upload error: {ex}")
+
+            wf["7"] = {
+                "class_type": "MiniMaxH3ReferenceToVideo",
+                "inputs": ref_inputs,
+            }
+            pos_cond = ["7", 0]
+            neg_cond = ["7", 0]
+            lat_out = ["7", 1]
+            vae_out = ["3", 0]
         else:
             h3_inputs = {
                 "clip": clip_out,
@@ -3260,7 +3359,7 @@ class ComfyClient:
                 "length": length,
             }
 
-            if first_frame_path and os.path.isfile(first_frame_path):
+            if has_ff_file:
                 try:
                     ff_name = self.upload_image(first_frame_path)
                     wf["5"] = {
@@ -3281,7 +3380,7 @@ class ComfyClient:
                 except Exception as ex:
                     print(f"[QuickClip] First frame upload error: {ex}")
 
-            if last_frame_path and os.path.isfile(last_frame_path):
+            if has_lf_file:
                 try:
                     lf_name = self.upload_image(last_frame_path)
                     wf["6"] = {
@@ -3462,6 +3561,7 @@ class ComfyClient:
         h3_fused_mod: bool = False,
         retake_stitch: Optional[dict] = None,
         plato_key: str = "",
+        image_mode: str = "first_frame",
         progress_callback: Optional[Callable[[int, str], None]] = None,
         cancel_check: Optional[Callable[[], bool]] = None,
     ) -> Tuple[bool, str]:
@@ -3513,6 +3613,7 @@ class ComfyClient:
                 h3_fused_mod=h3_fused_mod,
                 retake_stitch=retake_stitch,
                 plato_key=plato_key,
+                image_mode=image_mode,
             )
         except Exception as ex:
             return False, f"Fehler beim Erstellen des Quick-Clip-Workflows: {ex}"
@@ -3728,6 +3829,7 @@ class ComfyClient:
         h3_fused_mod: bool = False,
         retake_stitch: Optional[dict] = None,
         plato_key: str = "",
+        image_mode: str = "first_frame",
     ) -> dict:
         """Constructs a native MiniMax H3 Long Clip workflow with optional audio-sync and turbo acceleration."""
         resolved = self.resolve_minimax_models(plato_key=plato_key)
@@ -3794,6 +3896,9 @@ class ComfyClient:
         # which drops Python instance-method overrides (tokenize / encode_from_tokens_scheduled).
         clip_out = self._inject_h3_plato_key_patch(wf, clip_out, plato_key=plato_key)
 
+        norm_img_mode = _normalize_image_mode(image_mode)
+        use_ref_mode = (norm_img_mode == "reference") and not refpacks
+
         first_frame_node = None
         if first_frame_path and os.path.isfile(first_frame_path):
             try:
@@ -3802,17 +3907,21 @@ class ComfyClient:
                     "class_type": "LoadImage",
                     "inputs": {"image": ff_name}
                 }
-                wf["5_scale"] = {
-                    "class_type": "ImageScale",
-                    "inputs": {
-                        "image": ["5", 0],
-                        "upscale_method": "lanczos",
-                        "width": w,
-                        "height": h,
-                        "crop": "center",
+                if use_ref_mode:
+                    # Keep full aspect ratio for character/style sheets in Ref2V mode
+                    first_frame_node = ["5", 0]
+                else:
+                    wf["5_scale"] = {
+                        "class_type": "ImageScale",
+                        "inputs": {
+                            "image": ["5", 0],
+                            "upscale_method": "lanczos",
+                            "width": w,
+                            "height": h,
+                            "crop": "center",
+                        }
                     }
-                }
-                first_frame_node = ["5_scale", 0]
+                    first_frame_node = ["5_scale", 0]
             except Exception as ex:
                 print(f"[LongClip] First frame upload error: {ex}")
 
@@ -3824,17 +3933,20 @@ class ComfyClient:
                     "class_type": "LoadImage",
                     "inputs": {"image": lf_name}
                 }
-                wf["6_scale"] = {
-                    "class_type": "ImageScale",
-                    "inputs": {
-                        "image": ["6", 0],
-                        "upscale_method": "lanczos",
-                        "width": w,
-                        "height": h,
-                        "crop": "center",
+                if use_ref_mode:
+                    last_frame_node = ["6", 0]
+                else:
+                    wf["6_scale"] = {
+                        "class_type": "ImageScale",
+                        "inputs": {
+                            "image": ["6", 0],
+                            "upscale_method": "lanczos",
+                            "width": w,
+                            "height": h,
+                            "crop": "center",
+                        }
                     }
-                }
-                last_frame_node = ["6_scale", 0]
+                    last_frame_node = ["6_scale", 0]
             except Exception as ex:
                 print(f"[LongClip] Last frame upload error: {ex}")
 
@@ -3859,10 +3971,16 @@ class ComfyClient:
 
         # MiniMax H3 conditioning:
         # If RefPacks are supplied, use BExplainsRefPackToH3;
-        # else if an audio reference is supplied, use MiniMaxH3ReferenceToVideo with ComfyUI V3 autogrow path prefixes;
+        # else if image_mode == "reference" (with images) or an audio reference is supplied, use MiniMaxH3ReferenceToVideo;
         # otherwise use MiniMaxH3ImageToVideo which natively accepts first_frame and optional last_frame.
         vae_out = ["3", 0]
         has_ref2vid = self.check_node_exists("MiniMaxH3ReferenceToVideo")
+        want_ref2vid = use_ref_mode and bool(first_frame_node or last_frame_node)
+        if want_ref2vid and not has_ref2vid:
+            raise RuntimeError(
+                "Der Node 'MiniMaxH3ReferenceToVideo' ist in deiner ComfyUI-Installation nicht verfügbar. "
+                "Bitte aktualisiere ComfyUI oder nutze die optionalen BExplains RefPacks."
+            )
         if refpacks:
             model_out, pos_cond, neg_cond_rp, lat_out, vae_out = self._attach_refpacks_to_h3_workflow(
                 wf=wf,
@@ -3876,21 +3994,26 @@ class ComfyClient:
                 length=length,
                 generation_mode="Video",
             )
-        elif audio_node and has_ref2vid:
+        elif (audio_node or want_ref2vid) and has_ref2vid:
+            raw_prompt = prompt or "Cinematic performance, highly detailed, fluid movement"
+            ref_prompt = _ensure_h3_ref_picture_tags(raw_prompt, bool(first_frame_node), bool(last_frame_node)) if (first_frame_node or last_frame_node) else raw_prompt
             ref_inputs = {
                 "clip": clip_out,
                 "vae": ["3", 0],
                 "audio_vae": ["4", 0],
-                "prompt": prompt or "Cinematic performance, highly detailed, fluid movement",
+                "prompt": ref_prompt,
                 "width": w,
                 "height": h,
                 "length": length,
                 "ref_image_size": "match",
             }
+            ref_idx = 0
             if first_frame_node:
-                ref_inputs["ref_images.ref_image_0"] = first_frame_node
+                ref_inputs[f"ref_images.ref_image_{ref_idx}"] = first_frame_node
+                ref_idx += 1
             if last_frame_node:
-                ref_inputs["ref_images.ref_image_1"] = last_frame_node
+                ref_inputs[f"ref_images.ref_image_{ref_idx}"] = last_frame_node
+                ref_idx += 1
             if audio_node:
                 ref_inputs["ref_audios.ref_audio_0"] = audio_node
 
@@ -4057,6 +4180,7 @@ class ComfyClient:
         h3_fused_mod: bool = False,
         retake_stitch: Optional[dict] = None,
         plato_key: str = "",
+        image_mode: str = "first_frame",
         progress_callback: Optional[Callable[[int, str], None]] = None,
         cancel_check: Optional[Callable[[], bool]] = None,
     ) -> Tuple[bool, str]:
@@ -4107,6 +4231,7 @@ class ComfyClient:
                     h3_chunk_ffn=h3_chunk_ffn,
                     h3_fused_mod=h3_fused_mod,
                     plato_key=plato_key,
+                    image_mode=image_mode,
                 )
             except Exception as ex:
                 return False, f"Fehler beim Erstellen des Long-Clip-Workflows: {ex}"
@@ -4199,6 +4324,7 @@ class ComfyClient:
             "prompt": prompt,
             "first_frame": first_frame_path,
             "last_frame": last_frame_path,
+            "image_mode": _normalize_image_mode(image_mode),
         }]
         return self.render_storyboard_ai(
             scenes=scenes,
@@ -4233,11 +4359,13 @@ class ComfyClient:
         h3_chunk_ffn: bool = False,
         h3_fused_mod: bool = False,
         plato_key: str = "",
+        image_mode: str = "first_frame",
         progress_callback: Optional[Callable[[int, str], None]] = None,
         cancel_check: Optional[Callable[[], bool]] = None,
     ) -> Tuple[bool, str]:
         """Submits a single scene prompt. Uses native MiniMaxH3 pipeline if available, otherwise Director."""
-        if self.check_node_exists("MiniMaxH3ImageToVideo") or (refpacks and self.has_refpacks_support()):
+        norm_img_mode = _normalize_image_mode(image_mode)
+        if self.check_node_exists("MiniMaxH3ImageToVideo") or (norm_img_mode == "reference" and self.check_node_exists("MiniMaxH3ReferenceToVideo")) or (refpacks and self.has_refpacks_support()):
             full_prompt = prompt or ""
             if camera_preset and camera_preset.lower() not in full_prompt.lower():
                 full_prompt = f"{camera_preset}, {full_prompt}" if full_prompt else camera_preset
@@ -4263,6 +4391,7 @@ class ComfyClient:
                 h3_chunk_ffn=h3_chunk_ffn,
                 h3_fused_mod=h3_fused_mod,
                 plato_key=plato_key,
+                image_mode=norm_img_mode,
                 progress_callback=progress_callback,
                 cancel_check=cancel_check,
             )
@@ -4276,6 +4405,7 @@ class ComfyClient:
             "dialogue_lang": dialogue_lang,
             "camera_preset": camera_preset,
             "subject_name": subject_name,
+            "image_mode": norm_img_mode,
         }]
         return self.render_storyboard_ai(
             scenes=scenes,

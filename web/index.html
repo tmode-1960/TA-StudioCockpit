@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>thomo.ART StudioCockpit v4.34 (FLEXMOD Edition)</title>
+  <title>thomo.ART StudioCockpit v4.35 (FLEXMOD Edition)</title>
   <link rel="icon" type="image/png" href="/logo.png?v=1.45">
   <link rel="icon" href="/favicon.ico?v=1.45">
   <script>
@@ -1785,7 +1785,14 @@
             <input type="file" id="vm_quickLastFileInput" accept="image/*" style="display:none;">
           </div>
         </div>
-        <div style="font-size:11px; color:var(--mute); margin-top:-2px; margin-bottom:12px; line-height:1.4;" data-video-i18n="quickFramesHint">
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:2px; margin-bottom:6px; max-width:540px;">
+          <label for="vm_quickImageMode" style="font-size:11px; color:var(--mute); white-space:nowrap;" data-video-i18n="imageModeLabel">Bildmodus:</label>
+          <select id="vm_quickImageMode" style="flex:1; min-width:220px; font-size:11.5px; padding:4px 8px; border-radius:6px; background:var(--panel2); border:1px solid var(--line); color:var(--text);">
+            <option value="first_frame" data-video-i18n="imageModeFirstFrame">🎬 Start- / Endbild (I2V)</option>
+            <option value="reference" data-video-i18n="imageModeReference">🧍 Charakter- / Motiv-Referenz (Ref2V)</option>
+          </select>
+        </div>
+        <div id="vm_quickImageModeHint" style="font-size:11px; color:var(--mute); margin-top:0; margin-bottom:12px; line-height:1.4;" data-video-i18n="quickFramesHint">
           💡 Text-to-Video: Bild-Slots einfach leer lassen, um rein aus dem Text-Prompt zu generieren. Mit Startbild wird das Bild animiert (Bild-zu-Video).
         </div>
 
@@ -2033,7 +2040,14 @@
             <input type="file" id="vm_longLastFileInput" accept="image/*" style="display:none;">
           </div>
         </div>
-        <div style="font-size:11px; color:var(--mute); margin-top:-2px; margin-bottom:12px; line-height:1.4;" data-video-i18n="longFramesHint">
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:2px; margin-bottom:6px; max-width:540px;">
+          <label for="vm_longImageMode" style="font-size:11px; color:var(--mute); white-space:nowrap;" data-video-i18n="imageModeLabel">Bildmodus:</label>
+          <select id="vm_longImageMode" style="flex:1; min-width:220px; font-size:11.5px; padding:4px 8px; border-radius:6px; background:var(--panel2); border:1px solid var(--line); color:var(--text);">
+            <option value="first_frame" data-video-i18n="imageModeFirstFrame">🎬 Start- / Endbild (I2V)</option>
+            <option value="reference" data-video-i18n="imageModeReference">🧍 Charakter- / Motiv-Referenz (Ref2V)</option>
+          </select>
+        </div>
+        <div id="vm_longImageModeHint" style="font-size:11px; color:var(--mute); margin-top:0; margin-bottom:12px; line-height:1.4;" data-video-i18n="longFramesHint">
           💡 Startbild definiert den Anfang des Takes. Mit optionalem Endbild interpoliert MiniMax die Bewegung kontinuierlich bis zum Zielbild.
         </div>
 
@@ -4482,7 +4496,7 @@
   <!-- Toast Notification Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="/app.js?v=4.34"></script>
+  <script src="/app.js?v=4.35"></script>
   <script src="/gif_module.js?v=0.79"></script>
   <script src="/gallery_module.js?v=6"></script>
   <script src="/video_module.js?v=1.00"></script>

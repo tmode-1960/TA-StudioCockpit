@@ -2,6 +2,16 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.35] – 2026-12-18
+### VideoMaker — Native Reference-to-Video (Ref2V) Mode for Character Sheets
+- **Quick Clip & Long Clip (`modules/video_comfy.py`, `modules/video_maker.py`, `web/index.html`, `web/video_module.js`):**
+  - Added an **Image mode** selector (`vm_quickImageMode`, `vm_longImageMode`) toggling between **Start / End Frame (I2V)** (`first_frame`, default) and **Character / Subject Reference (Ref2V)** (`reference`).
+  - When `reference` is selected (without RefPacks), workflows switch directly to ComfyUI's native `MiniMaxH3ReferenceToVideo` node (`ref_images.ref_image_0` / `ref_image_1`, `ref_image_size="match"`) — even without an audio reference and without requiring the optional BExplains RefPacks extensions.
+  - Skipped center-crop `ImageScale` in Ref2V mode so multi-view character sheets stay fully intact; added `_ensure_h3_ref_picture_tags()` to auto-prepend `<Picture 1>` (and `<Picture 2>`) when no explicit reference tag is present, and raised an explicit error if `MiniMaxH3ReferenceToVideo` is unavailable in ComfyUI.
+- **Director / Storyboard (`modules/video_comfy.py`, `modules/video_maker.py`, `web/video_module.js`):**
+  - Added a per-scene **Image mode** selector (`first_frame` vs. `reference`, disabled while `from_prev` is active) that switches `NGContextImage` (`content="character"`, `usage="reference"`) and `shot_media[].role` (`"reference"`) so the NextGen `NGH3Director` keeps character sheets as identity/style references instead of opening keyframes.
+  - Updated `format_h3_structured_prompt()` with `is_reference_image=True` to format reference anchors cleanly without keyframe-transition phrasing, and persisted `image_mode` across Quick Clip, Long Clip, and Storyboard UI state (with full DE/EN localization and live `<Picture 1>`/`<Picture 2>` badges).
+
 ## [v4.34] – 2026-12-18
 ### Gallery — Persistent Filter & Scope Settings
 - **Gallery Filter Persistence (`web/gallery_module.js`):**

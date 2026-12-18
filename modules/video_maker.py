@@ -1383,6 +1383,7 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
         music_style = body.get("music_style", "")
         turbo = bool(body.get("turbo", True))
         refpacks = body.get("refpacks") or []
+        image_mode = str(body.get("image_mode") or "first_frame").strip().lower()
 
         safe_scene_id = re.sub(r"[^A-Za-z0-9_-]", "_", str(scene_id or "1")).strip("_") or "1"
         clip_name = f"scene_{safe_scene_id}_{int(time.time())}.mp4"
@@ -1426,6 +1427,7 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
                     turbo=turbo,
                     refpacks=refpacks,
                     plato_key=str(body.get("plato_key", "") or "").strip(),
+                    image_mode=image_mode,
                 )
         else:
             ok, out_path = generate_preview_clip(
@@ -1464,6 +1466,7 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
         audio_start = float(body.get("audio_start", 0.0))
         audio_volume = float(body.get("audio_volume", 1.0))
         refpacks = body.get("refpacks") or []
+        image_mode = str(body.get("image_mode") or "first_frame").strip().lower()
         morph_mode = bool(body.get("morph_mode", False))
         lora_strength = float(body.get("lora_strength", 0.85))
         end_hold = max(0.0, min(5.0, float(body.get("end_hold", 0.0) or 0.0)))
@@ -1547,6 +1550,7 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
                         h3_chunk_ffn=bool(body.get("h3_chunk_ffn", False)),
                         h3_fused_mod=bool(body.get("h3_fused_mod", False)),
                         plato_key=str(body.get("plato_key", "") or "").strip(),
+                        image_mode=image_mode,
                         progress_callback=_quick_progress,
                         cancel_check=_quick_cancel,
                     )
@@ -1651,6 +1655,7 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
         audio_start = float(body.get("audio_start", 0.0))
         audio_volume = float(body.get("audio_volume", 1.0))
         refpacks = body.get("refpacks") or []
+        image_mode = str(body.get("image_mode") or "first_frame").strip().lower()
 
         clip_name = sanitize_video_title(title, default_prefix="long_clip")
         clip_path = os.path.join(get_output_dir(), clip_name)
@@ -1733,6 +1738,7 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
                         h3_chunk_ffn=bool(body.get("h3_chunk_ffn", False)),
                         h3_fused_mod=bool(body.get("h3_fused_mod", False)),
                         plato_key=str(body.get("plato_key", "") or "").strip(),
+                        image_mode=image_mode,
                         progress_callback=_long_progress,
                         cancel_check=_long_cancel,
                     )

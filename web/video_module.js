@@ -119,7 +119,14 @@ const I18N = {
     lastFrameLabel: "End Frame (Optional):",
     dropImagePrompt: "+ Drop or Pick Image (Optional)",
     quickFramesHint: "💡 Text-to-Video: Leave image slots empty to generate purely from your prompt. Add an image for Image-to-Video.",
+    quickFramesRefHint: "🧍 Reference-to-Video (Ref2V): Images (e.g. Character Sheets) are NOT used as the opening frame — they keep identity/style consistent via MiniMaxH3ReferenceToVideo (no RefPacks needed). Tip: Refer to them in your prompt as <Picture 1> (and optional <Picture 2>).",
     sceneFramesHint: "💡 Leave empty for pure Text-to-Video. Add start/end images for Image-to-Video (FL2VA).",
+    sceneFramesRefHint: "🧍 Reference mode (Ref2V): The Director passes images as identity/style references (<Picture 1> / <Picture 2>) instead of as the opening frame — ideal for Character Sheets.",
+    imageModeLabel: "Image mode:",
+    imageModeFirstFrame: "🎬 Start / End Frame (I2V)",
+    imageModeReference: "🧍 Character / Subject Reference (Ref2V)",
+    refImage1Label: "Reference 1 (Character / Sheet):",
+    refImage2Label: "Reference 2 (Optional):",
     autoLinkedBadge: "🔗 Auto: Last frame of previous shot",
     sceneDuration: "Duration (seconds)",
     scenePrompt: "Shot Prompt & Camera Direction",
@@ -508,7 +515,14 @@ const I18N = {
     lastFrameLabel: "Endbild (Optional):",
     dropImagePrompt: "+ Bild ablegen oder wählen (Optional)",
     quickFramesHint: "💡 Text-to-Video: Bild-Slots einfach leer lassen, um rein aus dem Text-Prompt zu generieren. Mit Startbild wird das Bild animiert (Bild-zu-Video).",
+    quickFramesRefHint: "🧍 Reference-to-Video (Ref2V): Bilder (z. B. Character Sheets) werden NICHT als Startbild angezeigt, sondern halten Figur/Stil per MiniMaxH3ReferenceToVideo konsistent (ohne RefPacks). Tipp: Im Prompt als <Picture 1> (und optional <Picture 2>) ansprechen.",
     sceneFramesHint: "💡 Leer lassen für reines Text-to-Video. Bilder hinzufügen für Bild-zu-Video (FL2VA-Führung).",
+    sceneFramesRefHint: "🧍 Referenz-Modus (Ref2V): Der Director übergibt die Bilder als Identitäts-/Stil-Referenz (<Picture 1> / <Picture 2>) statt als erstes Einzelbild — ideal für Character Sheets.",
+    imageModeLabel: "Bildmodus:",
+    imageModeFirstFrame: "🎬 Start- / Endbild (I2V)",
+    imageModeReference: "🧍 Charakter- / Motiv-Referenz (Ref2V)",
+    refImage1Label: "Referenz 1 (Charakter / Sheet):",
+    refImage2Label: "Referenz 2 (Optional):",
     autoLinkedBadge: "🔗 Auto: Endframe der vorherigen Szene",
     sceneDuration: "Dauer (Sekunden)",
     scenePrompt: "Szenen-Prompt & Kameraführung",
@@ -846,6 +860,10 @@ function applyI18n() {
     const key = el.getAttribute("data-video-i18n-html");
     el.innerHTML = t(key);
   });
+  if (typeof syncImageModeHints === "function") {
+    syncImageModeHints("quick");
+    syncImageModeHints("long");
+  }
 }
 
 
@@ -1099,6 +1117,7 @@ let state = {
   quickClip: {
     first_frame: null,
     last_frame: null,
+    image_mode: "first_frame",
     video_url: null,
     audio_file: null,
     audio_filename: "",
@@ -1123,6 +1142,7 @@ let state = {
   longClip: {
     first_frame: null,
     last_frame: null,
+    image_mode: "first_frame",
     video_url: null,
     audio_file: null,
     audio_filename: "",
@@ -1465,6 +1485,7 @@ function collectUiState() {
     quickClip: {
       first_frame: state.quickClip.first_frame,
       last_frame: state.quickClip.last_frame,
+      image_mode: state.quickClip.image_mode || "first_frame",
       video_url: state.quickClip.video_url,
       title: vmGetEl("quickTitleInput")?.value || "",
       prompt: vmGetEl("quickPrompt")?.value || "",
@@ -1479,6 +1500,7 @@ function collectUiState() {
     longClip: {
       first_frame: state.longClip.first_frame,
       last_frame: state.longClip.last_frame,
+      image_mode: state.longClip.image_mode || "first_frame",
       video_url: state.longClip.video_url,
       title: vmGetEl("longTitleInput")?.value || "",
       prompt: vmGetEl("longPrompt")?.value || "",
@@ -1734,6 +1756,9 @@ function restoreUiState(customUi = null) {
         }
         loadQuickAudioWaveform(qc.audio_file);
       }
+      state.quickClip.image_mode = qc.image_mode === "reference" ? "reference" : "first_frame";
+      if (vmGetEl("quickImageMode")) vmGetEl("quickImageMode").value = state.quickClip.image_mode;
+      syncImageModeHints("quick");
       state.quickClip.refpacks = Array.isArray(qc.refpacks) ? qc.refpacks : [];
       if (typeof renderRefPacksPanel === "function") renderRefPacksPanel("quick");
     }
@@ -1741,6 +1766,9 @@ function restoreUiState(customUi = null) {
     // 3b. Long Clip
     if (ui.longClip) {
       const lc = ui.longClip;
+      state.longClip.image_mode = lc.image_mode === "reference" ? "reference" : "first_frame";
+      if (vmGetEl("longImageMode")) vmGetEl("longImageMode").value = state.longClip.image_mode;
+      syncImageModeHints("long");
       state.longClip.refpacks = Array.isArray(lc.refpacks) ? lc.refpacks : [];
       if (typeof renderRefPacksPanel === "function") renderRefPacksPanel("long");
       if (lc.title !== undefined && vmGetEl("longTitleInput")) {
@@ -2780,6 +2808,7 @@ function renderScenes(skipSave = false) {
       ? `<button class="secondary" style="padding:4px 10px; font-size:11px;" onclick="playClip('${sc.video_url}', true)">▶ Play</button>`
       : "";
 
+    const scIsRef = (sc.image_mode === "reference");
     card.innerHTML = `
       <div class="scene-head">
         <span class="scene-badge">#${idx + 1} • ${sc.title}</span>
@@ -2806,13 +2835,21 @@ function renderScenes(skipSave = false) {
         </select>
       </div>
 
-      <!-- Frame Reference Slots (FL2VA) -->
+      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:4px 0 6px 0;">
+        <span style="font-size:10.5px; color:var(--mute); white-space:nowrap;">${t("imageModeLabel")}</span>
+        <select style="font-size:11px; padding:3px 7px; border-radius:6px; background:var(--bg); border:1px solid var(--line); color:var(--text);" ${sc.from_prev && idx > 0 ? "disabled" : ""} onchange="updateSceneField(${idx}, 'image_mode', this.value); renderScenes();">
+          <option value="first_frame" ${!scIsRef ? "selected" : ""}>${t("imageModeFirstFrame")}</option>
+          <option value="reference" ${scIsRef ? "selected" : ""}>${t("imageModeReference")}</option>
+        </select>
+      </div>
+
+      <!-- Frame Reference Slots (FL2VA / Ref2VA) -->
       <div class="frame-slots">
         <div class="frame-box">
           <div class="frame-box-label" style="display:flex; justify-content:space-between; align-items:center; gap:4px;">
             <div>
-              <span>${t("firstFrameLabel")}</span>
-              <span class="h3-token-pill">&lt;Picture 1&gt; / &lt;Subject 1&gt;</span>
+              <span>${scIsRef ? t("refImage1Label") : t("firstFrameLabel")}</span>
+              <span class="h3-token-pill">${scIsRef ? "Ref &lt;Picture 1&gt;" : "&lt;Picture 1&gt; / &lt;Subject 1&gt;"}</span>
             </div>
             <div style="display:flex; gap:4px;">
               <button type="button" class="btn-mini" style="padding:2px 6px; font-size:10px;" onclick="event.stopPropagation(); analyzeSceneStartImage(${idx}, this)" title="${t("sceneAnalyzeTip")}">✨</button>
@@ -2826,8 +2863,8 @@ function renderScenes(skipSave = false) {
         </div>
         <div class="frame-box">
           <div class="frame-box-label">
-            <span>${t("lastFrameLabel")}</span>
-            <span class="h3-token-pill">&lt;Picture 2&gt;</span>
+            <span>${scIsRef ? t("refImage2Label") : t("lastFrameLabel")}</span>
+            <span class="h3-token-pill">${scIsRef ? "Ref &lt;Picture 2&gt;" : "&lt;Picture 2&gt;"}</span>
           </div>
           <div class="frame-dropzone frame-last-drop ${sc.last_frame ? 'has-image' : ''}" onclick="triggerSceneImageUpload(${idx}, 'last')">
             ${lastFrameContent}
@@ -2835,7 +2872,7 @@ function renderScenes(skipSave = false) {
           <button type="button" class="btn-mini" style="margin-top:6px; align-self:flex-start; padding:3px 9px; font-size:10.5px;" onclick="event.stopPropagation(); triggerSceneImageUpload(${idx}, 'last')" title="${t("btnBrowseImageTip")}">${t("btnBrowseImage")}</button>
         </div>
       </div>
-      <div style="font-size:10.5px; color:var(--mute); margin-top:-4px; margin-bottom:6px;">${t("sceneFramesHint")}</div>
+      <div style="font-size:10.5px; color:var(--mute); margin-top:-4px; margin-bottom:6px;">${scIsRef ? t("sceneFramesRefHint") : t("sceneFramesHint")}</div>
 
       <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px;">
         <label class="check" style="font-size:12px;">
@@ -3168,6 +3205,7 @@ async function renderSingleScene(idx) {
         engine: engine,
         first_frame: sc.first_frame,
         last_frame: sc.last_frame,
+        image_mode: sc.image_mode || "first_frame",
         subject_name: sc.subject_name || "",
         dialogue: sc.dialogue || "",
         dialogue_lang: currentLang === "de" ? "German" : "English",
@@ -3458,6 +3496,7 @@ async function renderQuickClip() {
         seed: getEffectiveVideoSeed(),
         first_frame: state.quickClip.first_frame,
         last_frame: state.quickClip.last_frame,
+        image_mode: state.quickClip.image_mode || "first_frame",
         auto_sound: !!vmGetEl("chkQuickAudio")?.checked,
         audio_file: state.quickClip.audio_file,
         audio_start: parseFloat(vmGetEl("quickAudioStartSec")?.value) || 0.0,
@@ -4314,6 +4353,7 @@ async function renderLongClip() {
         seed: getEffectiveVideoSeed(),
         first_frame: state.longClip.first_frame,
         last_frame: state.longClip.last_frame,
+        image_mode: state.longClip.image_mode || "first_frame",
         audio_file: state.longClip.audio_file,
         audio_start: parseFloat(vmGetEl("longAudioStartSec")?.value) || 0.0,
         audio_volume: state.longClip.audio_volume ?? 1.0,
@@ -6100,6 +6140,31 @@ async function renderMorphClip() {
       showToast(String(err), "error");
     }
   };
+
+  function syncImageModeHints(target) {
+    const isLong = target === "long";
+    const sel = vmGetEl(isLong ? "longImageMode" : "quickImageMode");
+    const hint = vmGetEl(isLong ? "longImageModeHint" : "quickImageModeHint");
+    const mode = (sel?.value || (isLong ? state.longClip.image_mode : state.quickClip.image_mode) || "first_frame");
+    if (isLong) state.longClip.image_mode = mode === "reference" ? "reference" : "first_frame";
+    else state.quickClip.image_mode = mode === "reference" ? "reference" : "first_frame";
+    if (hint) {
+      hint.textContent = mode === "reference"
+        ? t("quickFramesRefHint")
+        : t(isLong ? "longFramesHint" : "quickFramesHint");
+    }
+  }
+  ["quick", "long"].forEach((target) => {
+    const sel = vmGetEl(target === "long" ? "longImageMode" : "quickImageMode");
+    if (sel) {
+      sel.addEventListener("change", () => {
+        syncImageModeHints(target);
+        saveUiState();
+      });
+    }
+  });
+  syncImageModeHints("quick");
+  syncImageModeHints("long");
 
   window.addEventListener("studio-module-changed", (ev) => {
     if (ev?.detail?.module === "video") {
