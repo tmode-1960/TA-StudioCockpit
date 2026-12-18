@@ -8527,10 +8527,15 @@
           if (justCameOnline) {
             window.__ieNeedsRestart = false;
             if (typeof window.checkIeModels === "function") window.checkIeModels();
-            ["mmRestartBanner", "nodesRestartBanner", "platoRestartBanner"].forEach((bid) => {
-              const b = document.getElementById(bid);
-              if (b) b.style.display = "none";
-            });
+            if (typeof window.clearModelsRestartState === "function") {
+              window.clearModelsRestartState();
+            } else {
+              ["mmRestartBanner", "nodesRestartBanner", "platoRestartBanner"].forEach((bid) => {
+                const b = document.getElementById(bid);
+                if (b) b.style.display = "none";
+              });
+            }
+            if (typeof window._vmRefreshObvpmStatus === "function") window._vmRefreshObvpmStatus();
           }
           updateLaunchButtonState(true);
           if (!data.busy) {
@@ -8795,6 +8800,14 @@
                 const ieHint = document.getElementById("ieRestartHint");
                 if (ieHint) ieHint.style.display = "none";
                 window.__ieNeedsRestart = false;
+                if (typeof window.clearModelsRestartState === "function") {
+                  window.clearModelsRestartState();
+                } else {
+                  ["mmRestartBanner", "nodesRestartBanner", "platoRestartBanner"].forEach((bid) => {
+                    const b = document.getElementById(bid);
+                    if (b) b.style.display = "none";
+                  });
+                }
                 checkComfyStatus();
                 try { await refreshPresetsFromComfy(); } catch (_) {}
                 try { await loadLLMModelsFromComfy(); } catch (_) {}
@@ -8802,6 +8815,7 @@
                   window.checkIeModels();
                   setTimeout(() => window.checkIeModels(), 2500);
                 }
+                if (typeof window._vmRefreshObvpmStatus === "function") window._vmRefreshObvpmStatus();
               }
             }
           } catch (err) {}
@@ -10142,15 +10156,20 @@
             btnEl.disabled = false;
             btnEl.textContent = origBtnText;
             if (bannerEl) bannerEl.style.display = "none";
-            ["mmRestartBanner", "nodesRestartBanner", "platoRestartBanner"].forEach((bid) => {
-              const b = document.getElementById(bid);
-              if (b) b.style.display = "none";
-            });
+            if (typeof window.clearModelsRestartState === "function") {
+              window.clearModelsRestartState();
+            } else {
+              ["mmRestartBanner", "nodesRestartBanner", "platoRestartBanner"].forEach((bid) => {
+                const b = document.getElementById(bid);
+                if (b) b.style.display = "none";
+              });
+              if (typeof window.refreshModelsModule === "function") window.refreshModelsModule();
+            }
+            if (typeof window._vmRefreshObvpmStatus === "function") window._vmRefreshObvpmStatus();
             showToast(st.message || "ComfyUI wurde neu gestartet!", "success");
             checkComfyStatus();
             refreshPresetsFromComfy();
             refreshPlatoKeysFromComfy();
-            if (typeof window.refreshModelsModule === "function") window.refreshModelsModule();
           } else if (st.status === "error") {
             clearInterval(poll);
             btnEl.disabled = false;

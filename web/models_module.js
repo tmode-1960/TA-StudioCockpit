@@ -1124,6 +1124,18 @@
     if (state.initialized) renderActiveSubTab();
   };
 
+  window.clearModelsRestartState = () => {
+    ["mmRestartBanner", "nodesRestartBanner", "platoRestartBanner"].forEach((bid) => {
+      const b = $(bid);
+      if (b) b.style.display = "none";
+    });
+    const hasActivePoll = Boolean(state.hfPollTimer || state.platoPollTimer || state.iePollTimer || state.vmPollTimer);
+    if (!hasActivePoll) {
+      setProgress(false, 0, "", "");
+    }
+    if (state.initialized) renderActiveSubTab();
+  };
+
   window.addEventListener("studio-module-changed", (e) => {
     if (e.detail && e.detail.module === "models") {
       initModelsModule();
