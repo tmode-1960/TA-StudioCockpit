@@ -241,7 +241,7 @@ def generate_wildcard_prompt(category: str = "") -> dict:
     mood = random.choice(wc.get("moods") or ["atmospheric and contemplative"])
     additional = random.choice(wc.get("additional_boosters") or [""])
 
-    positive = f"{subject[0].upper()}{subject[1:]}, {env}, {lighting}, {mood}, {camera}"
+    positive = f"{subject[:1].upper()}{subject[1:]}, {env}, {lighting}, {mood}, {camera}"
     return {
         "positive": positive,
         "additional": additional,

@@ -42,7 +42,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "4.29"
+APP_VERSION = "4.30"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -2181,7 +2181,6 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                 self.send_json({"status": "ok"})
             except Exception as e:
                 self.send_json({"error": str(e)}, status=400)
-            return
             return
         elif path == "/api/image-edit/run":
             self.handle_image_edit_run(post_body)
@@ -4807,7 +4806,6 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                             )
                         }, status=400)
                         return
-                        break
 
             self._sanitize_smart_llm_nodes(prompt_dict)
             prompt_id = client.queue_prompt(prompt_dict, workflow=wf_data)
@@ -6153,7 +6151,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                 comfy_root = norm
                 custom_nodes_dir = direct_cn
                 break
-            if os.path.isfile(os.path.join(norm, "main.py")) and os.path.isdir(os.path.join(norm, "nodes.py")):
+            if os.path.isfile(os.path.join(norm, "main.py")) and os.path.isfile(os.path.join(norm, "nodes.py")):
                 comfy_root = norm
                 custom_nodes_dir = direct_cn
                 break
@@ -7215,11 +7213,9 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
             self.end_headers()
             return
 
-        content_type = "image/png"
-        if filepath.lower().endswith(".jpg") or filepath.lower().endswith(".jpeg"):
-            content_type = "image/jpeg"
-        elif filepath.lower().endswith(".webp"):
-            content_type = "image/webp"
+        content_type, _ = mimetypes.guess_type(filepath)
+        if not content_type:
+            content_type = "application/octet-stream"
 
         self.send_response(200)
         self.send_header("Content-Type", content_type)

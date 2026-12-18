@@ -2,6 +2,15 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.30] – 2026-12-18
+### Code Quality & Reliability Polish (Low-Severity Fixes)
+- **Server & Build Watcher (`server.py`, `watch_build.py`):**
+  - Fixed ComfyUI root detection (`os.path.isfile("…/nodes.py")` instead of `os.path.isdir`), removed unreachable dead code (`return`/`break`), and used `mimetypes.guess_type()` for `/output/` `Content-Type` headers.
+  - Switched `watch_build.py` directory scanning from `os.scandir` to `os.walk` so nested frontend folders such as `web/music/` are watched too.
+- **Modules & Frontend Null Guards (`modules/`, `web/gallery_module.js`, `web/video_module.js`):**
+  - Guarded empty `subject` in `prompt_library.py` (`subject[:1].upper()`), kept range-download files open per worker in `updater.py` instead of reopening per 256 KB chunk, and tightened `/api/view` fallback filename matching in `music_service.py` to exact or `_{filename}` suffix matches.
+  - Updated `gallery_module.js` pagination offset to `state.items.length`, added null guards for `item.ext` in `gallery_module.js` and `x.name` in `video_module.js`.
+
 ## [v4.29] – 2026-12-18
 ### Stability, Performance & Security Hardening (Medium Findings)
 - **Server & LAN Mode (`server.py`):**

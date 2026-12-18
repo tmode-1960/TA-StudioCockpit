@@ -768,7 +768,7 @@
     state.loadingMore = true;
     const btn = $("btnGalLoadMore");
     if (btn) btn.disabled = true;
-    state.offset += state.limit;
+    state.offset = state.items.length;
     try {
       await fetchItems(true);
     } finally {
@@ -964,7 +964,7 @@
       img.onerror = () => {
         const art = document.createElement("div");
         art.className = "gal-audio-card-art";
-        art.innerHTML = `<span class="gal-audio-icon">🎵</span><span class="gal-audio-ext">${escapeHtml(item.ext.toUpperCase())}</span>`;
+        art.innerHTML = `<span class="gal-audio-icon">🎵</span><span class="gal-audio-ext">${escapeHtml((item.ext || "").toUpperCase())}</span>`;
         img.replaceWith(art);
       };
     }
@@ -976,12 +976,12 @@
     if (isVideo) {
       const vBadge = document.createElement("span");
       vBadge.className = "gal-video-badge";
-      vBadge.textContent = `🎬 ${item.ext.toUpperCase()}`;
+      vBadge.textContent = `🎬 ${(item.ext || "").toUpperCase()}`;
       media.appendChild(vBadge);
     } else if (isAudio) {
       const aBadge = document.createElement("span");
       aBadge.className = "gal-video-badge gal-audio-badge";
-      aBadge.textContent = `🎵 ${item.ext.toUpperCase()}`;
+      aBadge.textContent = `🎵 ${(item.ext || "").toUpperCase()}`;
       media.appendChild(aBadge);
     } else {
       const applyBtn = document.createElement("button");

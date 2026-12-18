@@ -2041,7 +2041,10 @@ function initTabs() {
         if (player && (!player.src || player.src.endsWith("/") || player.src === window.location.href)) {
           fetch("/api/video/media").then(r => r.json()).then(data => {
             if (data && data.items && data.items.length > 0) {
-              const latest = data.items.find(x => x.name.endsWith(".mp4") || x.name.endsWith(".webm"));
+              const latest = data.items.find(x => {
+                const n = (x && x.name) || "";
+                return n.endsWith(".mp4") || n.endsWith(".webm");
+              });
               if (latest) {
                 player.src = latest.url;
               }

@@ -47,14 +47,14 @@ def collect_snapshot() -> dict[str, tuple[int, int]]:
         full_dir = os.path.join(BASE_DIR, rel_dir)
         if not os.path.isdir(full_dir):
             continue
-        for entry in os.scandir(full_dir):
-            if not entry.is_file():
-                continue
-            _, ext = os.path.splitext(entry.name)
-            if ext.lower() in exts:
-                st = entry.stat()
-                rel_path = os.path.join(rel_dir, entry.name)
-                snapshot[rel_path] = (st.st_mtime_ns, st.st_size)
+        for root, _, files in os.walk(full_dir):
+            for fname in files:
+                _, ext = os.path.splitext(fname)
+                if ext.lower() in exts:
+                    full_path = os.path.join(root, fname)
+                    st = os.stat(full_path)
+                    rel_path = os.path.relpath(full_path, BASE_DIR)
+                    snapshot[rel_path] = (st.st_mtime_ns, st.st_size)
 
     return snapshot
 

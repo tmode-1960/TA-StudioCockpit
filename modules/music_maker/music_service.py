@@ -5244,7 +5244,7 @@ class _MusicHandlerProxy:
                         if os.path.isfile(cand_path):
                             return self._stream_local_file(cand_path, target_fn, query)
                         for rf in os.listdir(cand_dir):
-                            if rf == target_fn or rf.endswith(f"_{target_fn}") or rf.endswith(target_fn):
+                            if rf == target_fn or rf.endswith(f"_{target_fn}"):
                                 cand_path = os.path.join(cand_dir, rf)
                                 if os.path.isfile(cand_path):
                                     return self._stream_local_file(cand_path, rf, query)

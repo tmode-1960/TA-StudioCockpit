@@ -434,24 +434,24 @@ def _download_update_archive(
                         raise RuntimeError(f"Expected HTTP 206 for range request, got {r_resp.status}")
                     offset = start
                     received = 0
-                    while True:
-                        chunk = r_resp.read(262144)
-                        if not chunk:
-                            break
-                        if received + len(chunk) > expected:
-                            chunk = chunk[: expected - received]
-                        if not chunk:
-                            break
-                        with write_lock:
-                            with open(archive_path, "r+b") as out_fh:
+                    with open(archive_path, "r+b") as out_fh:
+                        while True:
+                            chunk = r_resp.read(262144)
+                            if not chunk:
+                                break
+                            if received + len(chunk) > expected:
+                                chunk = chunk[: expected - received]
+                            if not chunk:
+                                break
+                            with write_lock:
                                 out_fh.seek(offset)
                                 out_fh.write(chunk)
-                        offset += len(chunk)
-                        received += len(chunk)
-                        with progress_lock:
-                            range_done[idx] = received
-                            pct = min(75, 5 + int((sum(range_done) / total) * 70))
-                            _set_install_state(progress=pct)
+                            offset += len(chunk)
+                            received += len(chunk)
+                            with progress_lock:
+                                range_done[idx] = received
+                                pct = min(75, 5 + int((sum(range_done) / total) * 70))
+                                _set_install_state(progress=pct)
                     if received != expected:
                         raise RuntimeError(f"Incomplete range {start}-{end}: {received}/{expected} bytes")
                     return
