@@ -432,7 +432,28 @@ def _download_file_highspeed(
     t_start = time.time()
     last_speed_time = [t_start]
     last_speed_bytes = [base_downloaded_ref[0]]
+    ema_speed = [None]
     meta_file = temp_dest + ".meta.json"
+
+    def _record_progress_locked(n: int) -> None:
+        base_downloaded_ref[0] += n
+        now = time.time()
+        dt = now - last_speed_time[0]
+        if dt >= 0.75:
+            instant = (base_downloaded_ref[0] - last_speed_bytes[0]) / dt / (1024 * 1024)
+            instant = max(0.0, instant)
+            if ema_speed[0] is None:
+                ema_speed[0] = instant
+            else:
+                ema_speed[0] = 0.3 * instant + 0.7 * ema_speed[0]
+            download_state["speed_mbps"] = round(ema_speed[0], 2)
+            last_speed_time[0] = now
+            last_speed_bytes[0] = base_downloaded_ref[0]
+        download_state["downloaded_bytes"] = base_downloaded_ref[0]
+        if total_job_bytes > 0:
+            download_state["progress_pct"] = round(
+                min(100.0, (base_downloaded_ref[0] / total_job_bytes) * 100), 1
+            )
 
     if supports_ranges and file_size > (chunk_size * 2):
         completed_chunks = set()
@@ -474,6 +495,8 @@ def _download_file_highspeed(
 
         with stats_lock:
             base_downloaded_ref[0] += already_credited_bytes
+            last_speed_time[0] = time.time()
+            last_speed_bytes[0] = base_downloaded_ref[0]
             if total_job_bytes > 0:
                 download_state["progress_pct"] = round(
                     min(100.0, (base_downloaded_ref[0] / total_job_bytes) * 100), 1
@@ -507,19 +530,7 @@ def _download_file_highspeed(
                                 with stats_lock:
                                     n = len(buf)
                                     chunk_bytes_added += n
-                                    base_downloaded_ref[0] += n
-                                    now = time.time()
-                                    dt = now - last_speed_time[0]
-                                    if dt >= 0.25:
-                                        speed = (base_downloaded_ref[0] - last_speed_bytes[0]) / dt / (1024 * 1024)
-                                        download_state["speed_mbps"] = round(max(0.0, speed), 2)
-                                        last_speed_time[0] = now
-                                        last_speed_bytes[0] = base_downloaded_ref[0]
-                                    download_state["downloaded_bytes"] = base_downloaded_ref[0]
-                                    if total_job_bytes > 0:
-                                        download_state["progress_pct"] = round(
-                                            min(100.0, (base_downloaded_ref[0] / total_job_bytes) * 100), 1
-                                        )
+                                    _record_progress_locked(n)
 
                     with stats_lock:
                         completed_chunks.add(c_idx)
@@ -586,20 +597,7 @@ def _download_file_highspeed(
                         break
                     out_f.write(buf)
                     with stats_lock:
-                        n = len(buf)
-                        base_downloaded_ref[0] += n
-                        now = time.time()
-                        dt = now - last_speed_time[0]
-                        if dt >= 0.25:
-                            speed = (base_downloaded_ref[0] - last_speed_bytes[0]) / dt / (1024 * 1024)
-                            download_state["speed_mbps"] = round(speed, 2)
-                            last_speed_time[0] = now
-                            last_speed_bytes[0] = base_downloaded_ref[0]
-                        download_state["downloaded_bytes"] = base_downloaded_ref[0]
-                        if total_job_bytes > 0:
-                            download_state["progress_pct"] = round(
-                                min(100.0, (base_downloaded_ref[0] / total_job_bytes) * 100), 1
-                            )
+                        _record_progress_locked(len(buf))
 
     if download_state.get("cancel_requested"):
         return

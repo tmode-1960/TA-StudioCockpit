@@ -2,6 +2,12 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.27] – 2026-12-18
+### Models Manager — Smoothed Download Speed Calculation
+- **EMA Speed Averaging & Resume Baseline (`modules/video_maker.py`):**
+  - Replaced the unsmoothed `0.25 s` instantaneous throughput calculation in `_download_file_highspeed()` with a shared `_record_progress_locked()` helper using a `0.75 s` sampling window and an exponential moving average (`0.3 * instant + 0.7 * prev`) across both multi-part and single-stream downloads, eliminating TCP socket-buffer burst spikes above the user's real line rate.
+  - Reset `last_speed_time` and `last_speed_bytes` after crediting already-completed resume chunks (`already_credited_bytes`) so resumed downloads do not produce an initial speed spike.
+
 ## [v4.26] – 2026-12-18
 ### Models Manager — Fix VideoMaker & Plato's Key Text Encoder Downloads
 - **Download Endpoint Multi-Model Support (`modules/video_maker.py`):**
