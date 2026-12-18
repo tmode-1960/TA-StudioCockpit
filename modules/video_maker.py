@@ -895,6 +895,26 @@ def handle_get(handler, path: str, parsed) -> bool:
         _send_json(handler, {"ok": True, **data})
         return True
 
+    elif path == "/api/video/obvpm/status":
+        comfy_cfg_dir = load_config().get("comfy_dir", "")
+        comfy = _get_comfy()
+        online = comfy.is_alive()
+        prereq = comfy.check_obvpm_prerequisites(comfy_cfg_dir) if online else {
+            "ok": False,
+            "missing_nodes": ["H3Timeline", "H3MCtxApplyPins", "H3TrimAndSaveVideoWithMCtx"],
+            "has_result_preview": False,
+            "has_vram_headroom": False,
+            "has_latent_upscaler": False,
+            "conflicts": [],
+        }
+        _send_json(handler, {
+            "ok": True,
+            "comfy_online": online,
+            **prereq,
+            "projects": _list_obvpm_projects(),
+        })
+        return True
+
     return False
 
 
@@ -1852,6 +1872,144 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
         )
         t.start()
         _send_json(handler, {"ok": True, "message": "Storyboard-Rendering gestartet.", "engine": engine})
+        return True
+
+    elif path == "/api/video/render_obvpm_chain":
+        if active_job["is_running"]:
+            _send_json(handler, {"ok": False, "error": msg_job_running()}, status=400)
+            return True
+
+        scenes = body.get("scenes", [])
+        if not scenes:
+            _send_json(handler, {"ok": False, "error": msg_no_scenes()}, status=400)
+            return True
+
+        comfy = _get_comfy()
+        if not comfy.is_alive():
+            _send_json(handler, {"ok": False, "error": msg_comfy_offline()}, status=400)
+            return True
+
+        comfy_cfg_dir = load_config().get("comfy_dir", "")
+        prereq = comfy.check_obvpm_prerequisites(comfy_cfg_dir)
+        if not prereq.get("ok"):
+            miss = ", ".join(prereq.get("missing_nodes") or [])
+            _send_json(handler, {
+                "ok": False,
+                "error": f"OBVPM Timeline Nodes fehlen ({miss}). Bitte unter Models → Nodes 'comfyui-obvpm-timeline' installieren und ComfyUI neu starten.",
+            }, status=400)
+            return True
+
+        raw_project = str(body.get("project") or body.get("title") or "obvpm_film01").strip()
+        project = _sanitize_obvpm_project(raw_project)
+        title = str(body.get("title") or project).strip()
+        resolution = str(body.get("resolution") or "544p").strip()
+        fps = int(body.get("fps") or 24)
+        seed = int(body.get("seed") if body.get("seed") is not None else 424242)
+        randomize_seed = bool(body.get("randomize_seed", False))
+        overlap_window = max(5, min(97, int(body.get("overlap_window") or 39)))
+        default_duration = max(2.0, min(20.0, float(body.get("default_duration") or 8.0)))
+        resume = bool(body.get("resume", False))
+        start_scene = max(1, int(body.get("start_scene") or 1))
+        turbo = bool(body.get("turbo", True))
+        turbo_mode = str(body.get("turbo_mode") or "").strip()
+        prefer_4step = bool(body.get("prefer_4step", True))
+        auto_upscale = bool(body.get("auto_upscale", False))
+        upscale_engine = str(body.get("upscale_engine", "ffmpeg") or "ffmpeg").strip().lower()
+        upscale_target = normalize_upscale_target(body.get("upscale_target", "1080p"))
+        bgm_path = str(body.get("bgm_path") or "").strip()
+        lut = str(body.get("lut") or "").strip()
+        plato_key = str(body.get("plato_key") or "").strip()
+        crf = max(0, min(51, int(body.get("crf") or 19)))
+
+        existing_seq: List[str] = []
+        start_index = 0
+        if resume:
+            meta = _load_obvpm_project_meta(project)
+            existing_seq = list(meta.get("sequence") or [])
+            if start_scene > 1:
+                start_index = start_scene - 1
+                existing_seq = existing_seq[:start_index]
+            else:
+                start_index = len(existing_seq)
+
+        active_job["is_running"] = True
+        active_job["type"] = "obvpm_chain"
+        active_job["stage"] = f"Initialisiere OBVPM-Kette ({project})..."
+        active_job["error"] = None
+        active_job["cancel_requested"] = False
+        active_job["start_time"] = time.time()
+        active_job["progress_pct"] = 0
+        active_job["elapsed_sec"] = 0
+        active_job["duration_formatted"] = ""
+        active_job["total_segments"] = len(scenes)
+        active_job["current_segment"] = start_index
+
+        threading.Thread(
+            target=_render_obvpm_chain_worker,
+            kwargs={
+                "project": project,
+                "scenes": scenes,
+                "title": title,
+                "resolution": resolution,
+                "fps": fps,
+                "seed": seed,
+                "randomize_seed": randomize_seed,
+                "overlap_window": overlap_window,
+                "default_duration": default_duration,
+                "existing_sequence": existing_seq,
+                "start_index": start_index,
+                "turbo": turbo,
+                "turbo_mode": turbo_mode,
+                "prefer_4step": prefer_4step,
+                "auto_upscale": auto_upscale,
+                "upscale_engine": upscale_engine,
+                "upscale_target": upscale_target,
+                "bgm_path": bgm_path,
+                "lut": lut,
+                "plato_key": plato_key,
+                "crf": crf,
+            },
+            daemon=True,
+        ).start()
+        _send_json(handler, {
+            "ok": True,
+            "project": project,
+            "resume": resume,
+            "start_scene": start_index + 1,
+            "message": f"OBVPM-Kette '{project}' gestartet.",
+        })
+        return True
+
+    elif path == "/api/video/obvpm/export":
+        raw_project = str(body.get("project") or "").strip()
+        project = _sanitize_obvpm_project(raw_project)
+        meta = _load_obvpm_project_meta(project)
+        sequence = body.get("sequence") or meta.get("sequence") or []
+        if not sequence:
+            _send_json(handler, {"ok": False, "error": f"Keine gespeicherten Clips für Projekt '{project}' gefunden."}, status=400)
+            return True
+        crf = max(0, min(51, int(body.get("crf") or 19)))
+        out_name = sanitize_video_title(body.get("title") or f"{project}_export", default_prefix="obvpm_export")
+        out_path = os.path.join(get_output_dir(), out_name)
+        ok_exp, exp_res, rel_export = _get_comfy().export_obvpm_sequence(
+            project=project,
+            sequence=sequence,
+            dest_path=out_path,
+            crf=crf,
+            export_prefix="export",
+            level_lock=bool(body.get("level_lock", True)),
+            crossfade=bool(body.get("crossfade", True)),
+            audio_declick=bool(body.get("audio_declick", False)),
+        )
+        if not ok_exp:
+            _send_json(handler, {"ok": False, "error": exp_res}, status=500)
+            return True
+        _send_json(handler, {
+            "ok": True,
+            "video_url": f"/api/video/output/{os.path.basename(exp_res)}",
+            "path": exp_res,
+            "comfy_export_path": rel_export,
+        })
         return True
 
     elif path == "/api/video/upscale":
@@ -3720,5 +3878,233 @@ def _generate_storyboard_template(idea: str, shot_count: int, vibe: str) -> List
         })
 
     return segments
+
+
+# ---------------------------------------------------------------------------
+# OBVPM Timeline Project Persistence & Background Worker
+# ---------------------------------------------------------------------------
+def _obvpm_projects_dir() -> str:
+    d = os.path.join(DATA_DIR or os.getcwd(), "obvpm_projects")
+    os.makedirs(d, exist_ok=True)
+    return d
+
+
+def _sanitize_obvpm_project(raw_name: str) -> str:
+    cleaned = re.sub(r"[^a-zA-Z0-9_\-]", "_", str(raw_name or "obvpm_film01")).strip("_")
+    return cleaned or "obvpm_film01"
+
+
+def _obvpm_meta_path(project: str) -> str:
+    return os.path.join(_obvpm_projects_dir(), f"{_sanitize_obvpm_project(project)}.json")
+
+
+def _load_obvpm_project_meta(project: str) -> dict:
+    safe = _sanitize_obvpm_project(project)
+    meta_file = _obvpm_meta_path(safe)
+    data = _read_config_json(meta_file) or {}
+    if not data.get("sequence"):
+        # Also detect an existing auto_sequence.txt written by h3_autorun.py
+        try:
+            c_out = _get_comfy().get_comfy_output_dir()
+            if c_out:
+                seq_txt = os.path.join(c_out, safe, "auto_sequence.txt")
+                if os.path.isfile(seq_txt):
+                    with open(seq_txt, "r", encoding="utf-8") as f:
+                        seq = [ln.strip() for ln in f if ln.strip() and not ln.strip().startswith("#")]
+                    if seq:
+                        data = {
+                            "project": safe,
+                            "sequence": seq,
+                            "updated_at": os.path.getmtime(seq_txt),
+                        }
+        except Exception:
+            pass
+    return data
+
+
+def _save_obvpm_project_meta(project: str, sequence: List[str], scene_count: int = 0, last_output: str = "") -> None:
+    safe = _sanitize_obvpm_project(project)
+    payload = {
+        "project": safe,
+        "sequence": [str(s).replace("\\", "/").strip() for s in sequence if str(s).strip()],
+        "completed_scenes": len(sequence),
+        "total_scenes": max(len(sequence), int(scene_count or 0)),
+        "last_output": last_output,
+        "updated_at": time.time(),
+    }
+    try:
+        _atomic_write_json(_obvpm_meta_path(safe), payload)
+    except Exception as ex:
+        print(f"[OBVPM] Project metadata save failed: {ex}")
+
+    # Mirror auto_sequence.txt into ComfyUI output/<project>/ for compatibility with h3_autorun.py & timeline UI
+    try:
+        c_out = _get_comfy().get_comfy_output_dir()
+        if c_out and os.path.isdir(c_out):
+            proj_dir = os.path.join(c_out, safe)
+            os.makedirs(proj_dir, exist_ok=True)
+            with open(os.path.join(proj_dir, "auto_sequence.txt"), "w", encoding="utf-8") as f:
+                f.write("\n".join(payload["sequence"]) + ("\n" if payload["sequence"] else ""))
+    except Exception:
+        pass
+
+
+def _list_obvpm_projects() -> List[dict]:
+    items: Dict[str, dict] = {}
+    pdir = _obvpm_projects_dir()
+    try:
+        for fn in os.listdir(pdir):
+            if fn.lower().endswith(".json"):
+                d = _read_config_json(os.path.join(pdir, fn))
+                if d and d.get("project"):
+                    items[d["project"]] = d
+    except Exception:
+        pass
+    # Also scan ComfyUI output folder for auto_sequence.txt projects created outside Cockpit
+    try:
+        c_out = _get_comfy().get_comfy_output_dir()
+        if c_out and os.path.isdir(c_out):
+            for entry in os.listdir(c_out):
+                if entry in items:
+                    continue
+                seq_txt = os.path.join(c_out, entry, "auto_sequence.txt")
+                if os.path.isfile(seq_txt):
+                    with open(seq_txt, "r", encoding="utf-8") as f:
+                        seq = [ln.strip() for ln in f if ln.strip() and not ln.strip().startswith("#")]
+                    if seq:
+                        items[entry] = {
+                            "project": entry,
+                            "sequence": seq,
+                            "completed_scenes": len(seq),
+                            "total_scenes": len(seq),
+                            "updated_at": os.path.getmtime(seq_txt),
+                        }
+    except Exception:
+        pass
+    return sorted(items.values(), key=lambda x: float(x.get("updated_at") or 0), reverse=True)
+
+
+def _render_obvpm_chain_worker(
+    project: str,
+    scenes: List[dict],
+    title: str = "",
+    resolution: str = "544p",
+    fps: int = 24,
+    seed: int = 424242,
+    randomize_seed: bool = False,
+    overlap_window: int = 39,
+    default_duration: float = 8.0,
+    existing_sequence: Optional[List[str]] = None,
+    start_index: int = 0,
+    turbo: bool = True,
+    turbo_mode: str = "",
+    prefer_4step: bool = True,
+    auto_upscale: bool = False,
+    upscale_engine: str = "ffmpeg",
+    upscale_target: str = "1080p",
+    bgm_path: str = "",
+    lut: str = "",
+    plato_key: str = "",
+    crf: int = 19,
+):
+    global active_job
+    t_start = time.time()
+    lut_path = resolve_lut_file(lut)
+    film_name = sanitize_video_title(title or project, default_prefix="obvpm_film")
+    film_path = os.path.join(get_output_dir(), film_name)
+
+    try:
+        resolved_scenes = []
+        for sc in scenes:
+            sc_copy = dict(sc)
+            if sc.get("first_frame"):
+                sc_copy["first_frame"] = resolve_image_file(sc.get("first_frame"))
+            if sc.get("last_frame"):
+                sc_copy["last_frame"] = resolve_image_file(sc.get("last_frame"))
+            if sc.get("audio_file"):
+                sc_copy["audio_file"] = resolve_audio_file(sc.get("audio_file"))
+            resolved_scenes.append(sc_copy)
+
+        def _seq_cb(seq_list: List[str], done_count: int):
+            active_job["current_segment"] = done_count
+            _save_obvpm_project_meta(project, seq_list, scene_count=len(scenes))
+
+        def _progress_cb(pct, msg):
+            if active_job.get("cancel_requested"):
+                raise InterruptedError("Generierung wurde vom Benutzer abgebrochen.")
+            active_job["progress_pct"] = min(94, int(pct))
+            active_job["elapsed_sec"] = round(time.time() - t_start, 1)
+            active_job["stage"] = str(msg)
+
+        comfy_cfg_dir = load_config().get("comfy_dir", "")
+        ok, res_path, final_seq = _get_comfy().render_obvpm_chain(
+            project=project,
+            scenes=resolved_scenes,
+            resolution=resolution,
+            seed=seed,
+            dest_path=film_path,
+            existing_sequence=existing_sequence,
+            start_index=start_index,
+            overlap_window=overlap_window,
+            default_duration=default_duration,
+            turbo=turbo,
+            turbo_mode=turbo_mode,
+            prefer_4step=prefer_4step,
+            randomize_seed=randomize_seed,
+            plato_key=plato_key,
+            image_mode="reference",
+            crf=crf,
+            configured_comfy_dir=comfy_cfg_dir,
+            sequence_save_cb=_seq_cb,
+            progress_callback=_progress_cb,
+            cancel_check=lambda: bool(active_job.get("cancel_requested")),
+        )
+        if final_seq:
+            _save_obvpm_project_meta(project, final_seq, scene_count=len(scenes), last_output=(film_name if ok else ""))
+        if not ok:
+            raise Exception(res_path)
+
+        use_ai_upscale = auto_upscale and upscale_engine in ("seedvr2", "relayvsr")
+        if (auto_upscale and not use_ai_upscale) or (bgm_path and os.path.isfile(bgm_path)) or lut_path:
+            active_job["stage"] = "Post-Processing OBVPM-Film..."
+            post_name = f"final_{film_name}"
+            post_path = os.path.join(get_output_dir(), post_name)
+            ok_s, _msg = concat_segments(
+                [film_path],
+                post_path,
+                upscale_1080p=(auto_upscale and not use_ai_upscale),
+                bgm_path=bgm_path if bgm_path and os.path.isfile(bgm_path) else None,
+                lut_path=lut_path,
+                upscale_target=upscale_target,
+            )
+            if ok_s:
+                film_path = post_path
+                film_name = post_name
+
+        if use_ai_upscale and os.path.isfile(film_path):
+            active_job["stage"] = f"AI-Upscaling ({upscale_engine.upper()}) auf {upscale_target.upper()}..."
+            apply_upscale_if_requested(
+                video_path=film_path,
+                upscale_engine=upscale_engine,
+                upscale_target=upscale_target,
+                fps=fps,
+                progress_cb=lambda pct, msg: active_job.update({"progress_pct": max(90, min(99, int(pct))), "stage": msg}),
+                cancel_cb=lambda: bool(active_job.get("cancel_requested")),
+            )
+
+        elapsed_sec = round(time.time() - t_start, 1)
+        mins = int(elapsed_sec // 60)
+        secs = int(elapsed_sec % 60)
+        active_job["elapsed_sec"] = elapsed_sec
+        active_job["duration_formatted"] = f"{mins} Min. {secs} Sek." if mins > 0 else f"{secs} Sekunden"
+        active_job["progress_pct"] = 100
+        active_job["stage"] = "done"
+        active_job["output_file"] = f"/api/video/output/{film_name}"
+    except Exception as ex:
+        active_job["error"] = str(ex)
+        active_job["stage"] = "error"
+    finally:
+        active_job["is_running"] = False
+
 
 

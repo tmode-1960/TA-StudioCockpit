@@ -587,6 +587,48 @@ KNOWN_VIDEO_MODELS: Dict[str, dict] = {
         "recommended_for": ["8gb", "12gb", "16gb", "24gb"],
     },
 
+    # --- MiniMax H3 Optional OBVPM Timeline / Ref2V Turbo & Latent Upscaler ---
+    "minimax_h3_ref2v_turbo_4step_v1.0_768p_comfyui_bf16.safetensors": {
+        "name": "minimax_h3_ref2v_turbo_4step_v1.0_768p_comfyui_bf16.safetensors",
+        "title": "MiniMax H3 Ref2V 4-Step Turbo LoRA (BF16 • Optional)",
+        "description": "Schnelle 4-Step Ref2V-Beschleunigung für OBVPM-Timeline-Szenenketten (LightX2V)",
+        "description_en": "Fast 4-step Ref2V turbo acceleration for OBVPM Timeline scene chains (LightX2V)",
+        "directory": "loras",
+        "alt_directories": ["loras"],
+        "comfy_category": "loras",
+        "size_gb": 1.96,
+        "url": "https://huggingface.co/lightx2v/Minimax-h3-Turbo/resolve/main/minimax_h3_ref2v_turbo_4step_v1.0_768p_comfyui_bf16.safetensors",
+        "tier": "minimax_h3",
+        "optional": True,
+        "recommended_for": ["8gb", "12gb", "16gb", "24gb"],
+        "alternatives": [
+            "minimax_h3_ref2v_turbo_4step_v1.0_768p_comfyui_bf16.safetensors",
+            "minimax_h3_ref2v_turbo_4step_v0.1_comfyui_bf16.safetensors",
+            "minimax_h3_ref2v_lightx2v_turbo_4step_v0.1_resized_avg_rank_20_bf16.safetensors",
+            "minimax_h3_ref2v_turbo_fusion_4step_v1.0_lite_r32_pruned_comfyui.safetensors",
+            "minimax_h3_turbo_4step_comfyui_pruned.safetensors",
+            "minimax_h3_DMAD_4step_full_lora_avg_rank_39_bf16.safetensors",
+        ],
+    },
+    "minimax_h3_latent_upscaler_3d_conv_v1_fp16.safetensors": {
+        "name": "minimax_h3_latent_upscaler_3d_conv_v1_fp16.safetensors",
+        "title": "MiniMax H3 3D Latent Upscaler (FP16 • Optional)",
+        "description": "Optionale Gewichte für LBH-123-AI MinimaxH3LatentUpscaler3D (One-Pass Latent-Upscale)",
+        "description_en": "Optional weights for LBH-123-AI MinimaxH3LatentUpscaler3D (one-pass latent upscale)",
+        "directory": "latent_upscale_models",
+        "alt_directories": ["latent_upscale_models"],
+        "comfy_category": "latent_upscale_models",
+        "size_gb": 0.9,
+        "url": "https://huggingface.co/LBH-123-AI/Minimax_h3_latent_Upscaler/resolve/main/minimax_h3_latent_upscaler_3d_conv_v1/minimax_h3_latent_upscaler_3d_conv_v1_fp16.safetensors",
+        "tier": "minimax_h3",
+        "optional": True,
+        "recommended_for": ["12gb", "16gb", "24gb"],
+        "alternatives": [
+            "minimax_h3_latent_upscaler_3d_conv_v1_fp16.safetensors",
+            "minimax_h3_latent_upscaler_3d_conv_v1_bf16.safetensors",
+        ],
+    },
+
     # --- RelayVSR AI 2x Video Upscaler ---
     "relayvsr_x2_lightx2v_int8_convrot.safetensors": {
         "name": "relayvsr_x2_lightx2v_int8_convrot.safetensors",

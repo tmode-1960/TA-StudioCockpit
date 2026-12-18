@@ -813,8 +813,10 @@
         return;
       }
       const packs = Array.isArray(nodesRes.all_packs) ? nodesRes.all_packs : [];
+      const optPacks = Array.isArray(nodesRes.optional_packs) ? nodesRes.optional_packs : [];
+      const conflicts = Array.isArray(nodesRes.node_conflicts) ? nodesRes.node_conflicts : [];
       const missingIds = packs.filter((p) => !p.installed).map((p) => p.id);
-      const packRows = packs.map((p) => {
+      const renderPackRow = (p) => {
         const desc = de ? (p.description_de || "") : (p.description_en || "");
         const badge = p.installed
           ? `<span class="mm-badge-ok">${de ? "✓ Installiert" : "✓ Installed"}</span>`
@@ -822,18 +824,50 @@
         const missText = !p.installed && Array.isArray(p.missing_nodes) && p.missing_nodes.length
           ? `<span class="mm-item-size" style="color:var(--warn,#f59e0b)">${de ? "Fehlt" : "Missing"}: ${escapeHtml(p.missing_nodes.slice(0, 3).join(", "))}${p.missing_nodes.length > 3 ? ` +${p.missing_nodes.length - 3}` : ""}</span>`
           : `<span class="mm-item-size">${p.total_nodes || 0} Nodes</span>`;
+        const hintHtml = desc
+          ? `<div style="font-size:11px;color:var(--mute);margin-top:2px;">${escapeHtml(desc)}</div>`
+          : "";
         return `
           <div class="mm-item-row ${p.installed ? "installed" : ""}">
-            <div class="mm-item-left">
-              <span class="mm-role-badge">${p.required ? (de ? "Pflicht" : "Required") : "Optional"}</span>
-              <span class="mm-item-name" title="${escapeHtml(desc)}">${escapeHtml(p.name)}</span>
+            <div class="mm-item-left" style="flex-direction:column;align-items:flex-start;gap:2px;">
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span class="mm-role-badge">${p.required ? (de ? "Pflicht" : "Required") : "Optional"}</span>
+                <span class="mm-item-name" title="${escapeHtml(desc)}">${escapeHtml(p.name)}</span>
+              </div>
+              ${hintHtml}
             </div>
             <div class="mm-item-right">
               ${missText}
               ${badge}
             </div>
           </div>`;
-      }).join("");
+      };
+      const packRows = packs.map(renderPackRow).join("");
+      const optPackRows = optPacks.map(renderPackRow).join("");
+      const optSectionHtml = optPacks.length ? `
+        <div class="mm-card">
+          <div class="mm-card-hdr"><span>🎬 ${de ? "Optionale Node-Pakete (Video / OBVPM Timeline / Plato's Keys)" : "Optional Node Packs (Video / OBVPM Timeline / Plato's Keys)"}</span><span style="font-size:12px;color:var(--mute);font-weight:400">${de ? "1-Klick-Installation (WSL & natives Windows)" : "1-click install (WSL & native Windows)"}</span></div>
+          <div class="mm-items-list">${optPackRows}</div>
+        </div>` : "";
+      const conflictHtml = conflicts.length ? `
+        <div class="mm-card" style="border-color: rgba(245, 158, 11, 0.45);">
+          <div class="mm-card-hdr"><span>⚠️ ${de ? "Kompatibilitäts-Hinweise (MiniMax H3)" : "Compatibility Notices (MiniMax H3)"}</span></div>
+          <div class="mm-items-list">
+            ${conflicts.map((c) => {
+              const color = c.severity === "error" ? "#ef4444" : "#f59e0b";
+              const msg = de ? (c.message_de || "") : (c.message_en || "");
+              return `<div class="mm-item-row" style="border-left:3px solid ${color};">
+                <div class="mm-item-left" style="flex-direction:column;align-items:flex-start;gap:3px;">
+                  <div style="display:flex;align-items:center;gap:8px;">
+                    <span class="mm-role-badge" style="background:${color}22;color:${color};border-color:${color}55;">${c.severity === "error" ? (de ? "Konflikt" : "Conflict") : (de ? "Hinweis" : "Notice")}</span>
+                    <span class="mm-item-name">${escapeHtml(c.title || c.id)}</span>
+                  </div>
+                  <div style="font-size:11.5px;color:var(--mute);">${escapeHtml(msg)}</div>
+                </div>
+              </div>`;
+            }).join("")}
+          </div>
+        </div>` : "";
 
       const aceMissing = Array.isArray(musicSt?.ace_missing) ? musicSt.ace_missing : [];
       const aceNodeMissing = aceMissing.some((m) => String(m).includes("AceMusicFlashGenerateABC"));
@@ -860,10 +894,12 @@
           <span style="font-size:12.5px;color:var(--mute);">${missingIds.length === 0 ? (de ? "✅ Alle erforderlichen Custom-Node-Pakete sind installiert." : "✅ All required custom node packs are installed.") : (de ? `⚠️ ${missingIds.length} Node-Paket(e) fehlen.` : `⚠️ ${missingIds.length} node pack(s) missing.`)}</span>
           ${missingIds.length > 0 ? `<button type="button" class="btn-primary" id="mmBtnNodesInstallAll">⬇ ${de ? "Alle fehlenden installieren" : "Install Missing"}</button>` : ""}
         </div>
+        ${conflictHtml}
         <div class="mm-card">
           <div class="mm-card-hdr"><span>🧩 ${de ? "App Custom-Node-Pakete" : "App Custom Node Packs"}</span><span style="font-size:12px;color:var(--mute);font-weight:400">${escapeHtml(nodesRes.paths?.custom_nodes_dir || "")}</span></div>
           <div class="mm-items-list">${packRows}</div>
         </div>
+        ${optSectionHtml}
         ${aceCoreHtml}`;
 
       async function runNodeInstall(packIds, btnEl) {

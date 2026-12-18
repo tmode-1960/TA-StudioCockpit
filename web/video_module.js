@@ -3250,21 +3250,25 @@ async function renderAllScenes(engine = "comfyui") {
     return;
   }
 
+  const useObvpm = engine === "comfyui" && Boolean(vmGetEl("obvpmEnabled")?.checked);
+
   if (engine === "comfyui") {
+    const modeLabelDe = useObvpm ? "als nahtlose OBVPM-Latent-Kette" : "über ComfyUI";
+    const modeLabelEn = useObvpm ? "as a seamless OBVPM latent chain" : "via ComfyUI";
     const isConfirmed = await showConfirm({
-      title: currentLang === "de" ? "Storyboard rendern?" : "Render Storyboard?",
+      title: currentLang === "de" ? (useObvpm ? "OBVPM-Kette rendern?" : "Storyboard rendern?") : (useObvpm ? "Render OBVPM Chain?" : "Render Storyboard?"),
       message: currentLang === "de"
-        ? `Möchtest du alle ${state.scenes.length} Szenen des Storyboards über ComfyUI rendern?`
-        : `Do you want to render all ${state.scenes.length} storyboard scenes via ComfyUI?`,
-      confirmText: currentLang === "de" ? "✨ Ja, Storyboard rendern" : "✨ Yes, Render Storyboard",
+        ? `Möchtest du alle ${state.scenes.length} Szenen des Storyboards ${modeLabelDe} rendern?`
+        : `Do you want to render all ${state.scenes.length} storyboard scenes ${modeLabelEn}?`,
+      confirmText: currentLang === "de" ? (useObvpm ? "🔗 Ja, OBVPM-Kette rendern" : "✨ Ja, Storyboard rendern") : (useObvpm ? "🔗 Yes, Render OBVPM Chain" : "✨ Yes, Render Storyboard"),
       cancelText: currentLang === "de" ? "Abbrechen" : "Cancel",
       danger: false,
-      icon: "🎬"
+      icon: useObvpm ? "🔗" : "🎬"
     });
     if (!isConfirmed) return;
   }
 
-  if (engine === "comfyui") {
+  if (engine === "comfyui" && !useObvpm) {
     const isReady = await ensureDirectorReady();
     if (!isReady) return;
   }
@@ -3293,24 +3297,52 @@ async function renderAllScenes(engine = "comfyui") {
   const musicStyle = (vmGetEl("storyboardMusicStyleInput")?.value || "").trim();
 
   try {
-    const res = await fetch("/api/video/render_storyboard", {
+    const obvpmProject = (vmGetEl("obvpmProjectInput")?.value || filmTitle || "obvpm_film01").trim();
+    const obvpmOverlap = Math.max(5, Math.min(97, parseInt(vmGetEl("obvpmOverlapInput")?.value, 10) || 39));
+    const obvpmResume = Boolean(vmGetEl("obvpmResume")?.checked);
+    const obvpmStartScene = Math.max(1, parseInt(vmGetEl("obvpmStartSceneInput")?.value, 10) || 1);
+    const endpoint = useObvpm ? "/api/video/render_obvpm_chain" : "/api/video/render_storyboard";
+    const reqBody = useObvpm
+      ? {
+          project: obvpmProject,
+          title: filmTitle || obvpmProject,
+          scenes: state.scenes,
+          resolution: resVal,
+          fps: fpsVal,
+          seed: seedVal,
+          randomize_seed: Boolean(vmGetEl("obvpmRandomSeed")?.checked),
+          overlap_window: obvpmOverlap,
+          default_duration: 8.0,
+          resume: obvpmResume,
+          start_scene: obvpmStartScene,
+          auto_upscale: upscaleCfg.enabled,
+          upscale_engine: upscaleCfg.engine,
+          upscale_target: upscaleCfg.target,
+          bgm_path: bgmPath,
+          turbo: isTurboMode(),
+          prefer_4step: Boolean(vmGetEl("obvpmPrefer4Step")?.checked),
+          lut: vmGetEl("selFilmLut")?.value || "",
+        }
+      : {
+          title: filmTitle,
+          scenes: state.scenes,
+          resolution: resVal,
+          fps: fpsVal,
+          seed: seedVal,
+          auto_upscale: upscaleCfg.enabled,
+          upscale_engine: upscaleCfg.engine,
+          upscale_target: upscaleCfg.target,
+          bgm_path: bgmPath,
+          music_style: musicStyle,
+          engine: engine,
+          turbo: isTurboMode(),
+          lut: vmGetEl("selFilmLut")?.value || "",
+        };
+
+    const res = await fetch(endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        title: filmTitle,
-        scenes: state.scenes,
-        resolution: resVal,
-        fps: fpsVal,
-        seed: seedVal,
-        auto_upscale: upscaleCfg.enabled,
-        upscale_engine: upscaleCfg.engine,
-        upscale_target: upscaleCfg.target,
-        bgm_path: bgmPath,
-        music_style: musicStyle,
-        engine: engine,
-        turbo: isTurboMode(),
-        lut: vmGetEl("selFilmLut")?.value || "",
-      })
+      body: JSON.stringify(reqBody)
     });
     const data = await res.json();
     if (!data.ok) {
@@ -6204,11 +6236,146 @@ async function renderMorphClip() {
   });
   refreshVmPlatoKeys();
 
+  // --- OBVPM Timeline Bar (Seamless Latent-Chained Storyboard) ---
+  async function refreshObvpmStatus() {
+    const badge = vmGetEl("obvpmStatusBadge");
+    const openBtn = vmGetEl("btnObvpmOpenNodes");
+    const conflictBox = vmGetEl("obvpmConflictBox");
+    const projSel = vmGetEl("obvpmProjectSelect");
+    const de = currentLang !== "en";
+    try {
+      const r = await fetch("/api/video/obvpm/status");
+      if (!r.ok) return;
+      const d = await r.json();
+      if (badge) {
+        if (!d.comfy_online) {
+          badge.textContent = de ? "⚪ ComfyUI offline" : "⚪ ComfyUI offline";
+          badge.style.color = "var(--mute)";
+          if (openBtn) openBtn.style.display = "none";
+        } else if (d.ok) {
+          badge.textContent = de ? "✅ Nodes bereit" : "✅ Nodes ready";
+          badge.style.color = "#22c55e";
+          if (openBtn) openBtn.style.display = "none";
+        } else {
+          badge.textContent = de
+            ? `⚠️ Fehlt: ${(d.missing_nodes || []).slice(0, 2).join(", ")}`
+            : `⚠️ Missing: ${(d.missing_nodes || []).slice(0, 2).join(", ")}`;
+          badge.style.color = "#f59e0b";
+          if (openBtn) openBtn.style.display = "inline-flex";
+        }
+      }
+      if (conflictBox) {
+        const list = Array.isArray(d.conflicts) ? d.conflicts : [];
+        if (list.length) {
+          conflictBox.style.display = "block";
+          conflictBox.innerHTML = list.map((c) => {
+            const icon = c.severity === "error" ? "⛔" : "⚠️";
+            return `<div>${icon} <strong>${escapeHtml(c.title || c.folder)}:</strong> ${escapeHtml(c.message || "")}</div>`;
+          }).join("");
+        } else {
+          conflictBox.style.display = "none";
+          conflictBox.innerHTML = "";
+        }
+      }
+      if (projSel) {
+        const projects = Array.isArray(d.projects) ? d.projects : [];
+        const prev = projSel.value;
+        projSel.innerHTML = `<option value="">${de ? "Gespeicherte Projekte…" : "Saved projects…"}</option>` +
+          projects.map((p) => {
+            const n = Array.isArray(p.sequence) ? p.sequence.length : (p.completed_scenes || 0);
+            return `<option value="${escapeHtml(p.project)}" data-done="${n}">${escapeHtml(p.project)} (${n} Clips)</option>`;
+          }).join("");
+        if (prev && projects.some((p) => p.project === prev)) projSel.value = prev;
+      }
+    } catch (_) {}
+  }
+
+  function applyObvpmI18n() {
+    const de = currentLang !== "en";
+    const setTxt = (id, text) => { const el = vmGetEl(id); if (el) el.textContent = text; };
+    setTxt("obvpmToggleLabel", de ? "🔗 Nahtlose Latent-Kette (OBVPM Timeline)" : "🔗 Seamless Latent Chain (OBVPM Timeline)");
+    setTxt("obvpmProjectLabel", de ? "Projekt:" : "Project:");
+    setTxt("obvpm4StepLabel", de ? "4-Step Turbo bevorzugt" : "Prefer 4-step turbo");
+    setTxt("obvpmRandomSeedLabel", de ? "Zufalls-Seed pro Szene" : "Random seed per scene");
+    setTxt("obvpmResumeLabel", de ? "Fortsetzen (Resume)" : "Resume");
+    setTxt("obvpmStartSceneLabel", de ? "ab Szene:" : "from scene:");
+    setTxt("obvpmTipLine", de
+      ? "💡 Tipp: 8 s Extend liefert ~6,4 s neues Material (ideal für 11–16 Wörter Dialog). Quell-Clips & .mctx bleiben für Resume/Export im ComfyUI-Output erhalten."
+      : "💡 Tip: An 8 s extend keeps ~6.4 s of new footage (fits 11–16 spoken words). Source clips & .mctx stay in ComfyUI output for resume/export.");
+  }
+
+  const obvpmEnabledEl = vmGetEl("obvpmEnabled");
+  const obvpmOptsEl = vmGetEl("obvpmOptions");
+  if (obvpmEnabledEl && obvpmOptsEl) {
+    const savedOn = localStorage.getItem("tavideomaker.obvpmEnabled") === "1";
+    obvpmEnabledEl.checked = savedOn;
+    obvpmOptsEl.style.display = savedOn ? "flex" : "none";
+    obvpmEnabledEl.addEventListener("change", () => {
+      const on = Boolean(obvpmEnabledEl.checked);
+      obvpmOptsEl.style.display = on ? "flex" : "none";
+      localStorage.setItem("tavideomaker.obvpmEnabled", on ? "1" : "0");
+      if (on) refreshObvpmStatus();
+    });
+    if (savedOn) refreshObvpmStatus();
+  }
+  const obvpmOverlapEl = vmGetEl("obvpmOverlapInput");
+  if (obvpmOverlapEl) {
+    obvpmOverlapEl.addEventListener("input", () => {
+      const fr = Math.max(5, parseInt(obvpmOverlapEl.value, 10) || 39);
+      const hint = vmGetEl("obvpmOverlapHint");
+      if (hint) hint.textContent = `fr (~${(fr / 24).toFixed(1).replace(".", currentLang === "en" ? "." : ",")} s)`;
+    });
+  }
+  vmGetEl("btnObvpmRefresh")?.addEventListener("click", refreshObvpmStatus);
+  vmGetEl("btnObvpmOpenNodes")?.addEventListener("click", () => {
+    if (typeof window.openModelsManager === "function") {
+      window.openModelsManager("nodes");
+    }
+  });
+  vmGetEl("obvpmProjectSelect")?.addEventListener("change", (ev) => {
+    const sel = ev.currentTarget;
+    const opt = sel.options[sel.selectedIndex];
+    if (!opt || !opt.value) return;
+    const pIn = vmGetEl("obvpmProjectInput");
+    const sIn = vmGetEl("obvpmStartSceneInput");
+    const rChk = vmGetEl("obvpmResume");
+    if (pIn) pIn.value = opt.value;
+    const done = parseInt(opt.getAttribute("data-done") || "0", 10) || 0;
+    if (sIn) sIn.value = String(done + 1);
+    if (rChk) rChk.checked = done > 0;
+  });
+  vmGetEl("btnObvpmExport")?.addEventListener("click", async () => {
+    const proj = (vmGetEl("obvpmProjectInput")?.value || vmGetEl("obvpmProjectSelect")?.value || "").trim();
+    if (!proj) {
+      showToast(currentLang === "de" ? "Bitte Projektname angeben oder Projekt auswählen." : "Please enter or select a project name.", "warn", 4000);
+      return;
+    }
+    try {
+      const res = await fetch("/api/video/obvpm/export", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ project: proj, title: (vmGetEl("storyboardTitleInput")?.value || proj).trim() }),
+      });
+      const data = await res.json();
+      if (!data.ok) {
+        showToast((currentLang === "de" ? "OBVPM Export fehlgeschlagen: " : "OBVPM export failed: ") + (data.error || ""), "error", 6000);
+        return;
+      }
+      showToast(currentLang === "de" ? "✅ OBVPM-Sequenz exportiert!" : "✅ OBVPM sequence exported!", "success", 5000);
+      if (data.video_url) playClip(data.video_url, false);
+    } catch (err) {
+      showToast(String(err), "error", 5000);
+    }
+  });
+  applyObvpmI18n();
+
   window.addEventListener("studio-language-changed", (ev) => {
     const l = (ev?.detail?.lang || localStorage.getItem("studio_lang") || "de").toLowerCase();
     currentLang = l.startsWith("en") ? "en" : "de";
     localStorage.setItem("tavideomaker.lang", currentLang);
     applyI18n();
+    applyObvpmI18n();
+    if (obvpmEnabledEl?.checked) refreshObvpmStatus();
     if (typeof renderScenes === "function" && typeof state !== "undefined" && Array.isArray(state.scenes)) {
       renderScenes(true);
     }
