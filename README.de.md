@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v4.30 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.31 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -200,6 +200,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v4.31:**
+  * **Hygiene- & Thread-Safety-Feinschliff (`modules/music_maker/wsl_vocal_align.py`, `server.py`, `web/app.js`):** Temporäre `_vocals.wav`-Dateien ohne `vocals_cache` nach dem Laden in `run_pipeline()` per `try/finally` gelöscht, `_WSL_MODEL_DIRS_CACHE` mit `_WSL_MODEL_DIRS_LOCK` abgesichert und `localStorage`-Toolbar-IDs in `initToolbarDrag()` per `CSS.escape()` escaped.
+
 * **v4.30:**
   * **Code-Qualität & Zuverlässigkeits-Feinschliff (`server.py`, `modules/`, `web/`, `watch_build.py`):** `nodes.py`-Prüfung korrigiert (`isfile` statt `isdir`), unerreichbare `return`/`break`-Zeilen entfernt, `mimetypes.guess_type()` für `/output/` genutzt, `watch_build.py` auf rekursives `os.walk` umgestellt, wiederholtes Datei-Öffnen pro Chunk in `updater.py` vermieden, leeres `subject` in `prompt_library.py` abgesichert, `music_service._view()`-Fallback-Matching geschärft sowie `item.ext`-/`x.name`-Null-Guards und `state.items.length`-Pagination-Offset in `gallery_module.js` und `video_module.js` ergänzt.
 
@@ -212,11 +215,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v4.27:**
   * **Modelle-Manager — Geglättete Download-Geschwindigkeitsanzeige (`modules/video_maker.py`):** Ungeglättete `0,25 s`-Momentanmessung in `_download_file_highspeed()` durch ein gemeinsames `0,75 s`-Messfenster mit exponentiell gleitendem Durchschnitt (`0.3 * instant + 0.7 * prev`) für Multi-Part- und Single-Stream-Downloads ersetzt sowie die Messbasis nach Gutschrift bereits geladener Resume-Chunks zurückgesetzt, um TCP-Buffer-Spitzen über dem realen Leitungslimit zu vermeiden.
 
+<details>
+<summary>Ältere Releases (v1.21 – v4.26)</summary>
+
 * **v4.26:**
   * **Modelle-Manager — VideoMaker- & Plato's-Key-Text-Encoder-Downloads behoben (`modules/video_maker.py`, `web/models_module.js`):** `/api/video/models/download` unterstützt nun neben `model_name` und `tier` auch `models`-Listen (inkl. kumulierter Speicherplatzprüfung); das Fortschritts-Polling in `startVmDl()` liest jetzt `is_downloading`, `progress_pct` und `speed_mbps` statt `active`/`percent`, und der „Fehlende laden“-Button nutzt `total_download_size_gb`.
-
-<details>
-<summary>Ältere Releases (v1.21 – v4.25)</summary>
 
 * **v4.25:**
   * **Style Mixer — Kompaktes Eingabefeld & größerer Dropdown-Pfeil (`web/style.css`):** `.style-mixer-weight-wrap input.style-mixer-weight-input` gezielt gegen die globalen `input[type="text"]`-Größen- und Padding-Regeln abgegrenzt (`width: 32px`, `font-size: 12px`), `.style-mixer-weight-toggle`, `.style-mixer-weight-option` und `.style-mixer-chip-remove` von der globalen Atelier-Button-Umrandung ausgenommen sowie den Dropdown-Pfeil vergrößert (`20×20px`, `font-size: 15px`).

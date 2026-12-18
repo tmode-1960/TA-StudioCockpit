@@ -12039,7 +12039,10 @@ if (document.readyState === "loading") {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
       if (Array.isArray(saved) && saved.length) {
         saved.forEach((id) => {
-          const el = bar.querySelector(`[data-order-id="${id}"]`);
+          const escId = (window.CSS && typeof window.CSS.escape === "function")
+            ? window.CSS.escape(String(id))
+            : String(id).replace(/["\\]/g, "\\$&");
+          const el = bar.querySelector(`[data-order-id="${escId}"]`);
           if (el) bar.appendChild(el);
         });
       }

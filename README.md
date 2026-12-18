@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v4.30 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.31 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -200,6 +200,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v4.31:**
+  * **Hygiene & Concurrency Polish (`modules/music_maker/wsl_vocal_align.py`, `server.py`, `web/app.js`):** Cleaned up uncached temporary `_vocals.wav` files after loading in `run_pipeline()`, added `_WSL_MODEL_DIRS_LOCK` around `_WSL_MODEL_DIRS_CACHE`, and escaped `localStorage` toolbar IDs with `CSS.escape()` in `initToolbarDrag()`.
+
 * **v4.30:**
   * **Code Quality & Reliability Polish (`server.py`, `modules/`, `web/`, `watch_build.py`):** Fixed `nodes.py` file check (`isfile` instead of `isdir`), removed unreachable `return`/`break` statements, used `mimetypes.guess_type()` for `/output/`, switched `watch_build.py` to recursive `os.walk`, avoided per-chunk file reopens in `updater.py`, guarded empty `subject` in `prompt_library.py`, tightened `music_service._view()` fallback matching, and added `item.ext` / `x.name` null guards and `state.items.length` pagination offset in `gallery_module.js` and `video_module.js`.
 
@@ -212,11 +215,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v4.27:**
   * **Models Manager — Smoothed Download Speed Calculation (`modules/video_maker.py`):** Replaced the unsmoothed `0.25 s` instantaneous rate in `_download_file_highspeed()` with a shared `0.75 s` window and exponential moving average (`0.3 * instant + 0.7 * prev`) for both multi-part and single-stream downloads, and reset the speed baseline after crediting resumed chunks to eliminate socket-buffer burst spikes.
 
+<details>
+<summary>Older releases (v1.21 – v4.26)</summary>
+
 * **v4.26:**
   * **Models Manager — Fix VideoMaker & Plato's Key Text Encoder Downloads (`modules/video_maker.py`, `web/models_module.js`):** Updated `/api/video/models/download` to accept `models` arrays alongside `model_name` and `tier` (with cumulative disk-space checks), fixed `startVmDl()` progress polling to read `is_downloading`, `progress_pct`, and `speed_mbps` instead of `active`/`percent`, and wired the missing-size button label to `total_download_size_gb`.
-
-<details>
-<summary>Older releases (v1.21 – v4.25)</summary>
 
 * **v4.25:**
   * **Style Mixer — Compact Weight Input & Enlarged Dropdown Arrow (`web/style.css`):** Scoped `.style-mixer-weight-wrap input.style-mixer-weight-input` to override global `input[type="text"]` sizing/padding (`width: 32px`, `font-size: 12px`), excluded `.style-mixer-weight-toggle`, `.style-mixer-weight-option`, and `.style-mixer-chip-remove` from global Atelier button pill borders, and enlarged the dropdown arrow button (`20×20px`, `font-size: 15px`).

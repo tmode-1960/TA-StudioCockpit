@@ -2,6 +2,15 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.31] – 2026-12-18
+### Hygiene & Concurrency Polish
+- **Temp File Cleanup (`modules/music_maker/wsl_vocal_align.py`):**
+  - Cleaned up temporary `_vocals.wav` files created when `vocals_cache` is not used immediately after `torchaudio.load()` via `try/finally`.
+- **Thread-Safe WSL Model Dir Cache (`server.py`):**
+  - Added `_WSL_MODEL_DIRS_LOCK` around reads and writes of `_WSL_MODEL_DIRS_CACHE`.
+- **Safe CSS Selector Escaping (`web/app.js`):**
+  - Escaped `localStorage` toolbar action IDs with `CSS.escape()` before passing them to `bar.querySelector()`.
+
 ## [v4.30] – 2026-12-18
 ### Code Quality & Reliability Polish (Low-Severity Fixes)
 - **Server & Build Watcher (`server.py`, `watch_build.py`):**

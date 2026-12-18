@@ -384,7 +384,14 @@ def run_pipeline(audio_path: Path, lyrics_path: Path | None, out_path: Path, voc
     from plenio.third_party import qwen3_asr
 
     vocals_path = _isolate_vocals(audio_path, vocals_cache)
-    wav, sr = torchaudio.load(str(vocals_path))
+    try:
+        wav, sr = torchaudio.load(str(vocals_path))
+    finally:
+        if not vocals_cache and vocals_path.is_file():
+            try:
+                vocals_path.unlink()
+            except OSError:
+                pass
     wav = wav.mean(dim=0)
     if sr != RATE:
         wav = torchaudio.functional.resample(wav, sr, RATE)

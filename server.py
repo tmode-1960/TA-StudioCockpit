@@ -42,7 +42,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "4.30"
+APP_VERSION = "4.31"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -1424,6 +1424,7 @@ _COMFY_TO_A1111_SAMPLERS = {
 }
 
 
+_WSL_MODEL_DIRS_LOCK = threading.Lock()
 _WSL_MODEL_DIRS_CACHE: tuple[float, list[str]] = (0.0, [])
 
 
@@ -1519,7 +1520,8 @@ def _candidate_model_base_dirs() -> list[str]:
 
     # Auto-detect running ComfyUI root (Windows or WSL) using StudioHandler._resolve_comfy_paths
     now = time.time()
-    cached_ts, cached_wsl_dirs = _WSL_MODEL_DIRS_CACHE
+    with _WSL_MODEL_DIRS_LOCK:
+        cached_ts, cached_wsl_dirs = _WSL_MODEL_DIRS_CACHE
     if (now - cached_ts) < 60.0 and cached_wsl_dirs:
         for p in cached_wsl_dirs:
             _add_base(p)
@@ -1566,7 +1568,8 @@ def _candidate_model_base_dirs() -> list[str]:
             if norm not in valid_extra:
                 valid_extra.append(norm)
             _add_base(norm)
-    _WSL_MODEL_DIRS_CACHE = (now, valid_extra)
+    with _WSL_MODEL_DIRS_LOCK:
+        _WSL_MODEL_DIRS_CACHE = (now, valid_extra)
 
     return bases
 
