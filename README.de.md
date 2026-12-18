@@ -201,22 +201,7 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 ## 📝 Letzte Änderungen (Changelog)
 
 * **v4.31:**
-  * **Hygiene- & Thread-Safety-Feinschliff (`modules/music_maker/wsl_vocal_align.py`, `server.py`, `web/app.js`):** Temporäre `_vocals.wav`-Dateien ohne `vocals_cache` nach dem Laden in `run_pipeline()` per `try/finally` gelöscht, `_WSL_MODEL_DIRS_CACHE` mit `_WSL_MODEL_DIRS_LOCK` abgesichert und `localStorage`-Toolbar-IDs in `initToolbarDrag()` per `CSS.escape()` escaped.
-
-* **v4.30:**
-  * **Code-Qualität & Zuverlässigkeits-Feinschliff (`server.py`, `modules/`, `web/`, `watch_build.py`):** `nodes.py`-Prüfung korrigiert (`isfile` statt `isdir`), unerreichbare `return`/`break`-Zeilen entfernt, `mimetypes.guess_type()` für `/output/` genutzt, `watch_build.py` auf rekursives `os.walk` umgestellt, wiederholtes Datei-Öffnen pro Chunk in `updater.py` vermieden, leeres `subject` in `prompt_library.py` abgesichert, `music_service._view()`-Fallback-Matching geschärft sowie `item.ext`-/`x.name`-Null-Guards und `state.items.length`-Pagination-Offset in `gallery_module.js` und `video_module.js` ergänzt.
-
-* **v4.29:**
-  * **Stabilitäts-, Performance- & Sicherheits-Härtung (`server.py`, `modules/`, `web/`):** LAN-Host-/Origin-Allowlist für `--host 0.0.0.0` über `_is_allowed_host()` korrigiert; Top-Level-`do_POST`-Fehlerbehandlung, `400`-Validierung für `steps`/`cfg`/`seed`, `_IE_DL_LOCK` für Image-Edit-Downloads, `watch_job`-Fehlerstatus und 64-KB-Chunk-Streaming für `/output/` und `/gifs/` ergänzt; Scan-Throttle-Reihenfolge, `realpath()`-Prüfung und `root="all"`-Limit in `gallery_indexer.py` behoben; `history.json`-Schreibzugriffe gelockt, `JOBS`-Bereinigung, Poll-/Subprozess-Timeouts, `get_custom_nodes_path()`-Cache, `workflow_id`-Sanitisierung, Header-basierte Gemini-API-Key-Übergabe, verpflichtende SHA-256-Update-Prüfung sowie Frontend-Guards (`res.ok`, `localStorage`, URL-Schema, Polling-Reentrancy) ergänzt.
-
-* **v4.28:**
-  * **Sicherheits- & Stabilitäts-Härtung (`server.py`, `modules/`, `web/`):** Drei `NameError`-Abstürze in `music_service._view()` (`custom_music_dir`), `gallery_indexer.get_clean_png_bytes()` (Audio-Cover-PNG-Bytes) und `server.py` (`get_cloud_api_keys()`) behoben; `/api/models/download` mit `_is_path_within()` abgesichert; WSL-Startbefehlsprüfung gegen Inline-`-c`/`eval`/`exec` gehärtet; `install_extension()` auf die kuratierte Erweiterungs-Allowlist beschränkt; Cross-Site-GET-Anfragen auf `/api/*` sowie unvalidierte `/api/gif/ai/status?url=`-Hosts blockiert (GET-SSRF); dynamische Felder in `web/gallery_module.js` und `web/app.js` per `escapeHtml()` escaped.
-
-* **v4.27:**
-  * **Modelle-Manager — Geglättete Download-Geschwindigkeitsanzeige (`modules/video_maker.py`):** Ungeglättete `0,25 s`-Momentanmessung in `_download_file_highspeed()` durch ein gemeinsames `0,75 s`-Messfenster mit exponentiell gleitendem Durchschnitt (`0.3 * instant + 0.7 * prev`) für Multi-Part- und Single-Stream-Downloads ersetzt sowie die Messbasis nach Gutschrift bereits geladener Resume-Chunks zurückgesetzt, um TCP-Buffer-Spitzen über dem realen Leitungslimit zu vermeiden.
-
-<details>
-<summary>Ältere Releases (v1.21 – v4.26)</summary>
+  * **Sicherheits-, Stabilitäts-, Performance- & Modelle-Manager-Härtung (seit v4.26) (`server.py`, `modules/`, `web/`, `watch_build.py`):** Geglättete Download-Geschwindigkeitsanzeige per EMA & Resume-Baseline-Reset (`video_maker.py`); drei `NameError`-Abstürze behoben (`music_service._view()`, `gallery_indexer.get_clean_png_bytes()`, `server.py` `get_cloud_api_keys()`); `/api/models/download` per `_is_path_within()`, WSL-Startbefehle, `install_extension()`-Allowlist, GET-SSRF (`Origin`/`Sec-Fetch-Site` + `/api/gif/ai/status`) und XSS-Escaping (`escapeHtml()`) gehärtet; `--host 0.0.0.0`-LAN-Allowlist, Top-Level-`do_POST`-Fehlerfang, `watch_job()`-Fehlerstatus, 64-KB-Streaming für `/output/` & `/gifs/`, `gallery_indexer.py`-Throttle/`realpath`/`root="all"`-Limit, `_history_lock`, `JOBS`-Bereinigung, Poll-/Subprozess-Timeouts, `wsl_vocal_align.py`-Temp-Cleanup, Header-basierte Gemini-Auth, verpflichtende SHA-256-Update-Prüfung, rekursives `os.walk` in `watch_build.py` sowie Frontend-Guards (`res.ok`, `localStorage`, URL-Schema, `CSS.escape()`, Null-Guards, Polling-Reentrancy) ergänzt.
 
 * **v4.26:**
   * **Modelle-Manager — VideoMaker- & Plato's-Key-Text-Encoder-Downloads behoben (`modules/video_maker.py`, `web/models_module.js`):** `/api/video/models/download` unterstützt nun neben `model_name` und `tier` auch `models`-Listen (inkl. kumulierter Speicherplatzprüfung); das Fortschritts-Polling in `startVmDl()` liest jetzt `is_downloading`, `progress_pct` und `speed_mbps` statt `active`/`percent`, und der „Fehlende laden“-Button nutzt `total_download_size_gb`.
@@ -229,6 +214,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 * **v4.23:**
   * **MusicMaker — Erweiterbares Genre-Multi-Select & Key-Dropdown (`web/music/app.js`, `web/music/style.css`):** Das Freitextfeld `Genre` im Song Brief durch ein Checkbox-Multi-Select-Dropdown mit 25 gängigen Genres und Inline-Eingabe für eigene, per `localStorage` gespeicherte Genres ersetzt; `Key` als Single-Select-Dropdown mit `auto` sowie allen 12 Dur- und 12 Moll-Tonarten umgesetzt.
+
+<details>
+<summary>Ältere Releases (v1.21 – v4.22)</summary>
 
 * **v4.22:**
   * **MusicMaker — Plenio-2.5.1-Integration (`workflows/music_maker/YuE2-Cover.json`, `modules/music_maker/music_service.py`, `web/music/`):** `PlenioTranscribeLyrics` in `YuE2-Cover.json` auf Plenio 2.5.1s **Cohere Transcribe 2** umgestellt (mit automatischem Fallback auf `Qwen3-ASR 1.7B` für ältere Plenio-Versionen); `creativity` (0–200) im Standalone-**ACE Flash**-Modus über die Sampling-Kurven `ace_plan`, `ace_score` und `ace_take` angebunden; dynamisches `#plenioVersionBadge` ergänzt, das die von ComfyUI gemeldete `plenio_version` live anzeigt.

@@ -201,22 +201,7 @@ Nothing is written into your media directories unless you explicitly trigger an 
 ## 📝 Recent Changes (Changelog)
 
 * **v4.31:**
-  * **Hygiene & Concurrency Polish (`modules/music_maker/wsl_vocal_align.py`, `server.py`, `web/app.js`):** Cleaned up uncached temporary `_vocals.wav` files after loading in `run_pipeline()`, added `_WSL_MODEL_DIRS_LOCK` around `_WSL_MODEL_DIRS_CACHE`, and escaped `localStorage` toolbar IDs with `CSS.escape()` in `initToolbarDrag()`.
-
-* **v4.30:**
-  * **Code Quality & Reliability Polish (`server.py`, `modules/`, `web/`, `watch_build.py`):** Fixed `nodes.py` file check (`isfile` instead of `isdir`), removed unreachable `return`/`break` statements, used `mimetypes.guess_type()` for `/output/`, switched `watch_build.py` to recursive `os.walk`, avoided per-chunk file reopens in `updater.py`, guarded empty `subject` in `prompt_library.py`, tightened `music_service._view()` fallback matching, and added `item.ext` / `x.name` null guards and `state.items.length` pagination offset in `gallery_module.js` and `video_module.js`.
-
-* **v4.29:**
-  * **Stability, Performance & Security Hardening (`server.py`, `modules/`, `web/`):** Fixed `--host 0.0.0.0` LAN host/origin allowlisting via `_is_allowed_host()`; added top-level `do_POST` error handling, `400` validation for `steps`/`cfg`/`seed`, `_IE_DL_LOCK` for Image Edit downloads, `watch_job` error state handling, and 64 KB chunked streaming for `/output/` and `/gifs/`; fixed `gallery_indexer.py` scan throttle order, `realpath()` containment, and `root="all"` query limits; locked `history.json` writes, added `JOBS` pruning, poll/subprocess timeouts, `get_custom_nodes_path()` caching, `workflow_id` sanitization, header-based Gemini API key auth, mandatory SHA-256 update verification, and frontend `res.ok`, `localStorage`, URL-scheme, and polling reentrancy guards.
-
-* **v4.28:**
-  * **Security & Stability Hardening (`server.py`, `modules/`, `web/`):** Fixed three `NameError` crashes in `music_service._view()` (`custom_music_dir`), `gallery_indexer.get_clean_png_bytes()` (audio cover PNG bytes), and `server.py` (`get_cloud_api_keys()`); added `_is_path_within()` validation to `/api/models/download`; hardened WSL launch command validation against inline `-c`/`eval`/`exec`; restricted `install_extension()` to the curated extension allowlist; blocked cross-site `/api/*` GET requests and unvalidated `/api/gif/ai/status?url=` hosts (GET SSRF); and escaped dynamic fields with `escapeHtml()` in `web/gallery_module.js` and `web/app.js`.
-
-* **v4.27:**
-  * **Models Manager — Smoothed Download Speed Calculation (`modules/video_maker.py`):** Replaced the unsmoothed `0.25 s` instantaneous rate in `_download_file_highspeed()` with a shared `0.75 s` window and exponential moving average (`0.3 * instant + 0.7 * prev`) for both multi-part and single-stream downloads, and reset the speed baseline after crediting resumed chunks to eliminate socket-buffer burst spikes.
-
-<details>
-<summary>Older releases (v1.21 – v4.26)</summary>
+  * **Security, Stability, Performance & Models Manager Hardening (since v4.26) (`server.py`, `modules/`, `web/`, `watch_build.py`):** Smoothed Models Manager download speed via EMA and resume baseline reset (`video_maker.py`); fixed three `NameError` crashes (`music_service._view()`, `gallery_indexer.get_clean_png_bytes()`, `server.py` `get_cloud_api_keys()`); hardened `/api/models/download` path traversal, WSL launch commands, `install_extension()` allowlist, GET SSRF (`Origin`/`Sec-Fetch-Site` + `/api/gif/ai/status`), and XSS `escapeHtml()` escaping; fixed `--host 0.0.0.0` LAN allowlisting, `do_POST` error handling, `watch_job()` error state, 64 KB `/output/` & `/gifs/` streaming, `gallery_indexer.py` scan throttle/`realpath`/`root="all"` limits, `_history_lock`, `JOBS` pruning, poll/subprocess timeouts, `wsl_vocal_align.py` temp cleanup, header-based Gemini auth, mandatory SHA-256 update verification, `watch_build.py` recursive `os.walk`, and frontend `res.ok`, `localStorage`, URL-scheme, `CSS.escape()`, null-guard, and polling reentrancy protections.
 
 * **v4.26:**
   * **Models Manager — Fix VideoMaker & Plato's Key Text Encoder Downloads (`modules/video_maker.py`, `web/models_module.js`):** Updated `/api/video/models/download` to accept `models` arrays alongside `model_name` and `tier` (with cumulative disk-space checks), fixed `startVmDl()` progress polling to read `is_downloading`, `progress_pct`, and `speed_mbps` instead of `active`/`percent`, and wired the missing-size button label to `total_download_size_gb`.
@@ -229,6 +214,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 * **v4.23:**
   * **MusicMaker — Extensible Genre Multi-Select & Key Dropdown (`web/music/app.js`, `web/music/style.css`):** Replaced the free-text `Genre` field in Song Brief with a checkbox multi-select dropdown containing 25 common genres and an inline input to add/remove custom genres persisted in `localStorage`; converted `Key` to a single-select dropdown with `auto` plus all 12 Major and 12 Minor keys.
+
+<details>
+<summary>Older releases (v1.21 – v4.22)</summary>
 
 * **v4.22:**
   * **MusicMaker — Plenio 2.5.1 Integration (`workflows/music_maker/YuE2-Cover.json`, `modules/music_maker/music_service.py`, `web/music/`):** Updated `PlenioTranscribeLyrics` in `YuE2-Cover.json` to Plenio 2.5.1's **Cohere Transcribe 2** ASR with automatic `Qwen3-ASR 1.7B` fallback for older Plenio versions; wired `creativity` (0–200) into standalone **ACE Flash** (`ace_plan`, `ace_score`, `ace_take` sampling curves); added dynamic `#plenioVersionBadge` updated from ComfyUI's live `plenio_version`.

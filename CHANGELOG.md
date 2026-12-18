@@ -3,55 +3,20 @@
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
 ## [v4.31] – 2026-12-18
-### Hygiene & Concurrency Polish
-- **Temp File Cleanup (`modules/music_maker/wsl_vocal_align.py`):**
-  - Cleaned up temporary `_vocals.wav` files created when `vocals_cache` is not used immediately after `torchaudio.load()` via `try/finally`.
-- **Thread-Safe WSL Model Dir Cache (`server.py`):**
-  - Added `_WSL_MODEL_DIRS_LOCK` around reads and writes of `_WSL_MODEL_DIRS_CACHE`.
-- **Safe CSS Selector Escaping (`web/app.js`):**
-  - Escaped `localStorage` toolbar action IDs with `CSS.escape()` before passing them to `bar.querySelector()`.
-
-## [v4.30] – 2026-12-18
-### Code Quality & Reliability Polish (Low-Severity Fixes)
-- **Server & Build Watcher (`server.py`, `watch_build.py`):**
-  - Fixed ComfyUI root detection (`os.path.isfile("…/nodes.py")` instead of `os.path.isdir`), removed unreachable dead code (`return`/`break`), and used `mimetypes.guess_type()` for `/output/` `Content-Type` headers.
-  - Switched `watch_build.py` directory scanning from `os.scandir` to `os.walk` so nested frontend folders such as `web/music/` are watched too.
-- **Modules & Frontend Null Guards (`modules/`, `web/gallery_module.js`, `web/video_module.js`):**
-  - Guarded empty `subject` in `prompt_library.py` (`subject[:1].upper()`), kept range-download files open per worker in `updater.py` instead of reopening per 256 KB chunk, and tightened `/api/view` fallback filename matching in `music_service.py` to exact or `_{filename}` suffix matches.
-  - Updated `gallery_module.js` pagination offset to `state.items.length`, added null guards for `item.ext` in `gallery_module.js` and `x.name` in `video_module.js`.
-
-## [v4.29] – 2026-12-18
-### Stability, Performance & Security Hardening (Medium Findings)
-- **Server & LAN Mode (`server.py`):**
-  - Unified host/origin allowlist logic in `_is_allowed_host()` so `--host 0.0.0.0` / `::` properly permits LAN access on the configured port instead of returning `403`.
-  - Wrapped `do_POST` dispatch in a top-level `try/except`, guarded numeric `steps`/`cfg`/`seed` parsing in `handle_image_edit_run()` (`400` on invalid input), added `_IE_DL_LOCK` around `_IE_DL_STATE`, caught `get_history()` errors in `watch_job()` so failed jobs do not stay stuck as `"running"`, and streamed `/output/` files in 64 KB chunks via `shutil.copyfileobj()`.
-- **Gallery Indexer (`modules/gallery_indexer.py`):**
-  - Moved the 2.5 s scan throttle check ahead of `_scan_fast()` so cached requests skip redundant full directory walks; switched `resolve_safe_path()` and `resolve_safe_folder()` to `os.path.realpath()` + `os.path.commonpath()`; bounded `root="all"` per-root queries to `offset + limit`.
-- **MusicMaker, Video, DiscordGIF & Updater (`modules/`):**
-  - Bounded `JOBS` growth and added a 1800 s poll timeout in `_poll_plenio_v2_job()`; synchronized `_postprocess_song_results()` `history.json` writes with `_history_lock`; added `timeout=600` to `voice_swap.py` `subprocess.run()` calls.
-  - Moved Gemini storyboard API key from URL query to `x-goog-api-key` header in `video_maker.py`; cached `get_custom_nodes_path()` in `video_comfy.py`; sanitized `workflow_id`, masked Tenor keys in error logs, and streamed GIFs in `discord_gif.py`; required SHA-256 checksum assets in `updater.py`.
-- **Frontend Resilience (`web/gif_module.js`, `web/video_module.js`, `web/app.js`, `web/music/app.js`):**
-  - Added `res.ok` error handling in `gif_module.js` `apiGet`/`apiPost`, reentrancy guards on polling intervals, `try/catch` around `localStorage.setItem`, and `http(s):`/`/` URL scheme checks before `window.open` / `href` assignment.
-
-## [v4.28] – 2026-12-18
-### Security & Stability Hardening (Critical Bugfixes)
-- **Crash Fixes (`server.py`, `modules/gallery_indexer.py`, `modules/music_maker/music_service.py`):**
-  - Fixed `NameError` in `music_service._view()` fallback (`custom_music_dir` now resolved via `_get_custom_music_output_dir()` when ComfyUI is offline).
-  - Fixed `NameError` and return type in `gallery_indexer.get_clean_png_bytes()` for audio files (removed undefined `max_edge`/`thumb_path` references and returned clean PNG `bytes` via `io.BytesIO` / `tempfile.mkstemp`).
-  - Fixed `NameError` in `server.py` VideoMaker Gemini key callback (`get_cloud_api_keys()` instead of non-existent `get_decrypted_api_keys()`).
-- **Path Traversal, Command & Extension Hardening (`server.py`, `modules/music_maker/music_service.py`, `modules/video_comfy.py`, `modules/discord_gif.py`):**
-  - Added `_resolve_model_download_target()` in `/api/models/download` to validate `repo`, `file`, and `subdir` with `_is_path_within()` before queuing downloads.
-  - Hardened `_validate_launch_command()` and the WSL launcher against `${`, `eval`/`exec`, and inline interpreter `-c` / `--command` flags.
-  - Restricted `install_extension()` in `modules/video_comfy.py` to the curated `list_essential_extensions()` repository allowlist.
-  - Added `Origin` / `Sec-Fetch-Site` cross-origin blocking for `/api/*` GET requests in `StudioHandler.do_GET()` and host validation on `/api/gif/ai/status?url=...` to prevent GET SSRF.
-- **Frontend XSS Escaping (`web/gallery_module.js`, `web/app.js`):**
-  - Escaped dynamic fields (`it.thumb_url`, `it.name`, `it.path`, and model catalog attributes/labels) with `escapeHtml()` before inserting into `innerHTML`.
-
-## [v4.27] – 2026-12-18
-### Models Manager — Smoothed Download Speed Calculation
-- **EMA Speed Averaging & Resume Baseline (`modules/video_maker.py`):**
-  - Replaced the unsmoothed `0.25 s` instantaneous throughput calculation in `_download_file_highspeed()` with a shared `_record_progress_locked()` helper using a `0.75 s` sampling window and an exponential moving average (`0.3 * instant + 0.7 * prev`) across both multi-part and single-stream downloads, eliminating TCP socket-buffer burst spikes above the user's real line rate.
-  - Reset `last_speed_time` and `last_speed_bytes` after crediting already-completed resume chunks (`already_credited_bytes`) so resumed downloads do not produce an initial speed spike.
+### Security, Stability, Performance & Models Manager Hardening (since v4.26)
+- **Models Manager — Smoothed Download Speed Calculation (`modules/video_maker.py`):**
+  - Replaced the unsmoothed `0.25 s` instantaneous throughput calculation in `_download_file_highspeed()` with a shared `_record_progress_locked()` helper using a `0.75 s` sampling window and an exponential moving average (`0.3 * instant + 0.7 * prev`) across multi-part and single-stream downloads, and reset the speed baseline after crediting resumed chunks.
+- **Critical Crash & Security Fixes (`server.py`, `modules/`, `web/`):**
+  - Fixed three `NameError` crashes in `music_service._view()` (`custom_music_dir`), `gallery_indexer.get_clean_png_bytes()` (audio cover PNG bytes via `io.BytesIO` / `tempfile.mkstemp`), and `server.py` VideoMaker Gemini key callback (`get_cloud_api_keys()`).
+  - Added `_resolve_model_download_target()` with `_is_path_within()` validation to `/api/models/download`; hardened `_validate_launch_command()` and the WSL launcher against `${`, `eval`/`exec`, and inline `-c`/`--command` flags; restricted `install_extension()` in `video_comfy.py` to the curated `list_essential_extensions()` allowlist.
+  - Blocked cross-site `/api/*` GET requests (`Origin` / `Sec-Fetch-Site`) in `StudioHandler.do_GET()` and validated `/api/gif/ai/status?url=...` hosts to prevent GET SSRF; escaped dynamic fields with `escapeHtml()` in `web/gallery_module.js` and `web/app.js`.
+- **Stability, Performance & Concurrency (`server.py`, `modules/`, `web/`):**
+  - Unified host/origin allowlisting in `_is_allowed_host()` so `--host 0.0.0.0` / `::` properly permits LAN access; added top-level `do_POST` error handling, `400` validation for `steps`/`cfg`/`seed`, `_IE_DL_LOCK` for Image Edit downloads, `_WSL_MODEL_DIRS_LOCK` for WSL model dir caching, `watch_job()` error state handling, and 64 KB chunked streaming for `/output/` and `/gifs/`.
+  - Fixed `gallery_indexer.py` 2.5 s scan throttle order (ahead of `_scan_fast()`), switched `resolve_safe_path()` / `resolve_safe_folder()` to `os.path.realpath()` + `os.path.commonpath()`, and bounded `root="all"` per-root queries to `offset + limit`.
+  - Synchronized `history.json` writes with `_history_lock`, added `JOBS` pruning and a 1800 s poll timeout in `_poll_plenio_v2_job()`, added `timeout=600` to `voice_swap.py`, cleaned up uncached `_vocals.wav` temp files in `wsl_vocal_align.py`, moved Gemini storyboard API key to `x-goog-api-key` header, cached `get_custom_nodes_path()`, sanitized `workflow_id` and masked Tenor keys in logs, and required SHA-256 checksum assets in `updater.py`.
+  - Added `res.ok` handling in `web/gif_module.js`, polling reentrancy guards, `try/catch` around `localStorage.setItem`, `http(s):`/`/` URL scheme checks (`_safeHref`), and `CSS.escape()` for toolbar selector IDs.
+- **Code Quality & Reliability Polish (`server.py`, `modules/`, `web/`, `watch_build.py`):**
+  - Fixed ComfyUI `nodes.py` check (`isfile` instead of `isdir`), removed unreachable `return`/`break` statements, used `mimetypes.guess_type()` for `/output/`, switched `watch_build.py` to recursive `os.walk`, kept range-download files open per worker in `updater.py`, guarded empty `subject` in `prompt_library.py`, tightened `music_service._view()` fallback matching, and added `item.ext` / `x.name` null guards and `state.items.length` pagination offset in `gallery_module.js` and `video_module.js`.
 
 ## [v4.26] – 2026-12-18
 ### Models Manager — Fix VideoMaker & Plato's Key Text Encoder Downloads
