@@ -5963,7 +5963,8 @@ class ComfyClient:
 
         Returns (use_lora, lora_name, steps, sampler_name).
         """
-        loras = self.get_available_models("loras") or []
+        avail_models = self.get_available_models() or {}
+        loras = avail_models.get("loras") or []
         if prefer_4step:
             preferred_4 = [
                 "minimax_h3_ref2v_turbo_fusion_4step_v1.0_lite_r32_pruned_comfyui.safetensors",
@@ -5987,7 +5988,8 @@ class ComfyClient:
 
     def resolve_obvpm_unet(self, resolved: dict, image_mode: str = "reference") -> str:
         """Prefers a Ref2VA diffusion model for OBVPM reference-chained scenes when available."""
-        unets = self.get_available_models("unets") or []
+        avail_models = self.get_available_models() or {}
+        unets = avail_models.get("unets") or []
         if _normalize_image_mode(image_mode) == "reference":
             preferred_ref = [
                 "minimax_h3_ref2va_pruned_int8_convrot.safetensors",
