@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v4.32 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.33 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -200,6 +200,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v4.33:**
+  * **Hotfix — In-App Auto-Updater Install Endpoint (`modules/updater.py`):** Fixed `handle_post()` passing `status_code=code` instead of `status=code` to `handler.send_json()`, resolving the `500` error when clicking **Install now**.
+
 * **v4.32:**
   * **Hotfix — Gallery Filmstrip, Preview, Thumbnails & MusicMaker UI (`server.py`, `web/music/app.js`, `modules/gallery_indexer.py`):** Added missing `import mimetypes` for `/output/` serving, fixed a misplaced `finally` block in `pollJob()` (`SyntaxError`), and restored `get_or_create_thumbnail()` JPEG file caching for audio covers.
 
@@ -212,11 +215,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v4.25:**
   * **Style Mixer — Compact Weight Input & Enlarged Dropdown Arrow (`web/style.css`):** Scoped `.style-mixer-weight-wrap input.style-mixer-weight-input` to override global `input[type="text"]` sizing/padding (`width: 32px`, `font-size: 12px`), excluded `.style-mixer-weight-toggle`, `.style-mixer-weight-option`, and `.style-mixer-chip-remove` from global Atelier button pill borders, and enlarged the dropdown arrow button (`20×20px`, `font-size: 15px`).
 
+<details>
+<summary>Older releases (v1.21 – v4.24)</summary>
+
 * **v4.24:**
   * **Style Mixer — Editable Weight Input & Expanded Range (`web/style_library.js`, `web/style.css`, `modules/style_library.py`):** Replaced the fixed `0.4×–1.4×` weight `<select>` with a freely editable combobox (`0.1–2.0`, `.` / `,` decimal support, `↑`/`↓` stepping) plus preset menu (`0.2×` through `2×`), and updated backend clamping and formatting in `_combine_styles_deterministic()` and `mix_styles()` to `0.1–2.0` with full 2-decimal precision.
-
-<details>
-<summary>Older releases (v1.21 – v4.23)</summary>
 
 * **v4.23:**
   * **MusicMaker — Extensible Genre Multi-Select & Key Dropdown (`web/music/app.js`, `web/music/style.css`):** Replaced the free-text `Genre` field in Song Brief with a checkbox multi-select dropdown containing 25 common genres and an inline input to add/remove custom genres persisted in `localStorage`; converted `Key` to a single-select dropdown with `auto` plus all 12 Major and 12 Minor keys.

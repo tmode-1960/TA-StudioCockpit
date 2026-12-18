@@ -702,6 +702,6 @@ def handle_get(handler, path: str, parsed) -> bool:
 def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
     if path == "/api/update/install":
         code, payload = start_install()
-        handler.send_json(payload, status_code=code)
+        handler.send_json(payload, status=code)
         return True
     return False
