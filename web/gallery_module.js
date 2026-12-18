@@ -581,6 +581,8 @@
     tuningOpen: true,
   };
 
+  const FILTER_PREFS_KEY = "tAStudio.galleryFilters";
+
   function saveGalleryRootPref(rootId) {
     try {
       localStorage.setItem("tAStudio.galleryRoot", rootId || "primary");
@@ -593,6 +595,69 @@
     } catch (_) {
       return "primary";
     }
+  }
+
+  function saveGalleryFilterPrefs() {
+    try {
+      localStorage.setItem(FILTER_PREFS_KEY, JSON.stringify({
+        fmt: state.fmt,
+        hasWf: state.hasWf,
+        sort: state.sort,
+        hasNote: state.hasNote,
+        folder: state.folder,
+        favOnly: state.favOnly,
+        purgatoryOnly: state.purgatoryOnly,
+      }));
+    } catch (_) {}
+  }
+
+  function loadFilterSettings() {
+    let saved = null;
+    try {
+      const raw = localStorage.getItem(FILTER_PREFS_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object") saved = parsed;
+      }
+    } catch (_) {}
+
+    if (saved) {
+      const fmtSel = $("selGalFormat");
+      if (typeof saved.fmt === "string" && saved.fmt) {
+        if (fmtSel) {
+          const hasOpt = Array.from(fmtSel.options).some((o) => o.value === saved.fmt);
+          state.fmt = hasOpt ? saved.fmt : "all";
+        } else {
+          state.fmt = saved.fmt;
+        }
+      } else {
+        state.fmt = "all";
+      }
+      state.hasWf = (saved.hasWf === "all" || saved.hasWf === "with_wf" || saved.hasWf === "no_wf") ? saved.hasWf : "all";
+      state.sort = (saved.sort === "newest" || saved.sort === "oldest" || saved.sort === "name") ? saved.sort : "newest";
+      state.hasNote = Boolean(saved.hasNote);
+      state.purgatoryOnly = Boolean(saved.purgatoryOnly);
+      state.favOnly = !state.purgatoryOnly && Boolean(saved.favOnly);
+      state.folder = (!state.purgatoryOnly && !state.favOnly && typeof saved.folder === "string") ? saved.folder : "";
+      if (state.root === "all" && state.folder && state.folder !== "__root__") {
+        state.folder = "";
+      }
+    }
+
+    state.search = "";
+    if ($("inpGalSearch")) $("inpGalSearch").value = "";
+
+    const fmtEl = $("selGalFormat");
+    if (fmtEl) {
+      fmtEl.value = state.fmt;
+      if (fmtEl.value !== state.fmt) {
+        state.fmt = "all";
+        fmtEl.value = "all";
+      }
+    }
+    if ($("selGalWorkflow")) $("selGalWorkflow").value = state.hasWf;
+    if ($("selGalSort")) $("selGalSort").value = state.sort;
+    $("btnGalFilterNotes")?.classList.toggle("active", state.hasNote);
   }
 
   const state = {
@@ -724,6 +789,17 @@
         renderRootsSelect();
       }
       state.folders = data.folders || [];
+      if (
+        !append &&
+        state.folder &&
+        state.folder !== "__root__" &&
+        state.root !== "all" &&
+        !state.folders.some((f) => f.path === state.folder)
+      ) {
+        state.folder = "";
+        saveGalleryFilterPrefs();
+        return await fetchItems(false, reqId);
+      }
       state.totalFiltered = data.total_filtered || 0;
       if (append) {
         state.items = state.items.concat(data.items || []);
@@ -900,6 +976,7 @@
         state.favOnly = false;
         state.purgatoryOnly = false;
         state.folder = f.path;
+        saveGalleryFilterPrefs();
         fetchItems(false);
       });
       tree.appendChild(btn);
@@ -1886,6 +1963,7 @@
       state.folder = "";
       state.favOnly = false;
       state.purgatoryOnly = false;
+      saveGalleryFilterPrefs();
       renderRootsSelect();
       fetchItems(false);
     });
@@ -1918,6 +1996,8 @@
           saveGalleryRootPref(state.root);
           state.folder = "";
           state.favOnly = false;
+          state.purgatoryOnly = false;
+          saveGalleryFilterPrefs();
         }
         await fetchItems(false);
       } catch (_) {}
@@ -1934,6 +2014,7 @@
         state.root = "primary";
         saveGalleryRootPref(state.root);
         state.folder = "";
+        saveGalleryFilterPrefs();
         await fetchItems(false);
       }
     });
@@ -1974,24 +2055,28 @@
       state.favOnly = false;
       state.purgatoryOnly = false;
       state.folder = "";
+      saveGalleryFilterPrefs();
       fetchItems(false);
     });
     $("btnGalScopeFav")?.addEventListener("click", () => {
       state.favOnly = true;
       state.purgatoryOnly = false;
       state.folder = "";
+      saveGalleryFilterPrefs();
       fetchItems(false);
     });
     $("btnGalScopeRoot")?.addEventListener("click", () => {
       state.favOnly = false;
       state.purgatoryOnly = false;
       state.folder = "__root__";
+      saveGalleryFilterPrefs();
       fetchItems(false);
     });
     $("btnGalScopePurgatory")?.addEventListener("click", () => {
       state.favOnly = false;
       state.purgatoryOnly = true;
       state.folder = "";
+      saveGalleryFilterPrefs();
       fetchItems(false);
     });
 
@@ -2005,19 +2090,23 @@
 
     $("selGalFormat")?.addEventListener("change", (e) => {
       state.fmt = e.target.value;
+      saveGalleryFilterPrefs();
       fetchItems(false);
     });
     $("selGalWorkflow")?.addEventListener("change", (e) => {
       state.hasWf = e.target.value;
+      saveGalleryFilterPrefs();
       fetchItems(false);
     });
     $("btnGalFilterNotes")?.addEventListener("click", () => {
       state.hasNote = !state.hasNote;
       $("btnGalFilterNotes")?.classList.toggle("active", state.hasNote);
+      saveGalleryFilterPrefs();
       fetchItems(false);
     });
     $("selGalSort")?.addEventListener("change", (e) => {
       state.sort = e.target.value;
+      saveGalleryFilterPrefs();
       fetchItems(false);
     });
 
@@ -3001,6 +3090,7 @@
     if (!state.initialized) {
       state.initialized = true;
       loadLayoutSettings();
+      loadFilterSettings();
       bindEvents();
     }
     applyGalleryLanguage();

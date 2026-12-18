@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v4.33 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.34 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -200,6 +200,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v4.34:**
+  * **Gallery — Persistente Filter- & Bereichseinstellungen (`web/gallery_module.js`):** Die Galerie-Einstellungen für **Format**, **Workflow-Filter**, **Sortierung**, **Notiz-Filter** sowie **Scope / Unterordner** werden nun in `localStorage` (`tAStudio.galleryFilters`) über Neustarts hinweg gespeichert (das Suchfeld bleibt beim Start leer), inklusive automatischem Fallback, falls ein gespeicherter Unterordner nicht mehr existiert.
+
 * **v4.33:**
   * **Hotfix — In-App-Auto-Updater-Installations-Endpunkt (`modules/updater.py`):** Aufruf in `handle_post()` von `status_code=code` auf `status=code` für `handler.send_json()` korrigiert, wodurch **Install now** (`POST /api/update/install`) nicht mehr mit `500` abbricht.
   * **Hinweis für Nutzer von `v4.29` – `v4.32`:** Falls beim Klick auf **Install now** `Interner Serverfehler.` erscheint, bitte einmalig `tA-Studio-Cockpit_v4.33_win64.zip` (oder neuer) manuell von den [GitHub Releases](https://github.com/tmode-1960/TA-StudioCockpit/releases/latest) herunterladen und über den bestehenden Programmordner entpacken (der Ordner `data/` sowie alle Einstellungen bleiben erhalten). Versionen `<= v4.28` und `>= v4.33` sind nicht betroffen.
@@ -213,11 +216,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v4.26:**
   * **Modelle-Manager — VideoMaker- & Plato's-Key-Text-Encoder-Downloads behoben (`modules/video_maker.py`, `web/models_module.js`):** `/api/video/models/download` unterstützt nun neben `model_name` und `tier` auch `models`-Listen (inkl. kumulierter Speicherplatzprüfung); das Fortschritts-Polling in `startVmDl()` liest jetzt `is_downloading`, `progress_pct` und `speed_mbps` statt `active`/`percent`, und der „Fehlende laden“-Button nutzt `total_download_size_gb`.
 
+<details>
+<summary>Ältere Releases (v1.21 – v4.25)</summary>
+
 * **v4.25:**
   * **Style Mixer — Kompaktes Eingabefeld & größerer Dropdown-Pfeil (`web/style.css`):** `.style-mixer-weight-wrap input.style-mixer-weight-input` gezielt gegen die globalen `input[type="text"]`-Größen- und Padding-Regeln abgegrenzt (`width: 32px`, `font-size: 12px`), `.style-mixer-weight-toggle`, `.style-mixer-weight-option` und `.style-mixer-chip-remove` von der globalen Atelier-Button-Umrandung ausgenommen sowie den Dropdown-Pfeil vergrößert (`20×20px`, `font-size: 15px`).
-
-<details>
-<summary>Ältere Releases (v1.21 – v4.24)</summary>
 
 * **v4.24:**
   * **Style Mixer — Frei editierbare Gewichtung & erweiterter Bereich (`web/style_library.js`, `web/style.css`, `modules/style_library.py`):** Das feste `0.4×–1.4×`-Gewichtungs-`<select>` durch eine frei editierbare Combobox (`0.1–2.0`, `.`-/`,-`Dezimalunterstützung, `↑`/`↓`-Schritte) samt Preset-Menü (`0.2×` bis `2×`) ersetzt sowie das Backend-Clamping und die Formatierung in `_combine_styles_deterministic()` und `mix_styles()` auf `0.1–2.0` mit 2-Nachkommastellen-Genauigkeit erweitert.

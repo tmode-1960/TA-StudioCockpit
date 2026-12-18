@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v4.33 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.34 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -200,6 +200,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v4.34:**
+  * **Gallery — Persistent Filter & Scope Settings (`web/gallery_module.js`):** Persisted Gallery **Format**, **Workflow Filter**, **Sort Order**, **Notes Filter**, and **Scope / Subfolder** selections in `localStorage` (`tAStudio.galleryFilters`) across restarts (keeping the search field empty on startup), with automatic fallback if a previously selected subfolder no longer exists.
+
 * **v4.33:**
   * **Hotfix — In-App Auto-Updater Install Endpoint (`modules/updater.py`):** Fixed `handle_post()` passing `status_code=code` instead of `status=code` to `handler.send_json()`, resolving the `500` error when clicking **Install now**.
   * **Note for users on `v4.29` – `v4.32`:** If **Install now** fails with `Interner Serverfehler.`, please download `tA-Studio-Cockpit_v4.33_win64.zip` (or newer) once manually from [GitHub Releases](https://github.com/tmode-1960/TA-StudioCockpit/releases/latest) and extract it over your existing folder (your `data/` directory and settings stay intact). Versions `<= v4.28` and `>= v4.33` update normally.
@@ -213,11 +216,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v4.26:**
   * **Models Manager — Fix VideoMaker & Plato's Key Text Encoder Downloads (`modules/video_maker.py`, `web/models_module.js`):** Updated `/api/video/models/download` to accept `models` arrays alongside `model_name` and `tier` (with cumulative disk-space checks), fixed `startVmDl()` progress polling to read `is_downloading`, `progress_pct`, and `speed_mbps` instead of `active`/`percent`, and wired the missing-size button label to `total_download_size_gb`.
 
+<details>
+<summary>Older releases (v1.21 – v4.25)</summary>
+
 * **v4.25:**
   * **Style Mixer — Compact Weight Input & Enlarged Dropdown Arrow (`web/style.css`):** Scoped `.style-mixer-weight-wrap input.style-mixer-weight-input` to override global `input[type="text"]` sizing/padding (`width: 32px`, `font-size: 12px`), excluded `.style-mixer-weight-toggle`, `.style-mixer-weight-option`, and `.style-mixer-chip-remove` from global Atelier button pill borders, and enlarged the dropdown arrow button (`20×20px`, `font-size: 15px`).
-
-<details>
-<summary>Older releases (v1.21 – v4.24)</summary>
 
 * **v4.24:**
   * **Style Mixer — Editable Weight Input & Expanded Range (`web/style_library.js`, `web/style.css`, `modules/style_library.py`):** Replaced the fixed `0.4×–1.4×` weight `<select>` with a freely editable combobox (`0.1–2.0`, `.` / `,` decimal support, `↑`/`↓` stepping) plus preset menu (`0.2×` through `2×`), and updated backend clamping and formatting in `_combine_styles_deterministic()` and `mix_styles()` to `0.1–2.0` with full 2-decimal precision.

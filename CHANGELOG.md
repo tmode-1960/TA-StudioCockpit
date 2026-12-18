@@ -2,6 +2,12 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.34] – 2026-12-18
+### Gallery — Persistent Filter & Scope Settings
+- **Gallery Filter Persistence (`web/gallery_module.js`):**
+  - Persisted **Format** (`selGalFormat`), **Workflow Filter** (`selGalWorkflow`), **Sort Order** (`selGalSort`), **Notes Filter** (`btnGalFilterNotes`), and **Scope / Subfolder** (`All`, `Favorites`, `Root`, `Purgatory`, or custom subfolder) in `localStorage` (`tAStudio.galleryFilters`), restoring them automatically on app startup while keeping the search input (`inpGalSearch`) empty.
+  - Added graceful fallback in `fetchItems()` when a saved subfolder no longer exists (resets `folder` to `""`, updates `localStorage`, and reloads items).
+
 ## [v4.33] – 2026-12-18
 ### Hotfix — In-App Auto-Updater Install Endpoint
 - **Updater POST Handler (`modules/updater.py`):**
