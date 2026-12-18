@@ -2,6 +2,15 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.32] – 2026-12-18
+### Hotfix — Gallery Filmstrip, Preview, Thumbnails & MusicMaker UI
+- **Output Serving (`server.py`):**
+  - Added the missing `import mimetypes` required by `handle_output_file()`, fixing `/output/` image and filmstrip thumbnail loading (`NameError`).
+- **MusicMaker UI (`web/music/app.js`):**
+  - Fixed a misplaced `finally` block in `pollJob()` that caused a `SyntaxError` and prevented `web/music/app.js` from initializing.
+- **Gallery Thumbnails (`modules/gallery_indexer.py`):**
+  - Restored `get_or_create_thumbnail()` audio cover handling so it writes and returns `thumb_path` (JPEG) instead of raw PNG `bytes`.
+
 ## [v4.31] – 2026-12-18
 ### Security, Stability, Performance & Models Manager Hardening (since v4.26)
 - **Models Manager — Smoothed Download Speed Calculation (`modules/video_maker.py`):**

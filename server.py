@@ -18,6 +18,7 @@ import hashlib
 import http.server
 import io
 import json
+import mimetypes
 import os
 import random
 import re
@@ -42,7 +43,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "4.31"
+APP_VERSION = "4.32"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"

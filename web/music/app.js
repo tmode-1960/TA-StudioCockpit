@@ -1623,6 +1623,9 @@ async function pollJob() {
     $("#progress").hidden = true;
     finishJob(job);
   }
+  } finally {
+    _pollJobInFlight = false;
+  }
 }
 const fmtTime = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
@@ -1647,9 +1650,6 @@ function finishJob(job) {
     toast(t("voiceSwapReady"));
   } else {
     renderResults(job); loadHistory(); showTab("result");
-  }
-  } finally {
-    _pollJobInFlight = false;
   }
 }
 

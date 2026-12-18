@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v4.31 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.32 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -200,6 +200,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v4.32:**
+  * **Hotfix — Gallery Filmstrip, Preview, Thumbnails & MusicMaker UI (`server.py`, `web/music/app.js`, `modules/gallery_indexer.py`):** Added missing `import mimetypes` for `/output/` serving, fixed a misplaced `finally` block in `pollJob()` (`SyntaxError`), and restored `get_or_create_thumbnail()` JPEG file caching for audio covers.
+
 * **v4.31:**
   * **Security, Stability, Performance & Models Manager Hardening (since v4.26) (`server.py`, `modules/`, `web/`, `watch_build.py`):** Smoothed Models Manager download speed via EMA and resume baseline reset (`video_maker.py`); fixed three `NameError` crashes (`music_service._view()`, `gallery_indexer.get_clean_png_bytes()`, `server.py` `get_cloud_api_keys()`); hardened `/api/models/download` path traversal, WSL launch commands, `install_extension()` allowlist, GET SSRF (`Origin`/`Sec-Fetch-Site` + `/api/gif/ai/status`), and XSS `escapeHtml()` escaping; fixed `--host 0.0.0.0` LAN allowlisting, `do_POST` error handling, `watch_job()` error state, 64 KB `/output/` & `/gifs/` streaming, `gallery_indexer.py` scan throttle/`realpath`/`root="all"` limits, `_history_lock`, `JOBS` pruning, poll/subprocess timeouts, `wsl_vocal_align.py` temp cleanup, header-based Gemini auth, mandatory SHA-256 update verification, `watch_build.py` recursive `os.walk`, and frontend `res.ok`, `localStorage`, URL-scheme, `CSS.escape()`, null-guard, and polling reentrancy protections.
 
@@ -212,11 +215,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v4.24:**
   * **Style Mixer — Editable Weight Input & Expanded Range (`web/style_library.js`, `web/style.css`, `modules/style_library.py`):** Replaced the fixed `0.4×–1.4×` weight `<select>` with a freely editable combobox (`0.1–2.0`, `.` / `,` decimal support, `↑`/`↓` stepping) plus preset menu (`0.2×` through `2×`), and updated backend clamping and formatting in `_combine_styles_deterministic()` and `mix_styles()` to `0.1–2.0` with full 2-decimal precision.
 
+<details>
+<summary>Older releases (v1.21 – v4.23)</summary>
+
 * **v4.23:**
   * **MusicMaker — Extensible Genre Multi-Select & Key Dropdown (`web/music/app.js`, `web/music/style.css`):** Replaced the free-text `Genre` field in Song Brief with a checkbox multi-select dropdown containing 25 common genres and an inline input to add/remove custom genres persisted in `localStorage`; converted `Key` to a single-select dropdown with `auto` plus all 12 Major and 12 Minor keys.
-
-<details>
-<summary>Older releases (v1.21 – v4.22)</summary>
 
 * **v4.22:**
   * **MusicMaker — Plenio 2.5.1 Integration (`workflows/music_maker/YuE2-Cover.json`, `modules/music_maker/music_service.py`, `web/music/`):** Updated `PlenioTranscribeLyrics` in `YuE2-Cover.json` to Plenio 2.5.1's **Cohere Transcribe 2** ASR with automatic `Qwen3-ASR 1.7B` fallback for older Plenio versions; wired `creativity` (0–200) into standalone **ACE Flash** (`ace_plan`, `ace_score`, `ace_take` sampling curves); added dynamic `#plenioVersionBadge` updated from ComfyUI's live `plenio_version`.
