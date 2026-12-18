@@ -3339,12 +3339,38 @@ async function renderAllScenes(engine = "comfyui") {
           lut: vmGetEl("selFilmLut")?.value || "",
         };
 
-    const res = await fetch(endpoint, {
+    let res = await fetch(endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(reqBody)
     });
-    const data = await res.json();
+    let data = await res.json();
+    if (!data.ok && useObvpm && data.code === "session_conflict_restart_required") {
+      if (typeof window._vmRefreshObvpmStatus === "function") window._vmRefreshObvpmStatus();
+      const de = currentLang !== "en";
+      const nodesText = Array.isArray(data.matched_nodes) && data.matched_nodes.length
+        ? data.matched_nodes.join(", ")
+        : "ComfyUI_MiniMax_H3_Extender";
+      const proceed = window.confirm(
+        de
+          ? `⚠️ ComfyUI muss neu gestartet werden!\n\nIn der aktuellen ComfyUI-Session lief bereits ein tritant-Extender-Workflow (${nodesText}). Mischen mit OBVPM Timeline kann Fehler oder kaputte Übergänge verursachen.\n\nAbbrechen = erst ComfyUI neu starten (empfohlen)\nOK = trotzdem auf eigenes Risiko starten`
+          : `⚠️ ComfyUI restart required!\n\nA tritant extender workflow (${nodesText}) already ran in the current ComfyUI session. Mixing it with OBVPM Timeline may cause errors or broken joins.\n\nCancel = restart ComfyUI first (recommended)\nOK = start anyway at your own risk`
+      );
+      if (proceed) {
+        reqBody.ignore_session_conflict = true;
+        res = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(reqBody)
+        });
+        data = await res.json();
+      } else {
+        btnProg.stop();
+        showToast(data.error, "warning", 7000);
+        if (btnAnimatic) btnAnimatic.disabled = false;
+        return;
+      }
+    }
     if (!data.ok) {
       btnProg.stop();
       showToast(t("renderStartError") + data.error, "error", 6000);
@@ -6240,6 +6266,7 @@ async function renderMorphClip() {
   async function refreshObvpmStatus() {
     const badge = vmGetEl("obvpmStatusBadge");
     const openBtn = vmGetEl("btnObvpmOpenNodes");
+    const restartBanner = vmGetEl("obvpmRestartBanner");
     const conflictBox = vmGetEl("obvpmConflictBox");
     const projSel = vmGetEl("obvpmProjectSelect");
     const de = currentLang !== "en";
@@ -6247,10 +6274,30 @@ async function renderMorphClip() {
       const r = await fetch("/api/video/obvpm/status");
       if (!r.ok) return;
       const d = await r.json();
+      const sc = d.session_conflict || {};
+      const restartReq = Boolean(d.comfy_online && sc.restart_required);
+      if (restartBanner) {
+        if (restartReq) {
+          const nodesStr = Array.isArray(sc.matched_nodes) && sc.matched_nodes.length
+            ? sc.matched_nodes.join(", ")
+            : "ComfyUI_MiniMax_H3_Extender";
+          restartBanner.style.display = "flex";
+          restartBanner.innerHTML = de
+            ? `<span class="obvpm-restart-dot"></span><span><strong>ComfyUI bitte neu starten:</strong> In dieser laufenden Session lief bereits ein tritant-Extender-Workflow (<code>${escapeHtml(nodesStr)}</code>). Mischen mit OBVPM Timeline kann Fehler oder kaputte Übergänge verursachen.</span>`
+            : `<span class="obvpm-restart-dot"></span><span><strong>Please restart ComfyUI:</strong> A tritant extender workflow (<code>${escapeHtml(nodesStr)}</code>) already ran in this session. Mixing it with OBVPM Timeline may cause errors or broken joins.</span>`;
+        } else {
+          restartBanner.style.display = "none";
+          restartBanner.innerHTML = "";
+        }
+      }
       if (badge) {
         if (!d.comfy_online) {
           badge.textContent = de ? "⚪ ComfyUI offline" : "⚪ ComfyUI offline";
           badge.style.color = "var(--mute)";
+          if (openBtn) openBtn.style.display = "none";
+        } else if (restartReq) {
+          badge.textContent = de ? "🔴 ComfyUI-Neustart nötig" : "🔴 Restart ComfyUI";
+          badge.style.color = "#ef4444";
           if (openBtn) openBtn.style.display = "none";
         } else if (d.ok) {
           badge.textContent = de ? "✅ Nodes bereit" : "✅ Nodes ready";
@@ -6289,6 +6336,7 @@ async function renderMorphClip() {
       }
     } catch (_) {}
   }
+  window._vmRefreshObvpmStatus = refreshObvpmStatus;
 
   function applyObvpmI18n() {
     const de = currentLang !== "en";

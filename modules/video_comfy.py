@@ -1535,7 +1535,7 @@ class ComfyClient:
                 return True
             if self.check_node_exists("NGH3Director"):
                 return True
-            return self.check_node_exists("MiniMaxH3Director")
+            return self.check_node_exists("MiniMaxH3DirectorCS")
         except Exception:
             return False
 
@@ -5849,6 +5849,56 @@ class ComfyClient:
     # Strictly read-only / API-driven against official node inputs:
     # never patches or modifies any third-party custom node.
 
+    TRITANT_SESSION_PATCH_NODES = frozenset({
+        "MiniMaxH3MotionContextRAM",
+        "MiniMaxH3MotionContextDiskJoin",
+        "MiniMaxH3MotionContextDiskFinalDecode",
+        "MiniMaxH3Extender",
+    })
+
+    def check_obvpm_session_conflicts(self) -> dict:
+        """Read-only check of ComfyUI's in-memory /history for tritant extender nodes run in this session."""
+        history = None
+        history_checked = False
+        for endpoint in ("/history?max_items=200", "/history"):
+            try:
+                resp = self._request(endpoint, timeout=5)
+                if isinstance(resp, dict):
+                    history = resp
+                    history_checked = True
+                    break
+            except Exception:
+                continue
+
+        matched: set[str] = set()
+        entry_count = 0
+        if isinstance(history, dict):
+            entry_count = len(history)
+            for item in history.values():
+                if not isinstance(item, dict):
+                    continue
+                prompt_tuple = item.get("prompt")
+                graph = None
+                if isinstance(prompt_tuple, (list, tuple)) and len(prompt_tuple) >= 3 and isinstance(prompt_tuple[2], dict):
+                    graph = prompt_tuple[2]
+                elif isinstance(prompt_tuple, dict):
+                    graph = prompt_tuple
+                if not isinstance(graph, dict):
+                    continue
+                for node in graph.values():
+                    if not isinstance(node, dict):
+                        continue
+                    ctype = str(node.get("class_type") or "").strip()
+                    if ctype in self.TRITANT_SESSION_PATCH_NODES:
+                        matched.add(ctype)
+
+        return {
+            "restart_required": bool(matched),
+            "matched_nodes": sorted(matched),
+            "history_checked": history_checked,
+            "history_entries": entry_count,
+        }
+
     def check_obvpm_prerequisites(self, configured_comfy_dir: str = "") -> dict:
         """Checks whether comfyui-obvpm-timeline and core H3 nodes are active, plus conflict hints."""
         is_en = str(self.lang or "de").lower().startswith("en")
@@ -5865,6 +5915,7 @@ class ComfyClient:
         has_result_preview = self.check_node_exists("H3ResultPreview")
         has_vram_headroom = self.check_node_exists("H3VramHeadroom")
         has_upscaler = self.check_node_exists("MinimaxH3LatentUpscaler3D")
+        session_conflict = self.check_obvpm_session_conflicts()
 
         conflicts = []
         cn_path = self.get_custom_nodes_path(configured_comfy_dir)
@@ -5885,8 +5936,8 @@ class ComfyClient:
                     "comfyui_minimax_h3_extender",
                     "warning",
                     "ComfyUI_MiniMax_H3_Extender (tritant)",
-                    "Hinweis: Nicht in derselben ComfyUI-Session mit OBVPM Timeline mischen (dazwischen ComfyUI neu starten).",
-                    "Note: Do not mix in the same ComfyUI session with OBVPM Timeline (restart ComfyUI in between).",
+                    "tA-Studio-Cockpit nutzt dieses Pack selbst nicht. Nur relevant bei direkter Nutzung in ComfyUI — danach vor OBVPM Timeline bitte ComfyUI neu starten.",
+                    "tA-Studio-Cockpit does not use this pack itself. Only relevant if run directly in ComfyUI — please restart ComfyUI before using OBVPM Timeline afterwards.",
                 ),
             ):
                 if key in entries_low:
@@ -5904,6 +5955,7 @@ class ComfyClient:
             "has_vram_headroom": has_vram_headroom,
             "has_latent_upscaler": has_upscaler,
             "conflicts": conflicts,
+            "session_conflict": session_conflict,
         }
 
     def resolve_obvpm_turbo_lora(self, resolved: dict, prefer_4step: bool = True) -> Tuple[bool, str, int, str]:

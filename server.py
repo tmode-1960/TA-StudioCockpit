@@ -566,9 +566,9 @@ OPTIONAL_NODE_PACKS = [
         "name": "ComfyUI-MiniMaxH3-Director",
         "repo": "https://github.com/seesee75-commits/ComfyUI-MiniMaxH3-Director",
         "required": False,
-        "description_de": "Optional für MiniMax H3 Lipsync, Director, ChunkFeedForward & RetakeStitch",
-        "description_en": "Optional for MiniMax H3 Lipsync, Director, ChunkFeedForward & RetakeStitch",
-        "nodes": ["MiniMaxH3Director", "MiniMaxH3ChunkFeedForward"],
+        "description_de": "Optional für MiniMax H3 Lipsync, Director (NGH3Director / NGContextConnector) & RetakeStitch",
+        "description_en": "Optional for MiniMax H3 Lipsync, Director (NGH3Director / NGContextConnector) & RetakeStitch",
+        "nodes": ["NGH3Director", "NGContextConnector", "NGProjectRender", "MiniMaxH3RetakeStitchCS"],
     },
     {
         "id": "ComfyUI-PlatoKeys",
@@ -624,8 +624,8 @@ CONFLICTING_NODE_PACKS = [
         "aliases": ["ComfyUI_MiniMax_H3_Extender", "comfyui_minimax_h3_extender"],
         "severity": "warning",
         "title": "ComfyUI_MiniMax_H3_Extender (tritant)",
-        "message_de": "Hinweis: Patcht bei Ausführung seiner Nodes MiniMax H3 extra_conds/PackedLayout. Bitte nicht in derselben ComfyUI-Session mit OBVPM Timeline mischen (dazwischen ComfyUI neu starten).",
-        "message_en": "Note: Patches MiniMax H3 extra_conds/PackedLayout when its nodes run. Do not mix in the same ComfyUI session with OBVPM Timeline (restart ComfyUI in between).",
+        "message_de": "Hinweis: tA-Studio-Cockpit nutzt dieses Pack selbst nicht. Nur relevant, wenn du es direkt in ComfyUI ausführst — danach vor OBVPM Timeline bitte ComfyUI neu starten (es patcht MiniMax H3 extra_conds/PackedLayout im RAM).",
+        "message_en": "Note: tA-Studio-Cockpit does not use this pack itself. Only relevant if you run it directly in ComfyUI — please restart ComfyUI before using OBVPM Timeline afterwards (it patches MiniMax H3 extra_conds/PackedLayout in RAM).",
     },
 ]
 

@@ -906,6 +906,12 @@ def handle_get(handler, path: str, parsed) -> bool:
             "has_vram_headroom": False,
             "has_latent_upscaler": False,
             "conflicts": [],
+            "session_conflict": {
+                "restart_required": False,
+                "matched_nodes": [],
+                "history_checked": False,
+                "history_entries": 0,
+            },
         }
         _send_json(handler, {
             "ok": True,
@@ -1897,6 +1903,18 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
                 "ok": False,
                 "error": f"OBVPM Timeline Nodes fehlen ({miss}). Bitte unter Models → Nodes 'comfyui-obvpm-timeline' installieren und ComfyUI neu starten.",
             }, status=400)
+            return True
+
+        session_conflict = prereq.get("session_conflict") or {}
+        if session_conflict.get("restart_required") and not bool(body.get("ignore_session_conflict", False)):
+            matched = list(session_conflict.get("matched_nodes") or [])
+            matched_str = ", ".join(matched) if matched else "ComfyUI_MiniMax_H3_Extender"
+            _send_json(handler, {
+                "ok": False,
+                "code": "session_conflict_restart_required",
+                "matched_nodes": matched,
+                "error": f"ComfyUI muss neu gestartet werden: In dieser laufenden Session lief bereits ein tritant-Extender-Workflow ({matched_str}). Bitte ComfyUI neu starten und erneut rendern.",
+            }, status=409)
             return True
 
         raw_project = str(body.get("project") or body.get("title") or "obvpm_film01").strip()
