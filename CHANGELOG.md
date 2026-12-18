@@ -2,6 +2,14 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.26] – 2026-12-18
+### Models Manager — Fix VideoMaker & Plato's Key Text Encoder Downloads
+- **Download Endpoint Multi-Model Support (`modules/video_maker.py`):**
+  - Updated `/api/video/models/download` to accept `models` (list of model names sent by the Models Manager for single optional models and tier packages) in addition to `model_name` and `tier`, validating each entry against `KNOWN_VIDEO_MODELS` and checking cumulative free disk space.
+- **Progress Polling & Size Label (`web/models_module.js`):**
+  - Fixed `startVmDl()` polling `/api/video/models/download_progress` to read `is_downloading`, `progress_pct`, and `speed_mbps` instead of the non-existent `active` / `percent` fields, preventing the progress bar from jumping to `100%` after the first poll while no file was downloaded.
+  - Updated the tier "Download Missing" button in `renderVideoTab()` to read `total_download_size_gb` (with `total_missing_gb` fallback).
+
 ## [v4.25] – 2026-12-17
 ### Style Mixer — Compact Weight Input & Enlarged Dropdown Arrow
 - **CSS Specificity & Sizing (`web/style.css`):**

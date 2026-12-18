@@ -632,9 +632,10 @@
       });
 
       const missingNames = missing.map((m) => m.name);
+      const missingSizeGb = d.total_download_size_gb ?? d.total_missing_gb ?? "?";
       const hdrRight = missing.length === 0
         ? `<span class="mm-badge-ok">${de ? "✓ Komplett" : "✓ Ready"}</span>`
-        : `<button type="button" class="btn-action mm-vm-dl-tier" data-models="${escapeHtml(JSON.stringify(missingNames))}" style="padding:4px 10px; font-size:11.5px;">⬇ ${de ? `Fehlende laden (${d.total_missing_gb || "?"} GB)` : `Download Missing (${d.total_missing_gb || "?"} GB)`}</button>`;
+        : `<button type="button" class="btn-action mm-vm-dl-tier" data-models="${escapeHtml(JSON.stringify(missingNames))}" style="padding:4px 10px; font-size:11.5px;">⬇ ${de ? `Fehlende laden (${missingSizeGb} GB)` : `Download Missing (${missingSizeGb} GB)`}</button>`;
 
       return `
         <div class="mm-card">
@@ -730,6 +731,7 @@
     const startVmDl = async (modelsToDl, btnEl) => {
       if (!modelsToDl || !modelsToDl.length) return;
       if (btnEl) btnEl.disabled = true;
+      setProgress(true, 0, de ? `Starte Download (${modelsToDl[0]})…` : `Starting download (${modelsToDl[0]})…`, "0%", true, "vm");
       try {
         const res = await fetch("/api/video/models/download", {
           method: "POST",
@@ -743,8 +745,11 @@
           try {
             const pr = await fetch("/api/video/models/download_progress");
             const p = await pr.json();
-            if (p.active) {
-              setProgress(true, p.percent || 0, `${de ? "Lade" : "Downloading"}: ${p.current_file || "..."}`, `${p.percent || 0}%`, true, "vm");
+            const isDownloading = Boolean(p.is_downloading ?? p.active);
+            const pct = Number(p.progress_pct ?? p.percent ?? 0);
+            if (isDownloading && !p.done && !p.error) {
+              const stats = p.speed_mbps ? `${pct}% • ${p.speed_mbps} MB/s` : `${pct}%`;
+              setProgress(true, pct, `${de ? "Lade" : "Downloading"}: ${p.current_file || "..."}`, stats, true, "vm");
             } else {
               clearInterval(state.vmPollTimer);
               state.vmPollTimer = null;

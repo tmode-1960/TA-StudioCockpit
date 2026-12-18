@@ -1076,6 +1076,13 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
 
         tier = body.get("tier", "minimax_h3")
         model_name = (body.get("model_name") or "").strip()
+        raw_models = body.get("models")
+        requested_names = [
+            str(m).strip() for m in raw_models if str(m).strip()
+        ] if isinstance(raw_models, list) else []
+        if model_name and model_name not in requested_names:
+            requested_names.append(model_name)
+
         cfg = load_config()
         custom_dir = body.get("target_dir") or cfg.get("models_dir") or cfg.get("extra_models_dir")
         status = check_models_status(
@@ -1085,19 +1092,23 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
             comfy_available=_get_comfy().get_available_models() if _get_comfy().is_alive() else None,
         )
 
-        if model_name:
-            target_model = KNOWN_VIDEO_MODELS.get(model_name)
-            if not target_model:
-                _send_json(handler, {"ok": False, "error": f"Unbekanntes Modell: {model_name}"}, status=404)
-                return True
-            req_gb = float(target_model.get("size_gb", 0.0)) + 0.5
+        if requested_names:
+            models_to_dl = []
+            req_gb = 0.0
+            for req_name in requested_names:
+                target_model = KNOWN_VIDEO_MODELS.get(req_name)
+                if not target_model:
+                    _send_json(handler, {"ok": False, "error": f"Unbekanntes Modell: {req_name}"}, status=404)
+                    return True
+                models_to_dl.append(dict(target_model))
+                req_gb += float(target_model.get("size_gb", 0.0))
+            req_gb += 0.5
             if status["free_space_gb"] < req_gb:
                 _send_json(handler, {
                     "ok": False,
                     "error": f"Nicht genügend Speicherplatz auf {status['target_dir']}! Benötigt: {req_gb:.2f} GB, Frei: {status['free_space_gb']} GB",
                 }, status=400)
                 return True
-            models_to_dl = [dict(target_model)]
         else:
             if not status["has_sufficient_space"]:
                 _send_json(handler, {

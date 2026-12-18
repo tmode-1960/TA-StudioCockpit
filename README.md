@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v4.25 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.26 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -200,6 +200,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v4.26:**
+  * **Models Manager — Fix VideoMaker & Plato's Key Text Encoder Downloads (`modules/video_maker.py`, `web/models_module.js`):** Updated `/api/video/models/download` to accept `models` arrays alongside `model_name` and `tier` (with cumulative disk-space checks), fixed `startVmDl()` progress polling to read `is_downloading`, `progress_pct`, and `speed_mbps` instead of `active`/`percent`, and wired the missing-size button label to `total_download_size_gb`.
+
 * **v4.25:**
   * **Style Mixer — Compact Weight Input & Enlarged Dropdown Arrow (`web/style.css`):** Scoped `.style-mixer-weight-wrap input.style-mixer-weight-input` to override global `input[type="text"]` sizing/padding (`width: 32px`, `font-size: 12px`), excluded `.style-mixer-weight-toggle`, `.style-mixer-weight-option`, and `.style-mixer-chip-remove` from global Atelier button pill borders, and enlarged the dropdown arrow button (`20×20px`, `font-size: 15px`).
 
@@ -212,11 +215,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v4.22:**
   * **MusicMaker — Plenio 2.5.1 Integration (`workflows/music_maker/YuE2-Cover.json`, `modules/music_maker/music_service.py`, `web/music/`):** Updated `PlenioTranscribeLyrics` in `YuE2-Cover.json` to Plenio 2.5.1's **Cohere Transcribe 2** ASR with automatic `Qwen3-ASR 1.7B` fallback for older Plenio versions; wired `creativity` (0–200) into standalone **ACE Flash** (`ace_plan`, `ace_score`, `ace_take` sampling curves); added dynamic `#plenioVersionBadge` updated from ComfyUI's live `plenio_version`.
 
+<details>
+<summary>Older releases (v1.21 – v4.21)</summary>
+
 * **v4.21:**
   * **MusicMaker — AI Cover Tab, Inline Help Boxes, Subfolders & Song Brief UX (`web/music/`, `modules/music_maker/music_service.py`):** Moved AI Cover from a modal dialog into a dedicated `#tab-cover` main tab with **📋 Use Song Brief** and automatic `[Verse]` tag fallback; replaced floating `.tip-icon` hover tooltips with clickable inline `.inline-help-box` panels; added `#btnCopyBrief` and global right-click Copy/Cut/Paste on all text inputs; preserved playing History audio across tab switches; enabled `song_subfolders` by default and deleted full song subfolders via `shutil.rmtree()` on History delete.
-
-<details>
-<summary>Older releases (v1.21 – v4.20)</summary>
 
 * **v4.20:**
   * **ComfyUI Connection Status — Prevent False Offline State (`server.py`, `web/app.js`):** Updated `handle_status()` to verify ComfyUI's TCP port when `/system_stats` times out during heavy sampling or interrupt/cleanup (e.g., cancelling Image Edit) and return `"online": true, "busy": true`, and updated `checkComfyStatus()` to preserve the green status and GPU/version badges while `busy` is set.
