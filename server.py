@@ -42,7 +42,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "4.28"
+APP_VERSION = "4.29"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -113,6 +113,19 @@ def _is_path_within(base_dir: str, target_path: str) -> bool:
         return False
 
 
+def _is_allowed_host(hostname: str) -> bool:
+    """Return True if hostname is permitted by the current BIND_HOST policy."""
+    host = (hostname or "").strip().lower()
+    if not host or any(ch.isspace() for ch in host):
+        return False
+    if BIND_HOST in ("0.0.0.0", "::"):
+        return True
+    allowed_hosts = {"127.0.0.1", "localhost", "::1"}
+    if BIND_HOST:
+        allowed_hosts.add(BIND_HOST.lower())
+    return host in allowed_hosts
+
+
 def _is_allowed_origin(origin: str) -> bool:
     """Return True if Origin is empty or matches the local Cockpit host and port."""
     if not origin:
@@ -125,11 +138,7 @@ def _is_allowed_origin(origin: str) -> bool:
         return False
     if parsed.scheme not in ("http", "https"):
         return False
-    host = (parsed.hostname or "").lower()
-    allowed_hosts = {"127.0.0.1", "localhost", "::1"}
-    if BIND_HOST and BIND_HOST not in ("", "0.0.0.0", "::"):
-        allowed_hosts.add(BIND_HOST.lower())
-    if host not in allowed_hosts:
+    if not _is_allowed_host(parsed.hostname or ""):
         return False
     port = parsed.port
     if port is None:
@@ -1952,11 +1961,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
         except Exception:
             self.send_json({"error": "Ungültiger Host-Header."}, status=403)
             return False
-        hostname = (parsed.hostname or "").lower()
-        allowed_hosts = {"127.0.0.1", "localhost", "::1"}
-        if BIND_HOST and BIND_HOST not in ("", "0.0.0.0", "::"):
-            allowed_hosts.add(BIND_HOST.lower())
-        if hostname not in allowed_hosts:
+        if not _is_allowed_host(parsed.hostname or ""):
             self.send_json({"error": "Ungültiger Host-Header."}, status=403)
             return False
         if parsed.port is not None and parsed.port != PORT:
@@ -2133,6 +2138,17 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
             )
             return
         post_body = self.rfile.read(content_length) if content_length > 0 else None
+
+        try:
+            self._dispatch_post(path, parsed, post_body)
+        except Exception as exc:
+            print(f"[POST ERROR] {path}: {exc}")
+            try:
+                self.send_json({"error": "Interner Serverfehler."}, status=500)
+            except Exception:
+                pass
+
+    def _dispatch_post(self, path: str, parsed, post_body: bytes | None):
 
         if path == "/api/config":
             try:
@@ -3476,6 +3492,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
         except Exception as e:
             self.send_json({"success": False, "error": str(e), "loras": []}, status=500)
 
+    _IE_DL_LOCK = threading.Lock()
     _IE_DL_STATE = {"active": False, "current_file": "", "percent": 0, "done": False, "error": ""}
 
     def _ie_lora_filename(self, version: str, lora_mode: str) -> str:
@@ -3662,30 +3679,32 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
         })
 
     def handle_ie_models_progress(self):
-        self.send_json({"ok": True, **self._IE_DL_STATE})
+        with self._IE_DL_LOCK:
+            self.send_json({"ok": True, **self._IE_DL_STATE})
 
     def handle_ie_models_download(self, post_body: bytes | None):
-        if self._IE_DL_STATE.get("active"):
-            self.send_json({"ok": False, "error": "Download läuft bereits."}, status=409)
-            return
-        try:
-            data = json.loads((post_body or b"{}").decode("utf-8"))
-        except Exception as e:
-            self.send_json({"ok": False, "error": str(e)}, status=400)
-            return
-        version = str(data.get("version") or "2511")
-        keys = set(data.get("keys") or [])
-        items, models_root, _comfy_checked = self._ie_check_models(version)
-        if not models_root:
-            self.send_json({"ok": False, "error": "ComfyUI-Ordner (comfy_dir) ist in den Einstellungen nicht konfiguriert."}, status=400)
-            return
-        targets = [it for it in items if (not keys or it["key"] in keys) and not it["installed"]]
-        if not targets:
-            self._IE_DL_STATE.update({"active": False, "current_file": "", "percent": 100, "done": True, "error": ""})
-            self.send_json({"ok": True, "message": "Alle ausgewählten Modelle sind bereits vorhanden."})
-            return
+        with self._IE_DL_LOCK:
+            if self._IE_DL_STATE.get("active"):
+                self.send_json({"ok": False, "error": "Download läuft bereits."}, status=409)
+                return
+            try:
+                data = json.loads((post_body or b"{}").decode("utf-8"))
+            except Exception as e:
+                self.send_json({"ok": False, "error": str(e)}, status=400)
+                return
+            version = str(data.get("version") or "2511")
+            keys = set(data.get("keys") or [])
+            items, models_root, _comfy_checked = self._ie_check_models(version)
+            if not models_root:
+                self.send_json({"ok": False, "error": "ComfyUI-Ordner (comfy_dir) ist in den Einstellungen nicht konfiguriert."}, status=400)
+                return
+            targets = [it for it in items if (not keys or it["key"] in keys) and not it["installed"]]
+            if not targets:
+                self._IE_DL_STATE.update({"active": False, "current_file": "", "percent": 100, "done": True, "error": ""})
+                self.send_json({"ok": True, "message": "Alle ausgewählten Modelle sind bereits vorhanden."})
+                return
 
-        self._IE_DL_STATE.update({"active": True, "current_file": targets[0]["name"], "percent": 0, "done": False, "error": ""})
+            self._IE_DL_STATE.update({"active": True, "current_file": targets[0]["name"], "percent": 0, "done": False, "error": ""})
 
         def _worker():
             import urllib.request
@@ -3709,11 +3728,14 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                                 f.write(chunk)
                                 read_bytes += len(chunk)
                                 if total > 0:
-                                    self._IE_DL_STATE["percent"] = min(99, int(read_bytes * 100 / total))
+                                    with self._IE_DL_LOCK:
+                                        self._IE_DL_STATE["percent"] = min(99, int(read_bytes * 100 / total))
                     os.replace(part, dest)
-                self._IE_DL_STATE.update({"active": False, "percent": 100, "done": True, "error": ""})
+                with self._IE_DL_LOCK:
+                    self._IE_DL_STATE.update({"active": False, "percent": 100, "done": True, "error": ""})
             except Exception as ex:
-                self._IE_DL_STATE.update({"active": False, "done": False, "error": str(ex)})
+                with self._IE_DL_LOCK:
+                    self._IE_DL_STATE.update({"active": False, "done": False, "error": str(ex)})
 
         threading.Thread(target=_worker, daemon=True).start()
         self.send_json({"ok": True, "started": len(targets)})
@@ -3734,9 +3756,13 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
             lora_mode = "none"
         prompt_text = str(data.get("prompt") or "").strip()
         neg_text = str(data.get("neg_prompt") or "").strip()
-        steps = int(data.get("steps") or 20)
-        cfg = float(data.get("cfg") or 4.0)
-        seed = int(data.get("seed") if data.get("seed") is not None else -1)
+        try:
+            steps = int(data.get("steps") or 20)
+            cfg = float(data.get("cfg") or 4.0)
+            seed = int(data.get("seed") if data.get("seed") is not None else -1)
+        except (TypeError, ValueError):
+            self.send_json({"ok": False, "error": "Ungültige numerische Parameter (steps/cfg/seed)."}, status=400)
+            return
         if seed < 0:
             import random
             seed = random.randint(0, 2**32 - 1)
@@ -5025,7 +5051,19 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                     return None, None
 
                 # 2. Check ComfyUI history & output files
-                history = client.get_history(pid, timeout=120.0)
+                try:
+                    history = client.get_history(pid, timeout=120.0)
+                except Exception as exc:
+                    with ACTIVE_JOBS_LOCK:
+                        cur_job = ACTIVE_JOBS.get(pid, {})
+                        if cur_job.get("status") not in ("cancelled", "interrupted"):
+                            cur_job.update({
+                                "status": "error",
+                                "error": str(exc),
+                                "finished_at": time.time(),
+                            })
+                            ACTIVE_JOBS[pid] = cur_job
+                    return
                 time.sleep(1.0) # ensure file write completed
                 out_dir = get_output_dir()
                 new_image = None
@@ -7190,7 +7228,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
         self.send_header("Content-Length", str(os.path.getsize(filepath)))
         self.end_headers()
         with open(filepath, "rb") as f:
-            self.wfile.write(f.read())
+            shutil.copyfileobj(f, self.wfile, 65536)
 
     def _resolve_output_filepath(self, filename: str) -> str | None:
         """Resolve a relative /output/ filename safely inside the configured output directory."""

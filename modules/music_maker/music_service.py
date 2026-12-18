@@ -1643,10 +1643,19 @@ def build_draft_prompt(conv: WorkflowConverter, req: dict) -> dict:
 # -------------------------------------------------------------------- jobs
 
 def new_job(kind: str, total: int = 1) -> dict:
+    now = time.time()
     job = {"id": uuid.uuid4().hex[:10], "kind": kind, "status": "queued", "phase": "phase.waiting", "progress": 0.0,
-           "run": 1, "runs": total, "error": None, "results": [], "cancel": False, "started": time.time(),
+           "run": 1, "runs": total, "error": None, "results": [], "cancel": False, "started": now,
            "log": []}
     with _lock:
+        if len(JOBS) > 100:
+            terminal = ("done", "error", "cancelled")
+            removable = [
+                jid for jid, jb in JOBS.items()
+                if jb.get("status") in terminal and (now - float(jb.get("started") or 0)) > 3600
+            ]
+            for jid in removable:
+                JOBS.pop(jid, None)
         JOBS[job["id"]] = job
     return job
 
@@ -2280,10 +2289,15 @@ def _build_plenio_v2_song_fields(req: dict) -> dict:
     return fields
 
 
-def _poll_plenio_v2_job(job: dict, v2_id: str, stop_on_review: bool = False) -> dict:
+def _poll_plenio_v2_job(job: dict, v2_id: str, stop_on_review: bool = False, max_wait_s: float = 1800.0) -> dict:
     """Polls a Plenio v2 job until it succeeds or stops for review, updating MusicMaker job state."""
     poll_start = time.time()
     while True:
+        if (time.time() - poll_start) > max_wait_s:
+            raise ComfyError(_tr(
+                f"Plenio v2 job timed out after {int(max_wait_s)}s",
+                f"Plenio v2 Job nach {int(max_wait_s)}s abgelaufen",
+            ))
         if job.get("cancel"):
             client().plenio_v2_cancel_job(v2_id)
             job["status"] = "cancelled"
@@ -2975,7 +2989,7 @@ def _postprocess_song_results(j: dict, req: dict, auto: bool) -> None:
             "ComfyUI did not produce an audio output. Please check the workflow or ComfyUI logs.",
             "ComfyUI hat keine Audiodatei erzeugt. Bitte den Workflow oder die ComfyUI-Logs prüfen.",
         ))
-    history = load_json(HISTORY_PATH, [])
+    new_history_entries = []
     options = req.get("options") or {}
     is_ace_flash = options.get("engine") == "ace_flash"
     vswap = options.get("voice_swap")
@@ -3139,12 +3153,19 @@ def _postprocess_song_results(j: dict, req: dict, auto: bool) -> None:
                     os.remove(tmp_song)
                 except OSError:
                     pass
-        history.insert(0, {
+        new_history_entries.append({
             "id": uuid.uuid4().hex[:10], "ts": int(time.time()), "title": saved_title,
             "brief": req.get("brief"), "sheet": req_sheet or req.get("sheet"),
             "options": req.get("options"), "record": rec, "media": kept_media, "texts": res.get("texts", []), "auto": auto,
         })
-    save_json(HISTORY_PATH, history[:200])
+    if new_history_entries:
+        with _history_lock:
+            history = load_json(HISTORY_PATH, [])
+            if not isinstance(history, list):
+                history = []
+            for entry in reversed(new_history_entries):
+                history.insert(0, entry)
+            save_json(HISTORY_PATH, history[:200])
 
 
 def _start_minimax_render(req: dict, auto: bool, count: int) -> dict:

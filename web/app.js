@@ -4451,7 +4451,8 @@
   function getLoraManagerUrl() {
     let targetBase = "http://127.0.0.1:8188";
     if (inpComfyUrl && inpComfyUrl.value.trim()) {
-      targetBase = inpComfyUrl.value.trim().replace(/\/+$/, "");
+      const raw = inpComfyUrl.value.trim().replace(/\/+$/, "");
+      if (/^https?:\/\//i.test(raw)) targetBase = raw;
     }
     return `${targetBase}/loras`;
   }

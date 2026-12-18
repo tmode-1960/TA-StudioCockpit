@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v4.28 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.29 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -200,6 +200,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v4.29:**
+  * **Stabilitäts-, Performance- & Sicherheits-Härtung (`server.py`, `modules/`, `web/`):** LAN-Host-/Origin-Allowlist für `--host 0.0.0.0` über `_is_allowed_host()` korrigiert; Top-Level-`do_POST`-Fehlerbehandlung, `400`-Validierung für `steps`/`cfg`/`seed`, `_IE_DL_LOCK` für Image-Edit-Downloads, `watch_job`-Fehlerstatus und 64-KB-Chunk-Streaming für `/output/` und `/gifs/` ergänzt; Scan-Throttle-Reihenfolge, `realpath()`-Prüfung und `root="all"`-Limit in `gallery_indexer.py` behoben; `history.json`-Schreibzugriffe gelockt, `JOBS`-Bereinigung, Poll-/Subprozess-Timeouts, `get_custom_nodes_path()`-Cache, `workflow_id`-Sanitisierung, Header-basierte Gemini-API-Key-Übergabe, verpflichtende SHA-256-Update-Prüfung sowie Frontend-Guards (`res.ok`, `localStorage`, URL-Schema, Polling-Reentrancy) ergänzt.
+
 * **v4.28:**
   * **Sicherheits- & Stabilitäts-Härtung (`server.py`, `modules/`, `web/`):** Drei `NameError`-Abstürze in `music_service._view()` (`custom_music_dir`), `gallery_indexer.get_clean_png_bytes()` (Audio-Cover-PNG-Bytes) und `server.py` (`get_cloud_api_keys()`) behoben; `/api/models/download` mit `_is_path_within()` abgesichert; WSL-Startbefehlsprüfung gegen Inline-`-c`/`eval`/`exec` gehärtet; `install_extension()` auf die kuratierte Erweiterungs-Allowlist beschränkt; Cross-Site-GET-Anfragen auf `/api/*` sowie unvalidierte `/api/gif/ai/status?url=`-Hosts blockiert (GET-SSRF); dynamische Felder in `web/gallery_module.js` und `web/app.js` per `escapeHtml()` escaped.
 
@@ -212,11 +215,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v4.25:**
   * **Style Mixer — Kompaktes Eingabefeld & größerer Dropdown-Pfeil (`web/style.css`):** `.style-mixer-weight-wrap input.style-mixer-weight-input` gezielt gegen die globalen `input[type="text"]`-Größen- und Padding-Regeln abgegrenzt (`width: 32px`, `font-size: 12px`), `.style-mixer-weight-toggle`, `.style-mixer-weight-option` und `.style-mixer-chip-remove` von der globalen Atelier-Button-Umrandung ausgenommen sowie den Dropdown-Pfeil vergrößert (`20×20px`, `font-size: 15px`).
 
+<details>
+<summary>Ältere Releases (v1.21 – v4.24)</summary>
+
 * **v4.24:**
   * **Style Mixer — Frei editierbare Gewichtung & erweiterter Bereich (`web/style_library.js`, `web/style.css`, `modules/style_library.py`):** Das feste `0.4×–1.4×`-Gewichtungs-`<select>` durch eine frei editierbare Combobox (`0.1–2.0`, `.`-/`,-`Dezimalunterstützung, `↑`/`↓`-Schritte) samt Preset-Menü (`0.2×` bis `2×`) ersetzt sowie das Backend-Clamping und die Formatierung in `_combine_styles_deterministic()` und `mix_styles()` auf `0.1–2.0` mit 2-Nachkommastellen-Genauigkeit erweitert.
-
-<details>
-<summary>Ältere Releases (v1.21 – v4.23)</summary>
 
 * **v4.23:**
   * **MusicMaker — Erweiterbares Genre-Multi-Select & Key-Dropdown (`web/music/app.js`, `web/music/style.css`):** Das Freitextfeld `Genre` im Song Brief durch ein Checkbox-Multi-Select-Dropdown mit 25 gängigen Genres und Inline-Eingabe für eigene, per `localStorage` gespeicherte Genres ersetzt; `Key` als Single-Select-Dropdown mit `auto` sowie allen 12 Dur- und 12 Moll-Tonarten umgesetzt.

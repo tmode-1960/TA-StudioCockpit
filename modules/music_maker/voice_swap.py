@@ -201,7 +201,7 @@ def run_uvr_separation(song_path: str, output_dir: str, device: str = "auto") ->
     ]
 
     res = subprocess.run(cmd, env=env, cwd=paths["runtime_dir"], capture_output=True, text=True,
-                         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+                         timeout=600, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     if res.returncode != 0:
         raise RuntimeError(f"UVR separation failed: {res.stderr or res.stdout}")
 
@@ -277,7 +277,7 @@ if peak > 1e-4:
     }
     cmd = [paths["python_exe"], "-c", worker_code, json.dumps(worker_payload)]
     res = subprocess.run(cmd, cwd=paths["runtime_dir"], capture_output=True, text=True,
-                         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+                         timeout=600, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     if res.returncode != 0:
         raise RuntimeError(f"Voice conversion failed: {res.stderr or res.stdout}")
 
@@ -365,7 +365,7 @@ def mix_tracks(
         ]
 
     res = subprocess.run(cmd, capture_output=True, text=True,
-                         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+                         timeout=600, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     if res.returncode != 0:
         raise RuntimeError(f"FFmpeg mixing failed: {res.stderr or res.stdout}")
 

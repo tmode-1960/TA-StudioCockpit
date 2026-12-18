@@ -765,6 +765,16 @@ class ComfyClient:
 
     def get_custom_nodes_path(self, configured_comfy_dir: str = "") -> Optional[str]:
         """Resolves the physical directory of ComfyUI custom_nodes (local Windows, WSL, Portable, or Desktop App)."""
+        cache_key = (configured_comfy_dir or "", self.launch_cmd or "", self.output_dir or "")
+        cached = getattr(self, "_cached_cn_path", None)
+        if cached and cached[0] == cache_key and cached[1] and os.path.isdir(cached[1]):
+            return cached[1]
+        found = self._resolve_custom_nodes_path(configured_comfy_dir)
+        if found and os.path.isdir(found):
+            self._cached_cn_path = (cache_key, found)
+        return found
+
+    def _resolve_custom_nodes_path(self, configured_comfy_dir: str = "") -> Optional[str]:
         # 1. Configured directory from Settings (direct + deep recursive search up to 4 levels)
         found = self._check_dir_for_custom_nodes(configured_comfy_dir, max_depth=4)
         if found:

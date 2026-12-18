@@ -2087,7 +2087,10 @@ function initModeSwitch() {
 }
 
 // --- Status & Hardware Polling ---
+let _pollStatusInFlight = false;
 async function pollStatus() {
+  if (_pollStatusInFlight) return;
+  _pollStatusInFlight = true;
   try {
     const res = await fetch("/api/video/status");
     if (!res.ok) throw new Error("Status failed");
@@ -2161,6 +2164,8 @@ async function pollStatus() {
     const statusTextEl = vmGetEl("comfyStatusText");
     if (statusEl) statusEl.className = "status bad";
     if (statusTextEl) statusTextEl.textContent = t("comfyDisconnected");
+  } finally {
+    _pollStatusInFlight = false;
   }
 }
 

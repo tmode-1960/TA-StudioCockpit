@@ -314,19 +314,25 @@ class GalleryIndexer:
         clean = (rel_path or "").replace("\\", "/").lstrip("/")
         if not clean:
             return None
-        full = os.path.abspath(os.path.join(self.output_dir, clean.replace("/", os.sep)))
-        base = os.path.abspath(self.output_dir)
-        if not (full == base or full.startswith(base + os.sep)):
+        base = os.path.realpath(os.path.abspath(self.output_dir))
+        full = os.path.realpath(os.path.abspath(os.path.join(base, clean.replace("/", os.sep))))
+        try:
+            if os.path.commonpath([base, full]) != base:
+                return None
+        except ValueError:
             return None
         return full
 
     def resolve_safe_folder(self, rel_folder: str) -> Optional[str]:
         clean = (rel_folder or "").replace("\\", "/").strip("/")
+        base = os.path.realpath(os.path.abspath(self.output_dir))
         if not clean:
-            return os.path.abspath(self.output_dir)
-        full = os.path.abspath(os.path.join(self.output_dir, clean.replace("/", os.sep)))
-        base = os.path.abspath(self.output_dir)
-        if not (full == base or full.startswith(base + os.sep)):
+            return base
+        full = os.path.realpath(os.path.abspath(os.path.join(base, clean.replace("/", os.sep))))
+        try:
+            if os.path.commonpath([base, full]) != base:
+                return None
+        except ValueError:
             return None
         return full
 
@@ -361,9 +367,12 @@ class GalleryIndexer:
 
     def scan_and_index(self, force: bool = False) -> Set[str]:
         now = time.time()
+        with self._lock:
+            if not force and (now - self._last_scan_ts) < 2.5 and self._index:
+                return set(getattr(self, "_last_dirs_seen", set()))
         scanned, dirs_seen = self._scan_fast()
-        if not force and (now - self._last_scan_ts) < 2.5 and self._index:
-            return dirs_seen
+        with self._lock:
+            self._last_dirs_seen = set(dirs_seen)
 
         seen_keys: Set[str] = set()
         dirty = False
@@ -1431,7 +1440,7 @@ def handle_get(handler: Any, path: str, parsed: urllib.parse.ParseResult) -> boo
                     has_note=has_note,
                     sort=sort,
                     offset=0,
-                    limit=10_000_000,
+                    limit=offset + limit,
                 )
                 total_all += r_data.get("total_all", 0)
                 root_count += r_data.get("root_count", 0)

@@ -501,13 +501,14 @@ def _run_install_worker(info: dict) -> None:
         )
 
         sha256_url = info.get("sha256_url", "")
-        if sha256_url:
-            _set_install_state(
-                status="downloading",
-                progress=77,
-                message="Verifying SHA-256 checksum…",
-            )
-            _verify_file_sha256(archive_path, sha256_url, asset_name)
+        if not sha256_url:
+            raise RuntimeError("Update archive cannot be verified: release has no SHA-256 checksum asset.")
+        _set_install_state(
+            status="downloading",
+            progress=77,
+            message="Verifying SHA-256 checksum…",
+        )
+        _verify_file_sha256(archive_path, sha256_url, asset_name)
 
         _set_install_state(
             status="extracting",

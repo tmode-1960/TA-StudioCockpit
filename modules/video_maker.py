@@ -3531,14 +3531,19 @@ def query_gemini_storyboard(
         return None
     eff_model = re.sub(r"[^a-zA-Z0-9._-]", "", (model or "gemini-3.8-flash").strip()) or "gemini-3.8-flash"
     try:
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{eff_model}:generateContent?key={api_key.strip()}"
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{eff_model}:generateContent"
         prompt = _build_storyboard_llm_prompt(idea, shot_count, vibe)
         body = {
             "contents": [{"parts": [{"text": prompt}]}],
             "generationConfig": {"response_mime_type": "application/json"}
         }
         req_data = json.dumps(body).encode("utf-8")
-        req = urllib.request.Request(url, data=req_data, headers={"Content-Type": "application/json"}, method="POST")
+        req = urllib.request.Request(
+            url,
+            data=req_data,
+            headers={"Content-Type": "application/json", "x-goog-api-key": api_key.strip()},
+            method="POST",
+        )
         with urllib.request.urlopen(req, timeout=12) as resp:
             data = json.loads(resp.read().decode("utf-8"))
             cands = data.get("candidates", [])

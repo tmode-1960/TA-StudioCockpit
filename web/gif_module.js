@@ -310,9 +310,23 @@
     setTimeout(() => toast.remove(), 3500);
   }
 
+  async function _parseApiResponse(res) {
+    const text = await res.text();
+    let data = null;
+    try {
+      data = text ? JSON.parse(text) : {};
+    } catch (_) {
+      data = null;
+    }
+    if (!res.ok) {
+      return { ok: false, error: (data && data.error) || `HTTP ${res.status}` };
+    }
+    return data ?? { ok: true };
+  }
+
   async function apiGet(url) {
     const res = await fetch(url);
-    return res.json();
+    return _parseApiResponse(res);
   }
 
   async function apiPost(url, payload = {}) {
@@ -321,7 +335,7 @@
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });
-    return res.json();
+    return _parseApiResponse(res);
   }
 
   // -------------------------------------------------------------------------
@@ -507,7 +521,10 @@
           hint.textContent = res.settings.gif_dir ? `${gt("folder_prefix")} ${res.settings.gif_dir}` : gt("folder_default");
         }
       }
-    } catch (_) {}
+    } catch (_) {
+    } finally {
+      _aiPollInFlight = false;
+    }
   }
 
   async function loadLocalGifs() {
@@ -767,7 +784,10 @@
     state.aiPollTimer = setInterval(pollAiGifProgress, 700);
   }
 
+  let _aiPollInFlight = false;
   async function pollAiGifProgress() {
+    if (_aiPollInFlight) return;
+    _aiPollInFlight = true;
     try {
       const st = await apiGet("/api/gif/ai/progress");
       if ($("gifAiProgressText")) $("gifAiProgressText").textContent = st.status_text || gt("ai_working");
@@ -789,7 +809,10 @@
           await loadLocalGifs();
         }
       }
-    } catch (_) {}
+    } catch (_) {
+    } finally {
+      _aiPollInFlight = false;
+    }
   }
 
   function bindGifEvents() {

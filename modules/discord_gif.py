@@ -444,7 +444,8 @@ def fetch_tenor_gifs(query: str = "", limit: int = 36) -> list[dict]:
             if results:
                 return results
         except Exception as ex:
-            print(f"[discord_gif] Tenor API failed: {ex}")
+            safe_ex = re.sub(r"([?&]key=)[^&\s]+", r"\1***", str(ex))
+            print(f"[discord_gif] Tenor API failed: {safe_ex}")
     return []
 
 
@@ -1247,8 +1248,13 @@ def _run_ai_generation_thread(params: dict) -> None:
         cfg = load_config()
         comfy_url = _get_comfy_url()
 
-        workflow_id = params.get("workflow_id") or cfg.get("ai_workflow") or "minimax_h3"
-        workflow_path = os.path.join(WORKFLOWS_DIR, f"{workflow_id}.json")
+        workflow_id = os.path.basename(str(params.get("workflow_id") or cfg.get("ai_workflow") or "minimax_h3").strip())
+        if not workflow_id or workflow_id in (".", "..") or any(sep in workflow_id for sep in ("/", "\\", "\x00")):
+            raise ValueError("Ungültige Workflow-ID.")
+        wf_base = os.path.realpath(os.path.abspath(WORKFLOWS_DIR))
+        workflow_path = os.path.realpath(os.path.abspath(os.path.join(wf_base, f"{workflow_id}.json")))
+        if os.path.commonpath([wf_base, workflow_path]) != wf_base:
+            raise ValueError("Ungültiger Workflow-Pfad.")
         if not os.path.isfile(workflow_path):
             raise FileNotFoundError(_srv_t(f"Workflow '{workflow_id}.json' nicht gefunden.", f"Workflow '{workflow_id}.json' not found."))
 
@@ -1661,14 +1667,14 @@ def _send_file(handler, file_path: str, content_type: str = "image/gif") -> None
         handler.send_response(404)
         handler.end_headers()
         return
-    with open(file_path, "rb") as fh:
-        data = fh.read()
+    file_size = os.path.getsize(file_path)
     handler.send_response(200)
     handler.send_header("Content-Type", content_type)
-    handler.send_header("Content-Length", str(len(data)))
+    handler.send_header("Content-Length", str(file_size))
     handler.send_header("Cache-Control", "no-cache")
     handler.end_headers()
-    handler.wfile.write(data)
+    with open(file_path, "rb") as fh:
+        shutil.copyfileobj(fh, handler.wfile, 65536)
 
 
 def handle_get(handler, path: str, parsed) -> bool:

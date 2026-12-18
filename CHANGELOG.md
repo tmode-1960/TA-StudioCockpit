@@ -2,6 +2,19 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.29] – 2026-12-18
+### Stability, Performance & Security Hardening (Medium Findings)
+- **Server & LAN Mode (`server.py`):**
+  - Unified host/origin allowlist logic in `_is_allowed_host()` so `--host 0.0.0.0` / `::` properly permits LAN access on the configured port instead of returning `403`.
+  - Wrapped `do_POST` dispatch in a top-level `try/except`, guarded numeric `steps`/`cfg`/`seed` parsing in `handle_image_edit_run()` (`400` on invalid input), added `_IE_DL_LOCK` around `_IE_DL_STATE`, caught `get_history()` errors in `watch_job()` so failed jobs do not stay stuck as `"running"`, and streamed `/output/` files in 64 KB chunks via `shutil.copyfileobj()`.
+- **Gallery Indexer (`modules/gallery_indexer.py`):**
+  - Moved the 2.5 s scan throttle check ahead of `_scan_fast()` so cached requests skip redundant full directory walks; switched `resolve_safe_path()` and `resolve_safe_folder()` to `os.path.realpath()` + `os.path.commonpath()`; bounded `root="all"` per-root queries to `offset + limit`.
+- **MusicMaker, Video, DiscordGIF & Updater (`modules/`):**
+  - Bounded `JOBS` growth and added a 1800 s poll timeout in `_poll_plenio_v2_job()`; synchronized `_postprocess_song_results()` `history.json` writes with `_history_lock`; added `timeout=600` to `voice_swap.py` `subprocess.run()` calls.
+  - Moved Gemini storyboard API key from URL query to `x-goog-api-key` header in `video_maker.py`; cached `get_custom_nodes_path()` in `video_comfy.py`; sanitized `workflow_id`, masked Tenor keys in error logs, and streamed GIFs in `discord_gif.py`; required SHA-256 checksum assets in `updater.py`.
+- **Frontend Resilience (`web/gif_module.js`, `web/video_module.js`, `web/app.js`, `web/music/app.js`):**
+  - Added `res.ok` error handling in `gif_module.js` `apiGet`/`apiPost`, reentrancy guards on polling intervals, `try/catch` around `localStorage.setItem`, and `http(s):`/`/` URL scheme checks before `window.open` / `href` assignment.
+
 ## [v4.28] – 2026-12-18
 ### Security & Stability Hardening (Critical Bugfixes)
 - **Crash Fixes (`server.py`, `modules/gallery_indexer.py`, `modules/music_maker/music_service.py`):**

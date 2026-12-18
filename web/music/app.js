@@ -1313,7 +1313,9 @@ function persist() {
     planSeed: $("#planSeed").value, planRnd: $("#planSeedRandom").checked,
     count: $("#autoCount").value, lang: LANG,
   };
-  localStorage.setItem(STORE, JSON.stringify(data));
+  try {
+    localStorage.setItem(STORE, JSON.stringify(data));
+  } catch (_) {}
   clearTimeout(persistServerTimer);
   persistServerTimer = setTimeout(() => {
     api("/api/music/last_settings", { brief: S.brief, opts: collectOptions() }).catch(() => {});
@@ -1588,8 +1590,11 @@ async function startJob(path, body) {
   } catch (e) { toast(e.message, true); }
 }
 
+let _pollJobInFlight = false;
 async function pollJob() {
-  if (!S.job) return;
+  if (!S.job || _pollJobInFlight) return;
+  _pollJobInFlight = true;
+  try {
   let job;
   try { job = await api("/api/music/job/" + S.job.id); } catch (e) { return; }
   const ph = t(job.phase);
@@ -1643,6 +1648,16 @@ function finishJob(job) {
   } else {
     renderResults(job); loadHistory(); showTab("result");
   }
+  } finally {
+    _pollJobInFlight = false;
+  }
+}
+
+function _safeHref(url) {
+  const s = String(url || "").trim();
+  if (!s) return "#";
+  if (s.startsWith("/") || /^https?:\/\//i.test(s)) return s;
+  return "#";
 }
 
 function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
@@ -2066,7 +2081,10 @@ function mediaInto(parent, media, extra = {}) {
     thumb.className = "player-thumb";
     thumb.src = coverImg.url;
     thumb.title = t("optCover");
-    thumb.onclick = () => window.open(coverImg.url, "_blank");
+    thumb.onclick = () => {
+      const u = _safeHref(coverImg.url);
+      if (u !== "#") window.open(u, "_blank", "noopener,noreferrer");
+    };
     header.append(thumb);
   } else {
     header.append(el("div", "player-thumb-placeholder", "♪"));
@@ -2591,10 +2609,12 @@ function mediaInto(parent, media, extra = {}) {
   }
 
   function updateDownloadLinks() {
-    dlAudio.href = activeTrack.url ? (activeTrack.url.includes("?") ? `${activeTrack.url}&download=1` : `${activeTrack.url}?download=1`) : "#";
+    const aUrl = _safeHref(activeTrack.url);
+    dlAudio.href = aUrl !== "#" ? (aUrl.includes("?") ? `${aUrl}&download=1` : `${aUrl}?download=1`) : "#";
     dlAudio.download = activeTrack.name;
     if (dlSub && activeSub) {
-      dlSub.href = activeSub.url ? (activeSub.url.includes("?") ? `${activeSub.url}&download=1` : `${activeSub.url}?download=1`) : "#";
+      const sUrl = _safeHref(activeSub.url);
+      dlSub.href = sUrl !== "#" ? (sUrl.includes("?") ? `${sUrl}&download=1` : `${sUrl}?download=1`) : "#";
       dlSub.download = activeSub.name;
     }
   }
@@ -2602,7 +2622,8 @@ function mediaInto(parent, media, extra = {}) {
 
   if (coverImg) {
     const dlCover = el("a", "mini srt-link", t("downloadCover"));
-    dlCover.href = coverImg.url ? (coverImg.url.includes("?") ? `${coverImg.url}&download=1` : `${coverImg.url}?download=1`) : "#";
+    const cUrl = _safeHref(coverImg.url);
+    dlCover.href = cUrl !== "#" ? (cUrl.includes("?") ? `${cUrl}&download=1` : `${cUrl}?download=1`) : "#";
     dlCover.download = coverImg.name;
     dlCover.style.textDecoration = "none";
     dlCover.target = "_blank";
@@ -4046,6 +4067,7 @@ async function loadHistory() {
         const res = await api("/api/music/song/new_take", { id: h.id });
         S.job = res;
         showTab("result");
+        clearInterval(S.timer);
         S.timer = setInterval(pollJob, 800);
       } catch (err) {
         busy(false);
