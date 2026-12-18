@@ -202,6 +202,7 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 * **v4.33:**
   * **Hotfix — In-App Auto-Updater Install Endpoint (`modules/updater.py`):** Fixed `handle_post()` passing `status_code=code` instead of `status=code` to `handler.send_json()`, resolving the `500` error when clicking **Install now**.
+  * **Note for users on `v4.29` – `v4.32`:** If **Install now** fails with `Interner Serverfehler.`, please download `tA-Studio-Cockpit_v4.33_win64.zip` (or newer) once manually from [GitHub Releases](https://github.com/tmode-1960/TA-StudioCockpit/releases/latest) and extract it over your existing folder (your `data/` directory and settings stay intact). Versions `<= v4.28` and `>= v4.33` update normally.
 
 * **v4.32:**
   * **Hotfix — Gallery Filmstrip, Preview, Thumbnails & MusicMaker UI (`server.py`, `web/music/app.js`, `modules/gallery_indexer.py`):** Added missing `import mimetypes` for `/output/` serving, fixed a misplaced `finally` block in `pollJob()` (`SyntaxError`), and restored `get_or_create_thumbnail()` JPEG file caching for audio covers.

@@ -6,6 +6,7 @@ All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 ### Hotfix — In-App Auto-Updater Install Endpoint
 - **Updater POST Handler (`modules/updater.py`):**
   - Fixed `handle_post()` passing `status_code=code` instead of `status=code` to `handler.send_json()`, which caused `POST /api/update/install` ("Install now") to fail with `500 Internal Server Error`.
+  - **Note for users on `v4.29` – `v4.32`:** If clicking **Install now** shows `Interner Serverfehler.`, please download `tA-Studio-Cockpit_v4.33_win64.zip` (or newer) once manually from GitHub Releases and extract it over your existing installation (your `data/` folder and settings remain preserved). Versions `<= v4.28` and `>= v4.33` are not affected.
 
 ## [v4.32] – 2026-12-18
 ### Hotfix — Gallery Filmstrip, Preview, Thumbnails & MusicMaker UI
