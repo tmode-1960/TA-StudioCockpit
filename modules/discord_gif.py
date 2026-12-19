@@ -547,11 +547,51 @@ def get_active_library() -> list[dict]:
 
 
 def select_folder_dialog(initial_dir: str = "", title: str = "") -> str | None:
+    """Open native folder picker (pywebview -> tkinter -> PowerShell fallback on Windows)."""
+    valid_init = initial_dir if (initial_dir and os.path.isdir(initial_dir)) else ""
+    dlg_title = str(title or _srv_t("Ordner auswählen", "Select folder"))
+
+    # 1. Preferred: pywebview native dialog (modern Windows Explorer dialog)
+    try:
+        import webview
+        if webview.windows:
+            dialog_type = getattr(getattr(webview, "FileDialog", None), "FOLDER", None) or getattr(webview, "FOLDER_DIALOG", 20)
+            kwargs = {}
+            if valid_init:
+                kwargs["directory"] = valid_init
+            res = webview.windows[0].create_file_dialog(dialog_type, **kwargs)
+            if res and len(res) > 0:
+                chosen = os.path.normpath(str(res[0]))
+                return chosen if os.path.isdir(chosen) else None
+            return None
+    except Exception as exc:
+        print(f"[DiscordGIF] pywebview folder dialog failed: {exc}")
+
+    # 2. Fallback: tkinter native directory dialog
+    try:
+        import tkinter as tk
+        from tkinter import filedialog
+        root = tk.Tk()
+        root.withdraw()
+        root.attributes("-topmost", True)
+        kwargs = {"title": dlg_title}
+        if valid_init:
+            kwargs["initialdir"] = valid_init
+        selected = filedialog.askdirectory(**kwargs) or ""
+        root.destroy()
+        if selected:
+            chosen = os.path.normpath(selected)
+            return chosen if os.path.isdir(chosen) else None
+        return None
+    except Exception as exc:
+        print(f"[DiscordGIF] tkinter folder dialog failed: {exc}")
+
+    # 3. Last resort (Windows only): PowerShell WinForms FolderBrowserDialog
     if sys.platform != "win32":
         return None
     env = os.environ.copy()
-    env["TA_DIALOG_TITLE"] = str(title or _srv_t("Ordner auswählen", "Select folder"))
-    env["TA_DIALOG_INIT"] = initial_dir if (initial_dir and os.path.isdir(initial_dir)) else ""
+    env["TA_DIALOG_TITLE"] = dlg_title
+    env["TA_DIALOG_INIT"] = valid_init
     ps_script = """
     [System.Reflection.Assembly]::LoadWithPartialName('System.windows.forms') | Out-Null
     $dialog = New-Object System.Windows.Forms.FolderBrowserDialog
@@ -570,8 +610,9 @@ def select_folder_dialog(initial_dir: str = "", title: str = "") -> str | None:
             creationflags=_NO_WINDOW_FLAGS,
         )
         res = out.strip()
-        return res if res and os.path.isdir(res) else None
-    except Exception:
+        return os.path.normpath(res) if res and os.path.isdir(res) else None
+    except Exception as exc:
+        print(f"[DiscordGIF] PowerShell folder dialog failed: {exc}")
         return None
 
 

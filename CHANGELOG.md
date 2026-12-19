@@ -2,6 +2,12 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.36] – 2026-12-19
+### Fix — DiscordGIF Native Folder Picker Dialog
+- **DiscordGIF Folder Selection (`web/gif_module.js`, `modules/discord_gif.py`):**
+  - Updated `#btnGifSelectFolder` (DiscordGIF tab) and `#btnBrowseGifDir` (Settings modal) to use the shared `GET /api/browse_folder` endpoint with the current path passed via `?initial=...` (matching all other Settings folder buttons).
+  - Updated `select_folder_dialog()` in `modules/discord_gif.py` to prefer the native `pywebview` folder dialog (`create_file_dialog(FOLDER_DIALOG)`) and `tkinter.filedialog.askdirectory()` over the hidden PowerShell WinForms `FolderBrowserDialog`, keeping PowerShell only as a Windows last-resort fallback and logging errors instead of swallowing them silently.
+
 ## [v4.35] – 2026-12-18
 ### VideoMaker — Native Reference-to-Video (Ref2V) Mode for Character Sheets
 - **Quick Clip & Long Clip (`modules/video_comfy.py`, `modules/video_maker.py`, `web/index.html`, `web/video_module.js`):**

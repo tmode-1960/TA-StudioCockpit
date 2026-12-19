@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v4.35 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.36 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -200,6 +200,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v4.36:**
+  * **Fix — DiscordGIF Native Folder Picker Dialog (`web/gif_module.js`, `modules/discord_gif.py`):** Switched both `#btnGifSelectFolder` (GIF tab) and `#btnBrowseGifDir` (Settings) to the shared `GET /api/browse_folder` endpoint with `?initial=...` (matching all other Settings folder pickers), and updated `select_folder_dialog()` to prefer native `pywebview` / `tkinter` dialogs over the hidden PowerShell WinForms `FolderBrowserDialog` (now a last-resort fallback with error logging).
+
 * **v4.35:**
   * **VideoMaker — Native Reference-to-Video (Ref2V) Mode for Character Sheets (`modules/video_comfy.py`, `modules/video_maker.py`, `web/index.html`, `web/video_module.js`):** Added an **Image mode** selector (**Start / End Frame (I2V)** vs. **Character / Subject Reference (Ref2V)**) in Quick Clip, Long Clip, and per scene in Director / Storyboard. Ref2V routes images uncropped into native `MiniMaxH3ReferenceToVideo` (even without audio or RefPacks) and sets `NGContextImage` / `shot_media` to `usage="reference"` / `role="reference"` in the Director so character sheets no longer appear as the opening frame. Persisted `image_mode` in UI state with DE/EN labels, hints, and live `<Picture 1>`/`<Picture 2>` tags.
 
@@ -213,11 +216,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v4.32:**
   * **Hotfix — Gallery Filmstrip, Preview, Thumbnails & MusicMaker UI (`server.py`, `web/music/app.js`, `modules/gallery_indexer.py`):** Added missing `import mimetypes` for `/output/` serving, fixed a misplaced `finally` block in `pollJob()` (`SyntaxError`), and restored `get_or_create_thumbnail()` JPEG file caching for audio covers.
 
+<details>
+<summary>Older releases (v1.21 – v4.31)</summary>
+
 * **v4.31:**
   * **Security, Stability, Performance & Models Manager Hardening (since v4.26) (`server.py`, `modules/`, `web/`, `watch_build.py`):** Smoothed Models Manager download speed via EMA and resume baseline reset (`video_maker.py`); fixed three `NameError` crashes (`music_service._view()`, `gallery_indexer.get_clean_png_bytes()`, `server.py` `get_cloud_api_keys()`); hardened `/api/models/download` path traversal, WSL launch commands, `install_extension()` allowlist, GET SSRF (`Origin`/`Sec-Fetch-Site` + `/api/gif/ai/status`), and XSS `escapeHtml()` escaping; fixed `--host 0.0.0.0` LAN allowlisting, `do_POST` error handling, `watch_job()` error state, 64 KB `/output/` & `/gifs/` streaming, `gallery_indexer.py` scan throttle/`realpath`/`root="all"` limits, `_history_lock`, `JOBS` pruning, poll/subprocess timeouts, `wsl_vocal_align.py` temp cleanup, header-based Gemini auth, mandatory SHA-256 update verification, `watch_build.py` recursive `os.walk`, and frontend `res.ok`, `localStorage`, URL-scheme, `CSS.escape()`, null-guard, and polling reentrancy protections.
-
-<details>
-<summary>Older releases (v1.21 – v4.26)</summary>
 
 * **v4.26:**
   * **Models Manager — Fix VideoMaker & Plato's Key Text Encoder Downloads (`modules/video_maker.py`, `web/models_module.js`):** Updated `/api/video/models/download` to accept `models` arrays alongside `model_name` and `tier` (with cumulative disk-space checks), fixed `startVmDl()` progress polling to read `is_downloading`, `progress_pct`, and `speed_mbps` instead of `active`/`percent`, and wired the missing-size button label to `total_download_size_gb`.

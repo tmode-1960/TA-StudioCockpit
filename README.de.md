@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v4.35 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.36 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -200,6 +200,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v4.36:**
+  * **Fix — Nativer Ordner-Auswahldialog in DiscordGIF (`web/gif_module.js`, `modules/discord_gif.py`):** Beide DiscordGIF-Buttons (`#btnGifSelectFolder` im GIF-Tab und `#btnBrowseGifDir` in den Einstellungen) auf den gemeinsamen Endpunkt `GET /api/browse_folder` (inkl. `?initial=...`) umgestellt — identisch zu allen anderen Ordner-Einstellungen. Zudem nutzt `select_folder_dialog()` nun bevorzugt die nativen `pywebview`-/ `tkinter`-Dialoge statt des versteckten PowerShell-WinForms-Dialogs (`FolderBrowserDialog` nur noch als letzter Fallback mit Fehlerprotokollierung).
+
 * **v4.35:**
   * **VideoMaker — Nativer Reference-to-Video (Ref2V)-Modus für Character Sheets (`modules/video_comfy.py`, `modules/video_maker.py`, `web/index.html`, `web/video_module.js`):** Neuen **Bildmodus**-Umschalter (**Start- / Endbild (I2V)** vs. **Charakter- / Motiv-Referenz (Ref2V)**) in Quick Clip, Long Clip sowie pro Szene im Director / Storyboard ergänzt. Ref2V übergibt Bilder unbeschnitten direkt an `MiniMaxH3ReferenceToVideo` (auch ohne Audio oder RefPacks) und setzt im Director `NGContextImage` / `shot_media` auf `usage="reference"` / `role="reference"`, sodass Character Sheets nicht mehr als erstes Einzelbild erscheinen. `image_mode` wird im UI-Status gespeichert (inkl. DE/EN-Texten, Hinweisen und Live-`<Picture 1>`/`<Picture 2>`-Badges).
 
@@ -213,11 +216,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v4.32:**
   * **Hotfix — Galerie-Balken, Vorschau, Thumbnails & MusicMaker-UI (`server.py`, `web/music/app.js`, `modules/gallery_indexer.py`):** Fehlendes `import mimetypes` für `/output/` ergänzt, falsch platzierten `finally`-Block in `pollJob()` (`SyntaxError`) korrigiert und `get_or_create_thumbnail()` für Audio-Cover wiederhergestellt.
 
+<details>
+<summary>Ältere Releases (v1.21 – v4.31)</summary>
+
 * **v4.31:**
   * **Sicherheits-, Stabilitäts-, Performance- & Modelle-Manager-Härtung (seit v4.26) (`server.py`, `modules/`, `web/`, `watch_build.py`):** Geglättete Download-Geschwindigkeitsanzeige per EMA & Resume-Baseline-Reset (`video_maker.py`); drei `NameError`-Abstürze behoben (`music_service._view()`, `gallery_indexer.get_clean_png_bytes()`, `server.py` `get_cloud_api_keys()`); `/api/models/download` per `_is_path_within()`, WSL-Startbefehle, `install_extension()`-Allowlist, GET-SSRF (`Origin`/`Sec-Fetch-Site` + `/api/gif/ai/status`) und XSS-Escaping (`escapeHtml()`) gehärtet; `--host 0.0.0.0`-LAN-Allowlist, Top-Level-`do_POST`-Fehlerfang, `watch_job()`-Fehlerstatus, 64-KB-Streaming für `/output/` & `/gifs/`, `gallery_indexer.py`-Throttle/`realpath`/`root="all"`-Limit, `_history_lock`, `JOBS`-Bereinigung, Poll-/Subprozess-Timeouts, `wsl_vocal_align.py`-Temp-Cleanup, Header-basierte Gemini-Auth, verpflichtende SHA-256-Update-Prüfung, rekursives `os.walk` in `watch_build.py` sowie Frontend-Guards (`res.ok`, `localStorage`, URL-Schema, `CSS.escape()`, Null-Guards, Polling-Reentrancy) ergänzt.
-
-<details>
-<summary>Ältere Releases (v1.21 – v4.26)</summary>
 
 * **v4.26:**
   * **Modelle-Manager — VideoMaker- & Plato's-Key-Text-Encoder-Downloads behoben (`modules/video_maker.py`, `web/models_module.js`):** `/api/video/models/download` unterstützt nun neben `model_name` und `tier` auch `models`-Listen (inkl. kumulierter Speicherplatzprüfung); das Fortschritts-Polling in `startVmDl()` liest jetzt `is_downloading`, `progress_pct` und `speed_mbps` statt `active`/`percent`, und der „Fehlende laden“-Button nutzt `total_download_size_gb`.

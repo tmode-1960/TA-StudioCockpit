@@ -849,12 +849,25 @@
     });
 
     $("btnGifSelectFolder")?.addEventListener("click", async () => {
-      const res = await apiPost("/api/gif/select_folder", {});
-      if (res.ok && res.path) {
-        await apiPost("/api/gif/settings", { gif_dir: res.path });
-        await loadGifSettings();
-        await loadLocalGifs();
-        notify(gt("msg_folder_upd"), "success");
+      const btn = $("btnGifSelectFolder");
+      if (btn) btn.disabled = true;
+      try {
+        const currentVal = String(state.settings?.gif_dir || "").trim();
+        const url = currentVal ? `/api/browse_folder?initial=${encodeURIComponent(currentVal)}` : "/api/browse_folder";
+        const res = await fetch(url);
+        if (res.ok) {
+          const data = await res.json();
+          if (data.path) {
+            await apiPost("/api/gif/settings", { gif_dir: data.path });
+            await loadGifSettings();
+            await loadLocalGifs();
+            notify(gt("msg_folder_upd"), "success");
+          }
+        }
+      } catch (e) {
+        console.warn("GIF folder browse failed:", e);
+      } finally {
+        if (btn) btn.disabled = false;
       }
     });
 
@@ -1089,9 +1102,24 @@
     });
 
     $("btnBrowseGifDir")?.addEventListener("click", async () => {
-      const res = await apiPost("/api/gif/select_folder", {});
-      if (res.ok && res.path && $("inpGifDir")) {
-        $("inpGifDir").value = res.path;
+      const btn = $("btnBrowseGifDir");
+      const inp = $("inpGifDir");
+      if (btn) btn.disabled = true;
+      try {
+        const currentVal = inp ? inp.value.trim() : "";
+        const url = currentVal ? `/api/browse_folder?initial=${encodeURIComponent(currentVal)}` : "/api/browse_folder";
+        const res = await fetch(url);
+        if (res.ok) {
+          const data = await res.json();
+          if (data.path && inp) {
+            inp.value = data.path;
+            inp.dispatchEvent(new Event("change", { bubbles: true }));
+          }
+        }
+      } catch (e) {
+        console.warn("GIF settings folder browse failed:", e);
+      } finally {
+        if (btn) btn.disabled = false;
       }
     });
 
