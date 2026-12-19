@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v4.36 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.37 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -200,6 +200,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v4.37:**
+  * **Fix — Einrückung in `extra_model_paths.yaml` bei Plato's Keys erhalten (`server.py`):** `_parse_extra_model_paths_yaml_text()` erfasst nun die tatsächliche Einrückung (`key_indent`) und vollständige Mehrzeilen-Blöcke jeder Sektion; `_resolve_plato_target_dir(..., ensure_yaml=True)` fügt `clip_projections` / `plato_keys` mit genau dieser Einrückung statt hartkodierter 2 Leerzeichen ein (behebt ComfyUI-Start-`ParserError` bei 4-/5-Leerzeichen-Konfigurationen) und prüft das Ergebnis vor dem Speichern optional per `yaml.safe_load()`.
+
 * **v4.36:**
   * **Fix — Nativer Ordner-Auswahldialog in DiscordGIF (`web/gif_module.js`, `modules/discord_gif.py`):** Beide DiscordGIF-Buttons (`#btnGifSelectFolder` im GIF-Tab und `#btnBrowseGifDir` in den Einstellungen) auf den gemeinsamen Endpunkt `GET /api/browse_folder` (inkl. `?initial=...`) umgestellt — identisch zu allen anderen Ordner-Einstellungen. Zudem nutzt `select_folder_dialog()` nun bevorzugt die nativen `pywebview`-/ `tkinter`-Dialoge statt des versteckten PowerShell-WinForms-Dialogs (`FolderBrowserDialog` nur noch als letzter Fallback mit Fehlerprotokollierung).
 
@@ -213,11 +216,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
   * **Hotfix — In-App-Auto-Updater-Installations-Endpunkt (`modules/updater.py`):** Aufruf in `handle_post()` von `status_code=code` auf `status=code` für `handler.send_json()` korrigiert, wodurch **Install now** (`POST /api/update/install`) nicht mehr mit `500` abbricht.
   * **Hinweis für Nutzer von `v4.29` – `v4.32`:** Falls beim Klick auf **Install now** `Interner Serverfehler.` erscheint, bitte einmalig `tA-Studio-Cockpit_v4.33_win64.zip` (oder neuer) manuell von den [GitHub Releases](https://github.com/tmode-1960/TA-StudioCockpit/releases/latest) herunterladen und über den bestehenden Programmordner entpacken (der Ordner `data/` sowie alle Einstellungen bleiben erhalten). Versionen `<= v4.28` und `>= v4.33` sind nicht betroffen.
 
+<details>
+<summary>Ältere Releases (v1.21 – v4.32)</summary>
+
 * **v4.32:**
   * **Hotfix — Galerie-Balken, Vorschau, Thumbnails & MusicMaker-UI (`server.py`, `web/music/app.js`, `modules/gallery_indexer.py`):** Fehlendes `import mimetypes` für `/output/` ergänzt, falsch platzierten `finally`-Block in `pollJob()` (`SyntaxError`) korrigiert und `get_or_create_thumbnail()` für Audio-Cover wiederhergestellt.
-
-<details>
-<summary>Ältere Releases (v1.21 – v4.31)</summary>
 
 * **v4.31:**
   * **Sicherheits-, Stabilitäts-, Performance- & Modelle-Manager-Härtung (seit v4.26) (`server.py`, `modules/`, `web/`, `watch_build.py`):** Geglättete Download-Geschwindigkeitsanzeige per EMA & Resume-Baseline-Reset (`video_maker.py`); drei `NameError`-Abstürze behoben (`music_service._view()`, `gallery_indexer.get_clean_png_bytes()`, `server.py` `get_cloud_api_keys()`); `/api/models/download` per `_is_path_within()`, WSL-Startbefehle, `install_extension()`-Allowlist, GET-SSRF (`Origin`/`Sec-Fetch-Site` + `/api/gif/ai/status`) und XSS-Escaping (`escapeHtml()`) gehärtet; `--host 0.0.0.0`-LAN-Allowlist, Top-Level-`do_POST`-Fehlerfang, `watch_job()`-Fehlerstatus, 64-KB-Streaming für `/output/` & `/gifs/`, `gallery_indexer.py`-Throttle/`realpath`/`root="all"`-Limit, `_history_lock`, `JOBS`-Bereinigung, Poll-/Subprozess-Timeouts, `wsl_vocal_align.py`-Temp-Cleanup, Header-basierte Gemini-Auth, verpflichtende SHA-256-Update-Prüfung, rekursives `os.walk` in `watch_build.py` sowie Frontend-Guards (`res.ok`, `localStorage`, URL-Schema, `CSS.escape()`, Null-Guards, Polling-Reentrancy) ergänzt.

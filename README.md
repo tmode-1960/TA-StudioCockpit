@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v4.36 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.37 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -200,6 +200,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v4.37:**
+  * **Fix — Preserve `extra_model_paths.yaml` Indentation for Plato's Keys (`server.py`):** Captured each section's actual key indentation (`key_indent`) and full multi-line block bounds in `_parse_extra_model_paths_yaml_text()`, used that indentation instead of hardcoded 2 spaces when adding `clip_projections` / `plato_keys` in `_resolve_plato_target_dir(..., ensure_yaml=True)` (fixing ComfyUI startup `ParserError`s on 4-/5-space configs), and added optional `yaml.safe_load()` validation before writing.
+
 * **v4.36:**
   * **Fix — DiscordGIF Native Folder Picker Dialog (`web/gif_module.js`, `modules/discord_gif.py`):** Switched both `#btnGifSelectFolder` (GIF tab) and `#btnBrowseGifDir` (Settings) to the shared `GET /api/browse_folder` endpoint with `?initial=...` (matching all other Settings folder pickers), and updated `select_folder_dialog()` to prefer native `pywebview` / `tkinter` dialogs over the hidden PowerShell WinForms `FolderBrowserDialog` (now a last-resort fallback with error logging).
 
@@ -213,11 +216,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
   * **Hotfix — In-App Auto-Updater Install Endpoint (`modules/updater.py`):** Fixed `handle_post()` passing `status_code=code` instead of `status=code` to `handler.send_json()`, resolving the `500` error when clicking **Install now**.
   * **Note for users on `v4.29` – `v4.32`:** If **Install now** fails with `Interner Serverfehler.`, please download `tA-Studio-Cockpit_v4.33_win64.zip` (or newer) once manually from [GitHub Releases](https://github.com/tmode-1960/TA-StudioCockpit/releases/latest) and extract it over your existing folder (your `data/` directory and settings stay intact). Versions `<= v4.28` and `>= v4.33` update normally.
 
+<details>
+<summary>Older releases (v1.21 – v4.32)</summary>
+
 * **v4.32:**
   * **Hotfix — Gallery Filmstrip, Preview, Thumbnails & MusicMaker UI (`server.py`, `web/music/app.js`, `modules/gallery_indexer.py`):** Added missing `import mimetypes` for `/output/` serving, fixed a misplaced `finally` block in `pollJob()` (`SyntaxError`), and restored `get_or_create_thumbnail()` JPEG file caching for audio covers.
-
-<details>
-<summary>Older releases (v1.21 – v4.31)</summary>
 
 * **v4.31:**
   * **Security, Stability, Performance & Models Manager Hardening (since v4.26) (`server.py`, `modules/`, `web/`, `watch_build.py`):** Smoothed Models Manager download speed via EMA and resume baseline reset (`video_maker.py`); fixed three `NameError` crashes (`music_service._view()`, `gallery_indexer.get_clean_png_bytes()`, `server.py` `get_cloud_api_keys()`); hardened `/api/models/download` path traversal, WSL launch commands, `install_extension()` allowlist, GET SSRF (`Origin`/`Sec-Fetch-Site` + `/api/gif/ai/status`), and XSS `escapeHtml()` escaping; fixed `--host 0.0.0.0` LAN allowlisting, `do_POST` error handling, `watch_job()` error state, 64 KB `/output/` & `/gifs/` streaming, `gallery_indexer.py` scan throttle/`realpath`/`root="all"` limits, `_history_lock`, `JOBS` pruning, poll/subprocess timeouts, `wsl_vocal_align.py` temp cleanup, header-based Gemini auth, mandatory SHA-256 update verification, `watch_build.py` recursive `os.walk`, and frontend `res.ok`, `localStorage`, URL-scheme, `CSS.escape()`, null-guard, and polling reentrancy protections.

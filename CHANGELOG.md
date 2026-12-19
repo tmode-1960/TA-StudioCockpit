@@ -2,6 +2,13 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.37] – 2026-12-19
+### Fix — Preserve `extra_model_paths.yaml` Indentation for Plato's Keys
+- **Plato's Keys Target Directory & YAML Handling (`server.py`):**
+  - Updated `_parse_extra_model_paths_yaml_text()` to capture each section's exact leading key indentation (`key_indent`) and advance `end_idx` across multi-line block values so newly added entries never split a multi-line mapping or misread deeper nested paths.
+  - Updated `_resolve_plato_target_dir(..., ensure_yaml=True)` to insert `clip_projections` / `plato_keys` entries using the section's actual indentation instead of hardcoded 2 spaces (which caused `yaml.parser.ParserError` on startup when ComfyUI's `extra_model_paths.yaml` used 4 or 5 spaces).
+  - Added optional `yaml.safe_load()` validation before writing back to `extra_model_paths.yaml` so invalid YAML (such as tab indentation) is never overwritten.
+
 ## [v4.36] – 2026-12-19
 ### Fix — DiscordGIF Native Folder Picker Dialog
 - **DiscordGIF Folder Selection (`web/gif_module.js`, `modules/discord_gif.py`):**

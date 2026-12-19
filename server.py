@@ -43,7 +43,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "4.36"
+APP_VERSION = "4.37"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -2696,18 +2696,24 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
             if indent == 0 and stripped.endswith(":"):
                 if cur is not None:
                     sections.append(cur)
-                cur = {"name": stripped[:-1].strip(), "start_idx": idx, "end_idx": idx, "base_path": "", "keys": {}}
-            elif cur is not None and indent > 0 and ":" in stripped:
+                cur = {"name": stripped[:-1].strip(), "start_idx": idx, "end_idx": idx, "base_path": "", "key_indent": "", "keys": {}}
+            elif cur is not None and indent > 0:
                 cur["end_idx"] = idx
-                k, v = stripped.split(":", 1)
-                k = k.strip()
-                v = v.strip().strip('"').strip("'")
-                if "#" in v and not v.startswith("/"):
-                    v = v.split("#", 1)[0].strip()
-                if k == "base_path":
-                    cur["base_path"] = v
-                else:
-                    cur["keys"][k] = v
+                if ":" in stripped:
+                    indent_str = raw_line[:indent]
+                    k, v = stripped.split(":", 1)
+                    k = k.strip()
+                    v = v.strip().strip('"').strip("'")
+                    if "#" in v and not v.startswith("/"):
+                        v = v.split("#", 1)[0].strip()
+                    if k == "base_path":
+                        cur["base_path"] = v
+                        cur["key_indent"] = indent_str
+                    elif not cur["key_indent"] or indent < len(cur["key_indent"]):
+                        cur["key_indent"] = indent_str
+                        cur["keys"][k] = v
+                    elif indent == len(cur["key_indent"]) and indent_str == cur["key_indent"]:
+                        cur["keys"][k] = v
         if cur is not None:
             sections.append(cur)
         return sections
@@ -2768,12 +2774,22 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                     if ensure_yaml:
                         lines = yaml_text.splitlines()
                         insert_at = active_sec["end_idx"] + 1
-                        lines.insert(insert_at, f"  {target_subdir}: {target_subdir}")
+                        key_indent = active_sec.get("key_indent") or "    "
+                        lines.insert(insert_at, f"{key_indent}{target_subdir}: {target_subdir}")
                         new_yaml = "\n".join(lines) + ("\n" if yaml_text.endswith("\n") else "")
-                        if win_yaml_path:
+                        yaml_valid = True
+                        try:
+                            import yaml as _yaml  # type: ignore
+                            _yaml.safe_load(new_yaml)
+                        except ImportError:
+                            yaml_valid = True
+                        except Exception as _ye:
+                            yaml_valid = False
+                            print(f"[WARN] Refusing to update extra_model_paths.yaml (YAML validation failed): {_ye}")
+                        if yaml_valid and win_yaml_path:
                             with open(win_yaml_path, "w", encoding="utf-8") as f:
                                 f.write(new_yaml)
-                        elif wsl_yaml_path:
+                        elif yaml_valid and wsl_yaml_path:
                             import shlex
                             tmp_yaml = os.path.join(os.path.dirname(CONFIG_PATH), f"_emp_{os.getpid()}.tmp")
                             try:
