@@ -190,9 +190,9 @@ const I18N = {
     quickAudioModeHintAuto: "Automatically selects a matching atmospheric soundscape based on your prompt and mixes it via FFmpeg.",
     quickAudioModeHintBgm: "Upload a track (MP3, WAV, FLAC). It is cleanly mixed underneath after rendering via FFmpeg using your start time & volume.",
     quickHelpFramesHtml: "<p><strong>Start / End Frame &amp; Image Mode</strong></p><ul><li><strong>Start Frame (<code>&lt;Picture 1&gt;</code>):</strong> Optional — leave empty for pure Text-to-Video.</li><li><strong>End Frame (<code>&lt;Picture 2&gt;</code>):</strong> Optional target frame to interpolate motion toward (in I2V) or an extra visual reference (in Ref2V).</li><li><strong>Image Mode — I2V:</strong> Uses the image literally as the opening (and optional closing) frame.</li><li><strong>Image Mode — Ref2V:</strong> Uses the image uncropped as a character/subject reference via <code>MiniMaxH3ReferenceToVideo</code> (ideal for character sheets).</li></ul>",
-    quickHelpDialogueHtml: "<p><strong>Audio Mode, Dialogue &amp; Language</strong></p><ul><li><strong>🎙️ Native H3 Audio / Dialogue:</strong> No audio upload required. MiniMax H3 generates speech, ambience, and SFX directly from your prompt and dialogue field.</li><li><strong>✨ Auto Sound (Soundscape):</strong> Automatically picks a matching soundscape based on your prompt and mixes it via FFmpeg.</li><li><strong>🎶 Background Music (Post-Mix):</strong> Mixes your uploaded track underneath after rendering via FFmpeg using your start time &amp; volume.</li><li><strong>🔇 Mute / No Audio:</strong> Strips any generated audio stream via FFmpeg after rendering (silent MP4).</li><li><strong>Dialogue field:</strong> Optional spoken lines are automatically wrapped in protected <code>&lt;d&gt;[Language] ...&lt;/d&gt;</code> tags — no manual markup needed.</li></ul>",
+    quickHelpDialogueHtml: "<p><strong>Audio Mode, Dialogue &amp; Language</strong></p><ul><li><strong>🎙️ Native H3 Audio / Dialogue:</strong> No audio upload required. MiniMax H3 generates speech, ambience, and SFX directly from your prompt and dialogue field.</li><li><strong>🎵 Audio as Sync / Reference:</strong> Passes the uploaded track into <code>MiniMaxH3ReferenceToVideo</code> (via the safe Long Clip path) so motion and rhythm follow the audio.</li><li><strong>✨ Auto Sound (Soundscape):</strong> Automatically picks a matching soundscape based on your prompt and mixes it via FFmpeg.</li><li><strong>🎶 Background Music (Post-Mix):</strong> Mixes your uploaded track underneath after rendering via FFmpeg using your start time &amp; volume.</li><li><strong>🔇 Mute / No Audio:</strong> Strips any generated audio stream via FFmpeg after rendering (silent MP4).</li><li><strong>Dialogue field:</strong> Optional spoken lines are automatically wrapped in protected <code>&lt;d&gt;[Language] ...&lt;/d&gt;</code> tags — no manual markup needed.</li></ul>",
     quickHelpDurationHtml: "<p><strong>Video Duration (Seconds)</strong></p><ul><li>Sets the length of your quick clip (2–60s; quick presets for 3s, 5s, 8s, 10s).</li><li>Shorter clips (3–5s) render fastest and are great for prompt tests or storyboard shots.</li></ul>",
-    quickHelpAudioHtml: "<p><strong>Audio Track &amp; Music Synchronization</strong></p><ul><li>Custom upload is only needed for <strong>Background Music (Post-Mix)</strong>.</li><li>Click or drag on the waveform to pick the exact start offset matching your clip duration.</li><li>Adjust volume before rendering; the trimmed segment is mixed cleanly via FFmpeg.</li></ul>",
+    quickHelpAudioHtml: "<p><strong>Audio Track &amp; Music Synchronization</strong></p><ul><li>Custom upload is needed for <strong>Audio as Sync / Reference</strong> and <strong>Background Music (Post-Mix)</strong>.</li><li>Click or drag on the waveform to pick the exact start offset matching your clip duration.</li><li>Adjust volume before rendering; the trimmed segment is applied automatically.</li></ul>",
     btnSelectLongAudio: "📁 Choose Audio Track",
     longTurboCheckbox: "⚡ Enable Turbo Sampling (Few-Step LoRA, ~90s render time)",
     longTurboHint: "Reduces diffusion steps for maximum rendering speed",
@@ -616,9 +616,9 @@ const I18N = {
     quickAudioModeHintAuto: "Wählt vollautomatisch eine passende Klangatmosphäre anhand deines Prompts und mischt sie per FFmpeg unter.",
     quickAudioModeHintBgm: "Lade einen Track (MP3, WAV, FLAC) hoch. Er wird nach dem Render per FFmpeg mit Startzeit &amp; Lautstärke untergelegt.",
     quickHelpFramesHtml: "<p><strong>Start- / Endbild &amp; Bildmodus</strong></p><ul><li><strong>Startbild (<code>&lt;Picture 1&gt;</code>):</strong> Optional — leer lassen für reines Text-to-Video.</li><li><strong>Endbild (<code>&lt;Picture 2&gt;</code>):</strong> Optionales Zielbild für fließende Interpolation (bei I2V) oder zusätzliche visuelle Referenz (bei Ref2V).</li><li><strong>Bildmodus — I2V:</strong> Nutzt das Bild direkt als erstes (und optional letztes) Einzelbild.</li><li><strong>Bildmodus — Ref2V:</strong> Nutzt das Bild unbeschnitten als Charakter-/Motiv-Referenz über <code>MiniMaxH3ReferenceToVideo</code> (ideal für Character Sheets).</li></ul>",
-    quickHelpDialogueHtml: "<p><strong>Audio-Modus, Dialog &amp; Sprache</strong></p><ul><li><strong>🎙️ Nativer H3-Ton / Dialog:</strong> Kein Upload nötig. MiniMax H3 erzeugt Sprache, Ambience und SFX direkt aus Prompt und Dialogfeld.</li><li><strong>✨ Auto Sound (Soundscape):</strong> Wählt automatisch eine passende Klangatmosphäre anhand deines Prompts und mischt sie per FFmpeg unter.</li><li><strong>🎶 Hintergrundmusik (Post-Mix):</strong> Legt deinen hochgeladenen Track nach dem Render per FFmpeg mit Startzeit &amp; Lautstärke unter.</li><li><strong>🔇 Stumm / ohne Audio:</strong> Entfernt nach dem Render einen eventuellen Audiostream per FFmpeg (stummes MP4).</li><li><strong>Dialog-Feld:</strong> Optionaler gesprochener Text wird automatisch in geschützte <code>&lt;d&gt;[Sprache] ...&lt;/d&gt;</code>-Tags verpackt – keine manuelle Syntax nötig.</li></ul>",
+    quickHelpDialogueHtml: "<p><strong>Audio-Modus, Dialog &amp; Sprache</strong></p><ul><li><strong>🎙️ Nativer H3-Ton / Dialog:</strong> Kein Upload nötig. MiniMax H3 erzeugt Sprache, Ambience und SFX direkt aus Prompt und Dialogfeld.</li><li><strong>🎵 Audio als Sync / Referenz:</strong> Übergibt den hochgeladenen Track über den sicheren Long-Clip-Pfad an <code>MiniMaxH3ReferenceToVideo</code>, damit Bewegung und Rhythmus zur Musik passen.</li><li><strong>✨ Auto Sound (Soundscape):</strong> Wählt automatisch eine passende Klangatmosphäre anhand deines Prompts und mischt sie per FFmpeg unter.</li><li><strong>🎶 Hintergrundmusik (Post-Mix):</strong> Legt deinen hochgeladenen Track nach dem Render per FFmpeg mit Startzeit &amp; Lautstärke unter.</li><li><strong>🔇 Stumm / ohne Audio:</strong> Entfernt nach dem Render einen eventuellen Audiostream per FFmpeg (stummes MP4).</li><li><strong>Dialog-Feld:</strong> Optionaler gesprochener Text wird automatisch in geschützte <code>&lt;d&gt;[Sprache] ...&lt;/d&gt;</code>-Tags verpackt – keine manuelle Syntax nötig.</li></ul>",
     quickHelpDurationHtml: "<p><strong>Video-Dauer (Sekunden)</strong></p><ul><li>Legt die Länge deines Quick Clips fest (2–60s; Schnellwahl für 3s, 5s, 8s, 10s).</li><li>Kürzere Clips (3–5s) rendern am schnellsten und eignen sich super zum Testen von Prompts oder als Storyboard-Shots.</li></ul>",
-    quickHelpAudioHtml: "<p><strong>Audio-Track &amp; Musik-Synchronisation</strong></p><ul><li>Ein eigener Upload wird nur bei <strong>Hintergrundmusik (Post-Mix)</strong> benötigt.</li><li>Auf die Wellenform klicken oder ziehen, um den exakten Startbereich passend zur Clip-Länge zu wählen.</li><li>Die Lautstärke wird beim FFmpeg-Mix auf den gewählten Ausschnitt angewendet.</li></ul>",
+    quickHelpAudioHtml: "<p><strong>Audio-Track &amp; Musik-Synchronisation</strong></p><ul><li>Ein eigener Upload wird bei <strong>Audio als Sync / Referenz</strong> und <strong>Hintergrundmusik (Post-Mix)</strong> benötigt.</li><li>Auf die Wellenform klicken oder ziehen, um den exakten Startbereich passend zur Clip-Länge zu wählen.</li><li>Die Lautstärke wird vor dem Rendern auf den gewählten Ausschnitt angewendet.</li></ul>",
     btnSelectLongAudio: "📁 Audio-Track wählen",
     longTurboCheckbox: "⚡ Turbo-Sampling aktivieren (Few-Step LoRA, ~90s Renderzeit)",
     longTurboHint: "Reduziert Schritte für maximale Render-Geschwindigkeit",
@@ -1811,7 +1811,7 @@ function restoreUiState(customUi = null) {
       if (qc.audio_enabled !== undefined && vmGetEl("chkQuickAudio")) {
         vmGetEl("chkQuickAudio").checked = !!qc.audio_enabled;
       }
-      if (qc.audio_mode && ["native", "auto", "bgm", "mute"].includes(qc.audio_mode)) {
+      if (qc.audio_mode && ["native", "auto", "reference", "bgm", "mute"].includes(qc.audio_mode)) {
         state.quickClip.audio_mode = qc.audio_mode;
       } else if (qc.audio_enabled && qc.audio_file) {
         state.quickClip.audio_mode = "bgm";
@@ -4098,13 +4098,14 @@ function syncQuickAudioModeUI() {
   const controls = vmGetEl("quickAudioControls");
 
   if (hintEl) {
-    if (mode === "auto") hintEl.textContent = t("quickAudioModeHintAuto");
+    if (mode === "reference") hintEl.textContent = t("longAudioModeHintReference");
+    else if (mode === "auto") hintEl.textContent = t("quickAudioModeHintAuto");
     else if (mode === "bgm") hintEl.textContent = t("quickAudioModeHintBgm");
     else if (mode === "mute") hintEl.textContent = t("longAudioModeHintMute");
     else hintEl.textContent = t("longAudioModeHintNative");
   }
 
-  const needsUpload = mode === "bgm";
+  const needsUpload = mode === "reference" || mode === "bgm";
   if (uploadActions) uploadActions.style.display = needsUpload ? "flex" : "none";
   if (controls) controls.style.display = (needsUpload && state.quickClip.audio_file) ? "block" : "none";
 }
@@ -4132,8 +4133,10 @@ async function handleQuickAudioSelected(file) {
     const data = await uploadAudioFile(file);
     state.quickClip.audio_file = data.url;
     state.quickClip.audio_filename = data.filename || file.name;
-    state.quickClip.audio_mode = "bgm";
-    if (vmGetEl("quickAudioMode")) vmGetEl("quickAudioMode").value = "bgm";
+    if (state.quickClip.audio_mode !== "bgm") {
+      state.quickClip.audio_mode = "reference";
+      if (vmGetEl("quickAudioMode")) vmGetEl("quickAudioMode").value = "reference";
+    }
 
     const chk = vmGetEl("chkQuickAudio");
     const badge = vmGetEl("quickAudioBadge");

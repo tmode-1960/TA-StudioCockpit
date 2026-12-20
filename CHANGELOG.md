@@ -5,7 +5,7 @@ All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 ## [v4.41] – 2026-12-20
 ### Feature — VideoMaker Quick Clip Aligned with Long Clip (Dialogue, Audio Modes, Quick Chips & Help)
 - **Quick Clip UI & Backend Parity (`modules/video_maker.py`, `web/index.html`, `web/video_module.js`):**
-  - Updated `/api/video/render_quick` (without modifying `render_scene()` or Storyboard Director) to accept optional `dialogue_text`, `dialogue_lang` (wrapped in `<d>[Language] ...</d>` via `format_h3_structured_prompt()`), and `audio_mode` (`native`, `auto`, `bgm`, `mute`) while keeping existing **Auto Sound** (`match_auto_soundscape()`) intact.
+  - Updated `/api/video/render_quick` (without modifying `render_scene()` or Storyboard Director) to accept optional `dialogue_text`, `dialogue_lang` (wrapped in `<d>[Language] ...</d>` via `format_h3_structured_prompt()`), and `audio_mode` (`native`, `reference`, `auto`, `bgm`, `mute`). When `audio_mode == "reference"`, the trimmed audio track is routed safely through `render_long_clip_ai()` (with FFmpeg post-mix fallback) while keeping existing **Auto Sound** (`match_auto_soundscape()`) intact.
   - Added `<Picture 1> / <Subject 1>` token pill, clickable camera/lighting quick chips, Storyboard-Director-style `.scene-h3-row` (Audio Mode, Dialogue input, Language selector), dynamic audio-card hints, persisted UI state, and bilingual (DE/EN) inline `?` help buttons across all Quick Clip sections (with RefPacks help placed outside `<details>`).
   - Fixed a duplicate `helpLongFrames` element ID in Quick Clip by giving Quick Clip its own `helpQuickFrames` ID so the Start/End Frame help button works cleanly in both tabs.
 

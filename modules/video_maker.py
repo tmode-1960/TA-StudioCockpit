@@ -1494,7 +1494,7 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
         audio_start = float(body.get("audio_start", 0.0))
         audio_volume = float(body.get("audio_volume", 1.0))
         audio_mode = str(body.get("audio_mode") or "").strip().lower()
-        if audio_mode not in ("native", "auto", "bgm", "mute"):
+        if audio_mode not in ("native", "auto", "reference", "bgm", "mute"):
             if auto_sound and audio_file:
                 audio_mode = "bgm"
             elif auto_sound:
@@ -1564,6 +1564,28 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
             def _quick_cancel():
                 return active_job.get("cancel_requested", False)
 
+            resolved_ref_audio = None
+            trimmed_ref_audio = None
+            if audio_mode == "reference" and audio_file:
+                resolved_ref_audio = resolve_audio_file(audio_file)
+                if resolved_ref_audio and os.path.isfile(resolved_ref_audio) and is_ffmpeg_available():
+                    temp_dir_ref = tempfile.mkdtemp(prefix="tavideo_quickrefaudio_")
+                    trimmed_ref_audio = os.path.join(temp_dir_ref, "trimmed_" + os.path.basename(resolved_ref_audio))
+                    cmd_ref = [
+                        "ffmpeg", "-y",
+                        "-ss", str(max(0.0, audio_start)),
+                        "-t", str(duration),
+                        "-i", resolved_ref_audio,
+                        "-map_chapters", "-1",
+                        "-filter:a", f"volume={max(0.0, min(2.0, audio_volume))}",
+                        trimmed_ref_audio,
+                    ]
+                    try:
+                        subprocess.run(cmd_ref, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=180, check=True)
+                    except Exception as ex:
+                        print(f"[QuickClip] Reference audio trim warning: {ex}")
+                        trimmed_ref_audio = resolved_ref_audio
+
             if engine == "comfyui":
                 if not _get_comfy().is_alive():
                     _send_json(handler, {
@@ -1585,6 +1607,27 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
                         first_frame_path=first_frame,
                         cache_mode=cfg_now.get("cache_mode", "auto"),
                         progress_callback=_quick_progress,
+                    )
+                elif audio_mode == "reference" and (trimmed_ref_audio or resolved_ref_audio) and not morph_mode:
+                    ok, out_path = _get_comfy().render_long_clip_ai(
+                        prompt=prompt,
+                        duration=duration,
+                        fps=fps,
+                        resolution=resolution,
+                        seed=seed,
+                        dest_path=clip_path,
+                        first_frame_path=first_frame,
+                        last_frame_path=last_frame,
+                        audio_file_path=trimmed_ref_audio or resolved_ref_audio,
+                        turbo=bool(body.get("turbo", True)),
+                        turbo_mode=body.get("turbo_mode", ""),
+                        refpacks=refpacks,
+                        h3_chunk_ffn=bool(body.get("h3_chunk_ffn", False)),
+                        h3_fused_mod=bool(body.get("h3_fused_mod", False)),
+                        plato_key=str(body.get("plato_key", "") or "").strip(),
+                        image_mode=image_mode,
+                        progress_callback=_quick_progress,
+                        cancel_check=_quick_cancel,
                     )
                 else:
                     ok, out_path = _get_comfy().render_scene(
@@ -1646,6 +1689,29 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
                             print(f"[QuickClip] Mute strip warning: {ex}")
                         finally:
                             shutil.rmtree(temp_dir_mute, ignore_errors=True)
+                elif audio_mode == "reference" and resolved_ref_audio and os.path.isfile(resolved_ref_audio):
+                    used_sound_name = os.path.basename(resolved_ref_audio)
+                    has_audio_stream = False
+                    try:
+                        probe = subprocess.run(
+                            ["ffprobe", "-v", "error", "-show_streams", "-select_streams", "a", "-of", "json", out_path],
+                            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, timeout=30
+                        )
+                        if probe.stdout and '"codec_type": "audio"' in probe.stdout:
+                            has_audio_stream = True
+                    except Exception:
+                        has_audio_stream = False
+
+                    if not has_audio_stream:
+                        ok_mix, mix_msg = mix_audio_to_quick_clip(
+                            video_path=out_path,
+                            audio_path=trimmed_ref_audio or resolved_ref_audio,
+                            output_path=out_path,
+                            start_time=0.0 if trimmed_ref_audio else audio_start,
+                            volume=1.0 if trimmed_ref_audio else audio_volume,
+                        )
+                        if not ok_mix:
+                            print(f"[QuickClip] Reference Audio-Mix Warnung: {mix_msg}")
                 elif audio_mode in ("auto", "bgm"):
                     resolved_audio = None
                     if audio_mode == "bgm" and audio_file:
