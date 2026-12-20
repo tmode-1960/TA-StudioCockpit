@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v4.41 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.42 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -200,6 +200,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v4.42:**
+  * **Feature — VideoMaker Storyboard: Zweisprachige Inline-Hilfe (`?`) (`web/index.html`, `web/video_module.js`):** Zweisprachige `?`-Hilfe-Buttons (DE/EN, `.card-help-btn` / `.card-help-box`) in allen fünf Storyboard-Bereichen ergänzt (**KI-Storyboard-Assistent**, **Szenen-Ablauf & Steuerleiste**, **Filmmusik-Stil / Atmosphäre**, **OBVPM-Timeline** sowie **Szenen-Karten & Optionen**), einheitlich zu Image Studio, Long Clip und Quick Clip.
+
 * **v4.41:**
   * **Feature — VideoMaker Quick Clip an Long Clip angeglichen (`modules/video_maker.py`, `web/index.html`, `web/video_module.js`):** Quick Clip im gleichen Layout wie Long Clip erweitert (ohne `render_scene()` / Storyboard anzufassen): `<Picture 1>`-Pill, Quick-Chips, separates `<d>...</d>`-Dialogfeld + Sprachauswahl, 5 Audio-Modi (**Nativer H3-Ton**, **Audio als Sync / Referenz** über den sicheren `render_long_clip_ai()`-Pfad, **Auto Sound (Soundscape)**, **Hintergrundmusik (Post-Mix)**, **Stumm / ohne Audio**), UI-State-Persistenz sowie zweisprachige `?`-Hilfe-Buttons (inkl. Fix der doppelten `helpLongFrames`-ID).
 
@@ -212,11 +215,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v4.38:**
   * **Fix — Durchgängiger Phasen-Fortschrittsbalken in Image Studio & Image Edit (`server.py`, `web/app.js`):** `_PhasedProgressTracker` nutzt nun ComfyUIs `executing`- und `progress`-WebSocket-Events, um mehrstufige Durchläufe (`sampling`, `refine`, `upscale`, `decode`, `post`) auf einen strikt monoton steigenden `15% → 95%`-Balken inkl. Phasen-Anzeige im Button-/Statustext abzubilden, und deckelt die Fallback-Schätzung vor dem ersten `progress`-Event auf `8% → 14%`, sodass der Balken nicht mehr 2×–3× pro Bild zurückspringt.
 
+<details>
+<summary>Ältere Releases (v1.21 – v4.37)</summary>
+
 * **v4.37:**
   * **Fix — Einrückung in `extra_model_paths.yaml` bei Plato's Keys erhalten (`server.py`):** `_parse_extra_model_paths_yaml_text()` erfasst nun die tatsächliche Einrückung (`key_indent`) und vollständige Mehrzeilen-Blöcke jeder Sektion; `_resolve_plato_target_dir(..., ensure_yaml=True)` fügt `clip_projections` / `plato_keys` mit genau dieser Einrückung statt hartkodierter 2 Leerzeichen ein (behebt ComfyUI-Start-`ParserError` bei 4-/5-Leerzeichen-Konfigurationen) und prüft das Ergebnis vor dem Speichern optional per `yaml.safe_load()`.
-
-<details>
-<summary>Ältere Releases (v1.21 – v4.36)</summary>
 
 * **v4.36:**
   * **Fix — Nativer Ordner-Auswahldialog in DiscordGIF (`web/gif_module.js`, `modules/discord_gif.py`):** Beide DiscordGIF-Buttons (`#btnGifSelectFolder` im GIF-Tab und `#btnBrowseGifDir` in den Einstellungen) auf den gemeinsamen Endpunkt `GET /api/browse_folder` (inkl. `?initial=...`) umgestellt — identisch zu allen anderen Ordner-Einstellungen. Zudem nutzt `select_folder_dialog()` nun bevorzugt die nativen `pywebview`-/ `tkinter`-Dialoge statt des versteckten PowerShell-WinForms-Dialogs (`FolderBrowserDialog` nur noch als letzter Fallback mit Fehlerprotokollierung).

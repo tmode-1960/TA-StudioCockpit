@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>thomo.ART StudioCockpit v4.41 (FLEXMOD Edition)</title>
+  <title>thomo.ART StudioCockpit v4.42 (FLEXMOD Edition)</title>
   <link rel="icon" type="image/png" href="/logo.png?v=1.45">
   <link rel="icon" href="/favicon.ico?v=1.45">
   <script>
@@ -1707,8 +1707,10 @@
             </select>
             <button class="primary" id="vm_btnAiDraft" style="padding:4px 10px; font-size:12px;" data-video-i18n="generateStoryboard"></button>
             <span id="vm_aiDirectorBadge" style="font-size:11px; color:var(--accent2); margin-left:6px; font-weight:600; display:none;"></span>
+            <button type="button" class="card-help-btn" data-help-target="helpSbAssistant" data-video-i18n-title="helpBtnTitle" title="Hilfe zu diesem Bereich ein-/ausblenden" aria-expanded="false" aria-controls="helpSbAssistant">?</button>
           </div>
         </div>
+        <div class="card-help-box" id="helpSbAssistant" hidden data-video-i18n-html="sbHelpAssistantHtml" style="margin:6px 0 8px 0;"></div>
         <textarea id="vm_aiIdeaInput" rows="2" data-video-i18n-placeholder="aiIdeaPlaceholder"></textarea>
       </div>
 
@@ -1716,6 +1718,7 @@
         <div style="display:flex; align-items:center; gap:8px; flex:1; min-width:260px;">
           <h2 style="margin:0; white-space:nowrap;" data-video-i18n="storyboardTitle"></h2>
           <input type="text" id="vm_storyboardTitleInput" data-video-i18n-placeholder="videoTitlePlaceholder" style="flex:1; padding:5px 10px; font-size:12px; border-radius:6px; background:var(--bg); border:1px solid var(--border); color:var(--text);" data-video-i18n-title="videoTitleTip" title="Videotitel / Name für die Filmdatei">
+          <button type="button" class="card-help-btn" data-help-target="helpSbControls" data-video-i18n-title="helpBtnTitle" title="Hilfe zu diesem Bereich ein-/ausblenden" aria-expanded="false" aria-controls="helpSbControls">?</button>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button class="secondary" id="vm_btnSaveProject" data-video-i18n="saveProject" data-video-i18n-title="saveProjectTip" title="Projekt als Datei speichern">💾 Projekt speichern</button>
@@ -1738,11 +1741,14 @@
           </div>
         </div>
       </div>
+      <div class="card-help-box" id="helpSbControls" hidden data-video-i18n-html="sbHelpControlsHtml" style="margin-bottom:8px;"></div>
 
       <div class="h3-storyboard-meta-bar">
         <span style="font-size:12px; color:var(--accent); font-weight:600; white-space:nowrap;" data-video-i18n="storyboardMusicStyleLabel"></span>
         <input type="text" id="vm_storyboardMusicStyleInput" data-video-i18n-placeholder="storyboardMusicStylePlaceholder" style="flex:1; padding:5px 10px; font-size:12px; border-radius:6px; background:var(--bg); border:1px solid var(--border); color:var(--text);">
+        <button type="button" class="card-help-btn" data-help-target="helpSbMusicStyle" data-video-i18n-title="helpBtnTitle" title="Hilfe zu diesem Bereich ein-/ausblenden" aria-expanded="false" aria-controls="helpSbMusicStyle">?</button>
       </div>
+      <div class="card-help-box" id="helpSbMusicStyle" hidden data-video-i18n-html="sbHelpMusicStyleHtml" style="margin:6px 0 0 0;"></div>
 
       <div id="vm_obvpmBar" class="h3-storyboard-meta-bar" style="flex-direction:column; align-items:stretch; gap:8px; margin-top:6px;">
         <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
@@ -1753,8 +1759,10 @@
           <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
             <span id="vm_obvpmStatusBadge" style="font-size:11px; color:var(--mute);"></span>
             <button type="button" class="secondary" id="vm_btnObvpmOpenNodes" style="display:none; padding:3px 9px; font-size:11px;">🧩 Models → Nodes</button>
+            <button type="button" class="card-help-btn" data-help-target="helpSbObvpm" data-video-i18n-title="helpBtnTitle" title="Hilfe zu diesem Bereich ein-/ausblenden" aria-expanded="false" aria-controls="helpSbObvpm">?</button>
           </div>
         </div>
+        <div class="card-help-box" id="helpSbObvpm" hidden data-video-i18n-html="sbHelpObvpmHtml"></div>
         <div id="vm_obvpmOptions" style="display:none; flex-direction:column; gap:8px; padding-top:4px; border-top:1px solid var(--border);">
           <div id="vm_obvpmRestartBanner" class="obvpm-restart-banner" style="display:none;" role="alert"></div>
           <div id="vm_obvpmConflictBox" style="display:none; font-size:11.5px; padding:6px 10px; border-radius:6px; border:1px solid rgba(245,158,11,0.45); background:rgba(245,158,11,0.08); color:var(--text);"></div>
@@ -1802,6 +1810,12 @@
         <div id="vm_sbProgressBar"></div>
       </div>
       <div id="vm_sbDoneBadge" style="display:none; margin-bottom:10px; font-size:12px; color:var(--accent2); font-weight:600;"></div>
+
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin:8px 0 4px 0;">
+        <span style="font-size:11.5px; color:var(--mute); font-weight:600;" data-video-i18n="sbScenesSectionLabel">Szenen-Karten &amp; Optionen</span>
+        <button type="button" class="card-help-btn" data-help-target="helpSbScenes" data-video-i18n-title="helpBtnTitle" title="Hilfe zu diesem Bereich ein-/ausblenden" aria-expanded="false" aria-controls="helpSbScenes">?</button>
+      </div>
+      <div class="card-help-box" id="helpSbScenes" hidden data-video-i18n-html="sbHelpScenesHtml" style="margin-bottom:8px;"></div>
 
       <div class="scene-list" id="vm_sceneList">
         <!-- Rendered via app.js -->
@@ -4664,7 +4678,7 @@
   <!-- Toast Notification Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="/app.js?v=4.41"></script>
+  <script src="/app.js?v=4.42"></script>
   <script src="/gif_module.js?v=0.79"></script>
   <script src="/gallery_module.js?v=6"></script>
   <script src="/video_module.js?v=1.00"></script>
