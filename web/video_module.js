@@ -175,6 +175,11 @@ const I18N = {
     longAudioModeHintReference: "Upload a song or beat (MP3, WAV, FLAC). The track is fed into MiniMax H3 Reference-to-Video for synced motion.",
     longAudioModeHintBgm: "Upload a track (MP3, WAV, FLAC). It is NOT passed to H3 — instead it is cleanly mixed underneath after rendering via FFmpeg.",
     longAudioModeHintMute: "Any generated audio stream is stripped after rendering via FFmpeg (silent MP4).",
+    helpBtnTitle: "Toggle help for this section",
+    longAudioDialogueLabel: "Audio Mode & Dialogue",
+    longHelpPromptHtml: "<p><strong>Prompt &amp; Quick Chips</strong></p><ul><li>Describe motion, camera movement, mood, and lighting for your continuous take.</li><li><strong>Quick Chips:</strong> Click a chip to append common camera or lighting cues without duplicating existing text.</li><li><strong>Reference tokens:</strong> Use <code>@ref1</code> or <code>&lt;Picture 1&gt;</code> to anchor the start frame (and <code>&lt;Picture 2&gt;</code> for the optional end/second frame).</li></ul>",
+    longHelpDialogueHtml: "<p><strong>Audio Mode, Dialogue &amp; Language</strong></p><ul><li><strong>🎙️ Native H3 Audio / Dialogue:</strong> No audio upload required. MiniMax H3 generates speech, ambience, and SFX directly from your prompt and dialogue field.</li><li><strong>🎵 Audio as Sync / Reference:</strong> Passes the uploaded track into <code>MiniMaxH3ReferenceToVideo</code> so motion and rhythm follow the audio.</li><li><strong>🎶 Background Music (Post-Mix):</strong> Keeps the track out of H3 and mixes it underneath after rendering via FFmpeg using your start time &amp; volume.</li><li><strong>🔇 Mute / No Audio:</strong> Strips any generated audio stream via FFmpeg after rendering (silent MP4).</li><li><strong>Dialogue field:</strong> Optional spoken lines are automatically wrapped in protected <code>&lt;d&gt;[Language] ...&lt;/d&gt;</code> tags — no manual markup needed.</li></ul>",
+    longHelpAudioHtml: "<p><strong>Audio Track &amp; Music Synchronization</strong></p><ul><li>Only needed for <strong>Audio as Sync / Reference</strong> and <strong>Background Music (Post-Mix)</strong>.</li><li>Click or drag on the waveform to pick the exact start offset matching your clip duration.</li><li>Adjust volume before rendering; the trimmed segment is applied automatically.</li></ul>",
     btnSelectLongAudio: "📁 Choose Audio Track",
     longTurboCheckbox: "⚡ Enable Turbo Sampling (Few-Step LoRA, ~90s render time)",
     longTurboHint: "Reduces diffusion steps for maximum rendering speed",
@@ -583,6 +588,11 @@ const I18N = {
     longAudioModeHintReference: "Lade einen Song oder Beat (MP3, WAV, FLAC) hoch. Der Track geht als Sync-Referenz in MiniMax H3 Reference-to-Video.",
     longAudioModeHintBgm: "Lade einen Track (MP3, WAV, FLAC) hoch. Er geht NICHT in H3, sondern wird erst nach dem Render per FFmpeg untergelegt.",
     longAudioModeHintMute: "Ein eventuell erzeugter Audiostream wird nach dem Render per FFmpeg entfernt (stummes MP4).",
+    helpBtnTitle: "Hilfe zu diesem Bereich ein-/ausblenden",
+    longAudioDialogueLabel: "Audio-Modus & Dialog",
+    longHelpPromptHtml: "<p><strong>Prompt &amp; Quick-Chips</strong></p><ul><li>Beschreibe Bewegung, Kamerafahrt, Stimmung und Licht für deinen durchgehenden Take.</li><li><strong>Quick-Chips:</strong> Ein Klick hängt typische Kamera- oder Licht-Anweisungen direkt an (ohne Duplikate).</li><li><strong>Referenz-Tokens:</strong> Mit <code>@ref1</code> bzw. <code>&lt;Picture 1&gt;</code> beziehst du dich auf das Startbild (und mit <code>&lt;Picture 2&gt;</code> auf das optionale End-/Zweitbild).</li></ul>",
+    longHelpDialogueHtml: "<p><strong>Audio-Modus, Dialog &amp; Sprache</strong></p><ul><li><strong>🎙️ Nativer H3-Ton / Dialog:</strong> Kein Upload nötig. MiniMax H3 erzeugt Sprache, Ambience und SFX direkt aus Prompt und Dialogfeld.</li><li><strong>🎵 Audio als Sync / Referenz:</strong> Übergibt den hochgeladenen Track an <code>MiniMaxH3ReferenceToVideo</code>, damit Bewegung und Rhythmus zur Musik passen.</li><li><strong>🎶 Hintergrundmusik (Post-Mix):</strong> Geht <em>nicht</em> in H3, sondern wird erst nach dem Render per FFmpeg mit Startzeit &amp; Lautstärke untergelegt.</li><li><strong>🔇 Stumm / ohne Audio:</strong> Entfernt nach dem Render einen eventuellen Audiostream per FFmpeg (stummes MP4).</li><li><strong>Dialog-Feld:</strong> Optionaler gesprochener Text wird automatisch in geschützte <code>&lt;d&gt;[Sprache] ...&lt;/d&gt;</code>-Tags verpackt – keine manuelle Syntax nötig.</li></ul>",
+    longHelpAudioHtml: "<p><strong>Audio-Track &amp; Musik-Synchronisation</strong></p><ul><li>Wird nur bei <strong>Audio als Sync / Referenz</strong> und <strong>Hintergrundmusik (Post-Mix)</strong> benötigt.</li><li>Auf die Wellenform klicken oder ziehen, um den exakten Startbereich passend zur Clip-Länge zu wählen.</li><li>Die Lautstärke wird vor dem Rendern auf den zugeschnittenen Ausschnitt angewendet.</li></ul>",
     btnSelectLongAudio: "📁 Audio-Track wählen",
     longTurboCheckbox: "⚡ Turbo-Sampling aktivieren (Few-Step LoRA, ~90s Renderzeit)",
     longTurboHint: "Reduziert Schritte für maximale Render-Geschwindigkeit",
@@ -887,6 +897,9 @@ function applyI18n() {
   if (typeof syncImageModeHints === "function") {
     syncImageModeHints("quick");
     syncImageModeHints("long");
+  }
+  if (typeof syncLongAudioModeUI === "function") {
+    syncLongAudioModeUI();
   }
 }
 

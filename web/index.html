@@ -2112,7 +2112,11 @@
         </div>
 
         <div class="field">
-          <span data-video-i18n="longPromptLabel"></span>
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:2px;">
+            <span data-video-i18n="longPromptLabel"></span>
+            <button type="button" class="card-help-btn" data-help-target="helpLongPrompt" data-video-i18n-title="helpBtnTitle" title="Hilfe zu diesem Bereich ein-/ausblenden" aria-expanded="false" aria-controls="helpLongPrompt">?</button>
+          </div>
+          <div class="card-help-box" id="helpLongPrompt" hidden data-video-i18n-html="longHelpPromptHtml"></div>
           <textarea id="vm_longPrompt" rows="3" data-video-i18n-placeholder="longPromptPlaceholder"></textarea>
           <div class="h3-chip-row" aria-label="Prompt quick chips">
             <span class="h3-chip-hint" data-video-i18n="longChipsLabel">Quick-Chips:</span>
@@ -2126,19 +2130,26 @@
           </div>
         </div>
 
-        <div class="scene-h3-row vm-long-h3-row" style="grid-template-columns: 1fr 1.6fr 0.7fr; margin: 2px 0 10px;">
-          <select id="vm_longAudioMode" style="padding:5px 8px; font-size:11px; border-radius:6px; background:var(--bg); border:1px solid var(--line); color:var(--text);" data-video-i18n-title="longAudioModeLabel" title="Audio-Modus">
-            <option value="native" data-video-i18n="longAudioModeNative">🎙️ Nativer H3-Ton / Dialog</option>
-            <option value="reference" data-video-i18n="longAudioModeReference">🎵 Audio als Sync / Referenz</option>
-            <option value="bgm" data-video-i18n="longAudioModeBgm">🎶 Hintergrundmusik (Post-Mix)</option>
-            <option value="mute" data-video-i18n="longAudioModeMute">🔇 Stumm / ohne Audio</option>
-          </select>
-          <input type="text" id="vm_longDialogueInput" data-video-i18n-placeholder="longDialoguePlaceholder" placeholder="Gesprochener Dialog <d>...</d> in diesem Take (optional)..." style="padding:5px 8px; font-size:11px; border-radius:6px; background:var(--bg); border:1px solid var(--line); color:var(--text);">
-          <select id="vm_selLongDialogueLang" style="padding:4px 6px; font-size:11px; border-radius:6px; background:var(--bg); border:1px solid var(--line); color:var(--text);" data-video-i18n-title="lipsyncDialogueLangLabel" title="Gesprochene Sprache">
-            <option value="German">Deutsch</option>
-            <option value="English">English</option>
-            <option value="Auto">Auto</option>
-          </select>
+        <div class="field" style="margin-bottom:8px;">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:2px;">
+            <span data-video-i18n="longAudioDialogueLabel">Audio-Modus &amp; Dialog</span>
+            <button type="button" class="card-help-btn" data-help-target="helpLongDialogue" data-video-i18n-title="helpBtnTitle" title="Hilfe zu diesem Bereich ein-/ausblenden" aria-expanded="false" aria-controls="helpLongDialogue">?</button>
+          </div>
+          <div class="card-help-box" id="helpLongDialogue" hidden data-video-i18n-html="longHelpDialogueHtml"></div>
+          <div class="scene-h3-row vm-long-h3-row" style="grid-template-columns: 1fr 1.6fr 0.7fr; margin: 2px 0 2px;">
+            <select id="vm_longAudioMode" style="padding:5px 8px; font-size:11px; border-radius:6px; background:var(--bg); border:1px solid var(--line); color:var(--text);" data-video-i18n-title="longAudioModeLabel" title="Audio-Modus">
+              <option value="native" data-video-i18n="longAudioModeNative">🎙️ Nativer H3-Ton / Dialog</option>
+              <option value="reference" data-video-i18n="longAudioModeReference">🎵 Audio als Sync / Referenz</option>
+              <option value="bgm" data-video-i18n="longAudioModeBgm">🎶 Hintergrundmusik (Post-Mix)</option>
+              <option value="mute" data-video-i18n="longAudioModeMute">🔇 Stumm / ohne Audio</option>
+            </select>
+            <input type="text" id="vm_longDialogueInput" data-video-i18n-placeholder="longDialoguePlaceholder" placeholder="Gesprochener Dialog <d>...</d> in diesem Take (optional)..." style="padding:5px 8px; font-size:11px; border-radius:6px; background:var(--bg); border:1px solid var(--line); color:var(--text);">
+            <select id="vm_selLongDialogueLang" style="padding:4px 6px; font-size:11px; border-radius:6px; background:var(--bg); border:1px solid var(--line); color:var(--text);" data-video-i18n-title="lipsyncDialogueLangLabel" title="Gesprochene Sprache">
+              <option value="German">Deutsch</option>
+              <option value="English">English</option>
+              <option value="Auto">Auto</option>
+            </select>
+          </div>
         </div>
 
         <div class="field">
@@ -2158,7 +2169,10 @@
         <div id="vm_longAudioCard" class="quick-audio-card" style="margin-top:12px; margin-bottom:12px; background:var(--panel2); border:1px solid var(--line); border-radius:8px; padding:10px 12px;">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
             <div>
-              <span style="font-size:12px; font-weight:600; color:var(--accent);" data-video-i18n="longAudioHeading">🎵 Audio-Track & Musik-Synchronisation</span>
+              <div style="display:flex; align-items:center; gap:6px;">
+                <span style="font-size:12px; font-weight:600; color:var(--accent);" data-video-i18n="longAudioHeading">🎵 Audio-Track & Musik-Synchronisation</span>
+                <button type="button" class="card-help-btn" data-help-target="helpLongAudioCard" data-video-i18n-title="helpBtnTitle" title="Hilfe zu diesem Bereich ein-/ausblenden" aria-expanded="false" aria-controls="helpLongAudioCard">?</button>
+              </div>
               <div id="vm_longAudioModeHint" style="font-size:11px; color:var(--mute); margin-top:2px;" data-video-i18n="longAudioHint"></div>
             </div>
             <div id="vm_longAudioUploadActions" style="display:flex; align-items:center; gap:8px;">
@@ -2167,6 +2181,7 @@
               <button type="button" class="btn-mini" id="vm_btnClearLongAudio" style="display:none; color:var(--danger);" data-video-i18n-title="clearLongAudioTip" title="Audio entfernen">✕</button>
             </div>
           </div>
+          <div class="card-help-box" id="helpLongAudioCard" hidden data-video-i18n-html="longHelpAudioHtml"></div>
           <input type="file" id="vm_longAudioFileInput" accept="audio/*,.mp3,.wav,.flac,.ogg,.m4a" style="display:none;">
 
           <div id="vm_longAudioControls" style="display:none; margin-top:10px; padding-top:8px; border-top:1px solid rgba(255,255,255,0.06);">
