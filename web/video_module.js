@@ -2298,6 +2298,38 @@ function initModeSwitch() {
 }
 
 // --- Status & Hardware Polling ---
+function updateH3TemporalDesmearUi(desmearReady) {
+  const de = currentLang !== "en";
+  const ready = Boolean(desmearReady);
+  const desmearBadge = vmGetEl("h3TemporalDesmearBadge");
+  const desmearChk = vmGetEl("chkH3TemporalDesmear");
+  const desmearLbl = vmGetEl("lblH3TemporalDesmear");
+  if (desmearChk) {
+    desmearChk.disabled = !ready;
+    if (!ready) desmearChk.checked = false;
+  }
+  if (desmearLbl) {
+    desmearLbl.style.opacity = ready ? "1" : "0.55";
+    desmearLbl.style.cursor = ready ? "" : "not-allowed";
+    desmearLbl.title = ready
+      ? (de
+        ? "Optional (HyRo34 Minimax-H3-Temporal-Latent-Upscaler): Reduziert Motion Blur & Ghosting bei schnellen Bewegungen. Für ruhige/Lipsync-Clips auslassen."
+        : "Optional (HyRo34 Minimax-H3-Temporal-Latent-Upscaler): Reduces motion blur & ghosting on fast motion. Leave off for calm/lipsync clips.")
+      : (de
+        ? "Node fehlt — unter Models / Nodes per Klick installierbar (Minimax-H3-Temporal-Latent-Upscaler)."
+        : "Node missing — install with one click under Models / Nodes (Minimax-H3-Temporal-Latent-Upscaler).");
+  }
+  if (desmearBadge) {
+    if (ready) {
+      desmearBadge.textContent = de ? "Bereit" : "Ready";
+      desmearBadge.style.color = "#22c55e";
+    } else {
+      desmearBadge.textContent = de ? "Fehlt" : "Missing";
+      desmearBadge.style.color = "var(--mute)";
+    }
+  }
+}
+
 let _pollStatusInFlight = false;
 async function pollStatus() {
   if (_pollStatusInFlight) return;
@@ -2350,6 +2382,9 @@ async function pollStatus() {
       const retakeCard = vmGetEl("retakeStitchCard");
       if (retakeCard) {
         retakeCard.style.display = data.has_retake_stitch ? "block" : "none";
+      }
+      if (typeof data.has_temporal_upscaler === "boolean") {
+        updateH3TemporalDesmearUi(data.has_temporal_upscaler);
       }
 
       if (data.minimax_node_installed === false && !state.autoFixAttempted) {

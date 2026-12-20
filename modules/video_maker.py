@@ -811,6 +811,7 @@ def handle_get(handler, path: str, parsed) -> bool:
         has_retake_stitch = comfy.check_node_exists("MiniMaxH3RetakeStitchCS") if alive else False
         has_h3_chunk_ffn = comfy.check_node_exists("MiniMaxH3ChunkFeedForward") if alive else False
         has_h3_fused_mod = comfy.check_node_exists("MiniMaxH3FusedModulation") if alive else False
+        has_temporal_upscaler = comfy.check_node_exists("MiniMaxH3TemporalUpscaler") if alive else False
         ffmpeg_ok = is_ffmpeg_available()
 
         _send_json(handler, {
@@ -820,6 +821,7 @@ def handle_get(handler, path: str, parsed) -> bool:
             "has_retake_stitch": has_retake_stitch,
             "has_h3_chunk_ffn": has_h3_chunk_ffn,
             "has_h3_fused_mod": has_h3_fused_mod,
+            "has_temporal_upscaler": has_temporal_upscaler,
             "ffmpeg_available": ffmpeg_ok,
         })
         return True
