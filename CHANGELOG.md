@@ -2,6 +2,12 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.38] – 2026-12-20
+### Fix — Continuous Phased Progress Bar in Image Studio & Image Edit
+- **Monotonic Multi-Node Progress Tracking (`server.py`, `web/app.js`):**
+  - Added `_PhasedProgressTracker` in `server.py` and wired ComfyUI `executing` + `progress` WebSocket events in both `watch_job()` (Image Studio) and `watch_image_edit()` (Image Edit) to map multi-node progress (`sampling`, `refine`, `upscale`, `decode`, `post`) into a single strictly monotonic `15% → 95%` progress bar instead of resetting from `95%` back to `15%` for each node.
+  - Added phase labels (`Step`, `Refine`, `Upscale`, `Decode`, `Post`) to the generate button/status text and lowered the pre-progress fallback estimate in `web/app.js` to ease from `8% → 14%` (instead of climbing up to `90%` and snapping back on step 1).
+
 ## [v4.37] – 2026-12-19
 ### Fix — Preserve `extra_model_paths.yaml` Indentation for Plato's Keys
 - **Plato's Keys Target Directory & YAML Handling (`server.py`):**

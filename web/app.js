@@ -6306,11 +6306,12 @@
     }
 
     btnGenerateText.textContent = qPrefix + t("btn_generate_computing", "ComfyUI rechnet...");
-    btnProgressFill.style.width = "20%";
+    btnProgressFill.style.width = "8%";
 
     // Poll until done (fast 800ms polling for live LLM prompt & sampling steps)
     return new Promise((resolve) => {
       let pollCount = 0;
+      let maxShownPct = 8;
       const pollInterval = setInterval(async () => {
         pollCount++;
         const elapsedSec = (pollCount * 0.8).toFixed(1);
@@ -6338,17 +6339,28 @@
               }
             }
 
-            // 2. Real-time step progress
+            // 2. Real-time phased step progress (monotonic single pass across sampling/upscale/decode)
             if (job.progress && job.status === "running") {
               const val = job.progress.value;
               const max = job.progress.max;
               if (max > 0) {
-                const stepPct = Math.min(95, Math.round(15 + (val / max) * 80));
+                const rawPct = typeof job.progress.pct === "number"
+                  ? job.progress.pct
+                  : Math.min(95, Math.round(15 + (val / max) * 80));
+                const stepPct = Math.max(maxShownPct, Math.min(95, rawPct));
+                maxShownPct = stepPct;
+                const phase = String(job.progress.phase || "sampling");
+                const phaseLabel = phase === "upscale" ? "Upscale"
+                  : phase === "decode" ? "Decode"
+                  : phase === "refine" ? "Refine"
+                  : phase === "post" ? "Post"
+                  : "Step";
                 btnProgressFill.style.width = `${stepPct}%`;
-                btnGenerateText.textContent = `${qPrefix}${t("btn_generate_step", "Generiere... Step")} ${val}/${max} (${elapsedSec}s)`;
+                btnGenerateText.textContent = `${qPrefix}${phase === "sampling" ? t("btn_generate_step", "Generiere... Step") : `Generiere... ${phaseLabel}`} ${val}/${max} (${elapsedSec}s)`;
               }
             } else if (job.status === "running" && !job.progress) {
-              const estPct = Math.min(20 + pollCount * 2, 90);
+              const estPct = Math.max(maxShownPct, Math.min(8 + Math.round(pollCount * 0.6), 14));
+              maxShownPct = estPct;
               btnProgressFill.style.width = `${estPct}%`;
               btnGenerateText.textContent = `${qPrefix}${t("btn_generate_running", "Generiere...")} (${elapsedSec}s)`;
             }
@@ -11777,11 +11789,12 @@ const initImageEditModule = () => {
           return;
         }
 
-        if (ieBtnProgressFill) ieBtnProgressFill.style.width = "15%";
+        if (ieBtnProgressFill) ieBtnProgressFill.style.width = "8%";
         if (ieBtnGenerateText) ieBtnGenerateText.textContent = ieT("btn_generate_computing", "ComfyUI rechnet...");
 
         const jobResult = await new Promise((resolve, reject) => {
           let pollCount = 0;
+          let maxShownPct = 8;
           const pollTimer = setInterval(async () => {
             pollCount++;
             const elapsedSec = (pollCount * 0.6).toFixed(1);
@@ -11794,14 +11807,25 @@ const initImageEditModule = () => {
                 const val = Number(job.progress.value || 0);
                 const max = Number(job.progress.max || 0);
                 if (max > 0) {
-                  const pct = Math.min(95, Math.round(15 + (val / max) * 80));
-                  const lbl = `Step ${val}/${max} (${elapsedSec}s)`;
+                  const rawPct = typeof job.progress.pct === "number"
+                    ? job.progress.pct
+                    : Math.min(95, Math.round(15 + (val / max) * 80));
+                  const pct = Math.max(maxShownPct, Math.min(95, rawPct));
+                  maxShownPct = pct;
+                  const phase = String(job.progress.phase || "sampling");
+                  const phaseLabel = phase === "upscale" ? "Upscale"
+                    : phase === "decode" ? "Decode"
+                    : phase === "refine" ? "Refine"
+                    : phase === "post" ? "Post"
+                    : "Step";
+                  const lbl = `${phaseLabel} ${val}/${max} (${elapsedSec}s)`;
                   if (ieBtnProgressFill) ieBtnProgressFill.style.width = `${pct}%`;
-                  if (ieBtnGenerateText) ieBtnGenerateText.textContent = `${ieT("btn_generate_step", "Generiere... Step")} ${val}/${max} (${elapsedSec}s)`;
+                  if (ieBtnGenerateText) ieBtnGenerateText.textContent = `${phase === "sampling" ? ieT("btn_generate_step", "Generiere... Step") : `Generiere... ${phaseLabel}`} ${val}/${max} (${elapsedSec}s)`;
                   setStatus(lbl, "var(--accent2)");
                 }
               } else if (job.status === "running") {
-                const estPct = Math.min(20 + pollCount * 1.5, 90);
+                const estPct = Math.max(maxShownPct, Math.min(8 + Math.round(pollCount * 0.5), 14));
+                maxShownPct = estPct;
                 if (ieBtnProgressFill) ieBtnProgressFill.style.width = `${estPct}%`;
                 if (ieBtnGenerateText) ieBtnGenerateText.textContent = `${ieT("btn_generate_running", "Generiere...")} (${elapsedSec}s)`;
               }

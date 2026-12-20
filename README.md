@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v4.37 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.38 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -200,6 +200,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v4.38:**
+  * **Fix — Continuous Phased Progress Bar in Image Studio & Image Edit (`server.py`, `web/app.js`):** Added `_PhasedProgressTracker` using ComfyUI `executing` + `progress` WebSocket events to map multi-node runs (`sampling`, `refine`, `upscale`, `decode`, `post`) onto one strictly monotonic `15% → 95%` bar with phase labels in the button/status text, and capped the pre-progress fallback estimate at `8% → 14%` so the bar no longer resets 2×–3× per image.
+
 * **v4.37:**
   * **Fix — Preserve `extra_model_paths.yaml` Indentation for Plato's Keys (`server.py`):** Captured each section's actual key indentation (`key_indent`) and full multi-line block bounds in `_parse_extra_model_paths_yaml_text()`, used that indentation instead of hardcoded 2 spaces when adding `clip_projections` / `plato_keys` in `_resolve_plato_target_dir(..., ensure_yaml=True)` (fixing ComfyUI startup `ParserError`s on 4-/5-space configs), and added optional `yaml.safe_load()` validation before writing.
 
@@ -212,12 +215,12 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v4.34:**
   * **Gallery — Persistent Filter & Scope Settings (`web/gallery_module.js`):** Persisted Gallery **Format**, **Workflow Filter**, **Sort Order**, **Notes Filter**, and **Scope / Subfolder** selections in `localStorage` (`tAStudio.galleryFilters`) across restarts (keeping the search field empty on startup), with automatic fallback if a previously selected subfolder no longer exists.
 
+<details>
+<summary>Older releases (v1.21 – v4.33)</summary>
+
 * **v4.33:**
   * **Hotfix — In-App Auto-Updater Install Endpoint (`modules/updater.py`):** Fixed `handle_post()` passing `status_code=code` instead of `status=code` to `handler.send_json()`, resolving the `500` error when clicking **Install now**.
   * **Note for users on `v4.29` – `v4.32`:** If **Install now** fails with `Interner Serverfehler.`, please download `tA-Studio-Cockpit_v4.33_win64.zip` (or newer) once manually from [GitHub Releases](https://github.com/tmode-1960/TA-StudioCockpit/releases/latest) and extract it over your existing folder (your `data/` directory and settings stay intact). Versions `<= v4.28` and `>= v4.33` update normally.
-
-<details>
-<summary>Older releases (v1.21 – v4.32)</summary>
 
 * **v4.32:**
   * **Hotfix — Gallery Filmstrip, Preview, Thumbnails & MusicMaker UI (`server.py`, `web/music/app.js`, `modules/gallery_indexer.py`):** Added missing `import mimetypes` for `/output/` serving, fixed a misplaced `finally` block in `pollJob()` (`SyntaxError`), and restored `get_or_create_thumbnail()` JPEG file caching for audio covers.

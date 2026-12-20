@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v4.37 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.38 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -200,6 +200,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v4.38:**
+  * **Fix — Durchgängiger Phasen-Fortschrittsbalken in Image Studio & Image Edit (`server.py`, `web/app.js`):** `_PhasedProgressTracker` nutzt nun ComfyUIs `executing`- und `progress`-WebSocket-Events, um mehrstufige Durchläufe (`sampling`, `refine`, `upscale`, `decode`, `post`) auf einen strikt monoton steigenden `15% → 95%`-Balken inkl. Phasen-Anzeige im Button-/Statustext abzubilden, und deckelt die Fallback-Schätzung vor dem ersten `progress`-Event auf `8% → 14%`, sodass der Balken nicht mehr 2×–3× pro Bild zurückspringt.
+
 * **v4.37:**
   * **Fix — Einrückung in `extra_model_paths.yaml` bei Plato's Keys erhalten (`server.py`):** `_parse_extra_model_paths_yaml_text()` erfasst nun die tatsächliche Einrückung (`key_indent`) und vollständige Mehrzeilen-Blöcke jeder Sektion; `_resolve_plato_target_dir(..., ensure_yaml=True)` fügt `clip_projections` / `plato_keys` mit genau dieser Einrückung statt hartkodierter 2 Leerzeichen ein (behebt ComfyUI-Start-`ParserError` bei 4-/5-Leerzeichen-Konfigurationen) und prüft das Ergebnis vor dem Speichern optional per `yaml.safe_load()`.
 
@@ -212,12 +215,12 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v4.34:**
   * **Gallery — Persistente Filter- & Bereichseinstellungen (`web/gallery_module.js`):** Die Galerie-Einstellungen für **Format**, **Workflow-Filter**, **Sortierung**, **Notiz-Filter** sowie **Scope / Unterordner** werden nun in `localStorage` (`tAStudio.galleryFilters`) über Neustarts hinweg gespeichert (das Suchfeld bleibt beim Start leer), inklusive automatischem Fallback, falls ein gespeicherter Unterordner nicht mehr existiert.
 
+<details>
+<summary>Ältere Releases (v1.21 – v4.33)</summary>
+
 * **v4.33:**
   * **Hotfix — In-App-Auto-Updater-Installations-Endpunkt (`modules/updater.py`):** Aufruf in `handle_post()` von `status_code=code` auf `status=code` für `handler.send_json()` korrigiert, wodurch **Install now** (`POST /api/update/install`) nicht mehr mit `500` abbricht.
   * **Hinweis für Nutzer von `v4.29` – `v4.32`:** Falls beim Klick auf **Install now** `Interner Serverfehler.` erscheint, bitte einmalig `tA-Studio-Cockpit_v4.33_win64.zip` (oder neuer) manuell von den [GitHub Releases](https://github.com/tmode-1960/TA-StudioCockpit/releases/latest) herunterladen und über den bestehenden Programmordner entpacken (der Ordner `data/` sowie alle Einstellungen bleiben erhalten). Versionen `<= v4.28` und `>= v4.33` sind nicht betroffen.
-
-<details>
-<summary>Ältere Releases (v1.21 – v4.32)</summary>
 
 * **v4.32:**
   * **Hotfix — Galerie-Balken, Vorschau, Thumbnails & MusicMaker-UI (`server.py`, `web/music/app.js`, `modules/gallery_indexer.py`):** Fehlendes `import mimetypes` für `/output/` ergänzt, falsch platzierten `finally`-Block in `pollJob()` (`SyntaxError`) korrigiert und `get_or_create_thumbnail()` für Audio-Cover wiederhergestellt.

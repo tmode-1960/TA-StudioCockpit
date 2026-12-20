@@ -43,7 +43,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "4.37"
+APP_VERSION = "4.38"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -100,6 +100,76 @@ def _prune_active_jobs_locked(now: float | None = None) -> None:
         excess = len(ACTIVE_JOBS) - _ACTIVE_JOBS_MAX_ENTRIES
         for _, pid in removable[:excess]:
             ACTIVE_JOBS.pop(pid, None)
+
+
+class _PhasedProgressTracker:
+    """Tracks ComfyUI WebSocket progress events across multiple nodes as one monotonic bar (15..95%)."""
+
+    def __init__(self, node_classes: dict[str, str] | None = None, has_upscale: bool = False):
+        self.node_classes: dict[str, str] = {str(k): str(v) for k, v in (node_classes or {}).items()}
+        self.has_upscale: bool = bool(has_upscale) or any(
+            tok in cls.lower()
+            for cls in self.node_classes.values()
+            for tok in ("seedvr", "upscale", "esrgan")
+        )
+        self.current_node: str = ""
+        self.seen_nodes: list[str] = []
+        self.node_ranges: dict[str, tuple[int, int, str]] = {}
+        self.max_pct: int = 0
+
+    def on_executing(self, node_id) -> None:
+        if node_id is not None and str(node_id).strip():
+            self.current_node = str(node_id).strip()
+
+    def _classify_phase(self, node_id: str, is_first: bool) -> str:
+        nt = self.node_classes.get(node_id, "").lower()
+        if "vae" in nt and "decode" in nt:
+            return "decode"
+        if any(tok in nt for tok in ("seedvr", "upscale", "esrgan")):
+            return "upscale"
+        if "sampler" in nt:
+            return "sampling" if is_first else "refine"
+        return "sampling" if is_first else "post"
+
+    def update(self, val, max_val, event_node=None) -> dict:
+        try:
+            v_num = float(val)
+            m_num = float(max_val)
+        except Exception:
+            v_num, m_num = 0.0, 0.0
+        node_id = str(event_node if event_node not in (None, "") else (self.current_node or f"anon_{len(self.seen_nodes)}"))
+        if node_id not in self.node_ranges:
+            is_first = not self.seen_nodes
+            phase = self._classify_phase(node_id, is_first)
+            if is_first:
+                start_pct = 15
+                end_pct = 72 if self.has_upscale else 92
+            else:
+                start_pct = max(self.max_pct, 15)
+                if phase == "upscale":
+                    end_pct = 92
+                elif phase == "decode":
+                    end_pct = 95
+                elif phase == "refine":
+                    end_pct = 90
+                else:
+                    end_pct = 94 if start_pct < 85 else 95
+            self.seen_nodes.append(node_id)
+            self.node_ranges[node_id] = (start_pct, end_pct, phase)
+
+        start_pct, end_pct, phase = self.node_ranges[node_id]
+        ratio = max(0.0, min(1.0, v_num / m_num)) if m_num > 0 else 0.0
+        pct = int(round(start_pct + ratio * (end_pct - start_pct)))
+        pct = max(self.max_pct, min(95, pct))
+        self.max_pct = pct
+        return {
+            "value": val,
+            "max": max_val,
+            "node": node_id,
+            "phase": phase,
+            "phase_idx": self.seen_nodes.index(node_id) + 1,
+            "pct": pct,
+        }
 
 
 def _is_path_within(base_dir: str, target_path: str) -> bool:
@@ -4146,6 +4216,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
 
             def watch_image_edit(pid: str, cid: str):
                 ws_url = comfy_url.replace("http://", "ws://").replace("https://", "wss://").rstrip("/") + f"/ws?clientId={cid}"
+                prog_tracker = _PhasedProgressTracker()
                 try:
                     from websockets.sync.client import connect
                     with connect(ws_url, close_timeout=2) as ws:
@@ -4169,13 +4240,16 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                             m_type = msg.get("type")
                             m_data = msg.get("data", {})
                             m_pid = m_data.get("prompt_id")
-                            if m_type == "progress" and (m_pid == pid or not m_pid):
+                            if m_type == "executing" and (m_pid == pid or not m_pid):
+                                prog_tracker.on_executing(m_data.get("node"))
+                            elif m_type == "progress" and (m_pid == pid or not m_pid):
                                 val = m_data.get("value")
                                 max_val = m_data.get("max")
                                 if val is not None and max_val is not None:
+                                    prog_payload = prog_tracker.update(val, max_val, m_data.get("node"))
                                     with ACTIVE_JOBS_LOCK:
                                         if pid in ACTIVE_JOBS:
-                                            ACTIVE_JOBS[pid]["progress"] = {"value": val, "max": max_val}
+                                            ACTIVE_JOBS[pid]["progress"] = prog_payload
                             elif m_type == "execution_interrupted" and (m_pid == pid or not m_pid):
                                 with ACTIVE_JOBS_LOCK:
                                     if pid in ACTIVE_JOBS:
@@ -4843,9 +4917,16 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                 }
 
             # Spawn watcher thread with real-time WebSocket streaming
-            def watch_job(pid: str, start_files: set, cid: str):
+            _job_node_classes = {
+                str(nid): str(node.get("class_type", ""))
+                for nid, node in (prompt_dict.items() if isinstance(prompt_dict, dict) else [])
+                if isinstance(node, dict)
+            }
+
+            def watch_job(pid: str, start_files: set, cid: str, node_classes: dict[str, str] | None = None):
                 llm_prompt = ""
                 llm_status = ""
+                prog_tracker = _PhasedProgressTracker(node_classes=node_classes)
                 ws_url = COMFY_URL.replace("http://", "ws://").replace("https://", "wss://").rstrip("/") + f"/ws?clientId={cid}"
 
                 # 1. Real-time WebSocket streaming for early LLM prompt and progress
@@ -4911,13 +4992,17 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                                             if pid in ACTIVE_JOBS:
                                                 ACTIVE_JOBS[pid]["llm_status"] = llm_status
 
+                            elif m_type == "executing" and (m_pid == pid or not m_pid):
+                                prog_tracker.on_executing(m_data.get("node"))
+
                             elif m_type == "progress" and (m_pid == pid or not m_pid):
                                 val = m_data.get("value")
                                 max_val = m_data.get("max")
                                 if val is not None and max_val is not None:
+                                    prog_payload = prog_tracker.update(val, max_val, m_data.get("node"))
                                     with ACTIVE_JOBS_LOCK:
                                         if pid in ACTIVE_JOBS:
-                                            ACTIVE_JOBS[pid]["progress"] = {"value": val, "max": max_val}
+                                            ACTIVE_JOBS[pid]["progress"] = prog_payload
 
                             elif m_type == "execution_interrupted" and (m_pid == pid or not m_pid):
                                 with ACTIVE_JOBS_LOCK:
@@ -5189,7 +5274,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                     })
                     ACTIVE_JOBS[pid] = cur_job
 
-            threading.Thread(target=watch_job, args=(prompt_id, existing_files, job_client_id), daemon=True).start()
+            threading.Thread(target=watch_job, args=(prompt_id, existing_files, job_client_id, _job_node_classes), daemon=True).start()
 
             self.send_json({
                 "status": "queued",
