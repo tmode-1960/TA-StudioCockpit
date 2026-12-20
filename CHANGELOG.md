@@ -2,6 +2,12 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.44] – 2026-12-20
+### Fix — Image Edit Qwen-Image 2.1 Default Steps & CFG Presets on Load
+- **Image Edit Preset Sync (`web/app.js`):**
+  - Changed `syncVersionUI(false)` to `syncVersionUI(true)` during initialization and history-parameter restore so saved/selected model versions (`2.1`, `2.1-turbo`, `2509`, `2511`) immediately apply their matching `Steps` and `CFG` defaults (`25 / 1.0` for `2.1`, `8 / 1.0` for `2.1-turbo`, `20 / 4.0` for `2509`/`2511`) instead of leaving `CFG 4.0` active on `2.1`/`2.1-turbo` (which caused heavy oversharpening, grain, and blotchy skin/backgrounds).
+  - Guarded the `sc_ie_lora_mode` restore block with `!loraSel.disabled` so a previously saved LoRA mode (`none`) no longer overwrites the `2.1`/`2.1-turbo` slider presets on startup.
+
 ## [v4.43] – 2026-12-20
 ### VideoMaker — Complete OBVPM Timeline Integration (Master/Scene Audio, Temporal De-Smear v2 & 2-Column Storyboard Grid)
 - **OBVPM Timeline Master & Scene Audio (`modules/video_maker.py`, `modules/video_comfy.py`, `server.py`, `web/index.html`, `web/video_module.js`, `web/style.css`):**
