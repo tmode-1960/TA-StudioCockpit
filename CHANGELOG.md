@@ -2,6 +2,16 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.39] – 2026-12-20
+### Feature — OBVPM Timeline Latent-Chained Storyboard Mode & Models Manager Restart Fix
+- **VideoMaker — Optional OBVPM Timeline Mode (`modules/video_comfy.py`, `modules/video_maker.py`, `modules/video_models.py`, `server.py`, `web/index.html`, `web/video_module.js`, `web/style.css`):**
+  - Merged `feature/obvpm-timeline`, adding an optional **OBVPM Timeline** latent-chained storyboard mode with `.mctx` latent sidecars (video + audio continuity, extend/resume/export, configurable overlap and start scene, optional 4-step turbo LoRA preference, and random-seed-per-scene toggle).
+  - Registered optional node packs (`comfyui-obvpm-timeline`, `Comfyui_Minimax_h3_latent_Upscaler`, `ComfyUI-MiniMax-H3-Turbo`), fixed the `ComfyUI-MiniMax-H3-Director` node detection, added read-only conflict detection (`ComfyUI-MiniMax-H3-Extend`, `ComfyUI_MiniMax_H3_Extender` restart guard), exposed the optional v1.0 768p 4-step turbo LoRA download, and fixed `get_available_models()` resolution.
+- **Models Manager — Clear Restart Banners & Completed Bar (`web/models_module.js`, `web/app.js`):**
+  - Cleared pending ComfyUI restart banners and completed download progress bars automatically after ComfyUI restarts.
+- **Release Tooling & Tests (`build_dist.bat`, `tests/test_updater.py`, `tests/test_release_smoke.py`, `RELEASE_CHECKLIST.md`):**
+  - Automated unittest execution and ZIP `data\config.json` safety checks during distribution builds, added release smoke tests and mandatory SHA-256 updater verification tests, and documented the pre-release checklist.
+
 ## [v4.38] – 2026-12-20
 ### Fix — Continuous Phased Progress Bar in Image Studio & Image Edit
 - **Monotonic Multi-Node Progress Tracking (`server.py`, `web/app.js`):**
