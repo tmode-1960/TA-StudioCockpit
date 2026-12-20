@@ -11,7 +11,7 @@ All notable changes to **thomo.ART StudioCockpit** are documented in this file.
     - **Dialogue field** automatically formatted into protected `<d>[Language] ...</d>` tags via `format_h3_structured_prompt()`.
     - **Language selector** (`German`, `English`, `Auto`).
   - Updated the Long Clip audio upload card to adapt its hint and controls dynamically based on the selected audio mode, persisted the new fields in UI state, and added DE/EN i18n strings.
-  - Added bilingual (DE/EN) inline `?` help buttons (`.card-help-btn` / `.card-help-box`, matching the Image module) for **Prompt & Quick Chips**, **Audio Mode, Dialogue & Language**, and **Audio Track & Music Synchronization**, and ensured the dynamic audio-mode hint updates live on language switch.
+  - Added bilingual (DE/EN) inline `?` help buttons (`.card-help-btn` / `.card-help-box`, matching the Image module) across all Long Clip sections (**Start/End Frame & Image Mode**, **Prompt & Quick Chips**, **Audio Mode, Dialogue & Language**, **Video Duration**, **Audio Track & Music Synchronization**, **Turbo Sampling**, and **RefPacks** — also localizing the RefPacks heading), and ensured the dynamic audio-mode hint updates live on language switch.
 
 ## [v4.39] – 2026-12-20
 ### Feature — OBVPM Timeline Latent-Chained Storyboard Mode & Models Manager Restart Fix
