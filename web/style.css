@@ -6220,6 +6220,45 @@ header.is-nav-compact .studio-nav-dropdown-wrap {
 
 }
 
+.studio-layout-video .h3-chip-row {
+
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  margin-top: 6px;
+
+}
+
+.studio-layout-video .h3-chip-hint {
+
+  font-size: 10.5px;
+  color: var(--mute);
+  margin-right: 2px;
+
+}
+
+.studio-layout-video .h3-quick-chip {
+
+  font-size: 10.5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--panel2);
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, color 0.15s;
+
+}
+
+.studio-layout-video .h3-quick-chip:hover {
+
+  border-color: var(--accent2);
+  background: rgba(51, 214, 166, 0.12);
+  color: var(--accent2);
+
+}
+
 @media (max-width: 900px) {
 .studio-layout-video .scene-h3-row {
 

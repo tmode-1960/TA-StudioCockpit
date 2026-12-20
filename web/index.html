@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>thomo.ART StudioCockpit v4.39 (FLEXMOD Edition)</title>
+  <title>thomo.ART StudioCockpit v4.40 (FLEXMOD Edition)</title>
   <link rel="icon" type="image/png" href="/logo.png?v=1.45">
   <link rel="icon" href="/favicon.ico?v=1.45">
   <script>
@@ -1827,6 +1827,7 @@
           <div class="frame-box">
             <div class="frame-box-label">
               <span data-video-i18n="lastFrameLabel"></span>
+              <span class="h3-token-pill">&lt;Picture 2&gt;</span>
             </div>
             <div class="frame-dropzone" id="vm_quickLastFrameDrop" style="height:220px;">
               <span style="font-size:11px; color:var(--mute);" data-video-i18n="dropImagePrompt"></span>
@@ -2067,7 +2068,10 @@
         <div class="frame-slots" style="max-width:540px; margin-bottom:8px;">
           <div class="frame-box">
             <div class="frame-box-label" style="display:flex; justify-content:space-between; align-items:center;">
-              <span data-video-i18n="firstFrameLabel"></span>
+              <div>
+                <span data-video-i18n="firstFrameLabel"></span>
+                <span class="h3-token-pill">&lt;Picture 1&gt; / &lt;Subject 1&gt;</span>
+              </div>
               <div style="display:flex; gap:4px;">
                 <button type="button" class="btn-mini" id="vm_btnAnalyzeLongStartImage" style="padding:2px 7px; font-size:10px;" data-video-i18n="btnImageToPrompt" data-video-i18n-title="analyzeStartImageTip" title="Startbild mit VLM/Gemini analysieren und als Video-Prompt übernehmen">✨ Bild→Prompt</button>
                 <button type="button" class="btn-mini" id="vm_btnGenLongStartImage" style="padding:2px 7px; font-size:10px;" data-video-i18n-title="genStartImageTip" title="Startbild mit MiniMax H3 Image generieren">🎨 H3 Image</button>
@@ -2082,6 +2086,7 @@
           <div class="frame-box">
             <div class="frame-box-label">
               <span data-video-i18n="lastFrameLabel"></span>
+              <span class="h3-token-pill">&lt;Picture 2&gt;</span>
             </div>
             <div class="frame-dropzone" id="vm_longLastFrameDrop" style="height:220px;">
               <span style="font-size:11px; color:var(--mute);" data-video-i18n="dropImagePrompt"></span>
@@ -2109,6 +2114,31 @@
         <div class="field">
           <span data-video-i18n="longPromptLabel"></span>
           <textarea id="vm_longPrompt" rows="3" data-video-i18n-placeholder="longPromptPlaceholder"></textarea>
+          <div class="h3-chip-row" aria-label="Prompt quick chips">
+            <span class="h3-chip-hint" data-video-i18n="longChipsLabel">Quick-Chips:</span>
+            <button type="button" class="h3-quick-chip" onclick="appendLongPromptChip('Slow cinematic push-in')">Slow push-in</button>
+            <button type="button" class="h3-quick-chip" onclick="appendLongPromptChip('Subtle camera orbit')">Subtle orbit</button>
+            <button type="button" class="h3-quick-chip" onclick="appendLongPromptChip('Natural handheld camera motion')">Handheld</button>
+            <button type="button" class="h3-quick-chip" onclick="appendLongPromptChip('Warm golden hour lighting')">Golden hour</button>
+            <button type="button" class="h3-quick-chip" onclick="appendLongPromptChip('Vibrant neon night atmosphere')">Neon night</button>
+            <button type="button" class="h3-quick-chip" onclick="appendLongPromptChip('Shallow depth of field, cinematic film grain')">Shallow DOF</button>
+            <span class="h3-token-pill" data-video-i18n-title="longTokenHintTip" title="Nutze @ref1 / <Picture 1> für das Startbild und das Dialogfeld für <d>...</d>">@ref1 / &lt;Picture 1&gt;</span>
+          </div>
+        </div>
+
+        <div class="scene-h3-row vm-long-h3-row" style="grid-template-columns: 1fr 1.6fr 0.7fr; margin: 2px 0 10px;">
+          <select id="vm_longAudioMode" style="padding:5px 8px; font-size:11px; border-radius:6px; background:var(--bg); border:1px solid var(--line); color:var(--text);" data-video-i18n-title="longAudioModeLabel" title="Audio-Modus">
+            <option value="native" data-video-i18n="longAudioModeNative">🎙️ Nativer H3-Ton / Dialog</option>
+            <option value="reference" data-video-i18n="longAudioModeReference">🎵 Audio als Sync / Referenz</option>
+            <option value="bgm" data-video-i18n="longAudioModeBgm">🎶 Hintergrundmusik (Post-Mix)</option>
+            <option value="mute" data-video-i18n="longAudioModeMute">🔇 Stumm / ohne Audio</option>
+          </select>
+          <input type="text" id="vm_longDialogueInput" data-video-i18n-placeholder="longDialoguePlaceholder" placeholder="Gesprochener Dialog <d>...</d> in diesem Take (optional)..." style="padding:5px 8px; font-size:11px; border-radius:6px; background:var(--bg); border:1px solid var(--line); color:var(--text);">
+          <select id="vm_selLongDialogueLang" style="padding:4px 6px; font-size:11px; border-radius:6px; background:var(--bg); border:1px solid var(--line); color:var(--text);" data-video-i18n-title="lipsyncDialogueLangLabel" title="Gesprochene Sprache">
+            <option value="German">Deutsch</option>
+            <option value="English">English</option>
+            <option value="Auto">Auto</option>
+          </select>
         </div>
 
         <div class="field">
@@ -2125,13 +2155,13 @@
         </div>
 
         <!-- Audio Track Card for Long Clip -->
-        <div class="quick-audio-card" style="margin-top:12px; margin-bottom:12px; background:var(--panel2); border:1px solid var(--line); border-radius:8px; padding:10px 12px;">
+        <div id="vm_longAudioCard" class="quick-audio-card" style="margin-top:12px; margin-bottom:12px; background:var(--panel2); border:1px solid var(--line); border-radius:8px; padding:10px 12px;">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
             <div>
               <span style="font-size:12px; font-weight:600; color:var(--accent);" data-video-i18n="longAudioHeading">🎵 Audio-Track & Musik-Synchronisation</span>
-              <div style="font-size:11px; color:var(--mute); margin-top:2px;" data-video-i18n="longAudioHint"></div>
+              <div id="vm_longAudioModeHint" style="font-size:11px; color:var(--mute); margin-top:2px;" data-video-i18n="longAudioHint"></div>
             </div>
-            <div style="display:flex; align-items:center; gap:8px;">
+            <div id="vm_longAudioUploadActions" style="display:flex; align-items:center; gap:8px;">
               <span id="vm_longAudioBadge" style="display:none; font-size:11px; padding:2px 8px; border-radius:12px; background:rgba(34,197,94,0.15); color:#4ade80; font-weight:600;"></span>
               <button type="button" class="btn-mini" id="vm_btnSelectLongAudio" data-video-i18n="btnSelectLongAudio">📁 Audio-Track wählen</button>
               <button type="button" class="btn-mini" id="vm_btnClearLongAudio" style="display:none; color:var(--danger);" data-video-i18n-title="clearLongAudioTip" title="Audio entfernen">✕</button>
@@ -4546,7 +4576,7 @@
   <!-- Toast Notification Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="/app.js?v=4.39"></script>
+  <script src="/app.js?v=4.40"></script>
   <script src="/gif_module.js?v=0.79"></script>
   <script src="/gallery_module.js?v=6"></script>
   <script src="/video_module.js?v=1.00"></script>

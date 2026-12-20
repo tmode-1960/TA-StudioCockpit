@@ -163,6 +163,18 @@ const I18N = {
     longDurationLabel: "Video Duration (Seconds):",
     longAudioHeading: "🎵 Audio Track & Music Synchronization",
     longAudioHint: "Upload a song or beat (MP3, WAV, FLAC). Video motion is generated in sync with the audio track.",
+    longChipsLabel: "Quick Chips:",
+    longTokenHintTip: "Use @ref1 / <Picture 1> for the start frame and the dialogue field for <d>...</d>",
+    longAudioModeLabel: "Audio Mode",
+    longAudioModeNative: "🎙️ Native H3 Audio / Dialogue",
+    longAudioModeReference: "🎵 Audio as Sync / Reference",
+    longAudioModeBgm: "🎶 Background Music (Post-Mix)",
+    longAudioModeMute: "🔇 Mute / No Audio",
+    longDialoguePlaceholder: "Spoken dialogue <d>...</d> in this take (optional)...",
+    longAudioModeHintNative: "No upload needed. MiniMax H3 generates dialogue, ambience, and SFX natively from your prompt and dialogue field.",
+    longAudioModeHintReference: "Upload a song or beat (MP3, WAV, FLAC). The track is fed into MiniMax H3 Reference-to-Video for synced motion.",
+    longAudioModeHintBgm: "Upload a track (MP3, WAV, FLAC). It is NOT passed to H3 — instead it is cleanly mixed underneath after rendering via FFmpeg.",
+    longAudioModeHintMute: "Any generated audio stream is stripped after rendering via FFmpeg (silent MP4).",
     btnSelectLongAudio: "📁 Choose Audio Track",
     longTurboCheckbox: "⚡ Enable Turbo Sampling (Few-Step LoRA, ~90s render time)",
     longTurboHint: "Reduces diffusion steps for maximum rendering speed",
@@ -559,6 +571,18 @@ const I18N = {
     longDurationLabel: "Dauer des Videos (Sekunden):",
     longAudioHeading: "🎵 Audio-Track & Musik-Synchronisation",
     longAudioHint: "Lade einen Song oder Beat (MP3, WAV, FLAC) hoch. Das Video wird synchron zur Musik generiert.",
+    longChipsLabel: "Quick-Chips:",
+    longTokenHintTip: "Nutze @ref1 / <Picture 1> für das Startbild und das Dialogfeld für <d>...</d>",
+    longAudioModeLabel: "Audio-Modus",
+    longAudioModeNative: "🎙️ Nativer H3-Ton / Dialog",
+    longAudioModeReference: "🎵 Audio als Sync / Referenz",
+    longAudioModeBgm: "🎶 Hintergrundmusik (Post-Mix)",
+    longAudioModeMute: "🔇 Stumm / ohne Audio",
+    longDialoguePlaceholder: "Gesprochener Dialog <d>...</d> in diesem Take (optional)...",
+    longAudioModeHintNative: "Kein Upload nötig. MiniMax H3 erzeugt Dialog, Ambience und SFX nativ aus Prompt und Dialogfeld.",
+    longAudioModeHintReference: "Lade einen Song oder Beat (MP3, WAV, FLAC) hoch. Der Track geht als Sync-Referenz in MiniMax H3 Reference-to-Video.",
+    longAudioModeHintBgm: "Lade einen Track (MP3, WAV, FLAC) hoch. Er geht NICHT in H3, sondern wird erst nach dem Render per FFmpeg untergelegt.",
+    longAudioModeHintMute: "Ein eventuell erzeugter Audiostream wird nach dem Render per FFmpeg entfernt (stummes MP4).",
     btnSelectLongAudio: "📁 Audio-Track wählen",
     longTurboCheckbox: "⚡ Turbo-Sampling aktivieren (Few-Step LoRA, ~90s Renderzeit)",
     longTurboHint: "Reduziert Schritte für maximale Render-Geschwindigkeit",
@@ -1147,6 +1171,9 @@ let state = {
     audio_file: null,
     audio_filename: "",
     audio_volume: 1.0,
+    audio_mode: "native",
+    dialogue_text: "",
+    dialogue_lang: "German",
     turbo: true,
     refpacks: [],
   },
@@ -1509,6 +1536,9 @@ function collectUiState() {
       audio_filename: state.longClip.audio_filename,
       audio_start: vmGetEl("longAudioStartSec")?.value || "0",
       audio_volume: state.longClip.audio_volume ?? 1.0,
+      audio_mode: state.longClip.audio_mode || "native",
+      dialogue_text: vmGetEl("longDialogueInput")?.value || "",
+      dialogue_lang: vmGetEl("selLongDialogueLang")?.value || "German",
       turbo: vmGetEl("chkLongTurbo") ? !!vmGetEl("chkLongTurbo").checked : true,
       refpacks: Array.isArray(state.longClip.refpacks) ? state.longClip.refpacks : [],
     },
@@ -1781,6 +1811,21 @@ function restoreUiState(customUi = null) {
         vmGetEl("longDuration").value = lc.duration;
         updateLongDurationButtons(lc.duration);
       }
+      if (lc.audio_mode && ["native", "reference", "bgm", "mute"].includes(lc.audio_mode)) {
+        state.longClip.audio_mode = lc.audio_mode;
+      } else {
+        state.longClip.audio_mode = lc.audio_file ? "reference" : "native";
+      }
+      if (vmGetEl("longAudioMode")) vmGetEl("longAudioMode").value = state.longClip.audio_mode;
+      if (lc.dialogue_text !== undefined && vmGetEl("longDialogueInput")) {
+        vmGetEl("longDialogueInput").value = lc.dialogue_text;
+        state.longClip.dialogue_text = lc.dialogue_text;
+      }
+      if (lc.dialogue_lang && vmGetEl("selLongDialogueLang")) {
+        vmGetEl("selLongDialogueLang").value = lc.dialogue_lang;
+        state.longClip.dialogue_lang = lc.dialogue_lang;
+      }
+      syncLongAudioModeUI();
       if (lc.turbo !== undefined && vmGetEl("chkLongTurbo")) {
         vmGetEl("chkLongTurbo").checked = !!lc.turbo;
       }
@@ -4293,11 +4338,54 @@ function stopLongAudioPreview() {
   renderLongWaveformCanvas();
 }
 
+function syncLongAudioModeUI() {
+  const modeSel = vmGetEl("longAudioMode");
+  const mode = (modeSel ? modeSel.value : state.longClip.audio_mode) || "native";
+  state.longClip.audio_mode = mode;
+
+  const hintEl = vmGetEl("longAudioModeHint");
+  const uploadActions = vmGetEl("longAudioUploadActions");
+  const controls = vmGetEl("longAudioControls");
+
+  if (hintEl) {
+    if (mode === "reference") hintEl.textContent = t("longAudioModeHintReference");
+    else if (mode === "bgm") hintEl.textContent = t("longAudioModeHintBgm");
+    else if (mode === "mute") hintEl.textContent = t("longAudioModeHintMute");
+    else hintEl.textContent = t("longAudioModeHintNative");
+  }
+
+  const needsUpload = mode === "reference" || mode === "bgm";
+  if (uploadActions) uploadActions.style.display = needsUpload ? "flex" : "none";
+  if (controls) controls.style.display = (needsUpload && state.longClip.audio_file) ? "block" : "none";
+}
+
+function appendLongPromptChip(chipText) {
+  const promptEl = vmGetEl("longPrompt");
+  if (!promptEl || !chipText) return;
+  const cur = promptEl.value.trim();
+  if (cur.toLowerCase().includes(chipText.toLowerCase())) {
+    promptEl.focus();
+    return;
+  }
+  if (!cur) {
+    promptEl.value = chipText;
+  } else {
+    const sep = cur.endsWith(",") || cur.endsWith(".") ? " " : ", ";
+    promptEl.value = cur + sep + chipText;
+  }
+  promptEl.focus();
+  saveUiState();
+}
+
 async function handleLongAudioSelected(file) {
   try {
     const data = await uploadAudioFile(file);
     state.longClip.audio_file = data.url;
     state.longClip.audio_filename = data.filename || file.name;
+    if (!state.longClip.audio_mode || state.longClip.audio_mode === "native" || state.longClip.audio_mode === "mute") {
+      state.longClip.audio_mode = "reference";
+      if (vmGetEl("longAudioMode")) vmGetEl("longAudioMode").value = "reference";
+    }
 
     const badge = vmGetEl("longAudioBadge");
     const clearBtn = vmGetEl("btnClearLongAudio");
@@ -4315,6 +4403,7 @@ async function handleLongAudioSelected(file) {
       updateLongAudioVolumeDisplay(volInput.value);
     }
     loadLongAudioWaveform(data.url);
+    syncLongAudioModeUI();
     saveUiState();
     showToast(currentLang === "de" ? `Audiospur "${file.name}" geladen!` : `Audio track "${file.name}" loaded!`, "success");
   } catch (err) {
@@ -4399,12 +4488,18 @@ async function renderLongClip() {
   const pollInterval = startJobProgressPoller(null, null, null, btnProg);
 
   try {
+    const longAudioModeVal = vmGetEl("longAudioMode")?.value || state.longClip.audio_mode || "native";
+    const longDialogueVal = (vmGetEl("longDialogueInput")?.value || "").trim();
+    const longDialogueLangVal = vmGetEl("selLongDialogueLang")?.value || "German";
     const res = await fetch("/api/video/render_long_clip", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         title: clipTitle,
         prompt,
+        dialogue_text: longDialogueVal,
+        dialogue_lang: longDialogueLangVal,
+        audio_mode: longAudioModeVal,
         duration,
         resolution: resVal,
         fps: fpsVal,
@@ -5411,6 +5506,29 @@ function initEventListeners() {
   const longAudioInput = vmGetEl("longAudioFileInput");
   const btnClearLongAudio = vmGetEl("btnClearLongAudio");
   const longAudioVol = vmGetEl("longAudioVolume");
+  const longAudioModeEl = vmGetEl("longAudioMode");
+  const longDialogueEl = vmGetEl("longDialogueInput");
+  const longDialogueLangEl = vmGetEl("selLongDialogueLang");
+
+  if (longAudioModeEl) {
+    longAudioModeEl.addEventListener("change", () => {
+      syncLongAudioModeUI();
+      saveUiState();
+    });
+    syncLongAudioModeUI();
+  }
+  if (longDialogueEl) {
+    longDialogueEl.addEventListener("change", () => {
+      state.longClip.dialogue_text = longDialogueEl.value;
+      saveUiState();
+    });
+  }
+  if (longDialogueLangEl) {
+    longDialogueLangEl.addEventListener("change", () => {
+      state.longClip.dialogue_lang = longDialogueLangEl.value;
+      saveUiState();
+    });
+  }
 
   if (btnSelLongAudio && longAudioInput) {
     btnSelLongAudio.addEventListener("click", () => longAudioInput.click());

@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v4.39 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.40 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -200,6 +200,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v4.40:**
+  * **Feature — VideoMaker Long Clip: Dialog-Feld, Audio-Modi & Quick-Chips (`modules/video_maker.py`, `web/index.html`, `web/style.css`, `web/video_module.js`):** Long Clip optisch am Storyboard Director ausgerichtet: `<Picture 1>`/`<Picture 2>`-Pills, klickbare Kamera-/Licht-Quick-Chips, separates Dialog-Feld (`<d>[Sprache] ...</d>` über `format_h3_structured_prompt()`), Sprachauswahl sowie 4 explizite Audio-Modi (**Nativer H3-Ton / Dialog**, **Audio als Sync / Referenz**, **Hintergrundmusik (Post-Mix)**, **Stumm / ohne Audio**) inkl. dynamischer Audio-Karten-Hinweise und UI-State-Persistenz.
+
 * **v4.39:**
   * **Feature — OBVPM Timeline Latent-Verkettung im Storyboard & Modelle-Manager-Restart-Fix (`modules/video_comfy.py`, `modules/video_maker.py`, `modules/video_models.py`, `server.py`, `web/app.js`, `web/index.html`, `web/models_module.js`, `web/style.css`, `web/video_module.js`):** `feature/obvpm-timeline` gemerged — ergänzt den optionalen Latent-verketteten MiniMax-H3-Storyboard-Modus über `comfyui-obvpm-timeline` (`.mctx`-Sidecars, Extend/Resume/Export, Overlap, optionales 4-Step-Turbo-LoRA, Konflikt-Hinweise für `ComfyUI-MiniMax-H3-Extend` / `ComfyUI_MiniMax_H3_Extender` sowie korrigierte Director-Node-Prüfung). Zudem werden Restart-Banner und abgeschlossene Download-Balken nach einem ComfyUI-Neustart bereinigt, und `build_dist.bat` führt nun automatische Smoke-/SHA-256-Updater-Tests sowie eine ZIP-`data\config.json`-Prüfung aus.
 
@@ -212,11 +215,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v4.36:**
   * **Fix — Nativer Ordner-Auswahldialog in DiscordGIF (`web/gif_module.js`, `modules/discord_gif.py`):** Beide DiscordGIF-Buttons (`#btnGifSelectFolder` im GIF-Tab und `#btnBrowseGifDir` in den Einstellungen) auf den gemeinsamen Endpunkt `GET /api/browse_folder` (inkl. `?initial=...`) umgestellt — identisch zu allen anderen Ordner-Einstellungen. Zudem nutzt `select_folder_dialog()` nun bevorzugt die nativen `pywebview`-/ `tkinter`-Dialoge statt des versteckten PowerShell-WinForms-Dialogs (`FolderBrowserDialog` nur noch als letzter Fallback mit Fehlerprotokollierung).
 
+<details>
+<summary>Ältere Releases (v1.21 – v4.35)</summary>
+
 * **v4.35:**
   * **VideoMaker — Nativer Reference-to-Video (Ref2V)-Modus für Character Sheets (`modules/video_comfy.py`, `modules/video_maker.py`, `web/index.html`, `web/video_module.js`):** Neuen **Bildmodus**-Umschalter (**Start- / Endbild (I2V)** vs. **Charakter- / Motiv-Referenz (Ref2V)**) in Quick Clip, Long Clip sowie pro Szene im Director / Storyboard ergänzt. Ref2V übergibt Bilder unbeschnitten direkt an `MiniMaxH3ReferenceToVideo` (auch ohne Audio oder RefPacks) und setzt im Director `NGContextImage` / `shot_media` auf `usage="reference"` / `role="reference"`, sodass Character Sheets nicht mehr als erstes Einzelbild erscheinen. `image_mode` wird im UI-Status gespeichert (inkl. DE/EN-Texten, Hinweisen und Live-`<Picture 1>`/`<Picture 2>`-Badges).
-
-<details>
-<summary>Ältere Releases (v1.21 – v4.34)</summary>
 
 * **v4.34:**
   * **Gallery — Persistente Filter- & Bereichseinstellungen (`web/gallery_module.js`):** Die Galerie-Einstellungen für **Format**, **Workflow-Filter**, **Sortierung**, **Notiz-Filter** sowie **Scope / Unterordner** werden nun in `localStorage` (`tAStudio.galleryFilters`) über Neustarts hinweg gespeichert (das Suchfeld bleibt beim Start leer), inklusive automatischem Fallback, falls ein gespeicherter Unterordner nicht mehr existiert.

@@ -1669,6 +1669,8 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
 
         title = body.get("title", "")
         prompt = body.get("prompt", "")
+        dialogue_text = str(body.get("dialogue_text") or body.get("dialogue") or "").strip()
+        dialogue_lang = str(body.get("dialogue_lang") or "German").strip()
         duration = float(body.get("duration", 30.0))
         resolution = body.get("resolution", "720p")
         fps = int(body.get("fps", 24))
@@ -1680,8 +1682,29 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
         audio_file = body.get("audio_file", "")
         audio_start = float(body.get("audio_start", 0.0))
         audio_volume = float(body.get("audio_volume", 1.0))
+        audio_mode = str(body.get("audio_mode") or "").strip().lower()
+        if audio_mode not in ("native", "reference", "bgm", "mute"):
+            audio_mode = "reference" if audio_file else "native"
         refpacks = body.get("refpacks") or []
         image_mode = str(body.get("image_mode") or "first_frame").strip().lower()
+
+        if dialogue_text:
+            try:
+                from .video_comfy import format_h3_structured_prompt
+                prompt = format_h3_structured_prompt(
+                    visual_prompt=prompt,
+                    has_first_image=bool(first_frame),
+                    has_second_image=bool(last_frame),
+                    dialogue_text=dialogue_text,
+                    dialogue_lang=dialogue_lang,
+                    is_reference_image=(image_mode == "reference"),
+                )
+            except Exception as ex:
+                print(f"[LongClip] Dialogue formatting warning: {ex}")
+                if "<d>" not in dialogue_text:
+                    prompt = f"{prompt} <d>[{dialogue_lang}] {dialogue_text}</d>".strip()
+                else:
+                    prompt = f"{prompt} {dialogue_text}".strip()
 
         clip_name = sanitize_video_title(title, default_prefix="long_clip")
         clip_path = os.path.join(get_output_dir(), clip_name)
@@ -1697,7 +1720,7 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
         try:
             resolved_audio = None
             trimmed_audio = None
-            if audio_file:
+            if audio_file and audio_mode in ("reference", "bgm"):
                 resolved_audio = resolve_audio_file(audio_file)
                 if resolved_audio and os.path.isfile(resolved_audio) and is_ffmpeg_available():
                     temp_dir = tempfile.mkdtemp(prefix="tavideo_longaudio_")
@@ -1716,6 +1739,8 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
                     except Exception as ex:
                         print(f"[LongClip] Audio trim warning: {ex}")
                         trimmed_audio = resolved_audio
+
+            h3_audio_path = (trimmed_audio or resolved_audio) if audio_mode == "reference" else None
 
             if engine == "comfyui":
                 if not _get_comfy().is_alive():
@@ -1757,7 +1782,7 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
                         dest_path=clip_path,
                         first_frame_path=first_frame,
                         last_frame_path=last_frame,
-                        audio_file_path=trimmed_audio or resolved_audio,
+                        audio_file_path=h3_audio_path,
                         turbo=turbo,
                         turbo_mode=body.get("turbo_mode", ""),
                         refpacks=refpacks,
@@ -1787,7 +1812,33 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
 
             if ok:
                 used_sound_name = None
-                if resolved_audio and os.path.isfile(resolved_audio):
+                if audio_mode == "mute":
+                    if is_ffmpeg_available():
+                        temp_dir_mute = tempfile.mkdtemp(prefix="tavideo_longmute_")
+                        temp_mute = os.path.join(temp_dir_mute, os.path.basename(out_path))
+                        try:
+                            res_mute = subprocess.run(
+                                ["ffmpeg", "-y", "-i", os.path.abspath(out_path), "-c:v", "copy", "-an", os.path.abspath(temp_mute)],
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120, creationflags=NO_WINDOW_FLAG
+                            )
+                            if res_mute.returncode == 0 and os.path.isfile(temp_mute) and os.path.getsize(temp_mute) > 0:
+                                shutil.move(temp_mute, os.path.abspath(out_path))
+                        except Exception as ex:
+                            print(f"[LongClip] Mute strip warning: {ex}")
+                        finally:
+                            shutil.rmtree(temp_dir_mute, ignore_errors=True)
+                elif audio_mode == "bgm" and resolved_audio and os.path.isfile(resolved_audio):
+                    used_sound_name = os.path.basename(resolved_audio)
+                    ok_mix, mix_msg = mix_audio_to_quick_clip(
+                        video_path=out_path,
+                        audio_path=trimmed_audio or resolved_audio,
+                        output_path=out_path,
+                        start_time=0.0 if trimmed_audio else audio_start,
+                        volume=1.0 if trimmed_audio else audio_volume,
+                    )
+                    if not ok_mix:
+                        print(f"[LongClip] BGM Audio-Mix Warnung: {mix_msg}")
+                elif audio_mode == "reference" and resolved_audio and os.path.isfile(resolved_audio):
                     used_sound_name = os.path.basename(resolved_audio)
                     has_audio_stream = False
                     try:
@@ -1818,6 +1869,7 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
                     "elapsed_sec": elapsed_sec,
                     "duration_formatted": formatted_time,
                     "sound_track": used_sound_name,
+                    "audio_mode": audio_mode,
                 })
             else:
                 _send_json(handler, {

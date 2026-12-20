@@ -2,6 +2,16 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.40] – 2026-12-20
+### Feature — VideoMaker Long Clip Dialogue Field, Audio Modes & Quick Chips
+- **Long Clip UI & Workflow Alignment with Storyboard Director (`web/index.html`, `web/style.css`, `web/video_module.js`, `modules/video_maker.py`):**
+  - Added `<Picture 1>`/`<Picture 2>` token pills on Long Clip frame slots and a compact row of clickable quick chips (camera/lighting presets plus `@ref1 / <Picture 1>` hint) below the prompt textarea.
+  - Added a Storyboard-Director-style `.scene-h3-row` below the prompt containing:
+    - **Audio Mode** selector (`native` — native H3 audio/dialogue, `reference` — audio as sync/reference in `MiniMaxH3ReferenceToVideo`, `bgm` — background music post-mixed via FFmpeg without feeding into H3, `mute` — silent MP4 with any generated audio stream stripped via FFmpeg).
+    - **Dialogue field** automatically formatted into protected `<d>[Language] ...</d>` tags via `format_h3_structured_prompt()`.
+    - **Language selector** (`German`, `English`, `Auto`).
+  - Updated the Long Clip audio upload card to adapt its hint and controls dynamically based on the selected audio mode, persisted the new fields in UI state, and added DE/EN i18n strings.
+
 ## [v4.39] – 2026-12-20
 ### Feature — OBVPM Timeline Latent-Chained Storyboard Mode & Models Manager Restart Fix
 - **VideoMaker — Optional OBVPM Timeline Mode (`modules/video_comfy.py`, `modules/video_maker.py`, `modules/video_models.py`, `server.py`, `web/index.html`, `web/video_module.js`, `web/style.css`):**

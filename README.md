@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v4.39 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.40 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -200,6 +200,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v4.40:**
+  * **Feature — VideoMaker Long Clip Dialogue Field, Audio Modes & Quick Chips (`modules/video_maker.py`, `web/index.html`, `web/style.css`, `web/video_module.js`):** Added Storyboard-Director-styled controls to Long Clip: `<Picture 1>`/`<Picture 2>` token pills, clickable camera/lighting quick chips, a separate dialogue field (`<d>[Language] ...</d>` via `format_h3_structured_prompt()`), language selector, and 4 explicit audio modes (**Native H3 Audio / Dialogue**, **Audio as Sync / Reference**, **Background Music (Post-Mix)**, **Mute / No Audio**) with dynamic audio-card hints and persisted UI state.
+
 * **v4.39:**
   * **Feature — OBVPM Timeline Latent-Chained Storyboard Mode & Models Manager Restart Fix (`modules/video_comfy.py`, `modules/video_maker.py`, `modules/video_models.py`, `server.py`, `web/app.js`, `web/index.html`, `web/models_module.js`, `web/style.css`, `web/video_module.js`):** Merged `feature/obvpm-timeline` adding optional latent-chained MiniMax H3 storyboard rendering via `comfyui-obvpm-timeline` (`.mctx` sidecars, extend/resume/export, overlap, optional 4-step turbo LoRA, conflict guards for `ComfyUI-MiniMax-H3-Extend` / `ComfyUI_MiniMax_H3_Extender`, and fixed Director node checks). Also clears restart banners and completed download bars after a ComfyUI restart, and runs automated smoke + SHA-256 updater tests and a ZIP `data\config.json` check in `build_dist.bat`.
 
@@ -212,11 +215,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v4.36:**
   * **Fix — DiscordGIF Native Folder Picker Dialog (`web/gif_module.js`, `modules/discord_gif.py`):** Switched both `#btnGifSelectFolder` (GIF tab) and `#btnBrowseGifDir` (Settings) to the shared `GET /api/browse_folder` endpoint with `?initial=...` (matching all other Settings folder pickers), and updated `select_folder_dialog()` to prefer native `pywebview` / `tkinter` dialogs over the hidden PowerShell WinForms `FolderBrowserDialog` (now a last-resort fallback with error logging).
 
+<details>
+<summary>Older releases (v1.21 – v4.35)</summary>
+
 * **v4.35:**
   * **VideoMaker — Native Reference-to-Video (Ref2V) Mode for Character Sheets (`modules/video_comfy.py`, `modules/video_maker.py`, `web/index.html`, `web/video_module.js`):** Added an **Image mode** selector (**Start / End Frame (I2V)** vs. **Character / Subject Reference (Ref2V)**) in Quick Clip, Long Clip, and per scene in Director / Storyboard. Ref2V routes images uncropped into native `MiniMaxH3ReferenceToVideo` (even without audio or RefPacks) and sets `NGContextImage` / `shot_media` to `usage="reference"` / `role="reference"` in the Director so character sheets no longer appear as the opening frame. Persisted `image_mode` in UI state with DE/EN labels, hints, and live `<Picture 1>`/`<Picture 2>` tags.
-
-<details>
-<summary>Older releases (v1.21 – v4.34)</summary>
 
 * **v4.34:**
   * **Gallery — Persistent Filter & Scope Settings (`web/gallery_module.js`):** Persisted Gallery **Format**, **Workflow Filter**, **Sort Order**, **Notes Filter**, and **Scope / Subfolder** selections in `localStorage` (`tAStudio.galleryFilters`) across restarts (keeping the search field empty on startup), with automatic fallback if a previously selected subfolder no longer exists.
