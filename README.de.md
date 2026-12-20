@@ -200,24 +200,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
-* **v4.42:**
-  * **Feature — VideoMaker Storyboard: Zweisprachige Inline-Hilfe (`?`) (`web/index.html`, `web/video_module.js`):** Zweisprachige `?`-Hilfe-Buttons (DE/EN, `.card-help-btn` / `.card-help-box`) in allen fünf Storyboard-Bereichen ergänzt (**KI-Storyboard-Assistent**, **Szenen-Ablauf & Steuerleiste**, **Filmmusik-Stil / Atmosphäre**, **OBVPM-Timeline** sowie **Szenen-Karten & Optionen**), einheitlich zu Image Studio, Long Clip und Quick Clip.
-  * **UI — Einheitliche Theme-Info-Boxen (`web/style.css`, `web/music/style.css`, `web/index.html`):** Alle Info-, Hinweis-, Hilfe- und Tooltip-Boxen im gesamten Studio Cockpit (`.card-help-box`, `.help-popover`, `.mm-top-notice`, `#vm_obvpmTipLine` sowie MusicMaker `.inline-help-box` / `.tooltip-popup`) mit dem gleichen Theme-Hintergrund, Akzent-Rahmen und linker Akzent-Leiste wie im Image-Modul vereinheitlicht.
-
-* **v4.41:**
-  * **Feature — VideoMaker Quick Clip an Long Clip angeglichen (`modules/video_maker.py`, `web/index.html`, `web/video_module.js`):** Quick Clip im gleichen Layout wie Long Clip erweitert (ohne `render_scene()` / Storyboard anzufassen): `<Picture 1>`-Pill, Quick-Chips, separates `<d>...</d>`-Dialogfeld + Sprachauswahl, 5 Audio-Modi (**Nativer H3-Ton**, **Audio als Sync / Referenz** über den sicheren `render_long_clip_ai()`-Pfad, **Auto Sound (Soundscape)**, **Hintergrundmusik (Post-Mix)**, **Stumm / ohne Audio**), UI-State-Persistenz sowie zweisprachige `?`-Hilfe-Buttons (inkl. Fix der doppelten `helpLongFrames`-ID).
-
-* **v4.40:**
-  * **Feature — VideoMaker Long Clip: Dialog-Feld, Audio-Modi & Quick-Chips (`modules/video_maker.py`, `web/index.html`, `web/style.css`, `web/video_module.js`):** Long Clip optisch am Storyboard Director ausgerichtet: `<Picture 1>`/`<Picture 2>`-Pills, klickbare Kamera-/Licht-Quick-Chips, separates Dialog-Feld (`<d>[Sprache] ...</d>` über `format_h3_structured_prompt()`), Sprachauswahl, 4 explizite Audio-Modi (**Nativer H3-Ton / Dialog**, **Audio als Sync / Referenz**, **Hintergrundmusik (Post-Mix)**, **Stumm / ohne Audio**) inkl. dynamischer Audio-Karten-Hinweise, UI-State-Persistenz sowie zweisprachige `?`-Hilfe-Buttons (DE/EN) wie im Image-Modul.
-
-* **v4.39:**
-  * **Feature — OBVPM Timeline Latent-Verkettung im Storyboard & Modelle-Manager-Restart-Fix (`modules/video_comfy.py`, `modules/video_maker.py`, `modules/video_models.py`, `server.py`, `web/app.js`, `web/index.html`, `web/models_module.js`, `web/style.css`, `web/video_module.js`):** `feature/obvpm-timeline` gemerged — ergänzt den optionalen Latent-verketteten MiniMax-H3-Storyboard-Modus über `comfyui-obvpm-timeline` (`.mctx`-Sidecars, Extend/Resume/Export, Overlap, optionales 4-Step-Turbo-LoRA, Konflikt-Hinweise für `ComfyUI-MiniMax-H3-Extend` / `ComfyUI_MiniMax_H3_Extender` sowie korrigierte Director-Node-Prüfung). Zudem werden Restart-Banner und abgeschlossene Download-Balken nach einem ComfyUI-Neustart bereinigt, und `build_dist.bat` führt nun automatische Smoke-/SHA-256-Updater-Tests sowie eine ZIP-`data\config.json`-Prüfung aus.
-
-* **v4.38:**
-  * **Fix — Durchgängiger Phasen-Fortschrittsbalken in Image Studio & Image Edit (`server.py`, `web/app.js`):** `_PhasedProgressTracker` nutzt nun ComfyUIs `executing`- und `progress`-WebSocket-Events, um mehrstufige Durchläufe (`sampling`, `refine`, `upscale`, `decode`, `post`) auf einen strikt monoton steigenden `15% → 95%`-Balken inkl. Phasen-Anzeige im Button-/Statustext abzubilden, und deckelt die Fallback-Schätzung vor dem ersten `progress`-Event auf `8% → 14%`, sodass der Balken nicht mehr 2×–3× pro Bild zurückspringt.
-
-<details>
-<summary>Ältere Releases (v1.21 – v4.37)</summary>
+* **v4.42 (Zusammenfassung seit v4.37: v4.38 – v4.42):**
+  * **VideoMaker — Storyboard: Zweisprachige Inline-Hilfe & einheitliche Info-Boxen (`web/index.html`, `web/video_module.js`, `web/style.css`, `web/music/style.css`):** Zweisprachige `?`-Hilfe-Buttons (DE/EN) in allen fünf Storyboard-Bereichen ergänzt und alle Hilfe-, Info-, Hinweis- und Tooltip-Boxen im gesamten Studio Cockpit und MusicMaker (Dark & Light Theme) optisch an Image Studio angeglichen.
+  * **VideoMaker — Quick Clip & Long Clip: Dialog-Feld, Audio-Modi, Quick-Chips & Hilfe (`modules/video_maker.py`, `web/index.html`, `web/style.css`, `web/video_module.js`):** Long Clip und Quick Clip am Storyboard Director ausgerichtet (Token-Pills, Quick-Chips, `<d>[Sprache] ...</d>`-Dialogfeld, Audio-Modi `native`/`reference`/`auto`/`bgm`/`mute` mit sicherem `render_long_clip_ai()`-Pfad in Quick Clip, dynamische Hinweise, UI-State-Persistenz, zweisprachige `?`-Hilfe-Buttons sowie Fix der doppelten `helpLongFrames`-ID).
+  * **VideoMaker — Optionaler OBVPM-Timeline-Modus & Modelle-Manager-Restart-Fix (`modules/video_comfy.py`, `modules/video_maker.py`, `modules/video_models.py`, `server.py`, `web/app.js`, `web/models_module.js`, `web/video_module.js`, `build_dist.bat`):** `feature/obvpm-timeline` gemerged (Latent-verketteter MiniMax-H3-Storyboard-Modus mit `.mctx`-Sidecars, Extend/Resume/Export, Overlap, optionalem 4-Step-Turbo-LoRA, Konflikt-Hinweisen und korrigierter Director-Node-Prüfung), Restart-Banner/abgeschlossene Download-Balken nach ComfyUI-Neustart bereinigt sowie automatische Smoke-/SHA-256-Updater-Tests und ZIP-`data\config.json`-Prüfung in `build_dist.bat` ergänzt.
+  * **Image Studio & Image Edit — Durchgängiger Phasen-Fortschrittsbalken (`server.py`, `web/app.js`):** `_PhasedProgressTracker` nutzt ComfyUIs `executing`- und `progress`-WebSocket-Events für einen strikt monoton steigenden `15% → 95%`-Balken inkl. Phasen-Labels und auf `8% → 14%` gedeckelter Fallback-Schätzung vor dem ersten `progress`-Event.
 
 * **v4.37:**
   * **Fix — Einrückung in `extra_model_paths.yaml` bei Plato's Keys erhalten (`server.py`):** `_parse_extra_model_paths_yaml_text()` erfasst nun die tatsächliche Einrückung (`key_indent`) und vollständige Mehrzeilen-Blöcke jeder Sektion; `_resolve_plato_target_dir(..., ensure_yaml=True)` fügt `clip_projections` / `plato_keys` mit genau dieser Einrückung statt hartkodierter 2 Leerzeichen ein (behebt ComfyUI-Start-`ParserError` bei 4-/5-Leerzeichen-Konfigurationen) und prüft das Ergebnis vor dem Speichern optional per `yaml.safe_load()`.
@@ -230,6 +217,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 * **v4.34:**
   * **Gallery — Persistente Filter- & Bereichseinstellungen (`web/gallery_module.js`):** Die Galerie-Einstellungen für **Format**, **Workflow-Filter**, **Sortierung**, **Notiz-Filter** sowie **Scope / Unterordner** werden nun in `localStorage` (`tAStudio.galleryFilters`) über Neustarts hinweg gespeichert (das Suchfeld bleibt beim Start leer), inklusive automatischem Fallback, falls ein gespeicherter Unterordner nicht mehr existiert.
+
+<details>
+<summary>Ältere Releases (v1.21 – v4.33)</summary>
 
 * **v4.33:**
   * **Hotfix — In-App-Auto-Updater-Installations-Endpunkt (`modules/updater.py`):** Aufruf in `handle_post()` von `status_code=code` auf `status=code` für `handler.send_json()` korrigiert, wodurch **Install now** (`POST /api/update/install`) nicht mehr mit `500` abbricht.

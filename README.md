@@ -200,24 +200,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
-* **v4.42:**
-  * **Feature — VideoMaker Storyboard Bilingual Inline Help (`?`) (`web/index.html`, `web/video_module.js`):** Added bilingual (DE/EN) inline `?` help buttons (`.card-help-btn` / `.card-help-box`) across all five Storyboard sections (**AI Storyboard Assistant**, **Timeline & Storyboard Controls**, **Film Music Style / Atmosphere**, **OBVPM Timeline**, and **Scene Cards & Controls**), matching Image Studio, Long Clip, and Quick Clip.
-  * **UI — Unified Theme-Matched Info Boxes (`web/style.css`, `web/music/style.css`, `web/index.html`):** Styled all info, notice, help, and tooltip boxes across Studio Cockpit (`.card-help-box`, `.help-popover`, `.mm-top-notice`, `#vm_obvpmTipLine`, and MusicMaker `.inline-help-box` / `.tooltip-popup`) with the same theme-tinted background, accent border, and left accent bar as Image Studio.
-
-* **v4.41:**
-  * **Feature — VideoMaker Quick Clip Aligned with Long Clip (`modules/video_maker.py`, `web/index.html`, `web/video_module.js`):** Added Storyboard-Director-styled controls to Quick Clip matching Long Clip (without touching `render_scene()` / Storyboard): `<Picture 1>` pill, quick chips, separate `<d>...</d>` dialogue field + language selector, 5 audio modes (**Native H3 Audio**, **Audio as Sync / Reference** via safe `render_long_clip_ai()` routing, **Auto Sound (Soundscape)**, **Background Music (Post-Mix)**, **Mute / No Audio**), persisted UI state, and bilingual `?` help buttons (also fixed the duplicate `helpLongFrames` ID).
-
-* **v4.40:**
-  * **Feature — VideoMaker Long Clip Dialogue Field, Audio Modes & Quick Chips (`modules/video_maker.py`, `web/index.html`, `web/style.css`, `web/video_module.js`):** Added Storyboard-Director-styled controls to Long Clip: `<Picture 1>`/`<Picture 2>` token pills, clickable camera/lighting quick chips, a separate dialogue field (`<d>[Language] ...</d>` via `format_h3_structured_prompt()`), language selector, 4 explicit audio modes (**Native H3 Audio / Dialogue**, **Audio as Sync / Reference**, **Background Music (Post-Mix)**, **Mute / No Audio**) with dynamic audio-card hints, persisted UI state, and bilingual (DE/EN) inline `?` help buttons matching the Image module.
-
-* **v4.39:**
-  * **Feature — OBVPM Timeline Latent-Chained Storyboard Mode & Models Manager Restart Fix (`modules/video_comfy.py`, `modules/video_maker.py`, `modules/video_models.py`, `server.py`, `web/app.js`, `web/index.html`, `web/models_module.js`, `web/style.css`, `web/video_module.js`):** Merged `feature/obvpm-timeline` adding optional latent-chained MiniMax H3 storyboard rendering via `comfyui-obvpm-timeline` (`.mctx` sidecars, extend/resume/export, overlap, optional 4-step turbo LoRA, conflict guards for `ComfyUI-MiniMax-H3-Extend` / `ComfyUI_MiniMax_H3_Extender`, and fixed Director node checks). Also clears restart banners and completed download bars after a ComfyUI restart, and runs automated smoke + SHA-256 updater tests and a ZIP `data\config.json` check in `build_dist.bat`.
-
-* **v4.38:**
-  * **Fix — Continuous Phased Progress Bar in Image Studio & Image Edit (`server.py`, `web/app.js`):** Added `_PhasedProgressTracker` using ComfyUI `executing` + `progress` WebSocket events to map multi-node runs (`sampling`, `refine`, `upscale`, `decode`, `post`) onto one strictly monotonic `15% → 95%` bar with phase labels in the button/status text, and capped the pre-progress fallback estimate at `8% → 14%` so the bar no longer resets 2×–3× per image.
-
-<details>
-<summary>Older releases (v1.21 – v4.37)</summary>
+* **v4.42 (Summary since v4.37: v4.38 – v4.42):**
+  * **VideoMaker — Storyboard Bilingual Inline Help & Unified Info Boxes (`web/index.html`, `web/video_module.js`, `web/style.css`, `web/music/style.css`):** Added bilingual (DE/EN) inline `?` help buttons across all five Storyboard sections and unified all help, info, notice, and tooltip boxes across Studio Cockpit and MusicMaker (dark & light themes) to match Image Studio.
+  * **VideoMaker — Quick Clip & Long Clip Dialogue, Audio Modes, Quick Chips & Help (`modules/video_maker.py`, `web/index.html`, `web/style.css`, `web/video_module.js`):** Aligned Long Clip and Quick Clip with Storyboard Director (token pills, quick chips, `<d>[Language] ...</d>` dialogue field, audio modes `native`/`reference`/`auto`/`bgm`/`mute` with safe `render_long_clip_ai()` routing on Quick Clip, dynamic hints, persisted UI state, bilingual `?` help buttons, and fixed duplicate `helpLongFrames` ID).
+  * **VideoMaker — Optional OBVPM Timeline Mode & Models Manager Restart Fix (`modules/video_comfy.py`, `modules/video_maker.py`, `modules/video_models.py`, `server.py`, `web/app.js`, `web/models_module.js`, `web/video_module.js`, `build_dist.bat`):** Merged `feature/obvpm-timeline` (latent-chained MiniMax H3 storyboard mode with `.mctx` sidecars, extend/resume/export, overlap, optional 4-step turbo LoRA, conflict guards, and fixed Director node checks), cleared restart banners/completed bars after ComfyUI restart, and automated smoke + SHA-256 updater tests and ZIP `data\config.json` checks in `build_dist.bat`.
+  * **Image Studio & Image Edit — Continuous Phased Progress Bar (`server.py`, `web/app.js`):** Added `_PhasedProgressTracker` using ComfyUI `executing` + `progress` WebSocket events to map multi-node runs onto one strictly monotonic `15% → 95%` bar with phase labels and an `8% → 14%` pre-progress fallback.
 
 * **v4.37:**
   * **Fix — Preserve `extra_model_paths.yaml` Indentation for Plato's Keys (`server.py`):** Captured each section's actual key indentation (`key_indent`) and full multi-line block bounds in `_parse_extra_model_paths_yaml_text()`, used that indentation instead of hardcoded 2 spaces when adding `clip_projections` / `plato_keys` in `_resolve_plato_target_dir(..., ensure_yaml=True)` (fixing ComfyUI startup `ParserError`s on 4-/5-space configs), and added optional `yaml.safe_load()` validation before writing.
@@ -230,6 +217,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 * **v4.34:**
   * **Gallery — Persistent Filter & Scope Settings (`web/gallery_module.js`):** Persisted Gallery **Format**, **Workflow Filter**, **Sort Order**, **Notes Filter**, and **Scope / Subfolder** selections in `localStorage` (`tAStudio.galleryFilters`) across restarts (keeping the search field empty on startup), with automatic fallback if a previously selected subfolder no longer exists.
+
+<details>
+<summary>Older releases (v1.21 – v4.33)</summary>
 
 * **v4.33:**
   * **Hotfix — In-App Auto-Updater Install Endpoint (`modules/updater.py`):** Fixed `handle_post()` passing `status_code=code` instead of `status=code` to `handler.send_json()`, resolving the `500` error when clicking **Install now**.

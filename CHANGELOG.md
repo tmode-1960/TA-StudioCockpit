@@ -3,47 +3,30 @@
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
 ## [v4.42] – 2026-12-20
-### Feature — VideoMaker Storyboard Bilingual Inline Help (`?`)
-- **Storyboard Inline Help (`web/index.html`, `web/video_module.js`):**
-  - Added bilingual (DE/EN) inline `?` help buttons (`.card-help-btn` / `.card-help-box`, matching Image Studio, Long Clip, and Quick Clip) to all five Storyboard sections: **AI Storyboard Assistant** (`helpSbAssistant`), **Timeline & Storyboard Controls** (`helpSbControls`), **Film Music Style / Atmosphere (H3)** (`helpSbMusicStyle`), **Seamless Latent Chain (OBVPM Timeline)** (`helpSbObvpm`), and **Scene Cards & Controls** (`helpSbScenes` above the scene list).
-  - Documented every control and option clearly in both English (`sbHelp*Html`) and German (`sbHelp*Html`), including scene drafting, save/load, animatic/stitch/render actions, global soundtrack brief, OBVPM overlap/resume/export settings, and per-scene prompt, subject, dialogue, camera preset, I2V/Ref2V mode, frame tools, continuity, duration, and Retake options.
+### Summary of Changes (since v4.37: v4.38 – v4.42)
 
-- **Unified Theme-Matched Info Box Styling (`web/style.css`, `web/music/style.css`, `web/index.html`):**
-  - Updated all help, info, notice, and tooltip boxes across Studio Cockpit (`.card-help-box`, `.help-popover` + active `.help-circle-btn`, `.mm-top-notice`, `#vm_obvpmTipLine`, and MusicMaker `.inline-help-box` / `.tooltip-popup` in both dark and light themes) to use the same layered theme-tinted background (`linear-gradient(rgba(var(--accent-rgb), …))` over the panel base), accent border, and left accent bar as Image Studio.
+- **VideoMaker — Storyboard Bilingual Inline Help & Unified Info Box Styling (`web/index.html`, `web/video_module.js`, `web/style.css`, `web/music/style.css`):**
+  - Added bilingual (DE/EN) inline `?` help buttons (`.card-help-btn` / `.card-help-box`) to all five Storyboard sections: **AI Storyboard Assistant** (`helpSbAssistant`), **Timeline & Storyboard Controls** (`helpSbControls`), **Film Music Style / Atmosphere (H3)** (`helpSbMusicStyle`), **Seamless Latent Chain (OBVPM Timeline)** (`helpSbObvpm`), and **Scene Cards & Controls** (`helpSbScenes`).
+  - Updated all help, info, notice, and tooltip boxes across Studio Cockpit and MusicMaker (`.card-help-box`, `.help-popover` + active `.help-circle-btn`, `.mm-top-notice`, `#vm_obvpmTipLine`, `.inline-help-box` / `.tooltip-popup` in both dark and light themes) to use the same layered theme-tinted background, accent border, and left accent bar as Image Studio.
 
-## [v4.41] – 2026-12-20
-### Feature — VideoMaker Quick Clip Aligned with Long Clip (Dialogue, Audio Modes, Quick Chips & Help)
-- **Quick Clip UI & Backend Parity (`modules/video_maker.py`, `web/index.html`, `web/video_module.js`):**
-  - Updated `/api/video/render_quick` (without modifying `render_scene()` or Storyboard Director) to accept optional `dialogue_text`, `dialogue_lang` (wrapped in `<d>[Language] ...</d>` via `format_h3_structured_prompt()`), and `audio_mode` (`native`, `reference`, `auto`, `bgm`, `mute`). When `audio_mode == "reference"`, the trimmed audio track is routed safely through `render_long_clip_ai()` (with FFmpeg post-mix fallback) while keeping existing **Auto Sound** (`match_auto_soundscape()`) intact.
-  - Added `<Picture 1> / <Subject 1>` token pill, clickable camera/lighting quick chips, Storyboard-Director-style `.scene-h3-row` (Audio Mode, Dialogue input, Language selector), dynamic audio-card hints, persisted UI state, and bilingual (DE/EN) inline `?` help buttons across all Quick Clip sections (with RefPacks help placed outside `<details>`).
-  - Fixed a duplicate `helpLongFrames` element ID in Quick Clip by giving Quick Clip its own `helpQuickFrames` ID so the Start/End Frame help button works cleanly in both tabs.
+- **VideoMaker — Quick Clip & Long Clip Dialogue, Audio Modes, Quick Chips & Help (`modules/video_maker.py`, `web/index.html`, `web/style.css`, `web/video_module.js`):**
+  - Aligned **Long Clip** and **Quick Clip** with Storyboard Director (without modifying `render_scene()` or Storyboard): added `<Picture 1>` / `<Picture 2>` / `<Subject 1>` token pills, clickable camera/lighting quick chips, and a `.scene-h3-row` containing **Audio Mode**, **Dialogue** input (wrapped in protected `<d>[Language] ...</d>` tags via `format_h3_structured_prompt()`), and **Language** selector (`German`, `English`, `Auto`).
+  - Supported audio modes: `native` (native H3 audio/dialogue), `reference` (audio as sync/reference in `MiniMaxH3ReferenceToVideo`; in Quick Clip safely routed via `render_long_clip_ai()` with FFmpeg post-mix fallback), `auto` (Quick Clip **Auto Sound** / `match_auto_soundscape()`), `bgm` (FFmpeg post-mixed background music without feeding into H3), and `mute` (silent MP4).
+  - Updated audio upload cards to adapt hints/controls dynamically to the selected audio mode and language, persisted all new fields in UI state, added bilingual (DE/EN) inline `?` help buttons across all Long Clip and Quick Clip sections (moving RefPacks help outside `<details>`), and fixed a duplicate `helpLongFrames` element ID in Quick Clip (`helpQuickFrames`).
 
-## [v4.40] – 2026-12-20
-### Feature — VideoMaker Long Clip Dialogue Field, Audio Modes & Quick Chips
-- **Long Clip UI & Workflow Alignment with Storyboard Director (`web/index.html`, `web/style.css`, `web/video_module.js`, `modules/video_maker.py`):**
-  - Added `<Picture 1>`/`<Picture 2>` token pills on Long Clip frame slots and a compact row of clickable quick chips (camera/lighting presets plus `@ref1 / <Picture 1>` hint) below the prompt textarea.
-  - Added a Storyboard-Director-style `.scene-h3-row` below the prompt containing:
-    - **Audio Mode** selector (`native` — native H3 audio/dialogue, `reference` — audio as sync/reference in `MiniMaxH3ReferenceToVideo`, `bgm` — background music post-mixed via FFmpeg without feeding into H3, `mute` — silent MP4 with any generated audio stream stripped via FFmpeg).
-    - **Dialogue field** automatically formatted into protected `<d>[Language] ...</d>` tags via `format_h3_structured_prompt()`.
-    - **Language selector** (`German`, `English`, `Auto`).
-  - Updated the Long Clip audio upload card to adapt its hint and controls dynamically based on the selected audio mode, persisted the new fields in UI state, and added DE/EN i18n strings.
-  - Added bilingual (DE/EN) inline `?` help buttons (`.card-help-btn` / `.card-help-box`, matching the Image module) across all Long Clip sections (**Start/End Frame & Image Mode**, **Prompt & Quick Chips**, **Audio Mode, Dialogue & Language**, **Video Duration**, **Audio Track & Music Synchronization**, **Turbo Sampling**, and **RefPacks** — also localizing the RefPacks heading), and ensured the dynamic audio-mode hint updates live on language switch.
-
-## [v4.39] – 2026-12-20
-### Feature — OBVPM Timeline Latent-Chained Storyboard Mode & Models Manager Restart Fix
-- **VideoMaker — Optional OBVPM Timeline Mode (`modules/video_comfy.py`, `modules/video_maker.py`, `modules/video_models.py`, `server.py`, `web/index.html`, `web/video_module.js`, `web/style.css`):**
+- **VideoMaker — Optional OBVPM Timeline Latent-Chained Storyboard Mode (`modules/video_comfy.py`, `modules/video_maker.py`, `modules/video_models.py`, `server.py`, `web/index.html`, `web/video_module.js`, `web/style.css`):**
   - Merged `feature/obvpm-timeline`, adding an optional **OBVPM Timeline** latent-chained storyboard mode with `.mctx` latent sidecars (video + audio continuity, extend/resume/export, configurable overlap and start scene, optional 4-step turbo LoRA preference, and random-seed-per-scene toggle).
-  - Registered optional node packs (`comfyui-obvpm-timeline`, `Comfyui_Minimax_h3_latent_Upscaler`, `ComfyUI-MiniMax-H3-Turbo`), fixed the `ComfyUI-MiniMax-H3-Director` node detection, added read-only conflict detection (`ComfyUI-MiniMax-H3-Extend`, `ComfyUI_MiniMax_H3_Extender` restart guard), exposed the optional v1.0 768p 4-step turbo LoRA download, and fixed `get_available_models()` resolution.
-- **Models Manager — Clear Restart Banners & Completed Bar (`web/models_module.js`, `web/app.js`):**
+  - Registered optional node packs (`comfyui-obvpm-timeline`, `Comfyui_Minimax_h3_latent_Upscaler`, `ComfyUI-MiniMax-H3-Turbo`), fixed `ComfyUI-MiniMax-H3-Director` node detection, added read-only conflict detection (`ComfyUI-MiniMax-H3-Extend`, `ComfyUI_MiniMax_H3_Extender` restart guard), exposed the optional v1.0 768p 4-step turbo LoRA download, and fixed `get_available_models()` resolution.
+
+- **Models Manager — Clear Restart Banners & Completed Download Bar (`web/models_module.js`, `web/app.js`):**
   - Cleared pending ComfyUI restart banners and completed download progress bars automatically after ComfyUI restarts.
+
+- **Image Studio & Image Edit — Continuous Phased Progress Bar (`server.py`, `web/app.js`):**
+  - Added `_PhasedProgressTracker` in `server.py` and wired ComfyUI `executing` + `progress` WebSocket events in both `watch_job()` and `watch_image_edit()` to map multi-node progress (`sampling`, `refine`, `upscale`, `decode`, `post`) into a single strictly monotonic `15% → 95%` progress bar instead of resetting per node.
+  - Added phase labels (`Step`, `Refine`, `Upscale`, `Decode`, `Post`) to the generate button/status text and lowered the pre-progress fallback estimate in `web/app.js` to ease from `8% → 14%`.
+
 - **Release Tooling & Tests (`build_dist.bat`, `tests/test_updater.py`, `tests/test_release_smoke.py`, `RELEASE_CHECKLIST.md`):**
   - Automated unittest execution and ZIP `data\config.json` safety checks during distribution builds, added release smoke tests and mandatory SHA-256 updater verification tests, and documented the pre-release checklist.
-
-## [v4.38] – 2026-12-20
-### Fix — Continuous Phased Progress Bar in Image Studio & Image Edit
-- **Monotonic Multi-Node Progress Tracking (`server.py`, `web/app.js`):**
-  - Added `_PhasedProgressTracker` in `server.py` and wired ComfyUI `executing` + `progress` WebSocket events in both `watch_job()` (Image Studio) and `watch_image_edit()` (Image Edit) to map multi-node progress (`sampling`, `refine`, `upscale`, `decode`, `post`) into a single strictly monotonic `15% → 95%` progress bar instead of resetting from `95%` back to `15%` for each node.
-  - Added phase labels (`Step`, `Refine`, `Upscale`, `Decode`, `Post`) to the generate button/status text and lowered the pre-progress fallback estimate in `web/app.js` to ease from `8% → 14%` (instead of climbing up to `90%` and snapping back on step 1).
 
 ## [v4.37] – 2026-12-19
 ### Fix — Preserve `extra_model_paths.yaml` Indentation for Plato's Keys
