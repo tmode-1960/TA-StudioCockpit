@@ -8,6 +8,9 @@ All notable changes to **thomo.ART StudioCockpit** are documented in this file.
   - Added bilingual (DE/EN) inline `?` help buttons (`.card-help-btn` / `.card-help-box`, matching Image Studio, Long Clip, and Quick Clip) to all five Storyboard sections: **AI Storyboard Assistant** (`helpSbAssistant`), **Timeline & Storyboard Controls** (`helpSbControls`), **Film Music Style / Atmosphere (H3)** (`helpSbMusicStyle`), **Seamless Latent Chain (OBVPM Timeline)** (`helpSbObvpm`), and **Scene Cards & Controls** (`helpSbScenes` above the scene list).
   - Documented every control and option clearly in both English (`sbHelp*Html`) and German (`sbHelp*Html`), including scene drafting, save/load, animatic/stitch/render actions, global soundtrack brief, OBVPM overlap/resume/export settings, and per-scene prompt, subject, dialogue, camera preset, I2V/Ref2V mode, frame tools, continuity, duration, and Retake options.
 
+- **Unified Theme-Matched Info Box Styling (`web/style.css`, `web/music/style.css`, `web/index.html`):**
+  - Updated all help, info, notice, and tooltip boxes across Studio Cockpit (`.card-help-box`, `.help-popover` + active `.help-circle-btn`, `.mm-top-notice`, `#vm_obvpmTipLine`, and MusicMaker `.inline-help-box` / `.tooltip-popup` in both dark and light themes) to use the same layered theme-tinted background (`linear-gradient(rgba(var(--accent-rgb), …))` over the panel base), accent border, and left accent bar as Image Studio.
+
 ## [v4.41] – 2026-12-20
 ### Feature — VideoMaker Quick Clip Aligned with Long Clip (Dialogue, Audio Modes, Quick Chips & Help)
 - **Quick Clip UI & Backend Parity (`modules/video_maker.py`, `web/index.html`, `web/video_module.js`):**
