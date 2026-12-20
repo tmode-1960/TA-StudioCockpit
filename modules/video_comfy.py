@@ -1223,6 +1223,36 @@ class ComfyClient:
                 "check_node": "BExplainsRefPackToH3",
                 "required": False,
             },
+            {
+                "id": "comfyui_obvpm_timeline",
+                "folder": "comfyui-obvpm-timeline",
+                "folder_aliases": ["comfyui-obvpm-timeline", "ComfyUI-obvpm-timeline"],
+                "title": "OBVPM H3 Timeline (Optional • Seamless Chains)",
+                "repo_url": "https://github.com/chanon/comfyui-obvpm-timeline.git",
+                "description": "Optional: Seamless MiniMax H3 scene chains via .mctx latent sidecars (video + audio, resume & export, no extra pip installs)" if is_en else "Optional: Nahtlose MiniMax-H3-Szenenketten via .mctx-Latent-Sidecars (Video + Audio, Resume & Export, keine extra pip-Installs)",
+                "check_node": "H3Timeline",
+                "required": False,
+            },
+            {
+                "id": "minimax_h3_latent_upscaler",
+                "folder": "Comfyui_Minimax_h3_latent_Upscaler",
+                "folder_aliases": ["Comfyui_Minimax_h3_latent_Upscaler", "comfyui_minimax_h3_latent_upscaler"],
+                "title": "MiniMax H3 3D Latent Upscaler (Original, Optional)",
+                "repo_url": "https://github.com/LBH-123-AI/Comfyui_Minimax_h3_latent_Upscaler.git",
+                "description": "Optional: Original 3D latent upscaler for MiniMax H3 (do not use the -Plus fork)" if is_en else "Optional: Original 3D-Latent-Upscaler für MiniMax H3 (nicht den -Plus-Fork nutzen)",
+                "check_node": "MinimaxH3LatentUpscaler3D",
+                "required": False,
+            },
+            {
+                "id": "minimax_h3_turbo",
+                "folder": "ComfyUI-MiniMax-H3-Turbo",
+                "folder_aliases": ["ComfyUI-MiniMax-H3-Turbo", "comfyui-minimax-h3-turbo"],
+                "title": "MiniMax H3 Turbo Loader (Larryvrh, Optional)",
+                "repo_url": "https://github.com/Larryvrh/ComfyUI-MiniMax-H3-Turbo.git",
+                "description": "Optional: Turbo LoRA loader with low_vram switch for Larryvrh H3 turbo LoRAs" if is_en else "Optional: Turbo-LoRA-Loader mit low_vram-Schalter für Larryvrh H3-Turbo-LoRAs",
+                "check_node": "MiniMaxH3TurboLoRA",
+                "required": False,
+            },
         ]
 
         cn_path = self.get_custom_nodes_path(configured_comfy_dir)
@@ -1505,7 +1535,7 @@ class ComfyClient:
                 return True
             if self.check_node_exists("NGH3Director"):
                 return True
-            return self.check_node_exists("MiniMaxH3Director")
+            return self.check_node_exists("MiniMaxH3DirectorCS")
         except Exception:
             return False
 
@@ -5812,6 +5842,828 @@ class ComfyClient:
             return True, dest_path
         except Exception as ex:
             return False, f"Download des SeedVR2 Videos fehlgeschlagen: {ex}"
+
+    # ------------------------------------------------------------------
+    # OBVPM Timeline (Seamless Latent-Chained MiniMax H3 Scenes)
+    # ------------------------------------------------------------------
+    # Strictly read-only / API-driven against official node inputs:
+    # never patches or modifies any third-party custom node.
+
+    TRITANT_SESSION_PATCH_NODES = frozenset({
+        "MiniMaxH3MotionContextRAM",
+        "MiniMaxH3MotionContextDiskJoin",
+        "MiniMaxH3MotionContextDiskFinalDecode",
+        "MiniMaxH3Extender",
+    })
+
+    def check_obvpm_session_conflicts(self) -> dict:
+        """Read-only check of ComfyUI's in-memory /history for tritant extender nodes run in this session."""
+        history = None
+        history_checked = False
+        for endpoint in ("/history?max_items=200", "/history"):
+            try:
+                resp = self._request(endpoint, timeout=5)
+                if isinstance(resp, dict):
+                    history = resp
+                    history_checked = True
+                    break
+            except Exception:
+                continue
+
+        matched: set[str] = set()
+        entry_count = 0
+        if isinstance(history, dict):
+            entry_count = len(history)
+            for item in history.values():
+                if not isinstance(item, dict):
+                    continue
+                prompt_tuple = item.get("prompt")
+                graph = None
+                if isinstance(prompt_tuple, (list, tuple)) and len(prompt_tuple) >= 3 and isinstance(prompt_tuple[2], dict):
+                    graph = prompt_tuple[2]
+                elif isinstance(prompt_tuple, dict):
+                    graph = prompt_tuple
+                if not isinstance(graph, dict):
+                    continue
+                for node in graph.values():
+                    if not isinstance(node, dict):
+                        continue
+                    ctype = str(node.get("class_type") or "").strip()
+                    if ctype in self.TRITANT_SESSION_PATCH_NODES:
+                        matched.add(ctype)
+
+        return {
+            "restart_required": bool(matched),
+            "matched_nodes": sorted(matched),
+            "history_checked": history_checked,
+            "history_entries": entry_count,
+        }
+
+    def check_obvpm_prerequisites(self, configured_comfy_dir: str = "") -> dict:
+        """Checks whether comfyui-obvpm-timeline and core H3 nodes are active, plus conflict hints."""
+        is_en = str(self.lang or "de").lower().startswith("en")
+        required_nodes = [
+            "H3Timeline",
+            "H3MCtxApplyPins",
+            "H3TrimAndSaveVideoWithMCtx",
+            "MiniMaxH3ReferenceToVideo",
+            "SamplerCustomAdvanced",
+            "VAEDecode",
+            "VAEDecodeAudio",
+        ]
+        missing = [n for n in required_nodes if not self.check_node_exists(n)]
+        has_result_preview = self.check_node_exists("H3ResultPreview")
+        has_vram_headroom = self.check_node_exists("H3VramHeadroom")
+        has_upscaler = self.check_node_exists("MinimaxH3LatentUpscaler3D")
+        session_conflict = self.check_obvpm_session_conflicts()
+
+        conflicts = []
+        cn_path = self.get_custom_nodes_path(configured_comfy_dir)
+        if cn_path and os.path.isdir(cn_path):
+            try:
+                entries_low = {f.lower(): f for f in os.listdir(cn_path)}
+            except Exception:
+                entries_low = {}
+            for key, sev, title, msg_de, msg_en in (
+                (
+                    "comfyui-minimax-h3-extend",
+                    "error",
+                    "ComfyUI-MiniMax-H3-Extend (kat3ri)",
+                    "Konflikt mit OBVPM Timeline: Patcht H3-Core-Funktionen (Farbsprünge an Übergängen). Bitte deaktivieren.",
+                    "Conflict with OBVPM Timeline: Patches H3 core functions (color shifts at joins). Please disable.",
+                ),
+                (
+                    "comfyui_minimax_h3_extender",
+                    "warning",
+                    "ComfyUI_MiniMax_H3_Extender (tritant)",
+                    "tA-Studio-Cockpit nutzt dieses Pack selbst nicht. Nur relevant bei direkter Nutzung in ComfyUI — danach vor OBVPM Timeline bitte ComfyUI neu starten.",
+                    "tA-Studio-Cockpit does not use this pack itself. Only relevant if run directly in ComfyUI — please restart ComfyUI before using OBVPM Timeline afterwards.",
+                ),
+            ):
+                if key in entries_low:
+                    conflicts.append({
+                        "folder": entries_low[key],
+                        "severity": sev,
+                        "title": title,
+                        "message": msg_en if is_en else msg_de,
+                    })
+
+        return {
+            "ok": len(missing) == 0,
+            "missing_nodes": missing,
+            "has_result_preview": has_result_preview,
+            "has_vram_headroom": has_vram_headroom,
+            "has_latent_upscaler": has_upscaler,
+            "conflicts": conflicts,
+            "session_conflict": session_conflict,
+        }
+
+    def resolve_obvpm_turbo_lora(self, resolved: dict, prefer_4step: bool = True) -> Tuple[bool, str, int, str]:
+        """Selects the best installed Turbo LoRA compatible with standard LoraLoaderModelOnly.
+
+        Returns (use_lora, lora_name, steps, sampler_name).
+        """
+        avail_models = self.get_available_models() or {}
+        loras = avail_models.get("loras") or []
+        if prefer_4step:
+            preferred_4 = [
+                "minimax_h3_ref2v_turbo_fusion_4step_v1.0_lite_r32_pruned_comfyui.safetensors",
+                "minimax_h3_ref2v_turbo_4step_v1.0_768p_comfyui_bf16.safetensors",
+                "minimax_h3_ref2v_turbo_4step_v0.1_comfyui_bf16.safetensors",
+                "minimax_h3_ref2v_lightx2v_turbo_4step_v0.1_resized_avg_rank_20_bf16.safetensors",
+                "minimax_h3_turbo_4step_comfyui_pruned.safetensors",
+                "minimax_h3_DMAD_4step_full_lora_avg_rank_39_bf16.safetensors",
+            ]
+            for cand in preferred_4:
+                c_low = cand.lower()
+                for avail in loras:
+                    if os.path.basename(avail).lower() == c_low or c_low in avail.lower():
+                        return True, avail, 4, "euler"
+        chosen_lora = resolved.get("lora", "None")
+        if resolved.get("is_8step_unet"):
+            return False, "None", 8, "res_multistep"
+        if chosen_lora and chosen_lora != "None":
+            return True, chosen_lora, 8, "res_multistep"
+        return False, "None", 20, "res_multistep"
+
+    def resolve_obvpm_unet(self, resolved: dict, image_mode: str = "reference") -> str:
+        """Prefers a Ref2VA diffusion model for OBVPM reference-chained scenes when available."""
+        avail_models = self.get_available_models() or {}
+        unets = avail_models.get("unets") or []
+        if _normalize_image_mode(image_mode) == "reference":
+            preferred_ref = [
+                "minimax_h3_ref2va_pruned_int8_convrot.safetensors",
+                "MiniMax_H3_Ref2VA_pruned_int8_convrot.safetensors",
+                "minimax_h3_hybrid_fl2va_ref2va_b30-49-int8.safetensors",
+                "minimax_h3_ref2va_bf16.safetensors",
+            ]
+            for cand in preferred_ref:
+                c_low = cand.lower()
+                for avail in unets:
+                    if os.path.basename(avail).lower() == c_low:
+                        return avail
+        return resolved["unet"]
+
+    def _obvpm_http_json(self, method: str, path: str, payload: Optional[dict] = None, timeout: float = 30.0) -> dict:
+        body = json.dumps(payload).encode("utf-8") if payload is not None else None
+        req = urllib.request.Request(
+            f"{self.base_url}{path}",
+            data=body,
+            headers={"Content-Type": "application/json"},
+            method=method,
+        )
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            raw = resp.read()
+            return json.loads(raw.decode("utf-8")) if raw else {}
+
+    def build_obvpm_timeline_clip_workflow(
+        self,
+        project: str,
+        prompt: str,
+        duration_seconds: float = 8.0,
+        width: int = 960,
+        height: int = 544,
+        seed: int = 424242,
+        sequence: Optional[List[str]] = None,
+        overlap_window: int = 39,
+        ref_image_names: Optional[List[str]] = None,
+        audio_ref_name: Optional[str] = None,
+        turbo: bool = True,
+        turbo_mode: str = "",
+        prefer_4step: bool = True,
+        plato_key: str = "",
+        image_mode: str = "reference",
+        crf: int = 19,
+        vram_headroom_gb: float = 2.0,
+        filename_prefix: str = "clip",
+    ) -> dict:
+        """Builds a minimal native ComfyUI API workflow for a single OBVPM Timeline clip.
+
+        Requires only comfyui-obvpm-timeline + ComfyUI core MiniMax H3 nodes
+        (no dependency on comfyui-obvpm, rgthree, KJNodes, Spectrum, or PixaromaRunTimer).
+        """
+        resolved = self.resolve_minimax_models(plato_key=plato_key)
+        chosen_unet = self.resolve_obvpm_unet(resolved, image_mode=image_mode)
+        chosen_clip = resolved["clip"]
+        chosen_vae = resolved["vae"]
+        chosen_audio_vae = resolved["audio_vae"]
+
+        mode_low = (turbo_mode or "").strip().lower()
+        if not turbo or mode_low == "quality":
+            use_turbo_lora, chosen_lora, steps, sampler_name = False, "None", 20, "res_multistep"
+        elif mode_low == "pika_flex":
+            use_turbo_lora, chosen_lora, steps = self._resolve_turbo_config(
+                resolved, turbo=True, turbo_mode="pika_flex"
+            )
+            sampler_name = "res_multistep"
+        else:
+            use_turbo_lora, chosen_lora, steps, sampler_name = self.resolve_obvpm_turbo_lora(
+                resolved, prefer_4step=prefer_4step
+            )
+
+        w = max(256, (int(width) // 32) * 32)
+        h = max(256, (int(height) // 32) * 32)
+        safe_dur = max(2.0, min(20.0, float(duration_seconds or 8.0)))
+        safe_seq = [str(s).replace("\\", "/").strip() for s in (sequence or []) if str(s).strip()]
+        pin_state = (
+            json.dumps({
+                "source": safe_seq[-1],
+                "role": "extend",
+                "window": str(max(5, int(overlap_window or 39))),
+                "mode": "masked",
+            })
+            if safe_seq
+            else ""
+        )
+
+        wf: dict = {
+            "unet": {
+                "class_type": "UNETLoader",
+                "inputs": {"unet_name": chosen_unet, "weight_dtype": "default"},
+            },
+            "clip": {
+                "class_type": "CLIPLoader",
+                "inputs": {"clip_name": chosen_clip, "type": "minimax", "device": "default"},
+            },
+            "vae_vid": {
+                "class_type": "VAELoader",
+                "inputs": {"vae_name": chosen_vae},
+            },
+            "vae_aud": {
+                "class_type": "VAELoader",
+                "inputs": {"vae_name": chosen_audio_vae},
+            },
+            "timeline": {
+                "class_type": "H3Timeline",
+                "inputs": {
+                    "sequence": "\n".join(safe_seq),
+                    "base_folder": project,
+                    "preview_filename": "obvpm_h3_preview",
+                    "export_filename_prefix": "export",
+                    "crf": int(crf),
+                    "auto_add": False,
+                    "pin_state": pin_state,
+                    "restore_groups": "[restore]",
+                    "skip_restore_nodes": "[skip]",
+                    "snap_cuts_to_grid": True,
+                    "level_lock": True,
+                    "level_lock_frames": 12,
+                    "level_lock_flicker": True,
+                    "crossfade": True,
+                    "crossfade_frames": 0,
+                    "audio_declick": False,
+                    "level_lock_local": True,
+                    "duration_seconds": safe_dur,
+                    "upscaling": False,
+                },
+            },
+        }
+
+        model_out = ["unet", 0]
+        if use_turbo_lora and chosen_lora and chosen_lora != "None":
+            if self.check_node_exists("LoraLoaderModelOnly"):
+                wf["turbo_lora"] = {
+                    "class_type": "LoraLoaderModelOnly",
+                    "inputs": {
+                        "model": model_out,
+                        "lora_name": chosen_lora,
+                        "strength_model": 1.0,
+                    },
+                }
+                model_out = ["turbo_lora", 0]
+            else:
+                wf["turbo_lora"] = {
+                    "class_type": "LoraLoader",
+                    "inputs": {
+                        "model": model_out,
+                        "clip": ["clip", 0],
+                        "lora_name": chosen_lora,
+                        "strength_model": 1.0,
+                        "strength_clip": 1.0,
+                    },
+                }
+                model_out = ["turbo_lora", 0]
+
+        clip_out = self._inject_h3_plato_key_patch(wf, ["clip", 0], plato_key=plato_key)
+
+        sigma_node = (
+            "MiniMaxH3SigmaShift"
+            if self.check_node_exists("MiniMaxH3SigmaShift")
+            else ("ModelSamplingMiniMaxH3" if self.check_node_exists("ModelSamplingMiniMaxH3") else None)
+        )
+        if sigma_node:
+            wf["sigma_shift"] = {
+                "class_type": sigma_node,
+                "inputs": {
+                    "model": model_out,
+                    "shift_video": 12.0,
+                    "shift_audio": 3.0,
+                },
+            }
+            model_out = ["sigma_shift", 0]
+
+        if vram_headroom_gb and float(vram_headroom_gb) > 0 and self.check_node_exists("H3VramHeadroom"):
+            wf["vram_headroom"] = {
+                "class_type": "H3VramHeadroom",
+                "inputs": {
+                    "model": model_out,
+                    "enabled": True,
+                    "headroom_gb": float(vram_headroom_gb),
+                    "count_guides": True,
+                },
+            }
+            model_out = ["vram_headroom", 0]
+
+        clean_refs = [r for r in (ref_image_names or []) if r][:4]
+        ref_inputs = {
+            "prompt": prompt or "Cinematic continuous shot, natural lighting, expressive motion.",
+            "width": w,
+            "height": h,
+            "length": ["timeline", 1],
+            "ref_image_size": "max",
+            "clip": clip_out,
+            "vae": ["vae_vid", 0],
+            "audio_vae": ["vae_aud", 0],
+        }
+        for r_idx, img_name in enumerate(clean_refs):
+            nid = f"ref_img_{r_idx}"
+            wf[nid] = {
+                "class_type": "LoadImage",
+                "inputs": {"image": img_name},
+            }
+            ref_inputs[f"ref_images.ref_image_{r_idx}"] = [nid, 0]
+
+        if audio_ref_name:
+            if self.check_node_exists("LoadAudio"):
+                wf["ref_audio_0"] = {"class_type": "LoadAudio", "inputs": {"audio": audio_ref_name}}
+                ref_inputs["ref_audios.ref_audio_0"] = ["ref_audio_0", 0]
+            elif self.check_node_exists("VHS_LoadAudio"):
+                wf["ref_audio_0"] = {"class_type": "VHS_LoadAudio", "inputs": {"audio_file": audio_ref_name}}
+                ref_inputs["ref_audios.ref_audio_0"] = ["ref_audio_0", 0]
+
+        wf["r2v"] = {
+            "class_type": "MiniMaxH3ReferenceToVideo",
+            "inputs": ref_inputs,
+        }
+
+        wf["apply_pins"] = {
+            "class_type": "H3MCtxApplyPins",
+            "inputs": {
+                "snap_window_down_to_available": True,
+                "freeze_audio": False,
+                "masked_audio_feather": 8,
+                "audio_denoise": 0.0,
+                "video_vae": ["vae_vid", 0],
+                "audio_vae": ["vae_aud", 0],
+                "conditioning": ["r2v", 0],
+                "latent": ["r2v", 1],
+                "pin_specs": ["timeline", 0],
+            },
+        }
+
+        wf["noise"] = {"class_type": "RandomNoise", "inputs": {"noise_seed": int(seed)}}
+        wf["guider"] = {
+            "class_type": "BasicGuider",
+            "inputs": {"model": model_out, "conditioning": ["apply_pins", 0]},
+        }
+        wf["sampler_select"] = {
+            "class_type": "KSamplerSelect",
+            "inputs": {"sampler_name": sampler_name},
+        }
+        wf["scheduler"] = {
+            "class_type": "BasicScheduler",
+            "inputs": {
+                "model": model_out,
+                "scheduler": "simple",
+                "steps": int(steps),
+                "denoise": 1.0,
+            },
+        }
+        wf["sampler"] = {
+            "class_type": "SamplerCustomAdvanced",
+            "inputs": {
+                "noise": ["noise", 0],
+                "guider": ["guider", 0],
+                "sampler": ["sampler_select", 0],
+                "sigmas": ["scheduler", 0],
+                "latent_image": ["apply_pins", 1],
+            },
+        }
+        wf["decode_vid"] = {
+            "class_type": "VAEDecode",
+            "inputs": {"samples": ["sampler", 1], "vae": ["vae_vid", 0]},
+        }
+        wf["decode_aud"] = {
+            "class_type": "VAEDecodeAudio",
+            "inputs": {"samples": ["sampler", 1], "vae": ["vae_aud", 0]},
+        }
+        wf["save_mctx"] = {
+            "class_type": "H3TrimAndSaveVideoWithMCtx",
+            "inputs": {
+                "base_folder": project,
+                "filename_prefix": filename_prefix,
+                "crf": int(crf),
+                "save_conditioning": True,
+                "metadata": "",
+                "samples": ["sampler", 1],
+                "images": ["decode_vid", 0],
+                "audio": ["decode_aud", 0],
+                "pins": ["apply_pins", 2],
+                "conditioning": ["apply_pins", 0],
+            },
+        }
+        if self.check_node_exists("H3ResultPreview"):
+            wf["result_preview"] = {
+                "class_type": "H3ResultPreview",
+                "inputs": {"path": ["save_mctx", 0]},
+            }
+        return wf
+
+    def _extract_obvpm_clip_rel_path(
+        self,
+        prompt_id: str,
+        project: str,
+        filename_prefix: str = "clip",
+        before_files: Optional[set] = None,
+    ) -> Optional[str]:
+        """Resolves the newly saved OBVPM clip path via ComfyUI API (WSL/Windows/Remote-safe)."""
+        def _pick_rel(obj: Any) -> Optional[str]:
+            if isinstance(obj, dict):
+                for k in ("path", "clip", "take", "rel_path"):
+                    val = obj.get(k)
+                    if isinstance(val, str) and val.lower().endswith(".mp4"):
+                        return val.replace("\\", "/").lstrip("/")
+            return None
+
+        # 1. Inspect /history/{prompt_id} for H3ResultPreview UI output
+        try:
+            hist = self._obvpm_http_json("GET", f"/history/{prompt_id}", timeout=15.0)
+            entry = hist.get(prompt_id) if isinstance(hist, dict) else None
+            outputs = (entry or {}).get("outputs") or {}
+            for node_out in outputs.values():
+                if isinstance(node_out, dict):
+                    h3_res = node_out.get("h3_result")
+                    if isinstance(h3_res, list) and h3_res:
+                        rel = _pick_rel(h3_res[0])
+                        if rel:
+                            return rel
+        except Exception:
+            pass
+
+        # 2. Query OBVPM HTTP API /obvpm/h3/latest_result (works across WSL/Windows/Remote)
+        try:
+            res = self._obvpm_http_json(
+                "POST",
+                "/obvpm/h3/latest_result",
+                {"prefix": f"{project}/{filename_prefix}"},
+                timeout=15.0,
+            )
+            rel = _pick_rel((res or {}).get("result"))
+            if rel:
+                return rel
+        except Exception:
+            pass
+
+        # 3. Local output directory diff fallback (same host / mapped WSL path)
+        try:
+            c_out = self.get_comfy_output_dir()
+            if c_out:
+                proj_dir = os.path.join(c_out, project)
+                if os.path.isdir(proj_dir):
+                    now_files = {
+                        os.path.join(proj_dir, f)
+                        for f in os.listdir(proj_dir)
+                        if f.startswith(f"{filename_prefix}_") and f.lower().endswith(".mp4")
+                    }
+                    diff = sorted(now_files - (before_files or set()), key=os.path.getmtime)
+                    if diff:
+                        return f"{project}/{os.path.basename(diff[-1])}"
+        except Exception:
+            pass
+        return None
+
+    def export_obvpm_sequence(
+        self,
+        project: str,
+        sequence: List[str],
+        dest_path: str,
+        crf: int = 19,
+        export_prefix: str = "export",
+        level_lock: bool = True,
+        level_lock_frames: int = 12,
+        level_lock_flicker: bool = True,
+        crossfade: bool = True,
+        crossfade_frames: int = 0,
+        audio_declick: bool = False,
+    ) -> Tuple[bool, str, str]:
+        """Exports an OBVPM sequence via ComfyUI's /obvpm/h3/export route without touching source takes.
+
+        Returns (ok, local_dest_path_or_error, comfy_rel_export_path).
+        """
+        safe_seq = [str(s).replace("\\", "/").strip() for s in (sequence or []) if str(s).strip()]
+        if not safe_seq:
+            return False, "Die OBVPM-Sequenz ist leer.", ""
+
+        payload = {
+            "sequence": "\n".join(safe_seq),
+            "base_folder": project,
+            "preview_filename": "obvpm_h3_preview",
+            "export_filename_prefix": export_prefix,
+            "crf": int(crf),
+            "level_lock": bool(level_lock),
+            "level_lock_frames": max(2, min(120, int(level_lock_frames or 12))),
+            "level_lock_flicker": bool(level_lock_flicker),
+            "crossfade": bool(crossfade),
+            "crossfade_frames": max(0, min(240, int(crossfade_frames or 0))),
+            "audio_declick": bool(audio_declick),
+        }
+        try:
+            resp = self._obvpm_http_json("POST", "/obvpm/h3/export", payload, timeout=600.0)
+        except urllib.error.HTTPError as he:
+            detail = ""
+            try:
+                detail = he.read().decode("utf-8", errors="ignore")
+            except Exception:
+                pass
+            return False, f"OBVPM Export fehlgeschlagen: {detail or he}", ""
+        except Exception as ex:
+            return False, f"OBVPM Export fehlgeschlagen: {ex}", ""
+
+        rel_export = str((resp or {}).get("path") or "").replace("\\", "/").lstrip("/")
+        if not rel_export:
+            return False, "OBVPM Export lieferte keinen Ausgabepfad zurück.", ""
+
+        sub, fname = (rel_export.rsplit("/", 1) if "/" in rel_export else ("", rel_export))
+        os.makedirs(os.path.dirname(os.path.abspath(dest_path)), exist_ok=True)
+        try:
+            c_out = self.get_comfy_output_dir()
+            copied = False
+            if c_out:
+                cand = os.path.join(c_out, sub, fname) if sub else os.path.join(c_out, fname)
+                if os.path.isfile(cand):
+                    # Copy only — NEVER remove source takes or exported file in ComfyUI output
+                    shutil.copyfile(cand, dest_path)
+                    copied = True
+            if not copied:
+                self.download_file(filename=fname, subfolder=sub, folder_type="output", dest_path=dest_path)
+            return True, dest_path, rel_export
+        except Exception as ex:
+            return False, f"Export-Download fehlgeschlagen: {ex}", rel_export
+
+    def render_obvpm_chain(
+        self,
+        project: str,
+        scenes: List[dict],
+        resolution: str,
+        seed: int,
+        dest_path: str,
+        existing_sequence: Optional[List[str]] = None,
+        start_index: int = 0,
+        overlap_window: int = 39,
+        default_duration: float = 8.0,
+        turbo: bool = True,
+        turbo_mode: str = "",
+        prefer_4step: bool = True,
+        randomize_seed: bool = False,
+        plato_key: str = "",
+        image_mode: str = "reference",
+        crf: int = 19,
+        vram_headroom_gb: float = 2.0,
+        configured_comfy_dir: str = "",
+        sequence_save_cb: Optional[Callable[[List[str], int], None]] = None,
+        progress_callback: Optional[Callable[[int, str], None]] = None,
+        cancel_check: Optional[Callable[[], bool]] = None,
+    ) -> Tuple[bool, str, List[str]]:
+        """Renders a sequence of MiniMax H3 clips chained via OBVPM .mctx latent sidecars.
+
+        Supports crash-safe resume via existing_sequence + start_index.
+        Never deletes source clip_*.mp4 or .mctx.safetensors files.
+        """
+        import random as _rand
+
+        if not self.is_alive():
+            return False, "ComfyUI ist nicht erreichbar unter http://127.0.0.1:8188.", list(existing_sequence or [])
+
+        prereq = self.check_obvpm_prerequisites(configured_comfy_dir=configured_comfy_dir)
+        if not prereq.get("ok"):
+            miss = ", ".join(prereq.get("missing_nodes") or [])
+            return (
+                False,
+                f"OBVPM Timeline Nodes fehlen ({miss}). Bitte unter Models → Nodes 'comfyui-obvpm-timeline' installieren und ComfyUI neu starten.",
+                list(existing_sequence or []),
+            )
+
+        is_ok, err_msg, _ = self.check_minimax_render_prerequisites(
+            progress_callback=progress_callback,
+            plato_key=plato_key,
+        )
+        if not is_ok:
+            return False, err_msg, list(existing_sequence or [])
+
+        res_map = {
+            "480p": (832, 480),
+            "544p": (960, 544),
+            "512x512": (512, 512),
+            "720p": (1280, 704),
+            "1080p": (1920, 1088),
+            "480p_portrait": (480, 832),
+            "544p_portrait": (544, 960),
+            "720p_portrait": (704, 1280),
+            "1080p_portrait": (1088, 1920),
+            "480x832": (480, 832),
+            "720x1280": (704, 1280),
+            "1080x1920": (1088, 1920),
+        }
+        w, h = res_map.get(resolution, (960, 544))
+
+        safe_project = re.sub(r"[^a-zA-Z0-9_\-]", "_", str(project or "obvpm_film01")).strip("_") or "obvpm_film01"
+        sequence = [str(s).replace("\\", "/").strip() for s in (existing_sequence or []) if str(s).strip()]
+        total = len(scenes)
+        if total == 0:
+            return False, "Keine Szenen für die OBVPM-Kette angegeben.", sequence
+        s_idx = max(0, min(total, int(start_index or 0)))
+
+        # Cache uploaded reference image names so identical images are uploaded only once
+        upload_cache: Dict[str, str] = {}
+        audio_upload_cache: Dict[str, str] = {}
+
+        def _get_uploaded_img(local_path: str) -> Optional[str]:
+            if not local_path or not os.path.isfile(local_path):
+                return None
+            if local_path in upload_cache:
+                return upload_cache[local_path]
+            try:
+                name = self.upload_image(local_path)
+                upload_cache[local_path] = name
+                return name
+            except Exception as ex:
+                print(f"[OBVPM] Bild-Upload fehlgeschlagen ({local_path}): {ex}")
+                return None
+
+        def _get_uploaded_aud(local_path: str) -> Optional[str]:
+            if not local_path or not os.path.isfile(local_path):
+                return None
+            if local_path in audio_upload_cache:
+                return audio_upload_cache[local_path]
+            try:
+                name = self.upload_audio(local_path)
+                audio_upload_cache[local_path] = name
+                return name
+            except Exception as ex:
+                print(f"[OBVPM] Audio-Upload fehlgeschlagen ({local_path}): {ex}")
+                return None
+
+        # Pre-resolve shared fallback reference images from scene 1 so character stays consistent across extends
+        fallback_refs: List[str] = []
+        if scenes:
+            for k in ("first_frame", "last_frame"):
+                fp = scenes[0].get(k)
+                if fp and os.path.isfile(fp):
+                    up = _get_uploaded_img(fp)
+                    if up and up not in fallback_refs:
+                        fallback_refs.append(up)
+
+        for idx in range(s_idx, total):
+            if cancel_check and cancel_check():
+                return False, "Generierung wurde vom Benutzer abgebrochen.", sequence
+
+            sc = scenes[idx]
+            dur = float(sc.get("duration") or default_duration or 8.0)
+            sc_refs: List[str] = []
+            for k in ("first_frame", "last_frame"):
+                fp = sc.get(k)
+                if fp and os.path.isfile(fp):
+                    up = _get_uploaded_img(fp)
+                    if up and up not in sc_refs:
+                        sc_refs.append(up)
+            if not sc_refs and fallback_refs:
+                sc_refs = list(fallback_refs)
+
+            aud_path = sc.get("audio_file") or ""
+            aud_name = _get_uploaded_aud(aud_path) if aud_path else None
+
+            raw_prompt = str(sc.get("prompt") or "").strip()
+            dlg_text = str(sc.get("dialogue") or "").strip()
+            dlg_lang = str(sc.get("dialogue_lang") or "German").strip()
+            subj_name = str(sc.get("subject_name") or "").strip()
+            cam_preset = str(sc.get("camera_preset") or "").strip()
+            cam_text = H3_CAMERA_PRESETS.get(cam_preset, str(sc.get("camera_instruction") or ""))
+
+            # If user already provided a full H3 structured prompt (subject_definitions/detailed_description), preserve it
+            if "detailed_description:" in raw_prompt.lower() or "subject_definitions:" in raw_prompt.lower():
+                final_prompt = raw_prompt
+            else:
+                final_prompt = format_h3_structured_prompt(
+                    visual_prompt=raw_prompt or f"Continuous cinematic shot {idx + 1}",
+                    subject_name=subj_name,
+                    has_first_image=len(sc_refs) >= 1,
+                    has_second_image=len(sc_refs) >= 2,
+                    dialogue_text=dlg_text,
+                    dialogue_lang=dlg_lang,
+                    camera_instruction=cam_text,
+                    music_style="",
+                    is_reference_image=True,
+                )
+
+            cur_seed = _rand.randint(0, 2**31 - 1) if randomize_seed else (int(seed) + idx if int(seed) >= 0 else _rand.randint(0, 2**31 - 1))
+            mode_label = f"Extend ← {sequence[-1]}" if sequence else "Root"
+            base_pct = int((idx / max(1, total)) * 88)
+            if progress_callback:
+                progress_callback(base_pct, f"OBVPM Szene {idx + 1}/{total} ({mode_label})...")
+
+            # Snapshot existing clip_*.mp4 files as fallback only
+            before_files: set = set()
+            try:
+                c_out = self.get_comfy_output_dir()
+                if c_out:
+                    pd = os.path.join(c_out, safe_project)
+                    if os.path.isdir(pd):
+                        before_files = {
+                            os.path.join(pd, f)
+                            for f in os.listdir(pd)
+                            if f.startswith("clip_") and f.lower().endswith(".mp4")
+                        }
+            except Exception:
+                pass
+
+            wf = self.build_obvpm_timeline_clip_workflow(
+                project=safe_project,
+                prompt=final_prompt,
+                duration_seconds=dur,
+                width=w,
+                height=h,
+                seed=cur_seed,
+                sequence=sequence,
+                overlap_window=overlap_window,
+                ref_image_names=sc_refs,
+                audio_ref_name=aud_name,
+                turbo=turbo,
+                turbo_mode=turbo_mode,
+                prefer_4step=prefer_4step,
+                plato_key=plato_key,
+                image_mode=image_mode,
+                crf=crf,
+                vram_headroom_gb=vram_headroom_gb,
+                filename_prefix="clip",
+            )
+
+            try:
+                prompt_id = self.queue_prompt(wf)
+            except Exception as ex:
+                return False, f"Szene {idx + 1} Prompt-Validierung fehlgeschlagen: {ex}", sequence
+
+            def _scene_cb(sub_pct, sub_msg, _idx=idx, _base=base_pct):
+                span = max(1, int(88 / max(1, total)))
+                mapped = min(88, _base + int((float(sub_pct or 0) / 100.0) * span))
+                if progress_callback:
+                    progress_callback(mapped, f"Szene {_idx + 1}/{total}: {sub_msg}")
+
+            try:
+                self.wait_for_completion(
+                    prompt_id=prompt_id,
+                    timeout=3600,
+                    progress_callback=_scene_cb,
+                    cancel_check=cancel_check,
+                )
+            except Exception as ex:
+                return False, f"Szene {idx + 1}/{total} fehlgeschlagen (fortsetzbar ab Szene {idx + 1}): {ex}", sequence
+
+            clip_rel = self._extract_obvpm_clip_rel_path(
+                prompt_id=prompt_id,
+                project=safe_project,
+                filename_prefix="clip",
+                before_files=before_files,
+            )
+            if not clip_rel:
+                return False, f"Szene {idx + 1}/{total} beendet, aber kein neuer clip_*.mp4 wurde gemeldet.", sequence
+
+            sequence.append(clip_rel)
+            if sequence_save_cb:
+                try:
+                    sequence_save_cb(list(sequence), idx + 1)
+                except Exception:
+                    pass
+
+        if progress_callback:
+            progress_callback(91, f"Exportiere fertige OBVPM-Sequenz ({len(sequence)} Clips)...")
+
+        ok_exp, exp_res, _rel = self.export_obvpm_sequence(
+            project=safe_project,
+            sequence=sequence,
+            dest_path=dest_path,
+            crf=crf,
+            export_prefix="export",
+            level_lock=True,
+            level_lock_frames=12,
+            level_lock_flicker=True,
+            crossfade=True,
+            crossfade_frames=0,
+            audio_declick=False,
+        )
+        if not ok_exp:
+            return False, exp_res, sequence
+        return True, exp_res, sequence
+
 
 
 

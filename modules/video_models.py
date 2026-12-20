@@ -587,6 +587,43 @@ KNOWN_VIDEO_MODELS: Dict[str, dict] = {
         "recommended_for": ["8gb", "12gb", "16gb", "24gb"],
     },
 
+    # --- MiniMax H3 Optional OBVPM Timeline / Ref2V Turbo & Latent Upscaler ---
+    "minimax_h3_ref2v_turbo_4step_v1.0_768p_comfyui_bf16.safetensors": {
+        "name": "minimax_h3_ref2v_turbo_4step_v1.0_768p_comfyui_bf16.safetensors",
+        "title": "MiniMax H3 Ref2V 4-Step Turbo LoRA v1.0 768p (BF16 • Optional)",
+        "description": "Optionale neuere Full-Rank 768p v1.0 LoRA für OBVPM-Szenenketten (LightX2V; vorhandene 4-Step-LoRAs bleiben als Fallback aktiv)",
+        "description_en": "Optional newer full-rank 768p v1.0 LoRA for OBVPM Timeline scene chains (LightX2V; existing 4-step LoRAs still work as fallback)",
+        "directory": "loras",
+        "alt_directories": ["loras"],
+        "comfy_category": "loras",
+        "size_gb": 1.96,
+        "url": "https://huggingface.co/lightx2v/Minimax-h3-Turbo/resolve/main/minimax_h3_ref2v_turbo_4step_v1.0_768p_comfyui_bf16.safetensors",
+        "tier": "minimax_h3",
+        "optional": True,
+        "recommended_for": ["8gb", "12gb", "16gb", "24gb"],
+        "alternatives": [
+            "minimax_h3_ref2v_turbo_4step_v1.0_768p_comfyui_bf16.safetensors",
+        ],
+    },
+    "minimax_h3_latent_upscaler_3d_conv_v1_fp16.safetensors": {
+        "name": "minimax_h3_latent_upscaler_3d_conv_v1_fp16.safetensors",
+        "title": "MiniMax H3 3D Latent Upscaler (FP16 • Optional)",
+        "description": "Optionale Gewichte für LBH-123-AI MinimaxH3LatentUpscaler3D (One-Pass Latent-Upscale)",
+        "description_en": "Optional weights for LBH-123-AI MinimaxH3LatentUpscaler3D (one-pass latent upscale)",
+        "directory": "latent_upscale_models",
+        "alt_directories": ["latent_upscale_models"],
+        "comfy_category": "latent_upscale_models",
+        "size_gb": 0.9,
+        "url": "https://huggingface.co/LBH-123-AI/Minimax_h3_latent_Upscaler/resolve/main/minimax_h3_latent_upscaler_3d_conv_v1/minimax_h3_latent_upscaler_3d_conv_v1_fp16.safetensors",
+        "tier": "minimax_h3",
+        "optional": True,
+        "recommended_for": ["12gb", "16gb", "24gb"],
+        "alternatives": [
+            "minimax_h3_latent_upscaler_3d_conv_v1_fp16.safetensors",
+            "minimax_h3_latent_upscaler_3d_conv_v1_bf16.safetensors",
+        ],
+    },
+
     # --- RelayVSR AI 2x Video Upscaler ---
     "relayvsr_x2_lightx2v_int8_convrot.safetensors": {
         "name": "relayvsr_x2_lightx2v_int8_convrot.safetensors",

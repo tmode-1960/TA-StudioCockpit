@@ -636,9 +636,9 @@ OPTIONAL_NODE_PACKS = [
         "name": "ComfyUI-MiniMaxH3-Director",
         "repo": "https://github.com/seesee75-commits/ComfyUI-MiniMaxH3-Director",
         "required": False,
-        "description_de": "Optional für MiniMax H3 Lipsync, Director, ChunkFeedForward & RetakeStitch",
-        "description_en": "Optional for MiniMax H3 Lipsync, Director, ChunkFeedForward & RetakeStitch",
-        "nodes": ["MiniMaxH3Director", "MiniMaxH3ChunkFeedForward"],
+        "description_de": "Optional für MiniMax H3 Lipsync, Director (NGH3Director / NGContextConnector) & RetakeStitch",
+        "description_en": "Optional for MiniMax H3 Lipsync, Director (NGH3Director / NGContextConnector) & RetakeStitch",
+        "nodes": ["NGH3Director", "NGContextConnector", "NGProjectRender", "MiniMaxH3RetakeStitchCS"],
     },
     {
         "id": "ComfyUI-PlatoKeys",
@@ -648,6 +648,54 @@ OPTIONAL_NODE_PACKS = [
         "description_de": "Optional für Plato's Keys mit Krea 2, MOSS-Image & Z-Image",
         "description_en": "Optional for Plato's Keys with Krea 2, MOSS-Image & Z-Image",
         "nodes": ["plato_keys.Load", "plato_keys.PatchCLIP"],
+    },
+    {
+        "id": "comfyui-obvpm-timeline",
+        "name": "comfyui-obvpm-timeline (OBVPM H3 Timeline)",
+        "repo": "https://github.com/chanon/comfyui-obvpm-timeline",
+        "required": False,
+        "description_de": "Nahtlose MiniMax-H3-Szenenketten mit .mctx-Latent-Sidecars (Video + Audio, Extend/Resume/Export, keine extra pip-Installs)",
+        "description_en": "Seamless MiniMax H3 scene chains with .mctx latent sidecars (video + audio, extend/resume/export, no extra pip installs)",
+        "nodes": ["H3Timeline", "H3MCtxApplyPins", "H3TrimAndSaveVideoWithMCtx", "H3ResultPreview"],
+    },
+    {
+        "id": "Comfyui_Minimax_h3_latent_Upscaler",
+        "name": "Comfyui_Minimax_h3_latent_Upscaler (Original)",
+        "repo": "https://github.com/LBH-123-AI/Comfyui_Minimax_h3_latent_Upscaler",
+        "required": False,
+        "description_de": "Optionaler 3D-Latent-Upscaler für MiniMax H3 (Original-Pack, nicht der -Plus-Fork)",
+        "description_en": "Optional 3D latent upscaler for MiniMax H3 (original pack, not the -Plus fork)",
+        "nodes": ["MinimaxH3LatentUpscaler3D"],
+    },
+    {
+        "id": "ComfyUI-MiniMax-H3-Turbo",
+        "name": "ComfyUI-MiniMax-H3-Turbo (Larryvrh)",
+        "repo": "https://github.com/Larryvrh/ComfyUI-MiniMax-H3-Turbo",
+        "required": False,
+        "description_de": "Optionaler Turbo-LoRA-Loader (low_vram) für Larryvrh H3 Turbo-LoRAs",
+        "description_en": "Optional turbo LoRA loader (low_vram) for Larryvrh H3 turbo LoRAs",
+        "nodes": ["MiniMaxH3TurboLoRA"],
+    },
+]
+
+# Known packs that patch MiniMax H3 core functions and can conflict with obvpm-timeline.
+# Read-only detection only — we never modify or patch third-party custom nodes.
+CONFLICTING_NODE_PACKS = [
+    {
+        "id": "ComfyUI-MiniMax-H3-Extend",
+        "aliases": ["ComfyUI-MiniMax-H3-Extend", "comfyui-minimax-h3-extend"],
+        "severity": "error",
+        "title": "ComfyUI-MiniMax-H3-Extend (kat3ri)",
+        "message_de": "Konflikt mit OBVPM Timeline: Patcht MiniMax-H3-Core-Funktionen und verwirft Extend-Masken (Farbsprünge an Übergängen). Bitte deaktivieren, falls du OBVPM Timeline nutzt.",
+        "message_en": "Conflict with OBVPM Timeline: Patches MiniMax H3 core functions and drops extend masks (color shifts at joins). Please disable when using OBVPM Timeline.",
+    },
+    {
+        "id": "ComfyUI_MiniMax_H3_Extender",
+        "aliases": ["ComfyUI_MiniMax_H3_Extender", "comfyui_minimax_h3_extender"],
+        "severity": "warning",
+        "title": "ComfyUI_MiniMax_H3_Extender (tritant)",
+        "message_de": "Hinweis: tA-Studio-Cockpit nutzt dieses Pack selbst nicht. Nur relevant, wenn du es direkt in ComfyUI ausführst — danach vor OBVPM Timeline bitte ComfyUI neu starten (es patcht MiniMax H3 extra_conds/PackedLayout im RAM).",
+        "message_en": "Note: tA-Studio-Cockpit does not use this pack itself. Only relevant if you run it directly in ComfyUI — please restart ComfyUI before using OBVPM Timeline afterwards (it patches MiniMax H3 extra_conds/PackedLayout in RAM).",
     },
 ]
 
@@ -6308,7 +6356,14 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
             })
             return
 
-        all_nodes = [n for pack in REQUIRED_NODE_PACKS for n in pack["nodes"]]
+        all_check_packs = list(REQUIRED_NODE_PACKS) + list(OPTIONAL_NODE_PACKS)
+        all_nodes = []
+        seen_node_names = set()
+        for pack in all_check_packs:
+            for n in pack.get("nodes", []):
+                if n not in seen_node_names:
+                    seen_node_names.add(n)
+                    all_nodes.append(n)
         installed_nodes = set()
         indeterminate_nodes = set()
 
@@ -6338,50 +6393,81 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
 
         custom_nodes_dir = paths.get("custom_nodes_dir", "")
         is_wsl = bool(paths.get("is_wsl"))
-        missing_packs = []
-        all_packs = []
-        total_missing_nodes = 0
 
-        for pack in REQUIRED_NODE_PACKS:
+        def _custom_node_folder_exists(folder_name: str) -> bool:
+            if not custom_nodes_dir or not folder_name:
+                return False
+            if is_wsl and custom_nodes_dir.startswith("/"):
+                try:
+                    chk = subprocess.run(
+                        ["wsl", "test", "-d", f"{custom_nodes_dir.rstrip('/')}/{folder_name}"],
+                        timeout=3,
+                        creationflags=_NO_WINDOW_FLAGS,
+                    )
+                    return chk.returncode == 0
+                except Exception:
+                    return False
+            return os.path.isdir(os.path.join(custom_nodes_dir, folder_name))
+
+        def _build_pack_entry(pack: dict) -> dict:
+            nodes_list = list(pack.get("nodes", []))
             missing = [
-                n for n in pack["nodes"]
+                n for n in nodes_list
                 if n not in installed_nodes and n not in indeterminate_nodes
             ]
-            pack_entry = {
+            entry = {
                 "id": pack["id"],
                 "name": pack["name"],
                 "repo": pack["repo"],
-                "required": pack["required"],
+                "required": bool(pack.get("required")),
                 "description_de": pack["description_de"],
                 "description_en": pack["description_en"],
-                "total_nodes": len(pack["nodes"]),
+                "total_nodes": len(nodes_list),
                 "missing_nodes": missing,
                 "installed": len(missing) == 0,
             }
             if missing:
-                total_missing_nodes += len(missing)
-                folder_exists = False
-                if custom_nodes_dir:
-                    if is_wsl and custom_nodes_dir.startswith("/"):
-                        try:
-                            chk = subprocess.run(
-                                ["wsl", "test", "-d", f"{custom_nodes_dir.rstrip('/')}/{pack['id']}"],
-                                timeout=3,
-                                creationflags=_NO_WINDOW_FLAGS,
-                            )
-                            folder_exists = chk.returncode == 0
-                        except Exception:
-                            folder_exists = False
-                    else:
-                        folder_exists = os.path.isdir(os.path.join(custom_nodes_dir, pack["id"]))
-                pack_entry["folder_exists"] = folder_exists
+                entry["folder_exists"] = _custom_node_folder_exists(pack["id"])
+            return entry
+
+        missing_packs = []
+        all_packs = []
+        optional_packs = []
+        total_missing_nodes = 0
+
+        for pack in REQUIRED_NODE_PACKS:
+            pack_entry = _build_pack_entry(pack)
+            if pack_entry["missing_nodes"]:
+                total_missing_nodes += len(pack_entry["missing_nodes"])
                 missing_packs.append(pack_entry)
             all_packs.append(pack_entry)
+
+        for pack in OPTIONAL_NODE_PACKS:
+            optional_packs.append(_build_pack_entry(pack))
+
+        node_conflicts = []
+        if custom_nodes_dir:
+            for cdef in CONFLICTING_NODE_PACKS:
+                found_alias = next(
+                    (al for al in cdef.get("aliases", [cdef["id"]]) if _custom_node_folder_exists(al)),
+                    None,
+                )
+                if found_alias:
+                    node_conflicts.append({
+                        "id": cdef["id"],
+                        "folder": found_alias,
+                        "severity": cdef["severity"],
+                        "title": cdef["title"],
+                        "message_de": cdef["message_de"],
+                        "message_en": cdef["message_en"],
+                    })
 
         self.send_json({
             "comfy_online": True,
             "missing_packs": missing_packs,
             "all_packs": all_packs,
+            "optional_packs": optional_packs,
+            "node_conflicts": node_conflicts,
             "total_missing_nodes": total_missing_nodes,
             "paths": paths,
         })
