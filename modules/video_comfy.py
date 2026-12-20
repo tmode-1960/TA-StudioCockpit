@@ -7163,6 +7163,973 @@ class ComfyClient:
             return False, exp_res, sequence
         return True, exp_res, sequence
 
+    # -----------------------------------------------------------------------
+    # Clean-Room MiniMax H3 Two-Pass Workflow (Draft -> Finalize / Redecode)
+    # -----------------------------------------------------------------------
+
+    def check_h3_twopass_prerequisites(self) -> dict:
+        """Checks ComfyUI node availability for the native H3 Two-Pass workflow."""
+        has_save_latent = self.check_node_exists("SaveLatent")
+        has_load_latent = self.check_node_exists("LoadLatent")
+        has_vae_decode = self.check_node_exists("VAEDecode")
+        has_vae_decode_audio = self.check_node_exists("VAEDecodeAudio")
+        has_latent_upscaler = self.check_node_exists("MinimaxH3LatentUpscaler3D")
+        has_latent_upscale_by = self.check_node_exists("LatentUpscaleBy")
+        has_vhs_combine = self.check_node_exists("VHS_VideoCombine")
+        has_create_video = self.check_node_exists("CreateVideo") and self.check_node_exists("SaveVideo")
+
+        missing: List[str] = []
+        if not has_save_latent:
+            missing.append("SaveLatent")
+        if not has_load_latent:
+            missing.append("LoadLatent")
+        if not has_vae_decode:
+            missing.append("VAEDecode")
+        if not (has_vhs_combine or has_create_video or self.check_node_exists("SaveVideo")):
+            missing.append("VHS_VideoCombine / SaveVideo")
+
+        return {
+            "ok": len(missing) == 0,
+            "missing_nodes": missing,
+            "has_save_latent": has_save_latent,
+            "has_load_latent": has_load_latent,
+            "has_vae_decode": has_vae_decode,
+            "has_vae_decode_audio": has_vae_decode_audio,
+            "has_latent_upscaler": has_latent_upscaler,
+            "has_latent_upscale_by": has_latent_upscale_by,
+            "has_vhs_combine": has_vhs_combine,
+            "has_create_video": has_create_video,
+        }
+
+    def _get_comfy_input_dir(self, configured_comfy_dir: str = "") -> Optional[str]:
+        """Resolves ComfyUI's input/ directory from configured path or output/ sibling."""
+        base = self.get_comfy_base_dir(configured_comfy_dir) if hasattr(self, "get_comfy_base_dir") else ""
+        if base:
+            cand = os.path.join(base, "input")
+            if os.path.isdir(cand):
+                return cand
+        out_dir = self.get_comfy_output_dir(configured_comfy_dir)
+        if out_dir:
+            parent = os.path.dirname(os.path.abspath(out_dir))
+            cand = os.path.join(parent, "input")
+            if os.path.isdir(cand):
+                return cand
+        return None
+
+    def stage_latent_to_comfy(
+        self,
+        local_latent_path: str,
+        dest_filename: str,
+        configured_comfy_dir: str = "",
+    ) -> Tuple[bool, str]:
+        """Copies a saved .latent file into ComfyUI's input/ directory for LoadLatent."""
+        if not local_latent_path or not os.path.isfile(local_latent_path):
+            return False, f"Latent-Datei nicht gefunden: {local_latent_path}"
+        safe_name = os.path.basename(str(dest_filename or "").strip())
+        if not safe_name.lower().endswith(".latent"):
+            safe_name += ".latent"
+
+        in_dir = self._get_comfy_input_dir(configured_comfy_dir)
+        if in_dir and os.path.isdir(in_dir):
+            try:
+                target = os.path.join(in_dir, safe_name)
+                shutil.copyfile(local_latent_path, target)
+                return True, safe_name
+            except Exception:
+                pass
+
+        # Fallback: HTTP multipart upload via ComfyUI /upload/image
+        try:
+            boundary = f"----tAH3TwoPass{uuid.uuid4().hex}"
+            with open(local_latent_path, "rb") as f:
+                data_bytes = f.read()
+            parts = [
+                f"--{boundary}\r\n".encode("utf-8"),
+                f'Content-Disposition: form-data; name="image"; filename="{safe_name}"\r\n'.encode("utf-8"),
+                b"Content-Type: application/octet-stream\r\n\r\n",
+                data_bytes,
+                b"\r\n",
+                f"--{boundary}\r\n".encode("utf-8"),
+                b'Content-Disposition: form-data; name="overwrite"\r\n\r\ntrue\r\n',
+                f"--{boundary}--\r\n".encode("utf-8"),
+            ]
+            body = b"".join(parts)
+            req = urllib.request.Request(
+                f"{self.base_url}/upload/image",
+                data=body,
+                headers={
+                    "Content-Type": f"multipart/form-data; boundary={boundary}",
+                    "User-Agent": "tA-VideoMaker",
+                },
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=120) as resp:
+                payload = json.loads(resp.read().decode("utf-8"))
+                return True, str(payload.get("name") or safe_name)
+        except Exception as ex:
+            return False, f"Konnte Latent nicht nach ComfyUI input/ übertragen: {ex}"
+
+    def _append_h3_twopass_video_export(
+        self,
+        wf: dict,
+        images_ref: list,
+        fps: float,
+        filename_prefix: str,
+        audio_ref: Optional[list] = None,
+        crf: int = 19,
+        prefix_id: str = "tp_out",
+    ) -> str:
+        """Appends a CRF-aware video export node and returns the terminal node id."""
+        safe_crf = max(0, min(51, int(crf)))
+        safe_fps = float(max(1, min(120, float(fps or 24.0))))
+
+        if self.check_node_exists("VHS_VideoCombine"):
+            vhs_inputs: dict = {
+                "images": images_ref,
+                "frame_rate": safe_fps,
+                "loop_count": 0,
+                "filename_prefix": filename_prefix,
+                "format": "video/h264-mp4",
+                "pix_fmt": "yuv420p",
+                "crf": safe_crf,
+                "save_metadata": True,
+                "trim_to_audio": False,
+                "pingpong": False,
+                "save_output": True,
+            }
+            if audio_ref is not None:
+                vhs_inputs["audio"] = audio_ref
+            nid = f"{prefix_id}_vhs"
+            wf[nid] = {"class_type": "VHS_VideoCombine", "inputs": vhs_inputs}
+            return nid
+
+        if self.check_node_exists("CreateVideo") and self.check_node_exists("SaveVideo"):
+            c_id = f"{prefix_id}_create"
+            s_id = f"{prefix_id}_save"
+            create_inputs: dict = {"images": images_ref, "fps": safe_fps}
+            if audio_ref is not None:
+                create_inputs["audio"] = audio_ref
+            wf[c_id] = {"class_type": "CreateVideo", "inputs": create_inputs}
+            wf[s_id] = {
+                "class_type": "SaveVideo",
+                "inputs": {
+                    "video": [c_id, 0],
+                    "filename_prefix": filename_prefix,
+                    "format": "auto",
+                },
+            }
+            return s_id
+
+        s_id = f"{prefix_id}_save"
+        wf[s_id] = {
+            "class_type": "SaveVideo",
+            "inputs": {
+                "video": images_ref,
+                "filename_prefix": filename_prefix,
+            },
+        }
+        return s_id
+
+    def _download_comfy_artifact(self, item: dict, dest_path: str) -> bool:
+        """Copies a ComfyUI output artifact locally if accessible, else downloads via /view."""
+        os.makedirs(os.path.dirname(os.path.abspath(dest_path)), exist_ok=True)
+        fname = item.get("filename")
+        sub = item.get("subfolder", "")
+        ftype = item.get("type", "output")
+        if not fname:
+            return False
+
+        c_dir = self.get_comfy_output_dir()
+        if c_dir and ftype == "output":
+            cand = os.path.join(c_dir, sub, fname) if sub else os.path.join(c_dir, fname)
+            if os.path.isfile(cand):
+                shutil.copyfile(cand, dest_path)
+                try:
+                    if os.path.isfile(dest_path) and os.path.getsize(dest_path) > 0:
+                        os.remove(cand)
+                except Exception:
+                    pass
+                return True
+
+        self.download_file(filename=fname, subfolder=sub, folder_type=ftype, dest_path=dest_path)
+        if c_dir and ftype == "output":
+            cand = os.path.join(c_dir, sub, fname) if sub else os.path.join(c_dir, fname)
+            if os.path.isfile(cand):
+                try:
+                    os.remove(cand)
+                except Exception:
+                    pass
+        return os.path.isfile(dest_path) and os.path.getsize(dest_path) > 0
+
+    def _build_h3_twopass_conditioning_graph(
+        self,
+        prompt: str,
+        duration: float,
+        fps: int,
+        width: int,
+        height: int,
+        first_frame_path: Optional[str] = None,
+        last_frame_path: Optional[str] = None,
+        turbo: bool = True,
+        turbo_mode: str = "",
+        extra_lora: Optional[str] = None,
+        extra_lora_strength: float = 0.85,
+        refpacks: Optional[List[dict]] = None,
+        h3_chunk_ffn: bool = False,
+        h3_fused_mod: bool = False,
+        plato_key: str = "",
+        image_mode: str = "first_frame",
+    ) -> Tuple[dict, list, list, list, list, list, list, int, int]:
+        """Builds shared MiniMax H3 loader + conditioning + sampler model nodes.
+
+        Returns (wf, sampler_model, pos_cond, neg_cond, lat_out, video_vae, audio_vae, steps, length).
+        """
+        resolved = self.resolve_minimax_models(plato_key=plato_key)
+        use_turbo_lora, chosen_lora, steps = self._resolve_turbo_config(
+            resolved, turbo=turbo, turbo_mode=turbo_mode
+        )
+        safe_fps = max(1, min(120, int(fps)))
+        safe_dur = max(0.5, float(duration))
+        length = max(17, min(3600, int(round(safe_dur * safe_fps))))
+        w = max(64, (int(width) // 32) * 32)
+        h = max(64, (int(height) // 32) * 32)
+
+        wf: dict = {
+            "1": {
+                "class_type": "UNETLoader",
+                "inputs": {
+                    "unet_name": resolved["unet"],
+                    "weight_dtype": "default",
+                },
+            },
+            "2": {
+                "class_type": "CLIPLoader",
+                "inputs": {
+                    "clip_name": resolved["clip"],
+                    "type": "minimax",
+                },
+            },
+            "3": {
+                "class_type": "VAELoader",
+                "inputs": {"vae_name": resolved["vae"]},
+            },
+            "4": {
+                "class_type": "VAELoader",
+                "inputs": {"vae_name": resolved["audio_vae"]},
+            },
+        }
+
+        model_out: list = ["1", 0]
+        clip_out: list = ["2", 0]
+        if use_turbo_lora:
+            wf["1_lora"] = {
+                "class_type": "LoraLoader",
+                "inputs": {
+                    "model": model_out,
+                    "clip": clip_out,
+                    "lora_name": chosen_lora,
+                    "strength_model": 1.0,
+                    "strength_clip": 1.0,
+                },
+            }
+            model_out = ["1_lora", 0]
+            clip_out = ["1_lora", 1]
+
+        if extra_lora and extra_lora != "None":
+            strength = max(0.0, min(1.5, float(extra_lora_strength)))
+            wf["1_extra_lora"] = {
+                "class_type": "LoraLoader",
+                "inputs": {
+                    "model": model_out,
+                    "clip": clip_out,
+                    "lora_name": extra_lora,
+                    "strength_model": strength,
+                    "strength_clip": strength,
+                },
+            }
+            model_out = ["1_extra_lora", 0]
+            clip_out = ["1_extra_lora", 1]
+
+        clip_out = self._inject_h3_plato_key_patch(wf, clip_out, plato_key=plato_key)
+
+        norm_img_mode = _normalize_image_mode(image_mode)
+        has_ff_file = bool(first_frame_path and os.path.isfile(first_frame_path))
+        has_lf_file = bool(last_frame_path and os.path.isfile(last_frame_path))
+        use_ref2vid = (norm_img_mode == "reference") and not refpacks and (has_ff_file or has_lf_file)
+
+        if refpacks:
+            model_out, pos_cond, neg_cond, lat_out, vae_out = self._attach_refpacks_to_h3_workflow(
+                wf=wf,
+                model_out=model_out,
+                clip_out=clip_out,
+                vae_out=["3", 0],
+                refpacks=refpacks,
+                prompt=prompt or "Cinematic scene, high quality, natural lighting",
+                width=w,
+                height=h,
+                length=length,
+                generation_mode="Video",
+            )
+        elif use_ref2vid:
+            if not self.check_node_exists("MiniMaxH3ReferenceToVideo"):
+                raise RuntimeError(
+                    "Der Node 'MiniMaxH3ReferenceToVideo' ist in deiner ComfyUI-Installation nicht verfügbar."
+                )
+            ref_inputs: dict = {
+                "clip": clip_out,
+                "vae": ["3", 0],
+                "audio_vae": ["4", 0],
+                "prompt": _ensure_h3_ref_picture_tags(prompt, has_ff_file, has_lf_file),
+                "width": w,
+                "height": h,
+                "length": length,
+                "ref_image_size": "match",
+            }
+            ref_idx = 0
+            if has_ff_file:
+                ff_name = self.upload_image(first_frame_path)
+                wf["5"] = {"class_type": "LoadImage", "inputs": {"image": ff_name}}
+                ref_inputs[f"ref_images.ref_image_{ref_idx}"] = ["5", 0]
+                ref_idx += 1
+            if has_lf_file:
+                lf_name = self.upload_image(last_frame_path)
+                wf["6"] = {"class_type": "LoadImage", "inputs": {"image": lf_name}}
+                ref_inputs[f"ref_images.ref_image_{ref_idx}"] = ["6", 0]
+                ref_idx += 1
+            wf["7"] = {"class_type": "MiniMaxH3ReferenceToVideo", "inputs": ref_inputs}
+            pos_cond, neg_cond, lat_out, vae_out = ["7", 0], ["7", 0], ["7", 1], ["3", 0]
+        else:
+            h3_inputs: dict = {
+                "clip": clip_out,
+                "vae": ["3", 0],
+                "prompt": prompt or "Cinematic scene, high quality, natural lighting",
+                "width": w,
+                "height": h,
+                "length": length,
+            }
+            if has_ff_file:
+                ff_name = self.upload_image(first_frame_path)
+                wf["5"] = {"class_type": "LoadImage", "inputs": {"image": ff_name}}
+                wf["5_scale"] = {
+                    "class_type": "ImageScale",
+                    "inputs": {
+                        "image": ["5", 0],
+                        "upscale_method": "lanczos",
+                        "width": w,
+                        "height": h,
+                        "crop": "center",
+                    },
+                }
+                h3_inputs["first_frame"] = ["5_scale", 0]
+            if has_lf_file:
+                lf_name = self.upload_image(last_frame_path)
+                wf["6"] = {"class_type": "LoadImage", "inputs": {"image": lf_name}}
+                wf["6_scale"] = {
+                    "class_type": "ImageScale",
+                    "inputs": {
+                        "image": ["6", 0],
+                        "upscale_method": "lanczos",
+                        "width": w,
+                        "height": h,
+                        "crop": "center",
+                    },
+                }
+                h3_inputs["last_frame"] = ["6_scale", 0]
+            wf["7"] = {"class_type": "MiniMaxH3ImageToVideo", "inputs": h3_inputs}
+            pos_cond, neg_cond, lat_out, vae_out = ["7", 0], ["7", 0], ["7", 1], ["3", 0]
+
+        sigma_node = None
+        if self.check_node_exists("MiniMaxH3SigmaShift"):
+            sigma_node = "MiniMaxH3SigmaShift"
+        elif self.check_node_exists("ModelSamplingMiniMaxH3"):
+            sigma_node = "ModelSamplingMiniMaxH3"
+
+        if sigma_node:
+            wf["8"] = {
+                "class_type": sigma_node,
+                "inputs": {
+                    "model": model_out,
+                    "shift_video": 12.0,
+                    "shift_audio": 3.0,
+                },
+            }
+            sampler_model: list = ["8", 0]
+        else:
+            sampler_model = model_out
+
+        sampler_model = self._inject_h3_memory_patches(
+            wf, sampler_model, chunk_ffn=h3_chunk_ffn, fused_mod=h3_fused_mod
+        )
+        return wf, sampler_model, pos_cond, neg_cond, lat_out, vae_out, ["4", 0], steps, length
+
+    def build_h3_twopass_draft_workflow(
+        self,
+        prompt: str,
+        duration: float = 4.0,
+        fps: int = 24,
+        width: int = 832,
+        height: int = 480,
+        seed: int = 424242,
+        first_frame_path: Optional[str] = None,
+        last_frame_path: Optional[str] = None,
+        turbo: bool = True,
+        turbo_mode: str = "",
+        extra_lora: Optional[str] = None,
+        extra_lora_strength: float = 0.85,
+        refpacks: Optional[List[dict]] = None,
+        h3_chunk_ffn: bool = False,
+        h3_fused_mod: bool = False,
+        plato_key: str = "",
+        image_mode: str = "first_frame",
+        draft_id: str = "",
+        preview_crf: int = 26,
+        steps_override: Optional[int] = None,
+    ) -> dict:
+        """Pass 1 (draft): Samples H3 latent, persists it via SaveLatent, and exports a fast preview MP4."""
+        safe_id = re.sub(r"[^A-Za-z0-9_-]", "_", draft_id or uuid.uuid4().hex[:10])
+        wf, sampler_model, pos_cond, neg_cond, lat_out, video_vae, audio_vae, steps, _length = (
+            self._build_h3_twopass_conditioning_graph(
+                prompt=prompt,
+                duration=duration,
+                fps=fps,
+                width=width,
+                height=height,
+                first_frame_path=first_frame_path,
+                last_frame_path=last_frame_path,
+                turbo=turbo,
+                turbo_mode=turbo_mode,
+                extra_lora=extra_lora,
+                extra_lora_strength=extra_lora_strength,
+                refpacks=refpacks,
+                h3_chunk_ffn=h3_chunk_ffn,
+                h3_fused_mod=h3_fused_mod,
+                plato_key=plato_key,
+                image_mode=image_mode,
+            )
+        )
+        eff_steps = max(1, min(100, int(steps_override))) if steps_override else steps
+        wf["9"] = {
+            "class_type": "KSampler",
+            "inputs": {
+                "model": sampler_model,
+                "seed": int(seed),
+                "steps": eff_steps,
+                "cfg": 1.0,
+                "sampler_name": "res_multistep",
+                "scheduler": "simple",
+                "positive": pos_cond,
+                "negative": neg_cond,
+                "latent_image": lat_out,
+                "denoise": 1.0,
+            },
+        }
+        wf["tp_save_latent"] = {
+            "class_type": "SaveLatent",
+            "inputs": {
+                "samples": ["9", 0],
+                "filename_prefix": f"tA_H3TwoPass/{safe_id}_pass1",
+            },
+        }
+        wf["10"] = {
+            "class_type": "VAEDecode",
+            "inputs": {
+                "samples": ["9", 0],
+                "vae": video_vae,
+            },
+        }
+        audio_ref: Optional[list] = None
+        if self.check_node_exists("VAEDecodeAudio"):
+            wf["11"] = {
+                "class_type": "VAEDecodeAudio",
+                "inputs": {
+                    "samples": ["9", 0],
+                    "vae": audio_vae,
+                },
+            }
+            audio_ref = ["11", 0]
+
+        self._append_h3_twopass_video_export(
+            wf=wf,
+            images_ref=["10", 0],
+            fps=float(fps),
+            filename_prefix=f"tA_H3TwoPass/{safe_id}_preview_{uuid.uuid4().hex[:6]}",
+            audio_ref=audio_ref,
+            crf=preview_crf,
+            prefix_id="tp_preview",
+        )
+        return wf
+
+    def build_h3_twopass_finalize_workflow(
+        self,
+        latent_filename: str,
+        prompt: str,
+        duration: float = 4.0,
+        fps: int = 24,
+        width: int = 1280,
+        height: int = 704,
+        seed: int = 424242,
+        denoise: float = 0.45,
+        steps_override: Optional[int] = None,
+        upscale_scale: float = 1.0,
+        use_latent_upscaler: bool = True,
+        first_frame_path: Optional[str] = None,
+        last_frame_path: Optional[str] = None,
+        turbo: bool = True,
+        turbo_mode: str = "",
+        extra_lora: Optional[str] = None,
+        extra_lora_strength: float = 0.85,
+        refpacks: Optional[List[dict]] = None,
+        h3_chunk_ffn: bool = False,
+        h3_fused_mod: bool = False,
+        plato_key: str = "",
+        image_mode: str = "first_frame",
+        draft_id: str = "",
+        crf: int = 19,
+        decode_audio: bool = True,
+    ) -> dict:
+        """Pass 2 (finalize): Loads saved Pass-1 latent, optionally upscales it, refines via KSampler, and exports MP4."""
+        safe_id = re.sub(r"[^A-Za-z0-9_-]", "_", draft_id or uuid.uuid4().hex[:10])
+        scale = max(1.0, min(2.0, float(upscale_scale or 1.0)))
+        eff_w = max(64, (int(round(width * scale)) // 32) * 32) if scale > 1.01 else max(64, (int(width) // 32) * 32)
+        eff_h = max(64, (int(round(height * scale)) // 32) * 32) if scale > 1.01 else max(64, (int(height) // 32) * 32)
+
+        wf, sampler_model, pos_cond, neg_cond, _empty_lat, video_vae, audio_vae, steps, _length = (
+            self._build_h3_twopass_conditioning_graph(
+                prompt=prompt,
+                duration=duration,
+                fps=fps,
+                width=eff_w,
+                height=eff_h,
+                first_frame_path=first_frame_path,
+                last_frame_path=last_frame_path,
+                turbo=turbo,
+                turbo_mode=turbo_mode,
+                extra_lora=extra_lora,
+                extra_lora_strength=extra_lora_strength,
+                refpacks=refpacks,
+                h3_chunk_ffn=h3_chunk_ffn,
+                h3_fused_mod=h3_fused_mod,
+                plato_key=plato_key,
+                image_mode=image_mode,
+            )
+        )
+
+        wf["tp_load_latent"] = {
+            "class_type": "LoadLatent",
+            "inputs": {"latent": latent_filename},
+        }
+        latent_in: list = ["tp_load_latent", 0]
+
+        if scale > 1.01 and use_latent_upscaler:
+            if self.check_node_exists("MinimaxH3LatentUpscaler3D"):
+                wf["tp_latent_up"] = {
+                    "class_type": "MinimaxH3LatentUpscaler3D",
+                    "inputs": {
+                        "samples": latent_in,
+                        "scale_by": scale,
+                    },
+                }
+                latent_in = ["tp_latent_up", 0]
+            elif self.check_node_exists("LatentUpscaleBy"):
+                wf["tp_latent_up"] = {
+                    "class_type": "LatentUpscaleBy",
+                    "inputs": {
+                        "samples": latent_in,
+                        "upscale_method": "nearest-exact",
+                        "scale_by": scale,
+                    },
+                }
+                latent_in = ["tp_latent_up", 0]
+
+        eff_steps = max(1, min(100, int(steps_override))) if steps_override else steps
+        eff_denoise = max(0.05, min(1.0, float(denoise)))
+        wf["9"] = {
+            "class_type": "KSampler",
+            "inputs": {
+                "model": sampler_model,
+                "seed": int(seed),
+                "steps": eff_steps,
+                "cfg": 1.0,
+                "sampler_name": "res_multistep",
+                "scheduler": "simple",
+                "positive": pos_cond,
+                "negative": neg_cond,
+                "latent_image": latent_in,
+                "denoise": eff_denoise,
+            },
+        }
+        wf["10"] = {
+            "class_type": "VAEDecode",
+            "inputs": {
+                "samples": ["9", 0],
+                "vae": video_vae,
+            },
+        }
+        audio_ref: Optional[list] = None
+        if decode_audio and self.check_node_exists("VAEDecodeAudio"):
+            wf["11"] = {
+                "class_type": "VAEDecodeAudio",
+                "inputs": {
+                    "samples": ["9", 0],
+                    "vae": audio_vae,
+                },
+            }
+            audio_ref = ["11", 0]
+
+        self._append_h3_twopass_video_export(
+            wf=wf,
+            images_ref=["10", 0],
+            fps=float(fps),
+            filename_prefix=f"tA_H3TwoPass/{safe_id}_final_{uuid.uuid4().hex[:6]}",
+            audio_ref=audio_ref,
+            crf=crf,
+            prefix_id="tp_final",
+        )
+        return wf
+
+    def build_h3_twopass_redecode_workflow(
+        self,
+        latent_filename: str,
+        fps: float = 24.0,
+        crf: int = 16,
+        draft_id: str = "",
+        plato_key: str = "",
+        decode_audio: bool = True,
+    ) -> dict:
+        """Redecode-only graph: LoadLatent -> VAEDecode (+ optional VAEDecodeAudio) -> MP4 export (no sampling)."""
+        safe_id = re.sub(r"[^A-Za-z0-9_-]", "_", draft_id or uuid.uuid4().hex[:10])
+        resolved = self.resolve_minimax_models(plato_key=plato_key)
+
+        wf: dict = {
+            "tp_load_latent": {
+                "class_type": "LoadLatent",
+                "inputs": {"latent": latent_filename},
+            },
+            "3": {
+                "class_type": "VAELoader",
+                "inputs": {"vae_name": resolved["vae"]},
+            },
+            "10": {
+                "class_type": "VAEDecode",
+                "inputs": {
+                    "samples": ["tp_load_latent", 0],
+                    "vae": ["3", 0],
+                },
+            },
+        }
+        audio_ref: Optional[list] = None
+        if decode_audio and resolved.get("audio_vae") and self.check_node_exists("VAEDecodeAudio"):
+            wf["4"] = {
+                "class_type": "VAELoader",
+                "inputs": {"vae_name": resolved["audio_vae"]},
+            }
+            wf["11"] = {
+                "class_type": "VAEDecodeAudio",
+                "inputs": {
+                    "samples": ["tp_load_latent", 0],
+                    "vae": ["4", 0],
+                },
+            }
+            audio_ref = ["11", 0]
+
+        self._append_h3_twopass_video_export(
+            wf=wf,
+            images_ref=["10", 0],
+            fps=float(fps),
+            filename_prefix=f"tA_H3TwoPass/{safe_id}_redecode_{uuid.uuid4().hex[:6]}",
+            audio_ref=audio_ref,
+            crf=crf,
+            prefix_id="tp_redecode",
+        )
+        return wf
+
+    def render_h3_twopass_draft(
+        self,
+        draft_id: str,
+        prompt: str,
+        duration: float,
+        fps: int,
+        width: int,
+        height: int,
+        seed: int,
+        preview_dest_path: str,
+        latent_dest_path: str,
+        first_frame_path: Optional[str] = None,
+        last_frame_path: Optional[str] = None,
+        turbo: bool = True,
+        turbo_mode: str = "",
+        extra_lora: Optional[str] = None,
+        extra_lora_strength: float = 0.85,
+        refpacks: Optional[List[dict]] = None,
+        h3_chunk_ffn: bool = False,
+        h3_fused_mod: bool = False,
+        plato_key: str = "",
+        image_mode: str = "first_frame",
+        preview_crf: int = 26,
+        steps_override: Optional[int] = None,
+        progress_callback: Optional[Callable[[int, str], None]] = None,
+        cancel_check: Optional[Callable[[], bool]] = None,
+    ) -> Tuple[bool, str]:
+        """Executes Pass 1 draft render and saves both preview MP4 and Pass-1 .latent file."""
+        if not self.is_alive():
+            return False, "ComfyUI ist nicht erreichbar."
+        prereq = self.check_h3_twopass_prerequisites()
+        if not prereq["ok"]:
+            return False, f"Fehlende ComfyUI-Nodes für Two-Pass: {', '.join(prereq['missing_nodes'])}"
+
+        is_ok, err_msg, _ = self.check_minimax_render_prerequisites(
+            progress_callback=progress_callback,
+            plato_key=plato_key,
+        )
+        if not is_ok:
+            return False, err_msg
+
+        if progress_callback:
+            progress_callback(5, "Erstelle H3 Two-Pass Draft-Workflow (Pass 1)...")
+
+        try:
+            wf = self.build_h3_twopass_draft_workflow(
+                prompt=prompt,
+                duration=duration,
+                fps=fps,
+                width=width,
+                height=height,
+                seed=seed,
+                first_frame_path=first_frame_path,
+                last_frame_path=last_frame_path,
+                turbo=turbo,
+                turbo_mode=turbo_mode,
+                extra_lora=extra_lora,
+                extra_lora_strength=extra_lora_strength,
+                refpacks=refpacks,
+                h3_chunk_ffn=h3_chunk_ffn,
+                h3_fused_mod=h3_fused_mod,
+                plato_key=plato_key,
+                image_mode=image_mode,
+                draft_id=draft_id,
+                preview_crf=preview_crf,
+                steps_override=steps_override,
+            )
+        except Exception as ex:
+            return False, f"Fehler beim Erstellen des Draft-Workflows: {ex}"
+
+        if progress_callback:
+            progress_callback(10, "Reiht Pass-1-Draft in ComfyUI ein...")
+        try:
+            prompt_id = self.queue_prompt(wf)
+            outputs = self.wait_for_completion(
+                prompt_id=prompt_id,
+                timeout=2400,
+                progress_callback=progress_callback,
+                cancel_check=cancel_check,
+            )
+        except Exception as ex:
+            return False, f"ComfyUI Draft-Rendering fehlgeschlagen: {ex}"
+
+        video_item = None
+        latent_item = None
+        for item in outputs or []:
+            fn = str(item.get("filename") or "").lower()
+            if not video_item and fn.endswith((".mp4", ".webm", ".mkv", ".mov")):
+                video_item = item
+            elif not latent_item and fn.endswith(".latent"):
+                latent_item = item
+
+        if not video_item:
+            return False, "Draft beendet, aber kein Vorschau-Video erzeugt."
+        if not latent_item:
+            return False, "Draft beendet, aber keine Pass-1-Latent-Datei erzeugt."
+
+        if progress_callback:
+            progress_callback(94, "Speichere Pass-1-Latent und Vorschau...")
+        try:
+            if not self._download_comfy_artifact(video_item, preview_dest_path):
+                return False, "Vorschau-Video konnte nicht gespeichert werden."
+            if not self._download_comfy_artifact(latent_item, latent_dest_path):
+                return False, "Pass-1-Latent konnte nicht gespeichert werden."
+        except Exception as ex:
+            return False, f"Fehler beim Speichern der Draft-Artefakte: {ex}"
+        return True, preview_dest_path
+
+    def render_h3_twopass_finalize(
+        self,
+        draft_id: str,
+        latent_path: str,
+        prompt: str,
+        duration: float,
+        fps: int,
+        width: int,
+        height: int,
+        seed: int,
+        dest_path: str,
+        denoise: float = 0.45,
+        steps_override: Optional[int] = None,
+        upscale_scale: float = 1.0,
+        use_latent_upscaler: bool = True,
+        first_frame_path: Optional[str] = None,
+        last_frame_path: Optional[str] = None,
+        turbo: bool = True,
+        turbo_mode: str = "",
+        extra_lora: Optional[str] = None,
+        extra_lora_strength: float = 0.85,
+        refpacks: Optional[List[dict]] = None,
+        h3_chunk_ffn: bool = False,
+        h3_fused_mod: bool = False,
+        plato_key: str = "",
+        image_mode: str = "first_frame",
+        crf: int = 19,
+        decode_audio: bool = True,
+        configured_comfy_dir: str = "",
+        progress_callback: Optional[Callable[[int, str], None]] = None,
+        cancel_check: Optional[Callable[[], bool]] = None,
+    ) -> Tuple[bool, str]:
+        """Executes Pass 2 finalize/upscale starting from a saved Pass-1 .latent file."""
+        if not self.is_alive():
+            return False, "ComfyUI ist nicht erreichbar."
+        prereq = self.check_h3_twopass_prerequisites()
+        if not prereq["ok"]:
+            return False, f"Fehlende ComfyUI-Nodes für Two-Pass: {', '.join(prereq['missing_nodes'])}"
+
+        if progress_callback:
+            progress_callback(4, "Übertrage Pass-1-Latent nach ComfyUI...")
+        ok_stage, staged_name = self.stage_latent_to_comfy(
+            latent_path, f"tA_h3tp_{draft_id}.latent", configured_comfy_dir=configured_comfy_dir
+        )
+        if not ok_stage:
+            return False, staged_name
+
+        try:
+            wf = self.build_h3_twopass_finalize_workflow(
+                latent_filename=staged_name,
+                prompt=prompt,
+                duration=duration,
+                fps=fps,
+                width=width,
+                height=height,
+                seed=seed,
+                denoise=denoise,
+                steps_override=steps_override,
+                upscale_scale=upscale_scale,
+                use_latent_upscaler=use_latent_upscaler,
+                first_frame_path=first_frame_path,
+                last_frame_path=last_frame_path,
+                turbo=turbo,
+                turbo_mode=turbo_mode,
+                extra_lora=extra_lora,
+                extra_lora_strength=extra_lora_strength,
+                refpacks=refpacks,
+                h3_chunk_ffn=h3_chunk_ffn,
+                h3_fused_mod=h3_fused_mod,
+                plato_key=plato_key,
+                image_mode=image_mode,
+                draft_id=draft_id,
+                crf=crf,
+                decode_audio=decode_audio,
+            )
+        except Exception as ex:
+            return False, f"Fehler beim Erstellen des Finalize-Workflows: {ex}"
+
+        if progress_callback:
+            progress_callback(10, "Reiht Pass-2-Finalize in ComfyUI ein...")
+        try:
+            prompt_id = self.queue_prompt(wf)
+            outputs = self.wait_for_completion(
+                prompt_id=prompt_id,
+                timeout=2400,
+                progress_callback=progress_callback,
+                cancel_check=cancel_check,
+            )
+        except Exception as ex:
+            return False, f"ComfyUI Finalize-Rendering fehlgeschlagen: {ex}"
+
+        video_item = None
+        for item in outputs or []:
+            if str(item.get("filename") or "").lower().endswith((".mp4", ".webm", ".mkv", ".mov")):
+                video_item = item
+                break
+        if not video_item:
+            return False, "Finalize beendet, aber kein finales Video erzeugt."
+
+        if progress_callback:
+            progress_callback(95, "Speichere finales Video...")
+        try:
+            if not self._download_comfy_artifact(video_item, dest_path):
+                return False, "Finales Video konnte nicht gespeichert werden."
+        except Exception as ex:
+            return False, f"Fehler beim Speichern des finalen Videos: {ex}"
+        return True, dest_path
+
+    def render_h3_twopass_redecode(
+        self,
+        draft_id: str,
+        latent_path: str,
+        dest_path: str,
+        fps: float = 24.0,
+        crf: int = 16,
+        plato_key: str = "",
+        decode_audio: bool = True,
+        configured_comfy_dir: str = "",
+        progress_callback: Optional[Callable[[int, str], None]] = None,
+        cancel_check: Optional[Callable[[], bool]] = None,
+    ) -> Tuple[bool, str]:
+        """Executes VAE-only redecode + export without any diffusion sampling."""
+        if not self.is_alive():
+            return False, "ComfyUI ist nicht erreichbar."
+        prereq = self.check_h3_twopass_prerequisites()
+        if not prereq["ok"]:
+            return False, f"Fehlende ComfyUI-Nodes für Redecode: {', '.join(prereq['missing_nodes'])}"
+
+        if progress_callback:
+            progress_callback(5, "Übertrage Latent für Redecode...")
+        ok_stage, staged_name = self.stage_latent_to_comfy(
+            latent_path, f"tA_h3tp_{draft_id}.latent", configured_comfy_dir=configured_comfy_dir
+        )
+        if not ok_stage:
+            return False, staged_name
+
+        try:
+            wf = self.build_h3_twopass_redecode_workflow(
+                latent_filename=staged_name,
+                fps=fps,
+                crf=crf,
+                draft_id=draft_id,
+                plato_key=plato_key,
+                decode_audio=decode_audio,
+            )
+        except Exception as ex:
+            return False, f"Fehler beim Erstellen des Redecode-Workflows: {ex}"
+
+        if progress_callback:
+            progress_callback(12, "Starte VAE-Redecode in ComfyUI (ohne Sampling)...")
+        try:
+            prompt_id = self.queue_prompt(wf)
+            outputs = self.wait_for_completion(
+                prompt_id=prompt_id,
+                timeout=1200,
+                progress_callback=progress_callback,
+                cancel_check=cancel_check,
+            )
+        except Exception as ex:
+            return False, f"ComfyUI Redecode fehlgeschlagen: {ex}"
+
+        video_item = None
+        for item in outputs or []:
+            if str(item.get("filename") or "").lower().endswith((".mp4", ".webm", ".mkv", ".mov")):
+                video_item = item
+                break
+        if not video_item:
+            return False, "Redecode beendet, aber kein Video erzeugt."
+
+        if progress_callback:
+            progress_callback(95, "Speichere neu dekodiertes Video...")
+        try:
+            if not self._download_comfy_artifact(video_item, dest_path):
+                return False, "Redecode-Video konnte nicht gespeichert werden."
+        except Exception as ex:
+            return False, f"Fehler beim Speichern des Redecode-Videos: {ex}"
+        return True, dest_path
+
+
 
 
 

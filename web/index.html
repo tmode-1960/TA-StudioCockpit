@@ -2060,6 +2060,55 @@
         </details>
         <div class="card-help-box" id="helpQuickRefPacks" hidden data-video-i18n-html="longHelpRefPacksHtml" style="margin-top:-6px; margin-bottom:12px;"></div>
 
+        <!-- Clean-Room MiniMax H3 Two-Pass (Draft -> Finalize / Redecode) -->
+        <details id="vm_quickTwoPassDetails" style="margin-top:8px; margin-bottom:12px; background:var(--panel-soft); border:1px solid var(--line); border-radius:10px; padding:10px 12px;">
+          <summary style="cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:8px; list-style:none;">
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span style="font-size:12px; font-weight:600; color:var(--accent);">🔁 H3 Two-Pass (Draft → Finalize / Redecode)</span>
+              <span id="vm_h3tpNodeBadge" style="font-size:10.5px; padding:2px 7px; border-radius:10px; background:rgba(148,163,184,0.16); color:var(--mute);">Prüfe...</span>
+            </div>
+            <span id="vm_h3tpStorageBadge" style="font-size:11px; color:var(--mute); font-family:Consolas, monospace;">0 Drafts · 0 MB</span>
+          </summary>
+          <div style="margin-top:10px; padding-top:10px; border-top:1px solid rgba(255,255,255,0.06); display:flex; flex-direction:column; gap:10px;">
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(115px, 1fr)); gap:8px;">
+              <label style="display:flex; flex-direction:column; gap:3px; font-size:11px; color:var(--mute);">
+                <span>Upscale (Pass 2)</span>
+                <select id="vm_h3tpScale" style="padding:4px 6px; font-size:11.5px;">
+                  <option value="1.0" selected>1.0× (nur Refine)</option>
+                  <option value="1.25">1.25×</option>
+                  <option value="1.5">1.5×</option>
+                  <option value="2.0">2.0×</option>
+                </select>
+              </label>
+              <label style="display:flex; flex-direction:column; gap:3px; font-size:11px; color:var(--mute);">
+                <span>Denoise (Pass 2)</span>
+                <input type="number" id="vm_h3tpDenoise" min="0.05" max="1.0" step="0.05" value="0.45" style="padding:4px 6px; font-size:11.5px;">
+              </label>
+              <label style="display:flex; flex-direction:column; gap:3px; font-size:11px; color:var(--mute);">
+                <span>Steps (optional)</span>
+                <input type="number" id="vm_h3tpSteps" min="0" max="100" step="1" placeholder="Auto" style="padding:4px 6px; font-size:11.5px;">
+              </label>
+              <label style="display:flex; flex-direction:column; gap:3px; font-size:11px; color:var(--mute);">
+                <span>Export-CRF</span>
+                <input type="number" id="vm_h3tpCrf" min="0" max="51" step="1" value="18" style="padding:4px 6px; font-size:11.5px;">
+              </label>
+            </div>
+            <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+              <label style="display:flex; align-items:center; gap:6px; font-size:11.5px; color:var(--mute); cursor:pointer;">
+                <input type="checkbox" id="vm_h3tpKeepDraftAudio">
+                <span>Draft-Audio bei Finalize behalten</span>
+              </label>
+              <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                <button type="button" class="btn-mini" id="vm_btnH3tpDraft" style="font-weight:600; border-color:var(--accent); color:var(--accent);">🧪 Draft (Pass 1)</button>
+                <button type="button" class="btn-mini" id="vm_btnH3tpRefresh" title="Draft-Liste aktualisieren">↻</button>
+                <button type="button" class="btn-mini" id="vm_btnH3tpCleanup" style="color:var(--warn, #f59e0b);" title="Ältere Drafts aufräumen (neueste 5 behalten)">🧹 Aufräumen</button>
+              </div>
+            </div>
+            <div id="vm_h3tpStatusLine" style="font-size:11px; color:var(--mute); display:none;"></div>
+            <div id="vm_h3tpDraftList" style="display:flex; flex-direction:column; gap:6px; max-height:240px; overflow-y:auto;"></div>
+          </div>
+        </details>
+
         <div class="generate-action-wrap" style="display:flex; flex-direction:column; gap:6px; margin-top:4px;">
           <button type="button" class="btn-generate" id="vm_btnRenderQuick">
             <div class="generate-progress-fill" id="vm_btnRenderQuickFill"></div>

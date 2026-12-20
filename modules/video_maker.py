@@ -929,6 +929,36 @@ def handle_get(handler, path: str, parsed) -> bool:
         })
         return True
 
+    elif path == "/api/video/h3_twopass/status":
+        comfy = _get_comfy()
+        online = comfy.is_alive()
+        prereq = comfy.check_h3_twopass_prerequisites() if online else {
+            "ok": False,
+            "missing_nodes": ["SaveLatent", "LoadLatent", "VAEDecode"],
+            "has_save_latent": False,
+            "has_load_latent": False,
+            "has_vae_decode": False,
+            "has_vae_decode_audio": False,
+            "has_latent_upscaler": False,
+            "has_latent_upscale_by": False,
+            "has_vhs_combine": False,
+            "has_create_video": False,
+        }
+        storage = _get_h3tp_storage_stats()
+        _send_json(handler, {
+            "ok": True,
+            "comfy_online": online,
+            **prereq,
+            "storage": storage,
+        })
+        return True
+
+    elif path == "/api/video/h3_twopass/drafts":
+        drafts = _list_h3tp_drafts()
+        storage = _get_h3tp_storage_stats(drafts)
+        _send_json(handler, {"ok": True, "drafts": drafts, "storage": storage})
+        return True
+
     return False
 
 
@@ -2420,6 +2450,238 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
             }, status=400)
             return True
         _send_json(handler, {"ok": True, "prompt": prompt_res, "provider": prov_used})
+        return True
+
+    elif path == "/api/video/h3_twopass/draft":
+        if active_job["is_running"]:
+            _send_json(handler, {"ok": False, "error": msg_job_running()}, status=400)
+            return True
+        if not _get_comfy().is_alive():
+            _send_json(handler, {"ok": False, "error": msg_comfy_offline()}, status=400)
+            return True
+
+        title = str(body.get("title") or "").strip()
+        prompt = str(body.get("prompt") or "").strip()
+        dialogue_text = str(body.get("dialogue_text") or body.get("dialogue") or "").strip()
+        dialogue_lang = str(body.get("dialogue_lang") or "German").strip()
+        image_mode = str(body.get("image_mode") or "first_frame").strip().lower()
+        first_frame = resolve_image_file(body.get("first_frame"))
+        last_frame = resolve_image_file(body.get("last_frame"))
+        if dialogue_text:
+            try:
+                from .video_comfy import format_h3_structured_prompt
+                prompt = format_h3_structured_prompt(
+                    visual_prompt=prompt,
+                    has_first_image=bool(first_frame),
+                    has_second_image=bool(last_frame),
+                    dialogue_text=dialogue_text,
+                    dialogue_lang=dialogue_lang,
+                    is_reference_image=(image_mode == "reference"),
+                )
+            except Exception:
+                prompt = f"{prompt} <d>[{dialogue_lang}] {dialogue_text}</d>".strip()
+
+        resolution = str(body.get("resolution") or "480p").strip()
+        width, height = _h3tp_resolution_dims(resolution)
+        fps = max(1, min(60, int(body.get("fps") or 24)))
+        duration = max(0.5, min(60.0, float(body.get("duration") or 4.0)))
+        seed = int(body.get("seed") if body.get("seed") is not None else 424242)
+        turbo = bool(body.get("turbo", True))
+        turbo_mode = str(body.get("turbo_mode") or "").strip()
+        preview_crf = max(0, min(51, int(body.get("preview_crf") if body.get("preview_crf") is not None else 26)))
+        steps_raw = body.get("steps")
+        steps_override = int(steps_raw) if steps_raw not in (None, "", 0, "0") else None
+        plato_key = str(body.get("plato_key") or "").strip()
+        refpacks = body.get("refpacks") or []
+        h3_chunk_ffn = bool(body.get("h3_chunk_ffn", False))
+        h3_fused_mod = bool(body.get("h3_fused_mod", False))
+
+        raw_id = body.get("draft_id") or f"tp_{int(time.time())}_{random.randint(100, 999)}"
+        draft_id = _sanitize_h3tp_id(raw_id)
+
+        active_job["is_running"] = True
+        active_job["type"] = "h3_twopass_draft"
+        active_job["stage"] = f"H3 Two-Pass Draft ({draft_id})..."
+        active_job["error"] = None
+        active_job["cancel_requested"] = False
+        active_job["start_time"] = time.time()
+        active_job["progress_pct"] = 0
+        active_job["elapsed_sec"] = 0
+        active_job["duration_formatted"] = ""
+        active_job["output_file"] = None
+
+        threading.Thread(
+            target=_h3tp_draft_worker,
+            kwargs={
+                "draft_id": draft_id,
+                "title": title or draft_id,
+                "prompt": prompt,
+                "duration": duration,
+                "fps": fps,
+                "resolution": resolution,
+                "width": width,
+                "height": height,
+                "seed": seed,
+                "first_frame": first_frame,
+                "last_frame": last_frame,
+                "turbo": turbo,
+                "turbo_mode": turbo_mode,
+                "refpacks": refpacks,
+                "h3_chunk_ffn": h3_chunk_ffn,
+                "h3_fused_mod": h3_fused_mod,
+                "plato_key": plato_key,
+                "image_mode": image_mode,
+                "preview_crf": preview_crf,
+                "steps_override": steps_override,
+            },
+            daemon=True,
+        ).start()
+        _send_json(handler, {"ok": True, "draft_id": draft_id, "message": "Two-Pass Draft gestartet."})
+        return True
+
+    elif path == "/api/video/h3_twopass/finalize":
+        if active_job["is_running"]:
+            _send_json(handler, {"ok": False, "error": msg_job_running()}, status=400)
+            return True
+        if not _get_comfy().is_alive():
+            _send_json(handler, {"ok": False, "error": msg_comfy_offline()}, status=400)
+            return True
+
+        draft_id = _sanitize_h3tp_id(body.get("draft_id") or "")
+        meta = _load_h3tp_meta(draft_id)
+        if not meta:
+            _send_json(handler, {"ok": False, "error": f"Draft '{draft_id}' nicht gefunden."}, status=404)
+            return True
+        latent_path = os.path.join(_h3tp_draft_dir(draft_id), "pass1.latent")
+        if not os.path.isfile(latent_path):
+            _send_json(handler, {"ok": False, "error": f"Pass-1-Latent für '{draft_id}' fehlt."}, status=404)
+            return True
+
+        denoise = max(0.05, min(1.0, float(body.get("denoise") if body.get("denoise") is not None else 0.45)))
+        upscale_scale = max(1.0, min(2.0, float(body.get("upscale_scale") if body.get("upscale_scale") is not None else 1.0)))
+        use_latent_upscaler = bool(body.get("use_latent_upscaler", True))
+        crf = max(0, min(51, int(body.get("crf") if body.get("crf") is not None else 19)))
+        keep_draft_audio = bool(body.get("keep_draft_audio", False))
+        steps_raw = body.get("steps")
+        steps_override = int(steps_raw) if steps_raw not in (None, "", 0, "0") else None
+        seed = int(body.get("seed") if body.get("seed") not in (None, "") else meta.get("seed", 424242))
+        prompt = str(body.get("prompt") if body.get("prompt") not in (None, "") else meta.get("prompt", "")).strip()
+        plato_key = str(body.get("plato_key") if body.get("plato_key") is not None else meta.get("plato_key", "")).strip()
+
+        active_job["is_running"] = True
+        active_job["type"] = "h3_twopass_finalize"
+        active_job["stage"] = f"H3 Two-Pass Finalize ({draft_id})..."
+        active_job["error"] = None
+        active_job["cancel_requested"] = False
+        active_job["start_time"] = time.time()
+        active_job["progress_pct"] = 0
+        active_job["elapsed_sec"] = 0
+        active_job["duration_formatted"] = ""
+        active_job["output_file"] = None
+
+        threading.Thread(
+            target=_h3tp_finalize_worker,
+            kwargs={
+                "draft_id": draft_id,
+                "meta": meta,
+                "latent_path": latent_path,
+                "prompt": prompt,
+                "seed": seed,
+                "denoise": denoise,
+                "steps_override": steps_override,
+                "upscale_scale": upscale_scale,
+                "use_latent_upscaler": use_latent_upscaler,
+                "crf": crf,
+                "keep_draft_audio": keep_draft_audio,
+                "plato_key": plato_key,
+            },
+            daemon=True,
+        ).start()
+        _send_json(handler, {"ok": True, "draft_id": draft_id, "message": "Two-Pass Finalize gestartet."})
+        return True
+
+    elif path == "/api/video/h3_twopass/redecode":
+        if active_job["is_running"]:
+            _send_json(handler, {"ok": False, "error": msg_job_running()}, status=400)
+            return True
+        if not _get_comfy().is_alive():
+            _send_json(handler, {"ok": False, "error": msg_comfy_offline()}, status=400)
+            return True
+
+        draft_id = _sanitize_h3tp_id(body.get("draft_id") or "")
+        meta = _load_h3tp_meta(draft_id)
+        if not meta:
+            _send_json(handler, {"ok": False, "error": f"Draft '{draft_id}' nicht gefunden."}, status=404)
+            return True
+        latent_path = os.path.join(_h3tp_draft_dir(draft_id), "pass1.latent")
+        if not os.path.isfile(latent_path):
+            _send_json(handler, {"ok": False, "error": f"Pass-1-Latent für '{draft_id}' fehlt."}, status=404)
+            return True
+
+        crf = max(0, min(51, int(body.get("crf") if body.get("crf") is not None else 16)))
+        fps = float(body.get("fps") if body.get("fps") not in (None, "") else meta.get("fps", 24.0))
+        plato_key = str(body.get("plato_key") if body.get("plato_key") is not None else meta.get("plato_key", "")).strip()
+
+        active_job["is_running"] = True
+        active_job["type"] = "h3_twopass_redecode"
+        active_job["stage"] = f"H3 Two-Pass Redecode ({draft_id})..."
+        active_job["error"] = None
+        active_job["cancel_requested"] = False
+        active_job["start_time"] = time.time()
+        active_job["progress_pct"] = 0
+        active_job["elapsed_sec"] = 0
+        active_job["duration_formatted"] = ""
+        active_job["output_file"] = None
+
+        threading.Thread(
+            target=_h3tp_redecode_worker,
+            kwargs={
+                "draft_id": draft_id,
+                "meta": meta,
+                "latent_path": latent_path,
+                "fps": fps,
+                "crf": crf,
+                "plato_key": plato_key,
+            },
+            daemon=True,
+        ).start()
+        _send_json(handler, {"ok": True, "draft_id": draft_id, "message": "VAE-Redecode gestartet."})
+        return True
+
+    elif path == "/api/video/h3_twopass/delete":
+        draft_id = _sanitize_h3tp_id(body.get("draft_id") or "")
+        if not draft_id:
+            _send_json(handler, {"ok": False, "error": "draft_id fehlt."}, status=400)
+            return True
+        delete_outputs = bool(body.get("delete_outputs", False))
+        ok_del, freed_bytes = _delete_h3tp_draft(draft_id, delete_outputs=delete_outputs)
+        if not ok_del:
+            _send_json(handler, {"ok": False, "error": f"Draft '{draft_id}' nicht gefunden."}, status=404)
+            return True
+        _send_json(handler, {
+            "ok": True,
+            "draft_id": draft_id,
+            "freed_bytes": freed_bytes,
+            "storage": _get_h3tp_storage_stats(),
+        })
+        return True
+
+    elif path == "/api/video/h3_twopass/cleanup":
+        max_age_days = body.get("max_age_days")
+        keep_latest = body.get("keep_latest")
+        max_age_val = float(max_age_days) if max_age_days not in (None, "") else None
+        keep_val = int(keep_latest) if keep_latest not in (None, "") else None
+        delete_all = bool(body.get("delete_all", False))
+        result = _cleanup_h3tp_drafts(
+            max_age_days=max_age_val,
+            keep_latest=keep_val,
+            delete_all=delete_all,
+        )
+        _send_json(handler, {
+            "ok": True,
+            **result,
+            "storage": _get_h3tp_storage_stats(),
+        })
         return True
 
     return False
@@ -4538,6 +4800,519 @@ def _render_obvpm_chain_worker(
                 shutil.rmtree(audio_slice_dir, ignore_errors=True)
             except Exception:
                 pass
+        active_job["is_running"] = False
+
+
+# ---------------------------------------------------------------------------
+# Clean-Room MiniMax H3 Two-Pass Latent Storage & Workers
+# ---------------------------------------------------------------------------
+
+_H3TP_RES_MAP = {
+    "480p": (832, 480),
+    "512x512": (512, 512),
+    "720p": (1280, 704),
+    "1080p": (1920, 1088),
+    "480p_portrait": (480, 832),
+    "720p_portrait": (704, 1280),
+    "1080p_portrait": (1088, 1920),
+    "480x832": (480, 832),
+    "720x1280": (704, 1280),
+    "1080x1920": (1088, 1920),
+}
+
+
+def _h3tp_resolution_dims(resolution: str) -> Tuple[int, int]:
+    return _H3TP_RES_MAP.get(str(resolution or "480p").strip().lower(), (832, 480))
+
+
+def _h3tp_root() -> str:
+    root = os.path.join(DATA_DIR, "h3_twopass")
+    os.makedirs(root, exist_ok=True)
+    return root
+
+
+def _sanitize_h3tp_id(raw_id: str) -> str:
+    cleaned = re.sub(r"[^A-Za-z0-9_-]", "_", str(raw_id or "").strip()).strip("_-")
+    return cleaned[:64] if cleaned else ""
+
+
+def _h3tp_draft_dir(draft_id: str) -> str:
+    safe = _sanitize_h3tp_id(draft_id)
+    if not safe:
+        raise ValueError("Invalid draft_id")
+    root = os.path.abspath(_h3tp_root())
+    target = os.path.abspath(os.path.join(root, safe))
+    if os.path.commonpath([root, target]) != root:
+        raise ValueError("Invalid draft path")
+    return target
+
+
+def _h3tp_meta_path(draft_id: str) -> str:
+    return os.path.join(_h3tp_draft_dir(draft_id), "meta.json")
+
+
+def _load_h3tp_meta(draft_id: str) -> Optional[dict]:
+    try:
+        mp = _h3tp_meta_path(draft_id)
+    except ValueError:
+        return None
+    if not os.path.isfile(mp):
+        return None
+    try:
+        with open(mp, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        return data if isinstance(data, dict) else None
+    except Exception:
+        return None
+
+
+def _save_h3tp_meta(draft_id: str, meta: dict) -> None:
+    d_dir = _h3tp_draft_dir(draft_id)
+    os.makedirs(d_dir, exist_ok=True)
+    _atomic_write_json(os.path.join(d_dir, "meta.json"), meta)
+
+
+def _dir_size_bytes(path: str) -> int:
+    total = 0
+    if not os.path.isdir(path):
+        return 0
+    for root, _dirs, files in os.walk(path):
+        for fn in files:
+            try:
+                total += os.path.getsize(os.path.join(root, fn))
+            except OSError:
+                pass
+    return total
+
+
+def _list_h3tp_drafts() -> List[dict]:
+    root = _h3tp_root()
+    drafts: List[dict] = []
+    if not os.path.isdir(root):
+        return drafts
+    for entry in os.listdir(root):
+        safe = _sanitize_h3tp_id(entry)
+        if not safe or safe != entry:
+            continue
+        d_dir = os.path.join(root, safe)
+        if not os.path.isdir(d_dir):
+            continue
+        meta = _load_h3tp_meta(safe)
+        latent_path = os.path.join(d_dir, "pass1.latent")
+        has_latent = os.path.isfile(latent_path)
+        latent_bytes = os.path.getsize(latent_path) if has_latent else 0
+        total_bytes = _dir_size_bytes(d_dir)
+        item = dict(meta) if meta else {
+            "id": safe,
+            "title": safe,
+            "prompt": "",
+            "created_at": os.path.getmtime(d_dir),
+            "updated_at": os.path.getmtime(d_dir),
+        }
+        item["id"] = safe
+        item["has_latent"] = has_latent
+        item["latent_size_bytes"] = latent_bytes
+        item["latent_size_mb"] = round(latent_bytes / (1024 * 1024), 2)
+        item["total_size_bytes"] = total_bytes
+        item["total_size_mb"] = round(total_bytes / (1024 * 1024), 2)
+        drafts.append(item)
+    drafts.sort(key=lambda x: float(x.get("updated_at") or x.get("created_at") or 0), reverse=True)
+    return drafts
+
+
+def _get_h3tp_storage_stats(drafts: Optional[List[dict]] = None) -> dict:
+    items = drafts if drafts is not None else _list_h3tp_drafts()
+    total_bytes = sum(int(d.get("total_size_bytes") or 0) for d in items)
+    latent_bytes = sum(int(d.get("latent_size_bytes") or 0) for d in items)
+    return {
+        "draft_count": len(items),
+        "total_bytes": total_bytes,
+        "total_mb": round(total_bytes / (1024 * 1024), 2),
+        "latent_bytes": latent_bytes,
+        "latent_mb": round(latent_bytes / (1024 * 1024), 2),
+    }
+
+
+def _delete_h3tp_draft(draft_id: str, delete_outputs: bool = False) -> Tuple[bool, int]:
+    try:
+        d_dir = _h3tp_draft_dir(draft_id)
+    except ValueError:
+        return False, 0
+    if not os.path.isdir(d_dir):
+        return False, 0
+    freed = _dir_size_bytes(d_dir)
+    if delete_outputs:
+        meta = _load_h3tp_meta(draft_id) or {}
+        out_dir = os.path.abspath(get_output_dir())
+        for key in ("preview_file", "last_final_file", "last_redecode_file"):
+            fn = os.path.basename(str(meta.get(key) or "").strip())
+            if not fn:
+                continue
+            cand = os.path.abspath(os.path.join(out_dir, fn))
+            if os.path.commonpath([out_dir, cand]) == out_dir and os.path.isfile(cand):
+                try:
+                    freed += os.path.getsize(cand)
+                    os.remove(cand)
+                except OSError:
+                    pass
+    shutil.rmtree(d_dir, ignore_errors=True)
+    return True, freed
+
+
+def _cleanup_h3tp_drafts(
+    max_age_days: Optional[float] = None,
+    keep_latest: Optional[int] = None,
+    delete_all: bool = False,
+) -> dict:
+    drafts = _list_h3tp_drafts()
+    now = time.time()
+    deleted_ids: List[str] = []
+    freed_bytes = 0
+
+    for idx, d in enumerate(drafts):
+        should_delete = False
+        if delete_all:
+            should_delete = True
+        elif keep_latest is not None and idx >= max(0, int(keep_latest)):
+            should_delete = True
+        elif max_age_days is not None:
+            age_days = (now - float(d.get("updated_at") or d.get("created_at") or now)) / 86400.0
+            if age_days >= float(max_age_days):
+                should_delete = True
+
+        if should_delete:
+            ok_del, freed = _delete_h3tp_draft(d["id"], delete_outputs=False)
+            if ok_del:
+                deleted_ids.append(d["id"])
+                freed_bytes += freed
+
+    return {
+        "deleted_count": len(deleted_ids),
+        "deleted_ids": deleted_ids,
+        "freed_bytes": freed_bytes,
+        "freed_mb": round(freed_bytes / (1024 * 1024), 2),
+    }
+
+
+def _video_has_audio_stream(video_path: str) -> bool:
+    if not video_path or not os.path.isfile(video_path):
+        return False
+    try:
+        probe = subprocess.run(
+            ["ffprobe", "-v", "error", "-show_streams", "-select_streams", "a", "-of", "json", video_path],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            text=True,
+            timeout=20,
+            creationflags=NO_WINDOW_FLAG,
+        )
+        return bool(probe.stdout and '"codec_type": "audio"' in probe.stdout)
+    except Exception:
+        return False
+
+
+def _remux_audio_from_source(target_video: str, audio_source_video: str) -> Tuple[bool, str]:
+    """Replaces or adds the audio track on target_video from audio_source_video without re-encoding video."""
+    if not is_ffmpeg_available():
+        return False, "FFmpeg nicht verfügbar."
+    if not (os.path.isfile(target_video) and os.path.isfile(audio_source_video)):
+        return False, "Video- oder Audio-Quelldatei fehlt."
+    if not _video_has_audio_stream(audio_source_video):
+        return False, "Quell-Draft enthält keinen Audiostream."
+
+    tmp_out = f"{target_video}.remux.mp4"
+    cmd = [
+        "ffmpeg", "-y",
+        "-i", os.path.abspath(target_video),
+        "-i", os.path.abspath(audio_source_video),
+        "-map", "0:v:0",
+        "-map", "1:a:0",
+        "-c:v", "copy",
+        "-c:a", "aac",
+        "-b:a", "192k",
+        "-shortest",
+        os.path.abspath(tmp_out),
+    ]
+    try:
+        res = subprocess.run(
+            cmd,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.PIPE,
+            text=True,
+            timeout=180,
+            creationflags=NO_WINDOW_FLAG,
+        )
+        if res.returncode == 0 and os.path.isfile(tmp_out) and os.path.getsize(tmp_out) > 0:
+            os.replace(tmp_out, target_video)
+            return True, target_video
+        if os.path.isfile(tmp_out):
+            os.remove(tmp_out)
+        return False, (res.stderr or "FFmpeg Audio-Remux fehlgeschlagen.")[-240:]
+    except Exception as ex:
+        if os.path.isfile(tmp_out):
+            try:
+                os.remove(tmp_out)
+            except OSError:
+                pass
+        return False, str(ex)
+
+
+def _h3tp_draft_worker(
+    draft_id: str,
+    title: str,
+    prompt: str,
+    duration: float,
+    fps: int,
+    resolution: str,
+    width: int,
+    height: int,
+    seed: int,
+    first_frame: Optional[str],
+    last_frame: Optional[str],
+    turbo: bool,
+    turbo_mode: str,
+    refpacks: List[dict],
+    h3_chunk_ffn: bool,
+    h3_fused_mod: bool,
+    plato_key: str,
+    image_mode: str,
+    preview_crf: int,
+    steps_override: Optional[int],
+) -> None:
+    t_start = time.time()
+    try:
+        d_dir = _h3tp_draft_dir(draft_id)
+        os.makedirs(d_dir, exist_ok=True)
+        latent_path = os.path.join(d_dir, "pass1.latent")
+        preview_name = sanitize_video_title(f"{title}_draft", default_prefix="h3tp_draft")
+        preview_path = os.path.join(get_output_dir(), preview_name)
+
+        def _prog(pct: int, msg: str) -> None:
+            active_job["progress_pct"] = pct
+            active_job["stage"] = msg
+
+        ok, res = _get_comfy().render_h3_twopass_draft(
+            draft_id=draft_id,
+            prompt=prompt,
+            duration=duration,
+            fps=fps,
+            width=width,
+            height=height,
+            seed=seed,
+            preview_dest_path=preview_path,
+            latent_dest_path=latent_path,
+            first_frame_path=first_frame,
+            last_frame_path=last_frame,
+            turbo=turbo,
+            turbo_mode=turbo_mode,
+            refpacks=refpacks,
+            h3_chunk_ffn=h3_chunk_ffn,
+            h3_fused_mod=h3_fused_mod,
+            plato_key=plato_key,
+            image_mode=image_mode,
+            preview_crf=preview_crf,
+            steps_override=steps_override,
+            progress_callback=_prog,
+            cancel_check=lambda: bool(active_job.get("cancel_requested")),
+        )
+        elapsed_sec = round(time.time() - t_start, 1)
+        active_job["elapsed_sec"] = elapsed_sec
+        active_job["duration_formatted"] = f"{int(elapsed_sec // 60)} Min. {int(elapsed_sec % 60)} Sek." if elapsed_sec >= 60 else f"{int(elapsed_sec)} Sekunden"
+        if not ok:
+            active_job["error"] = res
+            active_job["stage"] = "error"
+            return
+
+        now = time.time()
+        meta = {
+            "id": draft_id,
+            "title": title,
+            "prompt": prompt,
+            "duration": duration,
+            "fps": fps,
+            "resolution": resolution,
+            "width": width,
+            "height": height,
+            "seed": seed,
+            "image_mode": image_mode,
+            "first_frame": first_frame or "",
+            "last_frame": last_frame or "",
+            "turbo": turbo,
+            "turbo_mode": turbo_mode,
+            "plato_key": plato_key,
+            "preview_crf": preview_crf,
+            "preview_file": preview_name,
+            "preview_url": f"/api/video/output/{preview_name}",
+            "last_final_file": "",
+            "last_final_url": "",
+            "last_redecode_file": "",
+            "last_redecode_url": "",
+            "created_at": now,
+            "updated_at": now,
+            "draft_elapsed_sec": elapsed_sec,
+            "stages": ["draft"],
+        }
+        _save_h3tp_meta(draft_id, meta)
+        active_job["progress_pct"] = 100
+        active_job["stage"] = "done"
+        active_job["output_file"] = f"/api/video/output/{preview_name}"
+    except Exception as ex:
+        active_job["error"] = str(ex)
+        active_job["stage"] = "error"
+    finally:
+        active_job["is_running"] = False
+
+
+def _h3tp_finalize_worker(
+    draft_id: str,
+    meta: dict,
+    latent_path: str,
+    prompt: str,
+    seed: int,
+    denoise: float,
+    steps_override: Optional[int],
+    upscale_scale: float,
+    use_latent_upscaler: bool,
+    crf: int,
+    keep_draft_audio: bool,
+    plato_key: str,
+) -> None:
+    t_start = time.time()
+    try:
+        out_name = sanitize_video_title(f"{meta.get('title') or draft_id}_final", default_prefix="h3tp_final")
+        out_path = os.path.join(get_output_dir(), out_name)
+        cfg_now = load_config()
+
+        def _prog(pct: int, msg: str) -> None:
+            active_job["progress_pct"] = pct
+            active_job["stage"] = msg
+
+        ok, res = _get_comfy().render_h3_twopass_finalize(
+            draft_id=draft_id,
+            latent_path=latent_path,
+            prompt=prompt,
+            duration=float(meta.get("duration") or 4.0),
+            fps=int(meta.get("fps") or 24),
+            width=int(meta.get("width") or 832),
+            height=int(meta.get("height") or 480),
+            seed=seed,
+            dest_path=out_path,
+            denoise=denoise,
+            steps_override=steps_override,
+            upscale_scale=upscale_scale,
+            use_latent_upscaler=use_latent_upscaler,
+            first_frame_path=meta.get("first_frame") or None,
+            last_frame_path=meta.get("last_frame") or None,
+            turbo=bool(meta.get("turbo", True)),
+            turbo_mode=str(meta.get("turbo_mode") or ""),
+            plato_key=plato_key,
+            image_mode=str(meta.get("image_mode") or "first_frame"),
+            crf=crf,
+            decode_audio=(not keep_draft_audio),
+            configured_comfy_dir=str(cfg_now.get("comfy_dir") or ""),
+            progress_callback=_prog,
+            cancel_check=lambda: bool(active_job.get("cancel_requested")),
+        )
+        elapsed_sec = round(time.time() - t_start, 1)
+        active_job["elapsed_sec"] = elapsed_sec
+        active_job["duration_formatted"] = f"{int(elapsed_sec // 60)} Min. {int(elapsed_sec % 60)} Sek." if elapsed_sec >= 60 else f"{int(elapsed_sec)} Sekunden"
+        if not ok:
+            active_job["error"] = res
+            active_job["stage"] = "error"
+            return
+
+        # Keep draft audio if requested, or fall back to draft audio when output is silent
+        preview_file = str(meta.get("preview_file") or "").strip()
+        preview_path = os.path.join(get_output_dir(), os.path.basename(preview_file)) if preview_file else ""
+        if preview_path and os.path.isfile(preview_path):
+            if keep_draft_audio or not _video_has_audio_stream(out_path):
+                _remux_audio_from_source(out_path, preview_path)
+
+        meta = dict(meta)
+        meta["updated_at"] = time.time()
+        meta["last_final_file"] = out_name
+        meta["last_final_url"] = f"/api/video/output/{out_name}"
+        meta["last_final_crf"] = crf
+        meta["last_final_denoise"] = denoise
+        meta["last_final_upscale_scale"] = upscale_scale
+        stages = list(meta.get("stages") or [])
+        if "finalize" not in stages:
+            stages.append("finalize")
+        meta["stages"] = stages
+        _save_h3tp_meta(draft_id, meta)
+
+        active_job["progress_pct"] = 100
+        active_job["stage"] = "done"
+        active_job["output_file"] = f"/api/video/output/{out_name}"
+    except Exception as ex:
+        active_job["error"] = str(ex)
+        active_job["stage"] = "error"
+    finally:
+        active_job["is_running"] = False
+
+
+def _h3tp_redecode_worker(
+    draft_id: str,
+    meta: dict,
+    latent_path: str,
+    fps: float,
+    crf: int,
+    plato_key: str,
+) -> None:
+    t_start = time.time()
+    try:
+        out_name = sanitize_video_title(f"{meta.get('title') or draft_id}_redecode_crf{crf}", default_prefix="h3tp_redecode")
+        out_path = os.path.join(get_output_dir(), out_name)
+        cfg_now = load_config()
+
+        def _prog(pct: int, msg: str) -> None:
+            active_job["progress_pct"] = pct
+            active_job["stage"] = msg
+
+        ok, res = _get_comfy().render_h3_twopass_redecode(
+            draft_id=draft_id,
+            latent_path=latent_path,
+            dest_path=out_path,
+            fps=fps,
+            crf=crf,
+            plato_key=plato_key,
+            decode_audio=True,
+            configured_comfy_dir=str(cfg_now.get("comfy_dir") or ""),
+            progress_callback=_prog,
+            cancel_check=lambda: bool(active_job.get("cancel_requested")),
+        )
+        elapsed_sec = round(time.time() - t_start, 1)
+        active_job["elapsed_sec"] = elapsed_sec
+        active_job["duration_formatted"] = f"{int(elapsed_sec // 60)} Min. {int(elapsed_sec % 60)} Sek." if elapsed_sec >= 60 else f"{int(elapsed_sec)} Sekunden"
+        if not ok:
+            active_job["error"] = res
+            active_job["stage"] = "error"
+            return
+
+        # Fallback to draft audio if VAEDecodeAudio was unavailable or produced no stream
+        preview_file = str(meta.get("preview_file") or "").strip()
+        preview_path = os.path.join(get_output_dir(), os.path.basename(preview_file)) if preview_file else ""
+        if preview_path and os.path.isfile(preview_path) and not _video_has_audio_stream(out_path):
+            _remux_audio_from_source(out_path, preview_path)
+
+        meta = dict(meta)
+        meta["updated_at"] = time.time()
+        meta["last_redecode_file"] = out_name
+        meta["last_redecode_url"] = f"/api/video/output/{out_name}"
+        meta["last_redecode_crf"] = crf
+        stages = list(meta.get("stages") or [])
+        if "redecode" not in stages:
+            stages.append("redecode")
+        meta["stages"] = stages
+        _save_h3tp_meta(draft_id, meta)
+
+        active_job["progress_pct"] = 100
+        active_job["stage"] = "done"
+        active_job["output_file"] = f"/api/video/output/{out_name}"
+    except Exception as ex:
+        active_job["error"] = str(ex)
+        active_job["stage"] = "error"
+    finally:
         active_job["is_running"] = False
 
 

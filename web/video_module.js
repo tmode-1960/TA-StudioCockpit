@@ -7332,6 +7332,296 @@ async function renderMorphClip() {
     }
   });
 
+  // -------------------------------------------------------------------------
+  // Clean-Room MiniMax H3 Two-Pass (Draft -> Finalize / Redecode) UI Logic
+  // -------------------------------------------------------------------------
+  let _h3tpStatus = null;
+  let _h3tpDrafts = [];
+  let _h3tpPollTimer = null;
+
+  function _h3tpSetStatusLine(msg, isError = false) {
+    const el = vmGetEl("h3tpStatusLine");
+    if (!el) return;
+    if (!msg) {
+      el.style.display = "none";
+      el.textContent = "";
+      return;
+    }
+    el.style.display = "block";
+    el.style.color = isError ? "var(--danger, #f87171)" : "var(--accent2, #4ade80)";
+    el.textContent = msg;
+  }
+
+  function _h3tpRenderDrafts() {
+    const listEl = vmGetEl("h3tpDraftList");
+    const badgeEl = vmGetEl("h3tpStorageBadge");
+    if (badgeEl) {
+      const cnt = _h3tpDrafts.length;
+      const totalMb = _h3tpDrafts.reduce((acc, d) => acc + (Number(d.total_size_mb) || 0), 0);
+      badgeEl.textContent = `${cnt} Draft${cnt === 1 ? "" : "s"} · ${totalMb.toFixed(1)} MB`;
+    }
+    if (!listEl) return;
+    if (!_h3tpDrafts.length) {
+      listEl.innerHTML = `<div style="font-size:11px; color:var(--mute); padding:6px 4px;">Noch keine gespeicherten Pass-1-Drafts.</div>`;
+      return;
+    }
+    listEl.innerHTML = _h3tpDrafts.map((d) => {
+      const id = vmEscHtml(d.id);
+      const title = vmEscHtml(d.title || d.id);
+      const resLabel = vmEscHtml(d.resolution || `${d.width || "?"}×${d.height || "?"}`);
+      const dur = d.duration ? `${d.duration}s` : "";
+      const mb = (Number(d.latent_size_mb) || 0).toFixed(1);
+      const dt = d.updated_at ? new Date(d.updated_at * 1000).toLocaleString() : "";
+      const stages = Array.isArray(d.stages) ? d.stages.join(" → ") : "draft";
+      const previewLink = d.preview_url
+        ? `<a href="${vmEscHtml(d.preview_url)}" target="_blank" rel="noopener" style="font-size:10.5px; color:var(--accent2); text-decoration:none;">▶ Preview</a>`
+        : "";
+      const finalLink = d.last_final_url
+        ? `<a href="${vmEscHtml(d.last_final_url)}" target="_blank" rel="noopener" style="font-size:10.5px; color:#60a5fa; text-decoration:none;">★ Final</a>`
+        : "";
+      const redecodeLink = d.last_redecode_url
+        ? `<a href="${vmEscHtml(d.last_redecode_url)}" target="_blank" rel="noopener" style="font-size:10.5px; color:#c084fc; text-decoration:none;">◈ Redecode</a>`
+        : "";
+      return `
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:7px 9px; border-radius:8px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.06); flex-wrap:wrap;">
+          <div style="display:flex; flex-direction:column; gap:2px; min-width:160px; flex:1;">
+            <div style="font-size:12px; font-weight:600; color:var(--fg);">${title}</div>
+            <div style="font-size:10.5px; color:var(--mute);">${resLabel} · ${dur} · ${mb} MB Latent · ${vmEscHtml(stages)}${dt ? " · " + vmEscHtml(dt) : ""}</div>
+            <div style="display:flex; gap:10px; align-items:center;">${previewLink}${finalLink}${redecodeLink}</div>
+          </div>
+          <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
+            <button type="button" class="btn-mini" style="font-size:10.5px; padding:3px 7px;" onclick="h3tpRunFinalize('${id}')">✨ Finalize</button>
+            <button type="button" class="btn-mini" style="font-size:10.5px; padding:3px 7px;" onclick="h3tpRunRedecode('${id}')">◈ Redecode</button>
+            <button type="button" class="btn-mini" style="font-size:10.5px; padding:3px 7px; color:var(--danger, #f87171);" onclick="h3tpDeleteDraft('${id}')" title="Draft &amp; Latent löschen">🗑</button>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  async function refreshH3TwoPass() {
+    try {
+      const [sRes, dRes] = await Promise.all([
+        fetch("/api/video/h3_twopass/status"),
+        fetch("/api/video/h3_twopass/drafts"),
+      ]);
+      const sData = await sRes.json();
+      const dData = await dRes.json();
+      _h3tpStatus = sData;
+      _h3tpDrafts = Array.isArray(dData.drafts) ? dData.drafts : [];
+      const badge = vmGetEl("h3tpNodeBadge");
+      if (badge) {
+        if (!sData.comfy_online) {
+          badge.textContent = "ComfyUI offline";
+          badge.style.color = "var(--mute)";
+          badge.style.background = "rgba(148,163,184,0.16)";
+        } else if (sData.ok) {
+          badge.textContent = sData.has_latent_upscaler ? "Bereit · 3D Upscaler" : "Bereit";
+          badge.style.color = "#4ade80";
+          badge.style.background = "rgba(34,197,94,0.14)";
+        } else {
+          badge.textContent = `Fehlt: ${(sData.missing_nodes || []).join(", ")}`;
+          badge.style.color = "#f87171";
+          badge.style.background = "rgba(239,68,68,0.15)";
+        }
+      }
+      _h3tpRenderDrafts();
+    } catch (ex) {
+      _h3tpSetStatusLine(`Two-Pass Statusfehler: ${ex.message || ex}`, true);
+    }
+  }
+
+  function _h3tpStartJobPoll(label) {
+    if (_h3tpPollTimer) clearInterval(_h3tpPollTimer);
+    const pBox = vmGetEl("quickProgressBox");
+    const pBar = vmGetEl("quickProgressBar");
+    const pTitle = vmGetEl("quickProgressTitle");
+    const pStats = vmGetEl("quickProgressStats");
+    if (pBox) pBox.style.display = "block";
+    if (pTitle) pTitle.textContent = label;
+    _h3tpSetStatusLine(`${label} läuft...`);
+
+    _h3tpPollTimer = setInterval(async () => {
+      try {
+        const jr = await fetch("/api/video/jobs/active");
+        const j = await jr.json();
+        const pct = Math.max(0, Math.min(100, Number(j.progress_pct || 0)));
+        if (pBar) pBar.style.width = `${pct}%`;
+        if (pStats) pStats.textContent = `${pct}% · ${j.stage || ""}`;
+        if (!j.is_running) {
+          clearInterval(_h3tpPollTimer);
+          _h3tpPollTimer = null;
+          if (j.error) {
+            _h3tpSetStatusLine(`Fehler: ${j.error}`, true);
+            showToast(j.error, "error");
+          } else {
+            _h3tpSetStatusLine(`${label} fertig${j.duration_formatted ? " (" + j.duration_formatted + ")" : ""}.`);
+            if (j.output_file) {
+              try {
+                playClip(j.output_file, label);
+              } catch (_) {}
+            }
+          }
+          refreshH3TwoPass();
+        }
+      } catch (_) {}
+    }, 1200);
+  }
+
+  async function h3tpRunDraft() {
+    const prompt = (vmGetEl("quickPrompt")?.value || "").trim();
+    if (!prompt && !state?.quickClip?.first_frame) {
+      showToast("Bitte zuerst einen Prompt oder ein Startbild angeben.", "warning");
+      return;
+    }
+    const title = (vmGetEl("quickTitleInput")?.value || "").trim() || `h3tp_${Date.now()}`;
+    const resVal = vmGetEl("selResolution")?.value || "480p";
+    const fpsVal = parseInt(vmGetEl("selFps")?.value || "24", 10) || 24;
+    const durVal = parseFloat(vmGetEl("quickDuration")?.value || "4") || 4.0;
+    const stepsRaw = parseInt(vmGetEl("h3tpSteps")?.value || "0", 10);
+    const payload = {
+      title,
+      prompt,
+      dialogue_text: (vmGetEl("quickDialogueInput")?.value || "").trim(),
+      dialogue_lang: vmGetEl("selQuickDialogueLang")?.value || "German",
+      duration: durVal,
+      resolution: resVal,
+      fps: fpsVal,
+      seed: typeof getEffectiveVideoSeed === "function" ? getEffectiveVideoSeed() : 424242,
+      first_frame: state?.quickClip?.first_frame || null,
+      last_frame: state?.quickClip?.last_frame || null,
+      image_mode: state?.quickClip?.image_mode || "first_frame",
+      turbo: typeof isTurboMode === "function" ? isTurboMode() : true,
+      turbo_mode: typeof getTurboMode === "function" ? getTurboMode() : "",
+      refpacks: Array.isArray(state?.quickClip?.refpacks) ? state.quickClip.refpacks : [],
+      plato_key: typeof getH3PlatoKey === "function" ? getH3PlatoKey() : "",
+      steps: stepsRaw > 0 ? stepsRaw : null,
+      preview_crf: 26,
+      ...(typeof getH3MemPatchFlags === "function" ? getH3MemPatchFlags() : {}),
+    };
+    try {
+      const r = await fetch("/api/video/h3_twopass/draft", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const d = await r.json();
+      if (!r.ok || !d.ok) {
+        _h3tpSetStatusLine(d.error || "Draft konnte nicht gestartet werden.", true);
+        return;
+      }
+      _h3tpStartJobPoll(`Two-Pass Draft (${d.draft_id})`);
+    } catch (ex) {
+      _h3tpSetStatusLine(String(ex.message || ex), true);
+    }
+  }
+
+  async function h3tpRunFinalize(draftId) {
+    const scale = parseFloat(vmGetEl("h3tpScale")?.value || "1.0") || 1.0;
+    const denoise = parseFloat(vmGetEl("h3tpDenoise")?.value || "0.45") || 0.45;
+    const stepsRaw = parseInt(vmGetEl("h3tpSteps")?.value || "0", 10);
+    const crf = parseInt(vmGetEl("h3tpCrf")?.value || "18", 10);
+    const keepDraftAudio = !!vmGetEl("h3tpKeepDraftAudio")?.checked;
+    try {
+      const r = await fetch("/api/video/h3_twopass/finalize", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          draft_id: draftId,
+          upscale_scale: scale,
+          denoise,
+          steps: stepsRaw > 0 ? stepsRaw : null,
+          crf: Number.isFinite(crf) ? crf : 18,
+          keep_draft_audio: keepDraftAudio,
+          use_latent_upscaler: true,
+        }),
+      });
+      const d = await r.json();
+      if (!r.ok || !d.ok) {
+        _h3tpSetStatusLine(d.error || "Finalize konnte nicht gestartet werden.", true);
+        return;
+      }
+      _h3tpStartJobPoll(`Two-Pass Finalize (${draftId})`);
+    } catch (ex) {
+      _h3tpSetStatusLine(String(ex.message || ex), true);
+    }
+  }
+
+  async function h3tpRunRedecode(draftId) {
+    const crf = parseInt(vmGetEl("h3tpCrf")?.value || "16", 10);
+    try {
+      const r = await fetch("/api/video/h3_twopass/redecode", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          draft_id: draftId,
+          crf: Number.isFinite(crf) ? crf : 16,
+        }),
+      });
+      const d = await r.json();
+      if (!r.ok || !d.ok) {
+        _h3tpSetStatusLine(d.error || "Redecode konnte nicht gestartet werden.", true);
+        return;
+      }
+      _h3tpStartJobPoll(`Two-Pass Redecode (${draftId})`);
+    } catch (ex) {
+      _h3tpSetStatusLine(String(ex.message || ex), true);
+    }
+  }
+
+  async function h3tpDeleteDraft(draftId) {
+    try {
+      const r = await fetch("/api/video/h3_twopass/delete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ draft_id: draftId, delete_outputs: false }),
+      });
+      const d = await r.json();
+      if (!r.ok || !d.ok) {
+        _h3tpSetStatusLine(d.error || "Löschen fehlgeschlagen.", true);
+        return;
+      }
+      _h3tpSetStatusLine(`Draft '${draftId}' gelöscht.`);
+      refreshH3TwoPass();
+    } catch (ex) {
+      _h3tpSetStatusLine(String(ex.message || ex), true);
+    }
+  }
+
+  async function h3tpCleanupDrafts() {
+    try {
+      const r = await fetch("/api/video/h3_twopass/cleanup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ keep_latest: 5 }),
+      });
+      const d = await r.json();
+      if (!r.ok || !d.ok) {
+        _h3tpSetStatusLine(d.error || "Aufräumen fehlgeschlagen.", true);
+        return;
+      }
+      _h3tpSetStatusLine(`Aufräumen: ${d.deleted_count || 0} Draft(s) entfernt (${d.freed_mb || 0} MB frei).`);
+      refreshH3TwoPass();
+    } catch (ex) {
+      _h3tpSetStatusLine(String(ex.message || ex), true);
+    }
+  }
+
+  // Bind H3 Two-Pass buttons lazily when DOM is ready
+  const _bindH3tp = () => {
+    vmGetEl("btnH3tpDraft")?.addEventListener("click", h3tpRunDraft);
+    vmGetEl("btnH3tpRefresh")?.addEventListener("click", refreshH3TwoPass);
+    vmGetEl("btnH3tpCleanup")?.addEventListener("click", h3tpCleanupDrafts);
+    vmGetEl("quickTwoPassDetails")?.addEventListener("toggle", (ev) => {
+      if (ev.target && ev.target.open) refreshH3TwoPass();
+    });
+  };
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", _bindH3tp);
+  } else {
+    _bindH3tp();
+  }
+
   // Expose inline HTML onclick/onchange handlers from IIFE scope to window
   Object.assign(window, {
     deleteScene,
@@ -7357,5 +7647,9 @@ async function renderMorphClip() {
     restartComfyUI,
     cancelActiveRender,
     loadExtensions,
+    h3tpRunFinalize,
+    h3tpRunRedecode,
+    h3tpDeleteDraft,
+    refreshH3TwoPass,
   });
 })();
