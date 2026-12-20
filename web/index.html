@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>thomo.ART StudioCockpit v4.40 (FLEXMOD Edition)</title>
+  <title>thomo.ART StudioCockpit v4.41 (FLEXMOD Edition)</title>
   <link rel="icon" type="image/png" href="/logo.png?v=1.45">
   <link rel="icon" href="/favicon.ico?v=1.45">
   <script>
@@ -1815,13 +1815,14 @@
         
         <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:4px;">
           <span style="font-size:11px; color:var(--mute); font-weight:600;" data-video-i18n="longFramesSectionLabel">Start- / Endbild &amp; Bildmodus</span>
-          <button type="button" class="card-help-btn" data-help-target="helpLongFrames" data-video-i18n-title="helpBtnTitle" title="Hilfe zu diesem Bereich ein-/ausblenden" aria-expanded="false" aria-controls="helpLongFrames">?</button>
+          <button type="button" class="card-help-btn" data-help-target="helpQuickFrames" data-video-i18n-title="helpBtnTitle" title="Hilfe zu diesem Bereich ein-/ausblenden" aria-expanded="false" aria-controls="helpQuickFrames">?</button>
         </div>
-        <div class="card-help-box" id="helpLongFrames" hidden data-video-i18n-html="longHelpFramesHtml" style="margin-bottom:8px;"></div>
+        <div class="card-help-box" id="helpQuickFrames" hidden data-video-i18n-html="quickHelpFramesHtml" style="margin-bottom:8px;"></div>
         <div class="frame-slots" style="max-width:540px; margin-bottom:8px;">
           <div class="frame-box">
             <div class="frame-box-label">
               <span data-video-i18n="firstFrameLabel"></span>
+              <span class="h3-token-pill">&lt;Picture 1&gt; / &lt;Subject 1&gt;</span>
             </div>
             <div class="frame-dropzone" id="vm_quickFirstFrameDrop" style="height:220px;">
               <span style="font-size:11px; color:var(--mute);" data-video-i18n="dropImagePrompt"></span>
@@ -1857,38 +1858,81 @@
           <input type="text" id="vm_quickTitleInput" data-video-i18n-placeholder="videoTitlePlaceholder">
         </div>
         <div class="field">
-          <span data-video-i18n="quickPromptLabel"></span>
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:2px;">
+            <span data-video-i18n="quickPromptLabel"></span>
+            <button type="button" class="card-help-btn" data-help-target="helpQuickPrompt" data-video-i18n-title="helpBtnTitle" title="Hilfe zu diesem Bereich ein-/ausblenden" aria-expanded="false" aria-controls="helpQuickPrompt">?</button>
+          </div>
+          <div class="card-help-box" id="helpQuickPrompt" hidden data-video-i18n-html="longHelpPromptHtml"></div>
           <textarea id="vm_quickPrompt" rows="3" data-video-i18n-placeholder="quickPromptPlaceholder"></textarea>
+          <div class="h3-chip-row" aria-label="Prompt quick chips">
+            <span class="h3-chip-hint" data-video-i18n="longChipsLabel">Quick-Chips:</span>
+            <button type="button" class="h3-quick-chip" onclick="appendQuickPromptChip('Slow cinematic push-in')">Slow push-in</button>
+            <button type="button" class="h3-quick-chip" onclick="appendQuickPromptChip('Subtle camera orbit')">Subtle orbit</button>
+            <button type="button" class="h3-quick-chip" onclick="appendQuickPromptChip('Natural handheld camera motion')">Handheld</button>
+            <button type="button" class="h3-quick-chip" onclick="appendQuickPromptChip('Warm golden hour lighting')">Golden hour</button>
+            <button type="button" class="h3-quick-chip" onclick="appendQuickPromptChip('Vibrant neon night atmosphere')">Neon night</button>
+            <button type="button" class="h3-quick-chip" onclick="appendQuickPromptChip('Shallow depth of field, cinematic film grain')">Shallow DOF</button>
+            <span class="h3-token-pill" data-video-i18n-title="longTokenHintTip" title="Nutze @ref1 / <Picture 1> für das Startbild und das Dialogfeld für <d>...</d>">@ref1 / &lt;Picture 1&gt;</span>
+          </div>
         </div>
+
+        <div class="field" style="margin-bottom:8px;">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:2px;">
+            <span data-video-i18n="longAudioDialogueLabel">Audio-Modus &amp; Dialog</span>
+            <button type="button" class="card-help-btn" data-help-target="helpQuickDialogue" data-video-i18n-title="helpBtnTitle" title="Hilfe zu diesem Bereich ein-/ausblenden" aria-expanded="false" aria-controls="helpQuickDialogue">?</button>
+          </div>
+          <div class="card-help-box" id="helpQuickDialogue" hidden data-video-i18n-html="quickHelpDialogueHtml"></div>
+          <div class="scene-h3-row vm-long-h3-row" style="grid-template-columns: 1fr 1.6fr 0.7fr; margin: 2px 0 2px;">
+            <select id="vm_quickAudioMode" style="padding:5px 8px; font-size:11px; border-radius:6px; background:var(--bg); border:1px solid var(--line); color:var(--text);" data-video-i18n-title="longAudioModeLabel" title="Audio-Modus">
+              <option value="native" data-video-i18n="longAudioModeNative">🎙️ Nativer H3-Ton / Dialog</option>
+              <option value="auto" data-video-i18n="quickAudioModeAuto">✨ Auto Sound (Soundscape)</option>
+              <option value="bgm" data-video-i18n="longAudioModeBgm">🎶 Hintergrundmusik (Post-Mix)</option>
+              <option value="mute" data-video-i18n="longAudioModeMute">🔇 Stumm / ohne Audio</option>
+            </select>
+            <input type="text" id="vm_quickDialogueInput" data-video-i18n-placeholder="longDialoguePlaceholder" placeholder="Gesprochener Dialog <d>...</d> in diesem Take (optional)..." style="padding:5px 8px; font-size:11px; border-radius:6px; background:var(--bg); border:1px solid var(--line); color:var(--text);">
+            <select id="vm_selQuickDialogueLang" style="padding:4px 6px; font-size:11px; border-radius:6px; background:var(--bg); border:1px solid var(--line); color:var(--text);" data-video-i18n-title="lipsyncDialogueLangLabel" title="Gesprochene Sprache">
+              <option value="German">Deutsch</option>
+              <option value="English">English</option>
+              <option value="Auto">Auto</option>
+            </select>
+          </div>
+        </div>
+
         <div class="field">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
             <span data-video-i18n="quickDurationLabel"></span>
-            <div id="vm_quickDurationPresets" style="display:flex; gap:6px;">
-              <button type="button" class="duration-preset-btn" data-dur="3" onclick="setQuickDuration(3)">3s</button>
-              <button type="button" class="duration-preset-btn active" data-dur="5" onclick="setQuickDuration(5)">5s</button>
-              <button type="button" class="duration-preset-btn" data-dur="8" onclick="setQuickDuration(8)">8s</button>
-              <button type="button" class="duration-preset-btn" data-dur="10" onclick="setQuickDuration(10)">10s</button>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <div id="vm_quickDurationPresets" style="display:flex; gap:6px;">
+                <button type="button" class="duration-preset-btn" data-dur="3" onclick="setQuickDuration(3)">3s</button>
+                <button type="button" class="duration-preset-btn active" data-dur="5" onclick="setQuickDuration(5)">5s</button>
+                <button type="button" class="duration-preset-btn" data-dur="8" onclick="setQuickDuration(8)">8s</button>
+                <button type="button" class="duration-preset-btn" data-dur="10" onclick="setQuickDuration(10)">10s</button>
+              </div>
+              <button type="button" class="card-help-btn" data-help-target="helpQuickDuration" data-video-i18n-title="helpBtnTitle" title="Hilfe zu diesem Bereich ein-/ausblenden" aria-expanded="false" aria-controls="helpQuickDuration">?</button>
             </div>
           </div>
+          <div class="card-help-box" id="helpQuickDuration" hidden data-video-i18n-html="quickHelpDurationHtml"></div>
           <input type="number" id="vm_quickDuration" min="2" max="60" value="5" step="0.5">
         </div>
 
         <!-- Optionale Tonspur für Quick Clip -->
-        <div class="quick-audio-card" style="margin-top:12px; margin-bottom:12px; background:var(--panel2); border:1px solid var(--line); border-radius:8px; padding:10px 12px;">
+        <div id="vm_quickAudioCard" class="quick-audio-card" style="margin-top:12px; margin-bottom:12px; background:var(--panel2); border:1px solid var(--line); border-radius:8px; padding:10px 12px;">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
             <div>
-              <label class="check" style="margin:0; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
-                <input type="checkbox" id="vm_chkQuickAudio">
-                <span style="font-size:12px; font-weight:600; color:var(--accent);" data-video-i18n="quickAudioCheckbox">🎵 Auto Sound (automatisch passend zum Video)</span>
-              </label>
-              <div style="font-size:11px; color:var(--mute); margin-top:2px;" data-video-i18n="quickAudioHint">Wählt vollautomatisch eine passende Klangatmosphäre anhand deines Prompts.</div>
+              <div style="display:flex; align-items:center; gap:6px;">
+                <input type="checkbox" id="vm_chkQuickAudio" style="display:none;">
+                <span style="font-size:12px; font-weight:600; color:var(--accent);" data-video-i18n="longAudioHeading">🎵 Audio-Track &amp; Musik-Synchronisation</span>
+                <button type="button" class="card-help-btn" data-help-target="helpQuickAudioCard" data-video-i18n-title="helpBtnTitle" title="Hilfe zu diesem Bereich ein-/ausblenden" aria-expanded="false" aria-controls="helpQuickAudioCard">?</button>
+              </div>
+              <div id="vm_quickAudioModeHint" style="font-size:11px; color:var(--mute); margin-top:2px;" data-video-i18n="quickAudioHint">Wählt vollautomatisch eine passende Klangatmosphäre anhand deines Prompts.</div>
             </div>
-            <div style="display:flex; align-items:center; gap:8px;">
+            <div id="vm_quickAudioUploadActions" style="display:flex; align-items:center; gap:8px;">
               <span id="vm_quickAudioBadge" style="display:none; font-size:11px; padding:2px 8px; border-radius:12px; background:rgba(34,197,94,0.15); color:#4ade80; font-weight:600;"></span>
               <button type="button" class="btn-mini" id="vm_btnSelectQuickAudio" data-video-i18n="btnSelectQuickAudio">📂 Eigener Sound</button>
               <button type="button" class="btn-mini" id="vm_btnClearQuickAudio" style="display:none; color:var(--danger);" data-video-i18n-title="clearQuickAudioTip" title="Auf Auto-Sound zurücksetzen">✕</button>
             </div>
           </div>
+          <div class="card-help-box" id="helpQuickAudioCard" hidden data-video-i18n-html="quickHelpAudioHtml"></div>
           <input type="file" id="vm_quickAudioFileInput" accept="audio/*,.mp3,.wav,.flac,.ogg,.m4a" style="display:none;">
 
           <div id="vm_quickAudioControls" style="display:none; margin-top:10px; padding-top:8px; border-top:1px solid rgba(255,255,255,0.06);">
@@ -1931,12 +1975,16 @@
 
         <!-- Optionale BExplains RefPacks (Charakter, Outfit, Style) -->
         <details id="vm_quickRefPacksDetails" style="margin-top:8px; margin-bottom:12px; background:var(--panel2); border:1px solid var(--line); border-radius:8px; padding:8px 12px;">
-          <summary style="cursor:pointer; font-size:12px; font-weight:600; color:var(--accent); display:flex; align-items:center; justify-content:space-between;">
-            <span>🧩 RefPacks (Optional — Charakter, Outfit, Style)</span>
-            <span id="vm_quickRefPacksCountBadge" style="font-size:11px; color:var(--mute); font-weight:400;"></span>
+          <summary style="cursor:pointer; font-size:12px; font-weight:600; color:var(--accent); display:flex; align-items:center; justify-content:space-between; gap:8px;">
+            <span data-video-i18n="longRefPacksHeading">🧩 RefPacks (Optional — Charakter, Outfit, Style)</span>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span id="vm_quickRefPacksCountBadge" style="font-size:11px; color:var(--mute); font-weight:400;"></span>
+              <button type="button" class="card-help-btn" data-help-target="helpQuickRefPacks" onclick="event.preventDefault();" data-video-i18n-title="helpBtnTitle" title="Hilfe zu diesem Bereich ein-/ausblenden" aria-expanded="false" aria-controls="helpQuickRefPacks">?</button>
+            </div>
           </summary>
           <div id="vm_quickRefPacksBody" style="margin-top:10px; padding-top:8px; border-top:1px solid rgba(255,255,255,0.06);"></div>
         </details>
+        <div class="card-help-box" id="helpQuickRefPacks" hidden data-video-i18n-html="longHelpRefPacksHtml" style="margin-top:-6px; margin-bottom:12px;"></div>
 
         <div class="generate-action-wrap" style="display:flex; flex-direction:column; gap:6px; margin-top:4px;">
           <button type="button" class="btn-generate" id="vm_btnRenderQuick">
@@ -4615,7 +4663,7 @@
   <!-- Toast Notification Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="/app.js?v=4.40"></script>
+  <script src="/app.js?v=4.41"></script>
   <script src="/gif_module.js?v=0.79"></script>
   <script src="/gallery_module.js?v=6"></script>
   <script src="/video_module.js?v=1.00"></script>

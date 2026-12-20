@@ -1480,6 +1480,8 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
 
         title = body.get("title", "")
         prompt = body.get("prompt", "")
+        dialogue_text = str(body.get("dialogue_text") or body.get("dialogue") or "").strip()
+        dialogue_lang = str(body.get("dialogue_lang") or "German").strip()
         duration = float(body.get("duration", 5.0))
         resolution = body.get("resolution", "720p")
         fps = int(body.get("fps", 24))
@@ -1491,8 +1493,34 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
         audio_file = body.get("audio_file", "")
         audio_start = float(body.get("audio_start", 0.0))
         audio_volume = float(body.get("audio_volume", 1.0))
+        audio_mode = str(body.get("audio_mode") or "").strip().lower()
+        if audio_mode not in ("native", "auto", "bgm", "mute"):
+            if auto_sound and audio_file:
+                audio_mode = "bgm"
+            elif auto_sound:
+                audio_mode = "auto"
+            else:
+                audio_mode = "native"
         refpacks = body.get("refpacks") or []
         image_mode = str(body.get("image_mode") or "first_frame").strip().lower()
+
+        if dialogue_text:
+            try:
+                from .video_comfy import format_h3_structured_prompt
+                prompt = format_h3_structured_prompt(
+                    visual_prompt=prompt,
+                    has_first_image=bool(first_frame),
+                    has_second_image=bool(last_frame),
+                    dialogue_text=dialogue_text,
+                    dialogue_lang=dialogue_lang,
+                    is_reference_image=(image_mode == "reference"),
+                )
+            except Exception as ex:
+                print(f"[QuickClip] Dialogue formatting warning: {ex}")
+                if "<d>" not in dialogue_text:
+                    prompt = f"{prompt} <d>[{dialogue_lang}] {dialogue_text}</d>".strip()
+                else:
+                    prompt = f"{prompt} {dialogue_text}".strip()
         morph_mode = bool(body.get("morph_mode", False))
         lora_strength = float(body.get("lora_strength", 0.85))
         end_hold = max(0.0, min(5.0, float(body.get("end_hold", 0.0) or 0.0)))
@@ -1603,13 +1631,28 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
                     apply_end_frame_hold(out_path, end_hold)
 
                 used_sound_name = None
-                if auto_sound:
+                if audio_mode == "mute":
+                    if is_ffmpeg_available():
+                        temp_dir_mute = tempfile.mkdtemp(prefix="tavideo_quickmute_")
+                        temp_mute = os.path.join(temp_dir_mute, os.path.basename(out_path))
+                        try:
+                            res_mute = subprocess.run(
+                                ["ffmpeg", "-y", "-i", os.path.abspath(out_path), "-c:v", "copy", "-an", os.path.abspath(temp_mute)],
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120, creationflags=NO_WINDOW_FLAG
+                            )
+                            if res_mute.returncode == 0 and os.path.isfile(temp_mute) and os.path.getsize(temp_mute) > 0:
+                                shutil.move(temp_mute, os.path.abspath(out_path))
+                        except Exception as ex:
+                            print(f"[QuickClip] Mute strip warning: {ex}")
+                        finally:
+                            shutil.rmtree(temp_dir_mute, ignore_errors=True)
+                elif audio_mode in ("auto", "bgm"):
                     resolved_audio = None
-                    if audio_file:
+                    if audio_mode == "bgm" and audio_file:
                         resolved_audio = resolve_audio_file(audio_file)
                         if resolved_audio:
                             used_sound_name = os.path.basename(resolved_audio)
-                    else:
+                    elif audio_mode == "auto":
                         resolved_audio, mood_name = match_auto_soundscape(prompt)
                         if resolved_audio:
                             used_sound_name = f"Auto: {mood_name}"
@@ -1619,7 +1662,7 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
                             video_path=out_path,
                             audio_path=resolved_audio,
                             output_path=out_path,
-                            start_time=audio_start if audio_file else 0.0,
+                            start_time=audio_start if (audio_mode == "bgm" and audio_file) else 0.0,
                             volume=audio_volume,
                         )
                         if not ok_mix:

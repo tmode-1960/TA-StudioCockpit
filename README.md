@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v4.40 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.41 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -200,6 +200,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v4.41:**
+  * **Feature — VideoMaker Quick Clip Aligned with Long Clip (`modules/video_maker.py`, `web/index.html`, `web/video_module.js`):** Added Storyboard-Director-styled controls to Quick Clip matching Long Clip (without touching `render_scene()` / Storyboard): `<Picture 1>` pill, quick chips, separate `<d>...</d>` dialogue field + language selector, 4 audio modes (**Native H3 Audio**, **Auto Sound (Soundscape)**, **Background Music (Post-Mix)**, **Mute / No Audio**), persisted UI state, and bilingual `?` help buttons (also fixed the duplicate `helpLongFrames` ID).
+
 * **v4.40:**
   * **Feature — VideoMaker Long Clip Dialogue Field, Audio Modes & Quick Chips (`modules/video_maker.py`, `web/index.html`, `web/style.css`, `web/video_module.js`):** Added Storyboard-Director-styled controls to Long Clip: `<Picture 1>`/`<Picture 2>` token pills, clickable camera/lighting quick chips, a separate dialogue field (`<d>[Language] ...</d>` via `format_h3_structured_prompt()`), language selector, 4 explicit audio modes (**Native H3 Audio / Dialogue**, **Audio as Sync / Reference**, **Background Music (Post-Mix)**, **Mute / No Audio**) with dynamic audio-card hints, persisted UI state, and bilingual (DE/EN) inline `?` help buttons matching the Image module.
 
@@ -212,11 +215,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v4.37:**
   * **Fix — Preserve `extra_model_paths.yaml` Indentation for Plato's Keys (`server.py`):** Captured each section's actual key indentation (`key_indent`) and full multi-line block bounds in `_parse_extra_model_paths_yaml_text()`, used that indentation instead of hardcoded 2 spaces when adding `clip_projections` / `plato_keys` in `_resolve_plato_target_dir(..., ensure_yaml=True)` (fixing ComfyUI startup `ParserError`s on 4-/5-space configs), and added optional `yaml.safe_load()` validation before writing.
 
+<details>
+<summary>Older releases (v1.21 – v4.36)</summary>
+
 * **v4.36:**
   * **Fix — DiscordGIF Native Folder Picker Dialog (`web/gif_module.js`, `modules/discord_gif.py`):** Switched both `#btnGifSelectFolder` (GIF tab) and `#btnBrowseGifDir` (Settings) to the shared `GET /api/browse_folder` endpoint with `?initial=...` (matching all other Settings folder pickers), and updated `select_folder_dialog()` to prefer native `pywebview` / `tkinter` dialogs over the hidden PowerShell WinForms `FolderBrowserDialog` (now a last-resort fallback with error logging).
-
-<details>
-<summary>Older releases (v1.21 – v4.35)</summary>
 
 * **v4.35:**
   * **VideoMaker — Native Reference-to-Video (Ref2V) Mode for Character Sheets (`modules/video_comfy.py`, `modules/video_maker.py`, `web/index.html`, `web/video_module.js`):** Added an **Image mode** selector (**Start / End Frame (I2V)** vs. **Character / Subject Reference (Ref2V)**) in Quick Clip, Long Clip, and per scene in Director / Storyboard. Ref2V routes images uncropped into native `MiniMaxH3ReferenceToVideo` (even without audio or RefPacks) and sets `NGContextImage` / `shot_media` to `usage="reference"` / `role="reference"` in the Director so character sheets no longer appear as the opening frame. Persisted `image_mode` in UI state with DE/EN labels, hints, and live `<Picture 1>`/`<Picture 2>` tags.
