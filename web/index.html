@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>thomo.ART StudioCockpit v4.42 (FLEXMOD Edition)</title>
+  <title>thomo.ART StudioCockpit v4.43 (FLEXMOD Edition)</title>
   <link rel="icon" type="image/png" href="/logo.png?v=1.45">
   <link rel="icon" href="/favicon.ico?v=1.45">
   <script>
@@ -1584,11 +1584,13 @@
         <select id="vm_selResolution">
           <optgroup data-video-i18n-label="optgroupLandscape" label="Querformat (16:9)">
             <option value="480p" data-video-i18n="resEco480"></option>
+            <option value="544p" data-video-i18n="res544"></option>
             <option value="720p" data-video-i18n="res720"></option>
             <option value="1080p" data-video-i18n="res1080"></option>
           </optgroup>
           <optgroup data-video-i18n-label="optgroupPortrait" label="Hochformat (9:16 - Shorts / TikTok)">
             <option value="480p_portrait" data-video-i18n="resPortrait480"></option>
+            <option value="544p_portrait" data-video-i18n="resPortrait544"></option>
             <option value="720p_portrait" data-video-i18n="resPortrait720"></option>
             <option value="1080p_portrait" data-video-i18n="resPortrait1080"></option>
           </optgroup>
@@ -1636,6 +1638,13 @@
           <option value="quality" data-video-i18n="turboMode20Steps">🎬 Standard (20 Steps — Qualität)</option>
         </select>
       </div>
+      <div class="field" style="margin-top:6px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+          <span style="font-size:11px; color:var(--mute);" data-video-i18n="videoCrfLabel" title="H.264-Kompression: kleiner = schärfer &amp; größere Datei, größer = stärker komprimiert">Video-Qualität (CRF)</span>
+          <span class="value-badge" id="vm_videoCrfVal" style="font-size:10px;">16</span>
+        </div>
+        <input type="range" id="vm_videoCrf" min="12" max="24" step="1" value="16" style="width:100%;" title="12–15: sehr scharf (hohe Bitrate) · 16: empfohlen · 19+: kleiner, weicher">
+      </div>
       <div id="vm_h3MemPatchesBox" style="margin-top:8px; padding-top:8px; border-top:1px dashed var(--line); display:flex; flex-direction:column; gap:4px;">
         <label class="check" title="ComfyUI-sol-attn: Chunked MLP activations (saves peak VRAM, works without Triton)">
           <input type="checkbox" id="vm_chkH3ChunkFfn">
@@ -1644,6 +1653,11 @@
         <label class="check" title="ComfyUI-sol-attn: Fused AdaLN modulation (requires Triton runtime)">
           <input type="checkbox" id="vm_chkH3FusedMod">
           <span style="font-size:11px;" data-video-i18n="h3FusedModLabel">H3 Fused Modulation (Triton)</span>
+        </label>
+        <label class="check" id="vm_lblH3TemporalDesmear" style="opacity:0.55; cursor:not-allowed;" title="Optional (HyRo34 Minimax-H3-Temporal-Latent-Upscaler + Desmear v2 BF16): Reduziert Motion Blur &amp; Ghosting bei schnellen Bewegungen. Kann unter Models / Nodes per Klick installiert werden.">
+          <input type="checkbox" id="vm_chkH3TemporalDesmear" disabled>
+          <span style="font-size:11px;" data-video-i18n="h3TemporalDesmearLabel">H3 Temporal De-Smear v2 (Motion Blur ↓)</span>
+          <span class="value-badge" id="vm_h3TemporalDesmearBadge" style="font-size:9px; margin-left:auto; opacity:0.85;">Fehlt</span>
         </label>
         <div id="vm_platoKeyBox" style="margin-top:6px; padding-top:6px; border-top:1px dashed var(--line); display:flex; flex-direction:column; gap:5px;">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
@@ -1681,6 +1695,8 @@
     </div>
   </section>
 
+  <div class="col-resizer vm-col-resizer" id="vm_colResizer" title="Drag to resize · Double-click to reset" aria-label="Resize column"></div>
+
   <!-- Right Content Column -->
   <section class="col right">
     <nav class="tabs" id="vm_tabs">
@@ -1715,9 +1731,8 @@
       </div>
 
       <div class="storyboard-header" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:10px; flex-wrap:wrap;">
-        <div style="display:flex; align-items:center; gap:8px; flex:1; min-width:260px;">
+        <div style="display:flex; align-items:center; gap:8px;">
           <h2 style="margin:0; white-space:nowrap;" data-video-i18n="storyboardTitle"></h2>
-          <input type="text" id="vm_storyboardTitleInput" data-video-i18n-placeholder="videoTitlePlaceholder" style="flex:1; padding:5px 10px; font-size:12px; border-radius:6px; background:var(--bg); border:1px solid var(--border); color:var(--text);" data-video-i18n-title="videoTitleTip" title="Videotitel / Name für die Filmdatei">
           <button type="button" class="card-help-btn" data-help-target="helpSbControls" data-video-i18n-title="helpBtnTitle" title="Hilfe zu diesem Bereich ein-/ausblenden" aria-expanded="false" aria-controls="helpSbControls">?</button>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
@@ -1729,23 +1744,29 @@
           <button class="secondary" id="vm_btnClearScenes" data-video-i18n="clearAllScenes" data-video-i18n-title="clearAllScenesTip" title="Alle Szenen im Storyboard leeren">🗑️ Alle leeren</button>
           <button class="secondary" id="vm_btnAnimatic" data-video-i18n="btnAnimaticPreview"></button>
           <button class="secondary" id="vm_btnStitch" data-video-i18n="stitchAll"></button>
-          <div class="generate-action-wrap vm-storyboard-action-wrap" style="display:flex; flex-direction:column; gap:6px; min-width:220px;">
-            <button type="button" class="btn-generate" id="vm_btnRenderAll">
-              <div class="generate-progress-fill" id="vm_btnRenderAllFill"></div>
-              <span id="vm_btnRenderAllText" data-video-i18n="renderAll"></span>
-            </button>
-            <button type="button" class="btn-cancel-gen vm-btn-cancel-gen" id="vm_btnCancelStoryboard" style="display:none;" onclick="cancelActiveRender()" data-video-i18n-title="btnCancelRenderTip" title="Abbrechen">
-              <span class="icon">🛑</span>
-              <span data-video-i18n="btnCancelRender">✕ Abbrechen</span>
-            </button>
-          </div>
         </div>
       </div>
       <div class="card-help-box" id="helpSbControls" hidden data-video-i18n-html="sbHelpControlsHtml" style="margin-bottom:8px;"></div>
 
+      <div class="h3-storyboard-meta-bar" style="margin-bottom:8px;">
+        <span style="font-size:12px; color:var(--accent); font-weight:600; white-space:nowrap;" data-video-i18n="storyboardFilmTitleLabel">🎬 Filmtitel (.mp4):</span>
+        <input type="text" id="vm_storyboardTitleInput" data-video-i18n-placeholder="videoTitlePlaceholder" style="flex:1; padding:6px 10px; font-size:12px; border-radius:6px; background:var(--bg); border:1px solid var(--line); color:var(--text);" data-video-i18n-title="videoTitleTip" title="Videotitel / Name für die Filmdatei">
+      </div>
+
+      <div class="generate-action-wrap vm-storyboard-action-wrap">
+        <button type="button" class="btn-generate" id="vm_btnRenderAll">
+          <div class="generate-progress-fill" id="vm_btnRenderAllFill"></div>
+          <span id="vm_btnRenderAllText" data-video-i18n="renderAll"></span>
+        </button>
+        <button type="button" class="btn-cancel-gen vm-btn-cancel-gen" id="vm_btnCancelStoryboard" style="display:none;" onclick="cancelActiveRender()" data-video-i18n-title="btnCancelRenderTip" title="Abbrechen">
+          <span class="icon">🛑</span>
+          <span data-video-i18n="btnCancelRender">✕ Abbrechen</span>
+        </button>
+      </div>
+
       <div class="h3-storyboard-meta-bar">
         <span style="font-size:12px; color:var(--accent); font-weight:600; white-space:nowrap;" data-video-i18n="storyboardMusicStyleLabel"></span>
-        <input type="text" id="vm_storyboardMusicStyleInput" data-video-i18n-placeholder="storyboardMusicStylePlaceholder" style="flex:1; padding:5px 10px; font-size:12px; border-radius:6px; background:var(--bg); border:1px solid var(--border); color:var(--text);">
+        <input type="text" id="vm_storyboardMusicStyleInput" data-video-i18n-placeholder="storyboardMusicStylePlaceholder" style="flex:1; padding:5px 10px; font-size:12px; border-radius:6px; background:var(--bg); border:1px solid var(--line); color:var(--text);">
         <button type="button" class="card-help-btn" data-help-target="helpSbMusicStyle" data-video-i18n-title="helpBtnTitle" title="Hilfe zu diesem Bereich ein-/ausblenden" aria-expanded="false" aria-controls="helpSbMusicStyle">?</button>
       </div>
       <div class="card-help-box" id="helpSbMusicStyle" hidden data-video-i18n-html="sbHelpMusicStyleHtml" style="margin:6px 0 0 0;"></div>
@@ -1757,32 +1778,45 @@
             <span id="vm_obvpmToggleLabel">🔗 Nahtlose Latent-Kette (OBVPM Timeline)</span>
           </label>
           <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span id="vm_obvpmLastRenderBadge" style="display:none; font-size:11px; padding:2px 8px; border-radius:999px; border:1px solid rgba(167,139,250,0.35); background:rgba(167,139,250,0.10); color:var(--text); white-space:nowrap;"></span>
             <span id="vm_obvpmStatusBadge" style="font-size:11px; color:var(--mute);"></span>
             <button type="button" class="secondary" id="vm_btnObvpmOpenNodes" style="display:none; padding:3px 9px; font-size:11px;">🧩 Models → Nodes</button>
             <button type="button" class="card-help-btn" data-help-target="helpSbObvpm" data-video-i18n-title="helpBtnTitle" title="Hilfe zu diesem Bereich ein-/ausblenden" aria-expanded="false" aria-controls="helpSbObvpm">?</button>
           </div>
         </div>
         <div class="card-help-box" id="helpSbObvpm" hidden data-video-i18n-html="sbHelpObvpmHtml"></div>
-        <div id="vm_obvpmOptions" style="display:none; flex-direction:column; gap:8px; padding-top:4px; border-top:1px solid var(--border);">
+        <div id="vm_obvpmOptions" style="display:none; flex-direction:column; gap:8px; padding-top:4px; border-top:1px solid var(--line);">
           <div id="vm_obvpmRestartBanner" class="obvpm-restart-banner" style="display:none;" role="alert"></div>
           <div id="vm_obvpmConflictBox" style="display:none; font-size:11.5px; padding:6px 10px; border-radius:6px; border:1px solid rgba(245,158,11,0.45); background:rgba(245,158,11,0.08); color:var(--text);"></div>
           <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
             <label style="display:flex; align-items:center; gap:6px; font-size:11.5px; color:var(--mute);">
               <span id="vm_obvpmProjectLabel">Projekt:</span>
-              <input type="text" id="vm_obvpmProjectInput" placeholder="obvpm_film01" style="width:140px; padding:4px 8px; font-size:11.5px; border-radius:6px; background:var(--bg); border:1px solid var(--border); color:var(--text);">
+              <input type="text" id="vm_obvpmProjectInput" placeholder="obvpm_film01" style="width:140px; padding:4px 8px; font-size:11.5px; border-radius:6px; background:var(--bg); border:1px solid var(--line); color:var(--text);">
             </label>
             <label style="display:flex; align-items:center; gap:5px; font-size:11.5px; color:var(--mute);" title="39 Frames ≈ 1,6 s Overlap → 8 s ergeben ~6,4 s neues Material">
               <span>Overlap:</span>
-              <input type="number" id="vm_obvpmOverlapInput" value="39" min="5" max="97" step="1" style="width:58px; padding:4px 6px; font-size:11.5px; border-radius:6px; background:var(--bg); border:1px solid var(--border); color:var(--text);">
+              <input type="number" id="vm_obvpmOverlapInput" value="39" min="5" max="97" step="1" style="width:58px; padding:4px 6px; font-size:11.5px; border-radius:6px; background:var(--bg); border:1px solid var(--line); color:var(--text);">
               <span id="vm_obvpmOverlapHint" style="font-size:11px; color:var(--mute);">fr (~1,6 s)</span>
             </label>
             <label style="display:flex; align-items:center; gap:5px; font-size:11.5px; color:var(--mute); cursor:pointer;">
               <input type="checkbox" id="vm_obvpmPrefer4Step" checked style="accent-color:var(--accent);">
               <span id="vm_obvpm4StepLabel">4-Step Turbo bevorzugt</span>
             </label>
+            <label id="vm_obvpmPddAccWrap" style="display:flex; align-items:center; gap:5px; font-size:11.5px; color:var(--mute); cursor:not-allowed; opacity:0.55;" title="Node fehlt — unter Models / Nodes per Klick installierbar (ComfyUI-MiniMax-H3-PDD-Acc).">
+              <input type="checkbox" id="vm_obvpmPddAcc" disabled style="accent-color:var(--accent);">
+              <span id="vm_obvpmPddAccLabel">PDD Acc 8-Step</span>
+            </label>
             <label style="display:flex; align-items:center; gap:5px; font-size:11.5px; color:var(--mute); cursor:pointer;">
               <input type="checkbox" id="vm_obvpmRandomSeed" style="accent-color:var(--accent);">
               <span id="vm_obvpmRandomSeedLabel">Zufalls-Seed pro Szene</span>
+            </label>
+            <label style="display:flex; align-items:center; gap:5px; font-size:11.5px; color:var(--mute); cursor:pointer;" title="Wenn aus, laufen Extend-Szenen ohne eigenes Bild rein über das .mctx-Latent weiter (verhindert Rücksprünge zum Szene-1-Bild).">
+              <input type="checkbox" id="vm_obvpmReuseScene1Ref" style="accent-color:var(--accent);">
+              <span id="vm_obvpmReuseScene1RefLabel">Szene-1-Bild in Extends wiederverwenden</span>
+            </label>
+            <label style="display:flex; align-items:center; gap:5px; font-size:11.5px; color:var(--mute); cursor:pointer;" title="Szenen-Dauern als Netto-Dauer behandeln: ab Szene 2 wird der Overlap automatisch addiert (z. B. 5 × 6 s → 30 s Film).">
+              <input type="checkbox" id="vm_obvpmNetDurations" style="accent-color:var(--accent);">
+              <span id="vm_obvpmNetDurationsLabel">Netto-Dauer (Auto-Overlap)</span>
             </label>
           </div>
           <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
@@ -1790,13 +1824,38 @@
               <input type="checkbox" id="vm_obvpmResume" style="accent-color:var(--accent);">
               <span id="vm_obvpmResumeLabel">Fortsetzen (Resume)</span>
             </label>
-            <select id="vm_obvpmProjectSelect" style="max-width:200px; padding:4px 8px; font-size:11.5px; border-radius:6px; background:var(--bg); border:1px solid var(--border); color:var(--text);"></select>
+            <select id="vm_obvpmProjectSelect" style="max-width:200px; padding:4px 8px; font-size:11.5px; border-radius:6px; background:var(--bg); border:1px solid var(--line); color:var(--text);"></select>
             <label style="display:flex; align-items:center; gap:5px; font-size:11.5px; color:var(--mute);">
               <span id="vm_obvpmStartSceneLabel">ab Szene:</span>
-              <input type="number" id="vm_obvpmStartSceneInput" value="1" min="1" step="1" style="width:52px; padding:4px 6px; font-size:11.5px; border-radius:6px; background:var(--bg); border:1px solid var(--border); color:var(--text);">
+              <input type="number" id="vm_obvpmStartSceneInput" value="1" min="1" step="1" style="width:52px; padding:4px 6px; font-size:11.5px; border-radius:6px; background:var(--bg); border:1px solid var(--line); color:var(--text);">
             </label>
             <button type="button" class="secondary" id="vm_btnObvpmExport" style="padding:4px 10px; font-size:11.5px;">📤 Export</button>
             <button type="button" class="secondary" id="vm_btnObvpmRefresh" style="padding:4px 8px; font-size:11.5px;" title="Status & Projekte neu laden">↻</button>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:6px; padding:7px 10px; border-radius:7px; background:var(--panel2); border:1px solid var(--line);">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <span id="vm_obvpmMasterAudioLabel" style="font-size:11.5px; font-weight:600; color:var(--accent);">🎵 Master-Audio (Lipsync):</span>
+                <span id="vm_obvpmMasterAudioBadge" style="display:none; font-size:11px; padding:2px 8px; border-radius:12px; background:rgba(34,197,94,0.15); color:#4ade80; font-weight:600;"></span>
+              </div>
+              <div style="display:flex; align-items:center; gap:6px;">
+                <button type="button" class="btn-mini" id="vm_btnSelectObvpmAudio" style="padding:3px 9px; font-size:11px;">📂 Audio wählen</button>
+                <button type="button" class="btn-mini" id="vm_btnClearObvpmAudio" style="display:none; color:var(--danger); padding:3px 7px; font-size:11px;" title="Master-Audio entfernen">✕</button>
+              </div>
+            </div>
+            <input type="file" id="vm_obvpmMasterAudioInput" accept="audio/*,.mp3,.wav,.flac,.ogg,.m4a" style="display:none;">
+            <div id="vm_obvpmMasterAudioControls" style="display:none; align-items:center; gap:10px; flex-wrap:wrap;">
+              <audio id="vm_obvpmMasterAudioPreview" controls style="flex:1; min-width:180px; height:30px;"></audio>
+              <label style="display:flex; align-items:center; gap:5px; font-size:11px; color:var(--mute);">
+                <span id="vm_obvpmAudioStartLabel">Start (s):</span>
+                <input type="number" id="vm_obvpmAudioStartInput" value="0" min="0" max="3600" step="0.5" style="width:62px; padding:3px 6px; font-size:11px; border-radius:6px; background:var(--bg); border:1px solid var(--line); color:var(--text);">
+              </label>
+              <label style="display:flex; align-items:center; gap:5px; font-size:11px; color:var(--mute); cursor:pointer;">
+                <input type="checkbox" id="vm_obvpmAudioReplaceFinal" checked style="accent-color:var(--accent);">
+                <span id="vm_obvpmAudioReplaceFinalLabel">Original-Audio am Ende unter das Video legen</span>
+              </label>
+            </div>
+            <div id="vm_obvpmMasterAudioHint" style="display:none; font-size:10.5px; color:var(--mute);"></div>
           </div>
           <div id="vm_obvpmTipLine">💡 Tipp: 8 s Extend liefert ~6,4 s neues Material (ideal für 11–16 Wörter Dialog). Quell-Clips &amp; .mctx bleiben für Resume/Export im ComfyUI-Output erhalten.</div>
         </div>
@@ -2572,9 +2631,9 @@
           <div class="field">
             <span data-video-i18n="upscaleTargetLabel">Zielauflösung</span>
             <select id="vm_selPostUpscaleTarget">
-              <option value="1080p" data-video-i18n="upscaleTarget1080">1080p Full HD (1920×1080)</option>
-              <option value="2k" selected data-video-i18n="upscaleTarget2k">2K QHD / 1440p (2560×1440 — YouTube)</option>
-              <option value="4k" data-video-i18n="upscaleTarget4k">4K UHD / 2160p (3840×2160)</option>
+              <option value="1080p" data-video-i18n="upscaleTarget1080">1080p Full HD (1920×1080 / 1080×1920)</option>
+              <option value="2k" selected data-video-i18n="upscaleTarget2k">2K QHD / 1440p (2560×1440 / 1440×2560 — YouTube)</option>
+              <option value="4k" data-video-i18n="upscaleTarget4k">4K UHD / 2160p (3840×2160 / 2160×3840)</option>
             </select>
           </div>
           <div class="field">
@@ -3843,11 +3902,10 @@
             </div>
           </div>
           <div id="ieRestartHint" style="display:none; margin-top:6px; padding:8px 10px; border-radius:6px; background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.45); color:#fbbf24; font-size:12px; font-weight:600;" data-i18n="ie_restart_hint">
-            ⚠️ Neues Modell heruntergeladen – bitte ComfyUI neu starten, damit es erkannt wird.
+            ⚠️ Neues Modell heruntergeladen – bitte ComfyUI oben über „ComfyUI neu starten“ neu starten, damit es erkannt wird.
           </div>
           <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:4px; align-items:center;">
             <button type="button" class="btn-action btn-highlight" id="ieBtnCheckModels" data-i18n="ie_btn_check_models">🔄 Status erneut prüfen</button>
-            <button type="button" class="btn-action" id="ieBtnRestartComfy" data-i18n="btn_restart_comfy">🔄 ComfyUI neu starten</button>
           </div>
         </div>
       </section>
@@ -4206,8 +4264,7 @@
       </div>
 
       <div class="mm-restart-banner" id="mmRestartBanner" style="display:none;">
-        <span id="mmRestartText" data-i18n="mm_restart_text">⚠️ ComfyUI-Neustart erforderlich, damit neue Modelle/Nodes geladen werden.</span>
-        <button type="button" class="btn-action mm-restart-btn" id="mmBtnRestartComfy" data-i18n="mm_btn_restart_comfy">🔄 ComfyUI jetzt neu starten</button>
+        <span id="mmRestartText" data-i18n="mm_restart_text">⚠️ ComfyUI-Neustart erforderlich, damit neue Modelle/Nodes geladen werden. Bitte oben auf „ComfyUI neu starten“ klicken.</span>
       </div>
 
       <div class="mm-subtabs" id="mmSubTabs">
@@ -4678,7 +4735,7 @@
   <!-- Toast Notification Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="/app.js?v=4.42"></script>
+  <script src="/app.js?v=4.43"></script>
   <script src="/gif_module.js?v=0.79"></script>
   <script src="/gallery_module.js?v=6"></script>
   <script src="/video_module.js?v=1.00"></script>

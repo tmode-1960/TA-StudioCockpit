@@ -1224,12 +1224,22 @@ class ComfyClient:
                 "required": False,
             },
             {
+                "id": "comfyui_obvpm",
+                "folder": "comfyui-obvpm",
+                "folder_aliases": ["comfyui-obvpm", "ComfyUI-obvpm"],
+                "title": "OBVPM Base (Required for OBVPM Timeline)",
+                "repo_url": "https://github.com/chanon/comfyui-obvpm.git",
+                "description": "Base pack (gates, bundles, presets) required by comfyui-obvpm-timeline compat.require() (no extra pip installs)" if is_en else "Basis-Pack (Gates, Bundles, Presets), wird von comfyui-obvpm-timeline über compat.require() benötigt (keine extra pip-Installs)",
+                "check_node": "ImageOptionalGate (obvpm)",
+                "required": False,
+            },
+            {
                 "id": "comfyui_obvpm_timeline",
                 "folder": "comfyui-obvpm-timeline",
                 "folder_aliases": ["comfyui-obvpm-timeline", "ComfyUI-obvpm-timeline"],
                 "title": "OBVPM H3 Timeline (Optional • Seamless Chains)",
                 "repo_url": "https://github.com/chanon/comfyui-obvpm-timeline.git",
-                "description": "Optional: Seamless MiniMax H3 scene chains via .mctx latent sidecars (video + audio, resume & export, no extra pip installs)" if is_en else "Optional: Nahtlose MiniMax-H3-Szenenketten via .mctx-Latent-Sidecars (Video + Audio, Resume & Export, keine extra pip-Installs)",
+                "description": "Optional: Seamless MiniMax H3 scene chains via .mctx latent sidecars (requires comfyui-obvpm)" if is_en else "Optional: Nahtlose MiniMax-H3-Szenenketten via .mctx-Latent-Sidecars (benötigt comfyui-obvpm)",
                 "check_node": "H3Timeline",
                 "required": False,
             },
@@ -1244,6 +1254,16 @@ class ComfyClient:
                 "required": False,
             },
             {
+                "id": "minimax_h3_temporal_latent_upscaler",
+                "folder": "Minimax-H3-Temporal-Latent-Upscaler",
+                "folder_aliases": ["Minimax-H3-Temporal-Latent-Upscaler", "minimax-h3-temporal-latent-upscaler"],
+                "title": "MiniMax H3 Temporal Upscaler v2 (De-Smear / De-Ghost, Optional)",
+                "repo_url": "https://github.com/HyRo34/Minimax-H3-Temporal-Latent-Upscaler.git",
+                "description": "Optional: Latent-space temporal upscaler v2 for reducing motion blur & ghosting on fast motion" if is_en else "Optional: Temporaler Latent-Upscaler v2 gegen Motion Blur & Ghosting bei schnellen Bewegungen",
+                "check_node": "MiniMaxH3TemporalUpscaler",
+                "required": False,
+            },
+            {
                 "id": "minimax_h3_turbo",
                 "folder": "ComfyUI-MiniMax-H3-Turbo",
                 "folder_aliases": ["ComfyUI-MiniMax-H3-Turbo", "comfyui-minimax-h3-turbo"],
@@ -1251,6 +1271,16 @@ class ComfyClient:
                 "repo_url": "https://github.com/Larryvrh/ComfyUI-MiniMax-H3-Turbo.git",
                 "description": "Optional: Turbo LoRA loader with low_vram switch for Larryvrh H3 turbo LoRAs" if is_en else "Optional: Turbo-LoRA-Loader mit low_vram-Schalter für Larryvrh H3-Turbo-LoRAs",
                 "check_node": "MiniMaxH3TurboLoRA",
+                "required": False,
+            },
+            {
+                "id": "minimax_h3_pdd_acc",
+                "folder": "ComfyUI-MiniMax-H3-PDD-Acc",
+                "folder_aliases": ["ComfyUI-MiniMax-H3-PDD-Acc", "comfyui-minimax-h3-pdd-acc"],
+                "title": "MiniMax H3 PDD-Acc 8-Step Loader (Optional)",
+                "repo_url": "https://github.com/Jalen-Brunson/ComfyUI-MiniMax-H3-PDD-Acc.git",
+                "description": "Optional: Native loader for official Alibaba-PAI MiniMax-H3 8-step PDD-Acc LoRAs (FL2VA & Ref2VA incl. head bank; models/pdd_acc/)" if is_en else "Optional: Nativer Loader für offizielle Alibaba-PAI MiniMax-H3 8-Step PDD-Acc LoRAs (FL2VA & Ref2VA inkl. Head-Bank; models/pdd_acc/)",
+                "check_node": "MiniMaxH3PDDAccApply",
                 "required": False,
             },
         ]
@@ -2858,11 +2888,13 @@ class ComfyClient:
 
         res_map = {
             "480p": (832, 480),
+            "544p": (960, 544),
             "512x512": (512, 512),
             "720p": (1280, 704),
             "1080p": (1920, 1088),
             # Portrait (9:16)
             "480p_portrait": (480, 832),
+            "544p_portrait": (544, 960),
             "720p_portrait": (704, 1280),
             "1080p_portrait": (1088, 1920),
             "480x832": (480, 832),
@@ -3553,7 +3585,10 @@ class ComfyClient:
                 "frame_rate": out_fps,
                 "format": "video/h264-mp4",
                 "filename_prefix": qc_prefix,
+                "pix_fmt": "yuv420p",
+                "crf": 19,
                 "save_metadata": True,
+                "trim_to_audio": False,
             }
             if out_audio_ref:
                 vhs_inputs["audio"] = out_audio_ref
@@ -3608,11 +3643,13 @@ class ComfyClient:
 
         res_map = {
             "480p": (832, 480),
+            "544p": (960, 544),
             "512x512": (512, 512),
             "720p": (1280, 704),
             "1080p": (1920, 1088),
             # Portrait (9:16)
             "480p_portrait": (480, 832),
+            "544p_portrait": (544, 960),
             "720p_portrait": (704, 1280),
             "1080p_portrait": (1088, 1920),
             "480x832": (480, 832),
@@ -3770,7 +3807,8 @@ class ComfyClient:
                 "-count_frames", "-show_entries", "stream=nb_read_frames,nb_frames,r_frame_rate",
                 "-of", "json", base_video_path,
             ]
-            pr = subprocess.run(probe_cmd, capture_output=True, text=True, timeout=30)
+            no_win = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
+            pr = subprocess.run(probe_cmd, capture_output=True, text=True, timeout=30, creationflags=no_win)
             if pr.returncode == 0:
                 pdata = json.loads(pr.stdout or "{}")
                 st = (pdata.get("streams") or [{}])[0]
@@ -3801,13 +3839,14 @@ class ComfyClient:
         try:
             anchor_first_t = max(0.0, (start_frame - 1) / tl_fps)
             anchor_last_t = max(anchor_first_t + 0.1, (start_frame + length_frames) / tl_fps)
+            no_win = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
             subprocess.run(
                 ["ffmpeg", "-y", "-ss", f"{anchor_first_t:.3f}", "-i", base_video_path, "-vframes", "1", ff_path],
-                capture_output=True, timeout=20,
+                capture_output=True, timeout=20, creationflags=no_win,
             )
             subprocess.run(
                 ["ffmpeg", "-y", "-ss", f"{anchor_last_t:.3f}", "-i", base_video_path, "-vframes", "1", lf_path],
-                capture_output=True, timeout=20,
+                capture_output=True, timeout=20, creationflags=no_win,
             )
             uploaded_video = self.upload_image(base_video_path)
             return self.render_native_quick_clip(
@@ -4173,7 +4212,10 @@ class ComfyClient:
                 "frame_rate": float(fps),
                 "format": "video/h264-mp4",
                 "filename_prefix": lc_prefix,
+                "pix_fmt": "yuv420p",
+                "crf": 19,
                 "save_metadata": True,
+                "trim_to_audio": False,
             }
             if video_audio_source:
                 vhs_inputs["audio"] = video_audio_source
@@ -4227,10 +4269,12 @@ class ComfyClient:
 
         res_map = {
             "480p": (832, 480),
+            "544p": (960, 544),
             "512x512": (512, 512),
             "720p": (1280, 704),
             "1080p": (1920, 1088),
             "480p_portrait": (480, 832),
+            "544p_portrait": (544, 960),
             "720p_portrait": (704, 1280),
             "1080p_portrait": (1088, 1920),
             "480x832": (480, 832),
@@ -4753,11 +4797,13 @@ class ComfyClient:
 
         res_map = {
             "480p": (864, 496),
+            "544p": (960, 544),
             "512x512": (512, 512),
             "720p": (1280, 720),
             "1080p": (1920, 1088),
             # Portrait (9:16)
             "480p_portrait": (496, 864),
+            "544p_portrait": (544, 960),
             "720p_portrait": (720, 1280),
             "1080p_portrait": (1088, 1920),
             "480x832": (480, 832),
@@ -5509,6 +5555,7 @@ class ComfyClient:
         dest_path: str,
         fps: int = 24,
         detail: float = 1.0,
+        crf: int = 16,
         progress_callback: Optional[Callable[[int, str], None]] = None,
         cancel_check: Optional[Callable[[], bool]] = None,
     ) -> Tuple[bool, str]:
@@ -5591,6 +5638,10 @@ class ComfyClient:
                     "loop_count": 0,
                     "filename_prefix": "tA_VideoMaker/RelayVSR",
                     "format": "video/h264-mp4",
+                    "pix_fmt": "yuv420p",
+                    "crf": max(0, min(51, int(crf))),
+                    "save_metadata": True,
+                    "trim_to_audio": False,
                     "pingpong": False,
                     "save_output": True,
                 },
@@ -5705,6 +5756,7 @@ class ComfyClient:
         dit_model: Optional[str] = None,
         blocks_to_swap: int = 15,
         batch_size: int = 5,
+        crf: int = 16,
         progress_callback: Optional[Callable[[int, str], None]] = None,
         cancel_check: Optional[Callable[[], bool]] = None,
     ) -> Tuple[bool, str]:
@@ -5807,6 +5859,10 @@ class ComfyClient:
                     "loop_count": 0,
                     "filename_prefix": "tA_VideoMaker/SeedVR2",
                     "format": "video/h264-mp4",
+                    "pix_fmt": "yuv420p",
+                    "crf": max(0, min(51, int(crf))),
+                    "save_metadata": True,
+                    "trim_to_audio": False,
                     "pingpong": False,
                     "save_output": True,
                 },
@@ -5900,9 +5956,10 @@ class ComfyClient:
         }
 
     def check_obvpm_prerequisites(self, configured_comfy_dir: str = "") -> dict:
-        """Checks whether comfyui-obvpm-timeline and core H3 nodes are active, plus conflict hints."""
+        """Checks whether comfyui-obvpm, comfyui-obvpm-timeline, and core H3 nodes are active, plus conflict hints."""
         is_en = str(self.lang or "de").lower().startswith("en")
         required_nodes = [
+            "ImageOptionalGate (obvpm)",
             "H3Timeline",
             "H3MCtxApplyPins",
             "H3TrimAndSaveVideoWithMCtx",
@@ -5912,9 +5969,25 @@ class ComfyClient:
             "VAEDecodeAudio",
         ]
         missing = [n for n in required_nodes if not self.check_node_exists(n)]
+        missing_packs = []
+        if "ImageOptionalGate (obvpm)" in missing:
+            missing_packs.append("comfyui-obvpm")
+        if any(n in missing for n in ("H3Timeline", "H3MCtxApplyPins", "H3TrimAndSaveVideoWithMCtx")):
+            missing_packs.append("comfyui-obvpm-timeline")
         has_result_preview = self.check_node_exists("H3ResultPreview")
         has_vram_headroom = self.check_node_exists("H3VramHeadroom")
         has_upscaler = self.check_node_exists("MinimaxH3LatentUpscaler3D")
+        has_temporal_upscaler = self.check_node_exists("MiniMaxH3TemporalUpscaler")
+        has_pdd_acc = self.check_node_exists("MiniMaxH3PDDAccApply")
+        pdd_acc_files: List[str] = []
+        if has_pdd_acc:
+            try:
+                pdd_schema = self._get_pdd_acc_node_info()
+                pdd_param, pdd_opts = self._extract_pdd_acc_file_options(pdd_schema)
+                if pdd_param:
+                    pdd_acc_files = pdd_opts
+            except Exception:
+                pass
         session_conflict = self.check_obvpm_session_conflicts()
 
         conflicts = []
@@ -5951,34 +6024,189 @@ class ComfyClient:
         return {
             "ok": len(missing) == 0,
             "missing_nodes": missing,
+            "missing_packs": missing_packs,
             "has_result_preview": has_result_preview,
             "has_vram_headroom": has_vram_headroom,
             "has_latent_upscaler": has_upscaler,
+            "has_temporal_upscaler": has_temporal_upscaler,
+            "has_pdd_acc": has_pdd_acc,
+            "pdd_acc_files": pdd_acc_files,
             "conflicts": conflicts,
             "session_conflict": session_conflict,
         }
 
-    def resolve_obvpm_turbo_lora(self, resolved: dict, prefer_4step: bool = True) -> Tuple[bool, str, int, str]:
-        """Selects the best installed Turbo LoRA compatible with standard LoraLoaderModelOnly.
+    def _get_pdd_acc_node_info(self) -> dict:
+        """Fetches live /object_info/MiniMaxH3PDDAccApply schema from ComfyUI."""
+        try:
+            data = self._obvpm_http_json("GET", "/object_info/MiniMaxH3PDDAccApply", timeout=6.0)
+            if isinstance(data, dict) and isinstance(data.get("MiniMaxH3PDDAccApply"), dict):
+                return data["MiniMaxH3PDDAccApply"]
+        except Exception:
+            pass
+        return {}
 
+    @staticmethod
+    def _extract_pdd_acc_file_options(node_info: dict) -> Tuple[str, List[str]]:
+        """Extracts the combo parameter name and available PDD-Acc filenames from node schema."""
+        if not isinstance(node_info, dict):
+            return "", []
+        inp = node_info.get("input") or {}
+        merged: List[Tuple[str, object]] = []
+        for grp in ("required", "optional"):
+            sec = inp.get(grp)
+            if isinstance(sec, dict):
+                merged.extend(sec.items())
+        preferred_names = ("pdd_file", "pdd_acc", "pdd_path", "lora_name", "acc_file", "file")
+        weight_exts = (".safetensors", ".pt", ".pth", ".ckpt", ".bin")
+        for pname in preferred_names:
+            for k, spec in merged:
+                if k.lower() == pname and isinstance(spec, (list, tuple)) and spec and isinstance(spec[0], list):
+                    return k, [str(v) for v in spec[0] if str(v).strip() and str(v).strip().lower() != "none" and str(v).strip().lower().endswith(weight_exts)]
+        for k, spec in merged:
+            kl = k.lower()
+            if ("pdd" in kl or "acc" in kl or "file" in kl) and isinstance(spec, (list, tuple)) and spec and isinstance(spec[0], list):
+                return k, [str(v) for v in spec[0] if str(v).strip() and str(v).strip().lower() != "none" and str(v).strip().lower().endswith(weight_exts)]
+        return "", []
+
+    def resolve_obvpm_pdd_acc(self, unet_name: str) -> Optional[dict]:
+        """Resolves live MiniMaxH3PDDAccApply config matching the chosen UNet family."""
+        if not self.check_node_exists("MiniMaxH3PDDAccApply"):
+            return None
+        info = self._get_pdd_acc_node_info()
+        if not info:
+            return None
+        param_name, files = self._extract_pdd_acc_file_options(info)
+        if not param_name or not files:
+            print("[OBVPM] MiniMaxH3PDDAccApply aktiv, aber keine PDD-Acc-Datei in ComfyUI/models/pdd_acc/ gefunden.")
+            return None
+
+        u_low = os.path.basename(str(unet_name or "")).lower()
+        is_fl2v = ("fl2v" in u_low or "fl2va" in u_low) and "hybrid" not in u_low
+        if is_fl2v:
+            cands = [
+                "minimax_h3_fl2va_pdd_acc_8step_comfyui.safetensors",
+                "MiniMax-H3-FL2VA-Acc-8Step.safetensors",
+                "fl2va",
+                "fl2v",
+            ]
+        else:
+            cands = [
+                "minimax_h3_ref2va_pdd_acc_8step_comfyui.safetensors",
+                "MiniMax-H3-Ref2VA-Acc-8Step.safetensors",
+                "ref2va",
+                "ref2v",
+            ]
+        chosen_file = None
+        for cand in cands:
+            c_low = cand.lower()
+            for f in files:
+                fb = os.path.basename(f).lower()
+                if fb == c_low or (c_low in fb and ("acc" in fb or "pdd" in fb)):
+                    chosen_file = f
+                    break
+            if chosen_file:
+                break
+        if not chosen_file:
+            print(f"[OBVPM] Keine passende PDD-Acc-Datei für UNet '{os.path.basename(unet_name)}' gefunden (verfügbar: {files}).")
+            return None
+
+        outputs = info.get("output") or []
+        model_idx = 0
+        sigmas_idx = 1
+        if isinstance(outputs, list):
+            for i, out_t in enumerate(outputs):
+                if str(out_t).upper() == "MODEL":
+                    model_idx = i
+                elif str(out_t).upper() == "SIGMAS":
+                    sigmas_idx = i
+        inp = info.get("input") or {}
+        req = inp.get("required") if isinstance(inp.get("required"), dict) else {}
+        opt = inp.get("optional") if isinstance(inp.get("optional"), dict) else {}
+        all_inputs = {**opt, **req}
+        return {
+            "param_name": param_name,
+            "file": chosen_file,
+            "model_idx": model_idx,
+            "sigmas_idx": sigmas_idx,
+            "all_inputs": all_inputs,
+        }
+
+    def resolve_obvpm_turbo_lora(
+        self,
+        resolved: dict,
+        prefer_4step: bool = True,
+        unet_name: str = "",
+    ) -> Tuple[bool, str, int, str]:
+        """Selects the best installed Turbo LoRA matching the chosen OBVPM UNet family.
+
+        Prevents mixing FL2V Turbo LoRAs onto Ref2VA UNets (or vice versa).
         Returns (use_lora, lora_name, steps, sampler_name).
         """
         avail_models = self.get_available_models() or {}
         loras = avail_models.get("loras") or []
-        if prefer_4step:
-            preferred_4 = [
-                "minimax_h3_ref2v_turbo_fusion_4step_v1.0_lite_r32_pruned_comfyui.safetensors",
-                "minimax_h3_ref2v_turbo_4step_v1.0_768p_comfyui_bf16.safetensors",
-                "minimax_h3_ref2v_turbo_4step_v0.1_comfyui_bf16.safetensors",
-                "minimax_h3_ref2v_lightx2v_turbo_4step_v0.1_resized_avg_rank_20_bf16.safetensors",
-                "minimax_h3_turbo_4step_comfyui_pruned.safetensors",
-                "minimax_h3_DMAD_4step_full_lora_avg_rank_39_bf16.safetensors",
-            ]
-            for cand in preferred_4:
+        u_low = os.path.basename(str(unet_name or resolved.get("unet") or "")).lower()
+        is_hybrid = "hybrid" in u_low
+        is_ref_unet = ("ref2v" in u_low or "ref2va" in u_low) and not is_hybrid
+        is_fl2v_unet = ("fl2v" in u_low or "fl2va" in u_low) and not is_hybrid
+
+        def _find_lora(candidates: List[str]) -> Optional[str]:
+            for cand in candidates:
                 c_low = cand.lower()
                 for avail in loras:
                     if os.path.basename(avail).lower() == c_low or c_low in avail.lower():
-                        return True, avail, 4, "euler"
+                        return avail
+            return None
+
+        ref_4step_cands = [
+            "minimax_h3_ref2v_turbo_fusion_4step_v1.0_lite_r32_pruned_comfyui.safetensors",
+            "minimax_h3_ref2v_turbo_4step_v1.0_768p_comfyui_bf16.safetensors",
+            "minimax_h3_ref2v_turbo_4step_v0.1_comfyui_bf16.safetensors",
+            "minimax_h3_ref2v_lightx2v_turbo_4step_v0.1_resized_avg_rank_20_bf16.safetensors",
+            "minimax_h3_turbo_4step_comfyui_pruned.safetensors",
+            "minimax_h3_DMAD_4step_full_lora_avg_rank_39_bf16.safetensors",
+        ]
+        ref_8step_cands = [
+            "minimax_h3_ref2v_turbo_8step_comfyui",
+            "minimax_h3_ref2va_turbo_8step_comfyui",
+        ]
+        fl2v_8step_cands = [
+            "minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors",
+            "minimax_h3_fl2v_turbo_8step_v1.0_768p_comfyui_bf16.safetensors",
+            "minimax_h3_fl2v_turbo_8step",
+        ]
+
+        if is_ref_unet:
+            if prefer_4step:
+                hit4 = _find_lora(ref_4step_cands)
+                if hit4:
+                    return True, hit4, 4, "euler"
+            # Do NOT load non-ComfyUI Acc/PDD LoRAs (0 patches attached) or FL2V LoRAs onto Ref2VA UNets.
+            hit8 = _find_lora(ref_8step_cands)
+            if hit8:
+                return True, hit8, 8, "res_multistep"
+            print(
+                "[OBVPM] Keine ComfyUI-kompatible Ref2VA-8-Step-LoRA gefunden "
+                "(z. B. Ref2VA-Acc-8Step benötigt einen speziellen Loader). "
+                "Nutze 20 Steps ohne LoRA für saubere Qualität."
+            )
+            return False, "None", 20, "res_multistep"
+
+        if is_fl2v_unet:
+            if resolved.get("is_8step_unet"):
+                return False, "None", 8, "res_multistep"
+            hit_fl2v = _find_lora(fl2v_8step_cands)
+            if hit_fl2v:
+                return True, hit_fl2v, 8, "res_multistep"
+            chosen_lora = resolved.get("lora", "None")
+            if chosen_lora and chosen_lora != "None" and "ref2v" not in os.path.basename(chosen_lora).lower():
+                return True, chosen_lora, 8, "res_multistep"
+            return False, "None", 20, "res_multistep"
+
+        # Hybrid / unknown UNet family
+        if prefer_4step:
+            hit = _find_lora(ref_4step_cands)
+            if hit:
+                return True, hit, 4, "euler"
         chosen_lora = resolved.get("lora", "None")
         if resolved.get("is_8step_unet"):
             return False, "None", 8, "res_multistep"
@@ -5987,21 +6215,28 @@ class ComfyClient:
         return False, "None", 20, "res_multistep"
 
     def resolve_obvpm_unet(self, resolved: dict, image_mode: str = "reference") -> str:
-        """Prefers a Ref2VA diffusion model for OBVPM reference-chained scenes when available."""
+        """Prefers Ref2VA for reference-chained scenes and FL2VA for I2V root scenes."""
         avail_models = self.get_available_models() or {}
         unets = avail_models.get("unets") or []
-        if _normalize_image_mode(image_mode) == "reference":
-            preferred_ref = [
+        norm_mode = _normalize_image_mode(image_mode)
+        if norm_mode == "reference":
+            preferred = [
                 "minimax_h3_ref2va_pruned_int8_convrot.safetensors",
                 "MiniMax_H3_Ref2VA_pruned_int8_convrot.safetensors",
                 "minimax_h3_hybrid_fl2va_ref2va_b30-49-int8.safetensors",
                 "minimax_h3_ref2va_bf16.safetensors",
             ]
-            for cand in preferred_ref:
-                c_low = cand.lower()
-                for avail in unets:
-                    if os.path.basename(avail).lower() == c_low:
-                        return avail
+        else:
+            preferred = [
+                "minimax_h3_fl2va_pruned_int8_convrot.safetensors",
+                "MiniMax_H3_FL2VA_pruned_int8_convrot.safetensors",
+                "minimax_h3_fl2va_bf16.safetensors",
+            ]
+        for cand in preferred:
+            c_low = cand.lower()
+            for avail in unets:
+                if os.path.basename(avail).lower() == c_low:
+                    return avail
         return resolved["unet"]
 
     def _obvpm_http_json(self, method: str, path: str, payload: Optional[dict] = None, timeout: float = 30.0) -> dict:
@@ -6027,30 +6262,59 @@ class ComfyClient:
         sequence: Optional[List[str]] = None,
         overlap_window: int = 39,
         ref_image_names: Optional[List[str]] = None,
+        first_frame_name: Optional[str] = None,
+        last_frame_name: Optional[str] = None,
         audio_ref_name: Optional[str] = None,
         turbo: bool = True,
         turbo_mode: str = "",
         prefer_4step: bool = True,
+        use_pdd_acc: bool = False,
+        h3_temporal_desmear: bool = False,
         plato_key: str = "",
         image_mode: str = "reference",
         crf: int = 19,
         vram_headroom_gb: float = 2.0,
         filename_prefix: str = "clip",
+        audio_is_override: bool = False,
+        prev_had_audio: bool = False,
     ) -> dict:
         """Builds a minimal native ComfyUI API workflow for a single OBVPM Timeline clip.
 
-        Requires only comfyui-obvpm-timeline + ComfyUI core MiniMax H3 nodes
-        (no dependency on comfyui-obvpm, rgthree, KJNodes, Spectrum, or PixaromaRunTimer).
+        Requires comfyui-obvpm-timeline + comfyui-obvpm (checked by H3Timeline compat.require())
+        + ComfyUI core MiniMax H3 nodes (no dependency on rgthree, KJNodes, Spectrum, or PixaromaRunTimer).
+        Uses MiniMaxH3ImageToVideo for Root scenes when image_mode='first_frame' (without audio ref).
         """
+        safe_seq = [str(s).replace("\\", "/").strip() for s in (sequence or []) if str(s).strip()]
+        clean_refs = [r for r in (ref_image_names or []) if r][:4]
+        i2v_first = first_frame_name or (clean_refs[0] if (not last_frame_name and clean_refs) else None)
+        i2v_last = last_frame_name or (clean_refs[1] if (not first_frame_name and not last_frame_name and len(clean_refs) >= 2) else None)
+        use_i2v_root = (
+            (not safe_seq)
+            and _normalize_image_mode(image_mode) == "first_frame"
+            and (not audio_ref_name)
+            and bool(i2v_first or i2v_last)
+            and self.check_node_exists("MiniMaxH3ImageToVideo")
+        )
+        effective_mode = "first_frame" if use_i2v_root else "reference"
+
         resolved = self.resolve_minimax_models(plato_key=plato_key)
-        chosen_unet = self.resolve_obvpm_unet(resolved, image_mode=image_mode)
+        chosen_unet = self.resolve_obvpm_unet(resolved, image_mode=effective_mode)
         chosen_clip = resolved["clip"]
         chosen_vae = resolved["vae"]
         chosen_audio_vae = resolved["audio_vae"]
 
+        pdd_cfg: Optional[dict] = None
         mode_low = (turbo_mode or "").strip().lower()
         if not turbo or mode_low == "quality":
             use_turbo_lora, chosen_lora, steps, sampler_name = False, "None", 20, "res_multistep"
+        elif use_pdd_acc:
+            pdd_cfg = self.resolve_obvpm_pdd_acc(chosen_unet)
+            if pdd_cfg:
+                use_turbo_lora, chosen_lora, steps, sampler_name = False, pdd_cfg["file"], 8, "euler"
+            else:
+                use_turbo_lora, chosen_lora, steps, sampler_name = self.resolve_obvpm_turbo_lora(
+                    resolved, prefer_4step=prefer_4step, unet_name=chosen_unet
+                )
         elif mode_low == "pika_flex":
             use_turbo_lora, chosen_lora, steps = self._resolve_turbo_config(
                 resolved, turbo=True, turbo_mode="pika_flex"
@@ -6058,13 +6322,23 @@ class ComfyClient:
             sampler_name = "res_multistep"
         else:
             use_turbo_lora, chosen_lora, steps, sampler_name = self.resolve_obvpm_turbo_lora(
-                resolved, prefer_4step=prefer_4step
+                resolved, prefer_4step=prefer_4step, unet_name=chosen_unet
             )
+
+        accel_desc = (
+            f"pdd_acc={os.path.basename(pdd_cfg['file'])}"
+            if pdd_cfg
+            else f"lora={os.path.basename(chosen_lora) if use_turbo_lora else 'None'}"
+        )
+        print(
+            f"[OBVPM] {filename_prefix} ({'Root I2V' if use_i2v_root else ('Extend Ref2V' if safe_seq else 'Root Ref2V')}): "
+            f"unet={os.path.basename(chosen_unet)} {accel_desc} "
+            f"steps={steps} sampler={sampler_name}"
+        )
 
         w = max(256, (int(width) // 32) * 32)
         h = max(256, (int(height) // 32) * 32)
         safe_dur = max(2.0, min(20.0, float(duration_seconds or 8.0)))
-        safe_seq = [str(s).replace("\\", "/").strip() for s in (sequence or []) if str(s).strip()]
         pin_state = (
             json.dumps({
                 "source": safe_seq[-1],
@@ -6162,6 +6436,45 @@ class ComfyClient:
             }
             model_out = ["sigma_shift", 0]
 
+        model_before_pdd = model_out
+        pdd_sigmas_ref: Optional[list] = None
+        if pdd_cfg:
+            pdd_inputs = {
+                "model": model_out,
+                pdd_cfg["param_name"]: pdd_cfg["file"],
+            }
+            ai = pdd_cfg.get("all_inputs") or {}
+            if "nfe" in ai:
+                spec_nfe = ai["nfe"]
+                if isinstance(spec_nfe, (list, tuple)) and spec_nfe and isinstance(spec_nfe[0], list):
+                    opts = spec_nfe[0]
+                    if "8" in opts:
+                        pdd_inputs["nfe"] = "8"
+                    elif 8 in opts:
+                        pdd_inputs["nfe"] = 8
+                    elif opts:
+                        pdd_inputs["nfe"] = opts[0]
+                else:
+                    pdd_inputs["nfe"] = "8"
+            if "partition" in ai:
+                pdd_inputs["partition"] = ""
+            if "lora_strength" in ai:
+                pdd_inputs["lora_strength"] = 1.0
+            if "head_strength" in ai:
+                pdd_inputs["head_strength"] = 1.0
+            if "on_off_grid" in ai:
+                spec = ai["on_off_grid"]
+                if isinstance(spec, (list, tuple)) and spec and isinstance(spec[0], list) and spec[0]:
+                    pdd_inputs["on_off_grid"] = "clamp" if "clamp" in spec[0] else spec[0][0]
+            if "enabled" in ai:
+                pdd_inputs["enabled"] = True
+            wf["pdd_acc"] = {
+                "class_type": "MiniMaxH3PDDAccApply",
+                "inputs": pdd_inputs,
+            }
+            model_out = ["pdd_acc", pdd_cfg["model_idx"]]
+            pdd_sigmas_ref = ["pdd_acc", pdd_cfg["sigmas_idx"]]
+
         if vram_headroom_gb and float(vram_headroom_gb) > 0 and self.check_node_exists("H3VramHeadroom"):
             wf["vram_headroom"] = {
                 "class_type": "H3VramHeadroom",
@@ -6174,48 +6487,103 @@ class ComfyClient:
             }
             model_out = ["vram_headroom", 0]
 
-        clean_refs = [r for r in (ref_image_names or []) if r][:4]
-        ref_inputs = {
-            "prompt": prompt or "Cinematic continuous shot, natural lighting, expressive motion.",
-            "width": w,
-            "height": h,
-            "length": ["timeline", 1],
-            "ref_image_size": "max",
-            "clip": clip_out,
-            "vae": ["vae_vid", 0],
-            "audio_vae": ["vae_aud", 0],
-        }
-        for r_idx, img_name in enumerate(clean_refs):
-            nid = f"ref_img_{r_idx}"
-            wf[nid] = {
-                "class_type": "LoadImage",
-                "inputs": {"image": img_name},
+        cond_out = ["r2v", 0]
+        use_add_guide_audio = bool(
+            (not use_i2v_root)
+            and audio_ref_name
+            and self.check_node_exists("MiniMaxH3AddGuide")
+            and (self.check_node_exists("LoadAudio") or self.check_node_exists("VHS_LoadAudio"))
+        )
+        if use_i2v_root:
+            i2v_inputs = {
+                "prompt": prompt or "Cinematic continuous shot, natural lighting, expressive motion.",
+                "width": w,
+                "height": h,
+                "length": ["timeline", 1],
+                "clip": clip_out,
+                "vae": ["vae_vid", 0],
             }
-            ref_inputs[f"ref_images.ref_image_{r_idx}"] = [nid, 0]
+            if i2v_first:
+                wf["i2v_first_img"] = {"class_type": "LoadImage", "inputs": {"image": i2v_first}}
+                i2v_inputs["first_frame"] = ["i2v_first_img", 0]
+            if i2v_last:
+                wf["i2v_last_img"] = {"class_type": "LoadImage", "inputs": {"image": i2v_last}}
+                i2v_inputs["last_frame"] = ["i2v_last_img", 0]
+            wf["r2v"] = {
+                "class_type": "MiniMaxH3ImageToVideo",
+                "inputs": i2v_inputs,
+            }
+        else:
+            ref_inputs = {
+                "prompt": prompt or "Cinematic continuous shot, natural lighting, expressive motion.",
+                "width": w,
+                "height": h,
+                "length": ["timeline", 1],
+                "ref_image_size": "match",
+                "clip": clip_out,
+                "vae": ["vae_vid", 0],
+                "audio_vae": ["vae_aud", 0],
+            }
+            for r_idx, img_name in enumerate(clean_refs):
+                nid = f"ref_img_{r_idx}"
+                wf[nid] = {
+                    "class_type": "LoadImage",
+                    "inputs": {"image": img_name},
+                }
+                ref_inputs[f"ref_images.ref_image_{r_idx}"] = [nid, 0]
 
-        if audio_ref_name:
-            if self.check_node_exists("LoadAudio"):
-                wf["ref_audio_0"] = {"class_type": "LoadAudio", "inputs": {"audio": audio_ref_name}}
-                ref_inputs["ref_audios.ref_audio_0"] = ["ref_audio_0", 0]
-            elif self.check_node_exists("VHS_LoadAudio"):
-                wf["ref_audio_0"] = {"class_type": "VHS_LoadAudio", "inputs": {"audio_file": audio_ref_name}}
-                ref_inputs["ref_audios.ref_audio_0"] = ["ref_audio_0", 0]
+            if audio_ref_name:
+                if self.check_node_exists("LoadAudio"):
+                    wf["ref_audio_0"] = {"class_type": "LoadAudio", "inputs": {"audio": audio_ref_name}}
+                elif self.check_node_exists("VHS_LoadAudio"):
+                    wf["ref_audio_0"] = {"class_type": "VHS_LoadAudio", "inputs": {"audio_file": audio_ref_name}}
+                if "ref_audio_0" in wf and not use_add_guide_audio:
+                    ref_inputs["ref_audios.ref_audio_0"] = ["ref_audio_0", 0]
 
-        wf["r2v"] = {
-            "class_type": "MiniMaxH3ReferenceToVideo",
-            "inputs": ref_inputs,
-        }
+            wf["r2v"] = {
+                "class_type": "MiniMaxH3ReferenceToVideo",
+                "inputs": ref_inputs,
+            }
+
+            if use_add_guide_audio and "ref_audio_0" in wf:
+                ov_fr = max(5, int(overlap_window or 39))
+                guide_frame_idx = (
+                    max(0, min(ov_fr, max(0, int(safe_dur * 24) - 24)))
+                    if (audio_is_override and safe_seq)
+                    else 0
+                )
+                wf["add_guide_audio"] = {
+                    "class_type": "MiniMaxH3AddGuide",
+                    "inputs": {
+                        "positive": ["r2v", 0],
+                        "audio_vae": ["vae_aud", 0],
+                        "latent": ["r2v", 1],
+                        "audio": ["ref_audio_0", 0],
+                        "frame_idx": guide_frame_idx,
+                    },
+                }
+                cond_out = ["add_guide_audio", 0]
+                print(f"[OBVPM] {filename_prefix}: Audio frame-genau verankert via MiniMaxH3AddGuide (frame_idx={guide_frame_idx}, override={audio_is_override})")
+
+        ov_ticks = int(round(max(5, int(overlap_window or 39)) * (5.0 / 3.0)))
+        audio_feather = (
+            min(64, max(8, int(ov_ticks * 0.85)))
+            if (prev_had_audio and not audio_ref_name and safe_seq)
+            else 8
+        )
+        if audio_feather > 8:
+            print(f"[OBVPM] {filename_prefix}: Vorherige Szene hatte Audio -> masked_audio_feather={audio_feather} Ticks (weicher Audio-Ausklang statt hartem Sprach-Anker)")
 
         wf["apply_pins"] = {
             "class_type": "H3MCtxApplyPins",
             "inputs": {
                 "snap_window_down_to_available": True,
                 "freeze_audio": False,
-                "masked_audio_feather": 8,
+                "masked_audio_feather": audio_feather,
                 "audio_denoise": 0.0,
                 "video_vae": ["vae_vid", 0],
                 "audio_vae": ["vae_aud", 0],
-                "conditioning": ["r2v", 0],
+                "conditioning": cond_out,
                 "latent": ["r2v", 1],
                 "pin_specs": ["timeline", 0],
             },
@@ -6230,29 +6598,130 @@ class ComfyClient:
             "class_type": "KSamplerSelect",
             "inputs": {"sampler_name": sampler_name},
         }
-        wf["scheduler"] = {
-            "class_type": "BasicScheduler",
-            "inputs": {
-                "model": model_out,
-                "scheduler": "simple",
-                "steps": int(steps),
-                "denoise": 1.0,
-            },
-        }
+        if pdd_sigmas_ref:
+            sigmas_input = pdd_sigmas_ref
+        else:
+            wf["scheduler"] = {
+                "class_type": "BasicScheduler",
+                "inputs": {
+                    "model": model_out,
+                    "scheduler": "simple",
+                    "steps": int(steps),
+                    "denoise": 1.0,
+                },
+            }
+            sigmas_input = ["scheduler", 0]
         wf["sampler"] = {
             "class_type": "SamplerCustomAdvanced",
             "inputs": {
                 "noise": ["noise", 0],
                 "guider": ["guider", 0],
                 "sampler": ["sampler_select", 0],
-                "sigmas": ["scheduler", 0],
+                "sigmas": sigmas_input,
                 "latent_image": ["apply_pins", 1],
             },
         }
-        wf["decode_vid"] = {
-            "class_type": "VAEDecode",
-            "inputs": {"samples": ["sampler", 1], "vae": ["vae_vid", 0]},
-        }
+        tu_enabled = False
+        tu_ckpt = ""
+        if h3_temporal_desmear and all(
+            self.check_node_exists(n)
+            for n in (
+                "MiniMaxH3TemporalUpscaler",
+                "MiniMaxH3CropMotionWindow",
+                "MiniMaxH3UpscaleSchedule",
+                "MiniMaxH3MergeMotionWindow",
+                "MiniMaxH3TemporalVAEDecode",
+            )
+        ):
+            try:
+                tu_info = self._request("/object_info/MiniMaxH3TemporalUpscaler", timeout=5)
+                tu_node = tu_info.get("MiniMaxH3TemporalUpscaler", {}) if isinstance(tu_info, dict) else {}
+                tu_opts = self._extract_combo_choices(tu_node, "checkpoint")
+                for pref in ("minimax_h3_temporal_upscaler_4x_desmear_v2_bf16.safetensors", "desmear_v2", "temporal_upscaler"):
+                    hit = next((o for o in tu_opts if pref.lower() in o.lower()), "")
+                    if hit:
+                        tu_ckpt = hit
+                        break
+                if not tu_ckpt and tu_opts:
+                    tu_ckpt = tu_opts[0]
+            except Exception as ex:
+                print(f"[OBVPM] Temporal Upscaler Schema-Abfrage fehlgeschlagen: {ex}")
+            if tu_ckpt:
+                tu_enabled = True
+                print(f"[OBVPM] {filename_prefix}: H3 Temporal De-Smear v2 AKTIV (checkpoint={tu_ckpt}, motion_mode=auto_adaptive_4x)")
+            else:
+                print(f"[OBVPM] {filename_prefix}: H3 Temporal De-Smear v2 uebersprungen (kein Checkpoint in models/h3_temporal_models/).")
+
+        if tu_enabled:
+            # Use pre-PDD model for Pass 2 so PDD's 8-step head bank is not invoked on the 2-step tail.
+            tu_model = model_before_pdd if pdd_cfg else model_out
+            wf["tu_up"] = {
+                "class_type": "MiniMaxH3TemporalUpscaler",
+                "inputs": {
+                    "samples": ["sampler", 1],
+                    "conditioning": ["apply_pins", 0],
+                    "checkpoint": tu_ckpt,
+                    "motion_mode": "auto_adaptive_4x (1x/2x/3x/4x)",
+                    "spatial_scale": 1.0,
+                },
+            }
+            wf["tu_crop"] = {
+                "class_type": "MiniMaxH3CropMotionWindow",
+                "inputs": {
+                    "samples": ["tu_up", 0],
+                    "conditioning": ["tu_up", 1],
+                    "handle_blocks": 1,
+                },
+            }
+            wf["tu_guider"] = {
+                "class_type": "BasicGuider",
+                "inputs": {"model": tu_model, "conditioning": ["tu_crop", 1]},
+            }
+            wf["tu_sigmas"] = {
+                "class_type": "MiniMaxH3UpscaleSchedule",
+                "inputs": {
+                    "model": tu_model,
+                    "scheduler": "distilled_2step",
+                    "total_steps": 12,
+                    "inject": 0.42,
+                    "skip_if_unmasked": True,
+                    "samples": ["tu_crop", 0],
+                },
+            }
+            wf["tu_sampler"] = {
+                "class_type": "SamplerCustomAdvanced",
+                "inputs": {
+                    "noise": ["noise", 0],
+                    "guider": ["tu_guider", 0],
+                    "sampler": ["sampler_select", 0],
+                    "sigmas": ["tu_sigmas", 0],
+                    "latent_image": ["tu_crop", 0],
+                },
+            }
+            wf["tu_merge"] = {
+                "class_type": "MiniMaxH3MergeMotionWindow",
+                "inputs": {
+                    "full_samples": ["tu_up", 0],
+                    "sampled_crop": ["tu_sampler", 1],
+                    "stitch_plan": ["tu_crop", 2],
+                },
+            }
+            wf["decode_vid"] = {
+                "class_type": "MiniMaxH3TemporalVAEDecode",
+                "inputs": {
+                    "samples": ["tu_merge", 0],
+                    "vae": ["vae_vid", 0],
+                    "hold_map": ["tu_up", 2],
+                    "trim_tail_padding": True,
+                    "unload_models_first": True,
+                    "post_sharpen": 0.0,
+                },
+            }
+        else:
+            wf["decode_vid"] = {
+                "class_type": "VAEDecode",
+                "inputs": {"samples": ["sampler", 1], "vae": ["vae_vid", 0]},
+            }
         wf["decode_aud"] = {
             "class_type": "VAEDecodeAudio",
             "inputs": {"samples": ["sampler", 1], "vae": ["vae_aud", 0]},
@@ -6424,6 +6893,9 @@ class ComfyClient:
         turbo: bool = True,
         turbo_mode: str = "",
         prefer_4step: bool = True,
+        use_pdd_acc: bool = False,
+        h3_temporal_desmear: bool = False,
+        reuse_scene1_ref: bool = False,
         randomize_seed: bool = False,
         plato_key: str = "",
         image_mode: str = "reference",
@@ -6446,10 +6918,11 @@ class ComfyClient:
 
         prereq = self.check_obvpm_prerequisites(configured_comfy_dir=configured_comfy_dir)
         if not prereq.get("ok"):
-            miss = ", ".join(prereq.get("missing_nodes") or [])
+            miss_list = prereq.get("missing_packs") or prereq.get("missing_nodes") or []
+            miss = ", ".join(miss_list)
             return (
                 False,
-                f"OBVPM Timeline Nodes fehlen ({miss}). Bitte unter Models → Nodes 'comfyui-obvpm-timeline' installieren und ComfyUI neu starten.",
+                f"OBVPM Timeline Abhängigkeiten fehlen ({miss}). Bitte unter Models → Nodes installieren und ComfyUI neu starten.",
                 list(existing_sequence or []),
             )
 
@@ -6513,9 +6986,10 @@ class ComfyClient:
                 print(f"[OBVPM] Audio-Upload fehlgeschlagen ({local_path}): {ex}")
                 return None
 
-        # Pre-resolve shared fallback reference images from scene 1 so character stays consistent across extends
+        # Only reuse Scene 1's image on extend scenes when explicitly requested; otherwise
+        # let the .mctx latent sidecar carry framing, lighting, and identity without snap-backs.
         fallback_refs: List[str] = []
-        if scenes:
+        if reuse_scene1_ref and scenes:
             for k in ("first_frame", "last_frame"):
                 fp = scenes[0].get(k)
                 if fp and os.path.isfile(fp):
@@ -6529,18 +7003,37 @@ class ComfyClient:
 
             sc = scenes[idx]
             dur = float(sc.get("duration") or default_duration or 8.0)
+            sc_first_img: Optional[str] = None
+            sc_last_img: Optional[str] = None
             sc_refs: List[str] = []
             for k in ("first_frame", "last_frame"):
                 fp = sc.get(k)
                 if fp and os.path.isfile(fp):
                     up = _get_uploaded_img(fp)
-                    if up and up not in sc_refs:
-                        sc_refs.append(up)
-            if not sc_refs and fallback_refs:
+                    if up:
+                        if k == "first_frame":
+                            sc_first_img = up
+                        else:
+                            sc_last_img = up
+                        if up not in sc_refs:
+                            sc_refs.append(up)
+            if not sc_refs and reuse_scene1_ref and fallback_refs:
                 sc_refs = list(fallback_refs)
 
             aud_path = sc.get("audio_file") or ""
             aud_name = _get_uploaded_aud(aud_path) if aud_path else None
+
+            requested_mode = _normalize_image_mode(sc.get("image_mode") or image_mode)
+            use_i2v_for_scene = (
+                (not sequence)
+                and requested_mode == "first_frame"
+                and (not aud_name)
+                and bool(sc_first_img or sc_last_img)
+                and self.check_node_exists("MiniMaxH3ImageToVideo")
+            )
+            if (not sequence) and requested_mode == "first_frame" and aud_name:
+                print(f"[OBVPM] Szene {idx + 1}: Audio-Referenz aktiv -> nutze Ref2V statt I2V (Audio-Kompatibilität).")
+            sc_mode = "first_frame" if use_i2v_for_scene else "reference"
 
             raw_prompt = str(sc.get("prompt") or "").strip()
             dlg_text = str(sc.get("dialogue") or "").strip()
@@ -6556,17 +7049,17 @@ class ComfyClient:
                 final_prompt = format_h3_structured_prompt(
                     visual_prompt=raw_prompt or f"Continuous cinematic shot {idx + 1}",
                     subject_name=subj_name,
-                    has_first_image=len(sc_refs) >= 1,
-                    has_second_image=len(sc_refs) >= 2,
+                    has_first_image=(bool(sc_first_img) if use_i2v_for_scene else len(sc_refs) >= 1),
+                    has_second_image=(bool(sc_last_img) if use_i2v_for_scene else len(sc_refs) >= 2),
                     dialogue_text=dlg_text,
                     dialogue_lang=dlg_lang,
                     camera_instruction=cam_text,
                     music_style="",
-                    is_reference_image=True,
+                    is_reference_image=(sc_mode == "reference"),
                 )
 
             cur_seed = _rand.randint(0, 2**31 - 1) if randomize_seed else (int(seed) + idx if int(seed) >= 0 else _rand.randint(0, 2**31 - 1))
-            mode_label = f"Extend ← {sequence[-1]}" if sequence else "Root"
+            mode_label = f"Extend ← {sequence[-1]}" if sequence else ("Root I2V" if use_i2v_for_scene else "Root Ref2V")
             base_pct = int((idx / max(1, total)) * 88)
             if progress_callback:
                 progress_callback(base_pct, f"OBVPM Szene {idx + 1}/{total} ({mode_label})...")
@@ -6596,15 +7089,21 @@ class ComfyClient:
                 sequence=sequence,
                 overlap_window=overlap_window,
                 ref_image_names=sc_refs,
+                first_frame_name=sc_first_img,
+                last_frame_name=sc_last_img,
                 audio_ref_name=aud_name,
                 turbo=turbo,
                 turbo_mode=turbo_mode,
                 prefer_4step=prefer_4step,
+                use_pdd_acc=use_pdd_acc,
+                h3_temporal_desmear=h3_temporal_desmear,
                 plato_key=plato_key,
-                image_mode=image_mode,
+                image_mode=sc_mode,
                 crf=crf,
                 vram_headroom_gb=vram_headroom_gb,
                 filename_prefix="clip",
+                audio_is_override=bool(sc.get("audio_is_override", False)),
+                prev_had_audio=(idx > 0 and bool(scenes[idx - 1].get("audio_file"))),
             )
 
             try:

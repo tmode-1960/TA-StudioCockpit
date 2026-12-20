@@ -42,7 +42,7 @@
       mm_title: "📦 Modelle, Plato's Keys & Custom Nodes",
       mm_hf_token_ph: "Optional: HuggingFace Token (Gated Models)",
       mm_btn_refresh: "🔄 Status prüfen",
-      mm_restart_text: "⚠️ ComfyUI-Neustart erforderlich, damit neue Modelle/Nodes geladen werden.",
+      mm_restart_text: "⚠️ ComfyUI-Neustart erforderlich, damit neue Modelle/Nodes geladen werden. Bitte oben auf „ComfyUI neu starten“ klicken.",
       mm_btn_restart_comfy: "🔄 ComfyUI jetzt neu starten",
       mm_dl_ready: "Bereit...",
       mm_btn_cancel: "Abbrechen",
@@ -555,7 +555,7 @@
       ie_toast_params_loaded_imgs: "Parameter & {n} Input-Bild(er) geladen.",
       ie_tab_models: "📦 Models & Status",
       ie_btn_check_models: "🔄 Status erneut prüfen",
-      ie_restart_hint: "⚠️ Neues Modell heruntergeladen – bitte ComfyUI neu starten, damit es erkannt wird.",
+      ie_restart_hint: "⚠️ Neues Modell heruntergeladen – bitte ComfyUI oben über „ComfyUI neu starten“ neu starten, damit es erkannt wird.",
       ie_btn_download_missing: "⬇️ Fehlende Modelle laden",
       ie_missing_models_title: "Fehlende Modelle",
       ie_missing_models_msg: "Einige benötigte Modelle fehlen. Bitte im Tab 'Models & Status' herunterladen.",
@@ -809,7 +809,7 @@
       mm_title: "📦 Models, Plato's Keys & Custom Nodes",
       mm_hf_token_ph: "Optional: HuggingFace Token (Gated Models)",
       mm_btn_refresh: "🔄 Check Status",
-      mm_restart_text: "⚠️ ComfyUI restart required to load new models/nodes.",
+      mm_restart_text: "⚠️ ComfyUI restart required so newly downloaded models/nodes are loaded. Please click \"Restart ComfyUI\" in the top bar.",
       mm_btn_restart_comfy: "🔄 Restart ComfyUI Now",
       mm_dl_ready: "Ready...",
       mm_btn_cancel: "Cancel",
@@ -1322,7 +1322,7 @@
       ie_toast_params_loaded_imgs: "Parameters & {n} input image(s) loaded.",
       ie_tab_models: "📦 Models & Status",
       ie_btn_check_models: "🔄 Check Status Again",
-      ie_restart_hint: "⚠️ New model downloaded – please restart ComfyUI so it is recognized.",
+      ie_restart_hint: "⚠️ New model downloaded – please click \"Restart ComfyUI\" in the top bar so it is recognized.",
       ie_btn_download_missing: "⬇️ Download missing models",
       ie_missing_models_title: "Missing models",
       ie_missing_models_msg: "Some required models are missing. Please download them in the 'Models & Status' tab.",
@@ -8194,6 +8194,7 @@
         btnRestartComfy.style.display = "inline-flex";
         btnRestartComfy.disabled = false;
         btnRestartComfy.textContent = t("btn_restart_comfy", "🔄 ComfyUI neu starten");
+        btnRestartComfy.classList.toggle("btn-restart-blink", comfyRestartReasons.size > 0);
       }
       const presetOffline = document.getElementById("presetEditorOfflineNotice");
       if (presetEditorModal && presetEditorModal.style.display === "flex" && presetOffline && presetOffline.style.display !== "none" && currentPresetEditorUrl) {
@@ -8211,6 +8212,7 @@
       btnLaunchComfy.title = t("btn_launch_comfy_title", "ComfyUI im Terminal-Fenster starten");
       if (btnRestartComfy) {
         btnRestartComfy.style.display = "none";
+        btnRestartComfy.classList.remove("btn-restart-blink");
       }
     }
   }
@@ -8219,6 +8221,97 @@
   let lastComfyOnlineState = null;
   let missingNodesCheckedOnce = false;
   let missingNodesDismissed = false;
+  const comfyRestartReasons = new Set();
+  let restartWatchTimer = null;
+  let restartWatchSawOffline = false;
+  let restartWatchInFlight = false;
+
+  function syncRestartButtonBlink() {
+    const needed = comfyRestartReasons.size > 0;
+    if (btnRestartComfy) {
+      btnRestartComfy.classList.toggle("btn-restart-blink", needed);
+    }
+    const nodesBtn = document.getElementById("btnRestartComfyFromNodes");
+    if (nodesBtn) {
+      nodesBtn.classList.toggle("btn-restart-blink", comfyRestartReasons.has("nodes"));
+    }
+  }
+
+  function stopRestartWatcher() {
+    if (restartWatchTimer) {
+      clearInterval(restartWatchTimer);
+      restartWatchTimer = null;
+    }
+    restartWatchSawOffline = false;
+  }
+
+  function startRestartWatcher() {
+    if (restartWatchTimer || comfyRestartReasons.size === 0) return;
+    restartWatchSawOffline = false;
+    restartWatchTimer = setInterval(async () => {
+      if (comfyRestartReasons.size === 0) {
+        stopRestartWatcher();
+        return;
+      }
+      if (restartWatchInFlight) return;
+      restartWatchInFlight = true;
+      try {
+        const res = await fetch("/api/status");
+        if (!res.ok) {
+          restartWatchSawOffline = true;
+          return;
+        }
+        const data = await res.json();
+        if (!data.online) {
+          restartWatchSawOffline = true;
+        } else if (restartWatchSawOffline) {
+          stopRestartWatcher();
+          clearAllComfyRestartState();
+          lastComfyOnlineState = true;
+          consecutiveOfflineCount = 0;
+          updateLaunchButtonState(true);
+          try { await refreshPresetsFromComfy(); } catch (_) {}
+          try { await loadLLMModelsFromComfy(); } catch (_) {}
+        }
+      } catch (_) {
+        restartWatchSawOffline = true;
+      } finally {
+        restartWatchInFlight = false;
+      }
+    }, 2500);
+  }
+
+  window.setComfyRestartNeeded = function (needed, source = "general") {
+    const key = String(source || "general");
+    if (needed) {
+      comfyRestartReasons.add(key);
+      startRestartWatcher();
+    } else {
+      comfyRestartReasons.delete(key);
+      if (comfyRestartReasons.size === 0) stopRestartWatcher();
+    }
+    syncRestartButtonBlink();
+  };
+
+  function clearAllComfyRestartState() {
+    comfyRestartReasons.clear();
+    stopRestartWatcher();
+    syncRestartButtonBlink();
+    window.__ieNeedsRestart = false;
+    const ieHint = document.getElementById("ieRestartHint");
+    if (ieHint) ieHint.style.display = "none";
+    ["mmRestartBanner", "nodesRestartBanner", "platoRestartBanner"].forEach((bid) => {
+      const b = document.getElementById(bid);
+      if (b) b.style.display = "none";
+    });
+    if (typeof window.clearModelsRestartState === "function") {
+      window.clearModelsRestartState();
+    }
+    if (typeof window.checkIeModels === "function") window.checkIeModels();
+    if (typeof window._vmRefreshObvpmStatus === "function") window._vmRefreshObvpmStatus();
+    if (typeof window.loadExtensions === "function") window.loadExtensions();
+  }
+  window.clearAllComfyRestartState = clearAllComfyRestartState;
 
   const missingNodesModal = document.getElementById("missingNodesModal");
   const btnCloseMissingNodesModal = document.getElementById("btnCloseMissingNodesModal");
@@ -8490,6 +8583,9 @@
                 if (job.status === "done") {
                   btnInstallMissingNodes.style.display = "none";
                   if (nodesRestartBanner) nodesRestartBanner.style.display = "flex";
+                  if (typeof window.setComfyRestartNeeded === "function") {
+                    window.setComfyRestartNeeded(true, "nodes");
+                  }
                   if (missingNodesDesc) {
                     missingNodesDesc.textContent = t(
                       "missing_nodes_desc_done",
@@ -8537,17 +8633,7 @@
           const justCameOnline = lastComfyOnlineState === false;
           lastComfyOnlineState = true;
           if (justCameOnline) {
-            window.__ieNeedsRestart = false;
-            if (typeof window.checkIeModels === "function") window.checkIeModels();
-            if (typeof window.clearModelsRestartState === "function") {
-              window.clearModelsRestartState();
-            } else {
-              ["mmRestartBanner", "nodesRestartBanner", "platoRestartBanner"].forEach((bid) => {
-                const b = document.getElementById(bid);
-                if (b) b.style.display = "none";
-              });
-            }
-            if (typeof window._vmRefreshObvpmStatus === "function") window._vmRefreshObvpmStatus();
+            clearAllComfyRestartState();
           }
           updateLaunchButtonState(true);
           if (!data.busy) {
@@ -8768,7 +8854,7 @@
     const restartBtns = [
       btnRestartComfy,
       document.getElementById("btnRestartComfyFromModelPreset"),
-      document.getElementById("ieBtnRestartComfy"),
+      document.getElementById("btnRestartComfyFromNodes"),
     ].filter(Boolean);
     const setRestartBtnsBusy = (busy) => {
       restartBtns.forEach((b) => {
@@ -8807,27 +8893,13 @@
                 clearInterval(pollRestart);
                 setRestartBtnsBusy(false);
                 updateLaunchButtonState(true);
-                const ieRst = document.getElementById("ieBtnRestartComfy");
-                if (ieRst) ieRst.classList.remove("btn-restart-blink");
-                const ieHint = document.getElementById("ieRestartHint");
-                if (ieHint) ieHint.style.display = "none";
-                window.__ieNeedsRestart = false;
-                if (typeof window.clearModelsRestartState === "function") {
-                  window.clearModelsRestartState();
-                } else {
-                  ["mmRestartBanner", "nodesRestartBanner", "platoRestartBanner"].forEach((bid) => {
-                    const b = document.getElementById(bid);
-                    if (b) b.style.display = "none";
-                  });
-                }
+                clearAllComfyRestartState();
                 checkComfyStatus();
                 try { await refreshPresetsFromComfy(); } catch (_) {}
                 try { await loadLLMModelsFromComfy(); } catch (_) {}
                 if (typeof window.checkIeModels === "function") {
-                  window.checkIeModels();
                   setTimeout(() => window.checkIeModels(), 2500);
                 }
-                if (typeof window._vmRefreshObvpmStatus === "function") window._vmRefreshObvpmStatus();
               }
             }
           } catch (err) {}
@@ -8853,7 +8925,6 @@
 
   btnRestartComfy?.addEventListener("click", () => restartComfyWithConfirm(btnRestartComfy));
   document.getElementById("btnRestartComfyFromModelPreset")?.addEventListener("click", (e) => restartComfyWithConfirm(e.currentTarget));
-  document.getElementById("ieBtnRestartComfy")?.addEventListener("click", (e) => restartComfyWithConfirm(e.currentTarget));
 
   // 11. Settings & Preset Editors Management
   function getComfyUrl() {
@@ -10168,16 +10239,8 @@
             btnEl.disabled = false;
             btnEl.textContent = origBtnText;
             if (bannerEl) bannerEl.style.display = "none";
-            if (typeof window.clearModelsRestartState === "function") {
-              window.clearModelsRestartState();
-            } else {
-              ["mmRestartBanner", "nodesRestartBanner", "platoRestartBanner"].forEach((bid) => {
-                const b = document.getElementById(bid);
-                if (b) b.style.display = "none";
-              });
-              if (typeof window.refreshModelsModule === "function") window.refreshModelsModule();
-            }
-            if (typeof window._vmRefreshObvpmStatus === "function") window._vmRefreshObvpmStatus();
+            clearAllComfyRestartState();
+            if (typeof window.refreshModelsModule === "function") window.refreshModelsModule();
             showToast(st.message || "ComfyUI wurde neu gestartet!", "success");
             checkComfyStatus();
             refreshPresetsFromComfy();
@@ -10204,7 +10267,7 @@
   }
   if (btnRestartComfyFromNodes) {
     btnRestartComfyFromNodes.addEventListener("click", () =>
-      triggerComfyRestartFromBanner(btnRestartComfyFromNodes, nodesRestartText, nodesRestartBanner)
+      restartComfyWithConfirm(btnRestartComfyFromNodes)
     );
   }
 
@@ -11306,12 +11369,13 @@ const initImageEditModule = () => {
         ` : ""}
       `;
 
-      const ieRstBtn = document.getElementById("ieBtnRestartComfy");
       const ieRstHint = document.getElementById("ieRestartHint");
       const isComfyOnline = Boolean(data.comfy_checked);
       const anyNotInComfy = isComfyOnline && items.some((it) => it.installed && it.in_comfy === false);
       const showRestartBlink = Boolean(window.__ieNeedsRestart || anyNotInComfy);
-      if (ieRstBtn) ieRstBtn.classList.toggle("btn-restart-blink", showRestartBlink);
+      if (typeof window.setComfyRestartNeeded === "function") {
+        window.setComfyRestartNeeded(showRestartBlink, "ie");
+      }
       if (ieRstHint) ieRstHint.style.display = showRestartBlink ? "block" : "none";
 
       ieModelsList.querySelectorAll(".ie-dl-one").forEach((btn) => {

@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v4.42 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.43 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -200,6 +200,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v4.43:**
+  * **VideoMaker — Vollständige OBVPM-Timeline-Integration (`modules/video_comfy.py`, `modules/video_maker.py`, `modules/video_models.py`, `server.py`, `web/index.html`, `web/style.css`, `web/video_module.js`, `web/models_module.js`, `web/app.js`):** Verbleibende Änderungen aus dem `feature/obvpm-timeline`-Worktree integriert (alle `v4.36`–`v4.42`-Features bleiben erhalten): **Master-Audio (Lipsync)**-Player mit `Start (s)` und finalem Audio-Muxing, **Scene audio (Lipsync)**, **PDD Acc 8-Step**, **Szene-1-Bild in Extends wiederverwenden**, **Netto-Dauer (Auto-Overlap)**, **Last render**-Badge, 2-spaltiges responsives Szenenkarten-Grid mit **Render**-Checkbox pro Szene, verschiebbare linke Seitenleiste, eigene **Filmtitel (.mp4)**-Zeile, breiter **Render Full Storyboard**-Button, `544p`-Presets, **Video-Qualität (CRF)**-Slider sowie optionale **H3 Temporal De-Smear v2 (Motion Blur ↓)**-Option inkl. `comfyui-obvpm`, `Minimax-H3-Temporal-Latent-Upscaler` und `ComfyUI-MiniMax-H3-PDD-Acc` Node-Pack-Registrierung.
+
 * **v4.42 (Zusammenfassung seit v4.37: v4.38 – v4.42):**
   * **VideoMaker — Storyboard: Zweisprachige Inline-Hilfe & einheitliche Info-Boxen (`web/index.html`, `web/video_module.js`, `web/style.css`, `web/music/style.css`):** Zweisprachige `?`-Hilfe-Buttons (DE/EN) in allen fünf Storyboard-Bereichen ergänzt und alle Hilfe-, Info-, Hinweis- und Tooltip-Boxen im gesamten Studio Cockpit und MusicMaker (Dark & Light Theme) optisch an Image Studio angeglichen.
   * **VideoMaker — Quick Clip & Long Clip: Dialog-Feld, Audio-Modi, Quick-Chips & Hilfe (`modules/video_maker.py`, `web/index.html`, `web/style.css`, `web/video_module.js`):** Long Clip und Quick Clip am Storyboard Director ausgerichtet (Token-Pills, Quick-Chips, `<d>[Sprache] ...</d>`-Dialogfeld, Audio-Modi `native`/`reference`/`auto`/`bgm`/`mute` mit sicherem `render_long_clip_ai()`-Pfad in Quick Clip, dynamische Hinweise, UI-State-Persistenz, zweisprachige `?`-Hilfe-Buttons sowie Fix der doppelten `helpLongFrames`-ID).
@@ -215,11 +218,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v4.35:**
   * **VideoMaker — Nativer Reference-to-Video (Ref2V)-Modus für Character Sheets (`modules/video_comfy.py`, `modules/video_maker.py`, `web/index.html`, `web/video_module.js`):** Neuen **Bildmodus**-Umschalter (**Start- / Endbild (I2V)** vs. **Charakter- / Motiv-Referenz (Ref2V)**) in Quick Clip, Long Clip sowie pro Szene im Director / Storyboard ergänzt. Ref2V übergibt Bilder unbeschnitten direkt an `MiniMaxH3ReferenceToVideo` (auch ohne Audio oder RefPacks) und setzt im Director `NGContextImage` / `shot_media` auf `usage="reference"` / `role="reference"`, sodass Character Sheets nicht mehr als erstes Einzelbild erscheinen. `image_mode` wird im UI-Status gespeichert (inkl. DE/EN-Texten, Hinweisen und Live-`<Picture 1>`/`<Picture 2>`-Badges).
 
+<details>
+<summary>Ältere Releases (v1.21 – v4.34)</summary>
+
 * **v4.34:**
   * **Gallery — Persistente Filter- & Bereichseinstellungen (`web/gallery_module.js`):** Die Galerie-Einstellungen für **Format**, **Workflow-Filter**, **Sortierung**, **Notiz-Filter** sowie **Scope / Unterordner** werden nun in `localStorage` (`tAStudio.galleryFilters`) über Neustarts hinweg gespeichert (das Suchfeld bleibt beim Start leer), inklusive automatischem Fallback, falls ein gespeicherter Unterordner nicht mehr existiert.
-
-<details>
-<summary>Ältere Releases (v1.21 – v4.33)</summary>
 
 * **v4.33:**
   * **Hotfix — In-App-Auto-Updater-Installations-Endpunkt (`modules/updater.py`):** Aufruf in `handle_post()` von `status_code=code` auf `status=code` für `handler.send_json()` korrigiert, wodurch **Install now** (`POST /api/update/install`) nicht mehr mit `500` abbricht.

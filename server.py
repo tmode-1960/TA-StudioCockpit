@@ -43,7 +43,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "4.42"
+APP_VERSION = "4.43"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -627,6 +627,8 @@ OPTIONAL_NODE_PACKS = [
         "name": "ComfyUI-H3-Text-Encoders",
         "repo": "https://github.com/alisson-anjos/ComfyUI-H3-Text-Encoders",
         "required": False,
+        "feature_de": "Video · Plato's Keys",
+        "feature_en": "Video · Plato's Keys",
         "description_de": "Optional für Plato's Keys mit MiniMax H3 (Qwen 3.5 / Gemma 4 statt 32B-Encoder)",
         "description_en": "Optional for Plato's Keys with MiniMax H3 (Qwen 3.5 / Gemma 4 instead of 32B encoder)",
         "nodes": ["PlatosKeyPatchCLIP"],
@@ -636,6 +638,8 @@ OPTIONAL_NODE_PACKS = [
         "name": "ComfyUI-MiniMaxH3-Director",
         "repo": "https://github.com/seesee75-commits/ComfyUI-MiniMaxH3-Director",
         "required": False,
+        "feature_de": "Video · Lipsync / Director",
+        "feature_en": "Video · Lipsync / Director",
         "description_de": "Optional für MiniMax H3 Lipsync, Director (NGH3Director / NGContextConnector) & RetakeStitch",
         "description_en": "Optional for MiniMax H3 Lipsync, Director (NGH3Director / NGContextConnector) & RetakeStitch",
         "nodes": ["NGH3Director", "NGContextConnector", "NGProjectRender", "MiniMaxH3RetakeStitchCS"],
@@ -645,17 +649,37 @@ OPTIONAL_NODE_PACKS = [
         "name": "ComfyUI-PlatoKeys",
         "repo": "https://github.com/Nynxz/ComfyUI-PlatoKeys",
         "required": False,
+        "feature_de": "Images · Plato's Keys",
+        "feature_en": "Images · Plato's Keys",
         "description_de": "Optional für Plato's Keys mit Krea 2, MOSS-Image & Z-Image",
         "description_en": "Optional for Plato's Keys with Krea 2, MOSS-Image & Z-Image",
         "nodes": ["plato_keys.Load", "plato_keys.PatchCLIP"],
+    },
+    {
+        "id": "comfyui-obvpm",
+        "name": "comfyui-obvpm (OBVPM Base)",
+        "repo": "https://github.com/chanon/comfyui-obvpm",
+        "required": False,
+        "required_for_de": "Pflicht für OBVPM Timeline",
+        "required_for_en": "Required for OBVPM Timeline",
+        "feature_de": "Video · OBVPM Timeline",
+        "feature_en": "Video · OBVPM Timeline",
+        "description_de": "Basis-Pack (Gates, Bundles, Presets), wird von comfyui-obvpm-timeline über compat.require() zwingend benötigt (keine extra pip-Installs)",
+        "description_en": "Base pack (gates, bundles, presets) required by comfyui-obvpm-timeline via compat.require() (no extra pip installs)",
+        "nodes": ["ImageOptionalGate (obvpm)", "VideoOptionalGate (obvpm)", "AudioOptionalGate (obvpm)"],
     },
     {
         "id": "comfyui-obvpm-timeline",
         "name": "comfyui-obvpm-timeline (OBVPM H3 Timeline)",
         "repo": "https://github.com/chanon/comfyui-obvpm-timeline",
         "required": False,
-        "description_de": "Nahtlose MiniMax-H3-Szenenketten mit .mctx-Latent-Sidecars (Video + Audio, Extend/Resume/Export, keine extra pip-Installs)",
-        "description_en": "Seamless MiniMax H3 scene chains with .mctx latent sidecars (video + audio, extend/resume/export, no extra pip installs)",
+        "depends_on": ["comfyui-obvpm"],
+        "required_for_de": "Pflicht für OBVPM Timeline",
+        "required_for_en": "Required for OBVPM Timeline",
+        "feature_de": "Video · OBVPM Timeline",
+        "feature_en": "Video · OBVPM Timeline",
+        "description_de": "Nahtlose MiniMax-H3-Szenenketten mit .mctx-Latent-Sidecars (benötigt & installiert automatisch comfyui-obvpm)",
+        "description_en": "Seamless MiniMax H3 scene chains with .mctx latent sidecars (requires & auto-installs comfyui-obvpm)",
         "nodes": ["H3Timeline", "H3MCtxApplyPins", "H3TrimAndSaveVideoWithMCtx", "H3ResultPreview"],
     },
     {
@@ -663,18 +687,44 @@ OPTIONAL_NODE_PACKS = [
         "name": "Comfyui_Minimax_h3_latent_Upscaler (Original)",
         "repo": "https://github.com/LBH-123-AI/Comfyui_Minimax_h3_latent_Upscaler",
         "required": False,
+        "feature_de": "Video · 3D-Latent-Upscaler",
+        "feature_en": "Video · 3D Latent Upscaler",
         "description_de": "Optionaler 3D-Latent-Upscaler für MiniMax H3 (Original-Pack, nicht der -Plus-Fork)",
         "description_en": "Optional 3D latent upscaler for MiniMax H3 (original pack, not the -Plus fork)",
         "nodes": ["MinimaxH3LatentUpscaler3D"],
+    },
+    {
+        "id": "Minimax-H3-Temporal-Latent-Upscaler",
+        "name": "Minimax-H3-Temporal-Latent-Upscaler (v2 De-Smear)",
+        "repo": "https://github.com/HyRo34/Minimax-H3-Temporal-Latent-Upscaler",
+        "required": False,
+        "feature_de": "Video · De-Smear v2",
+        "feature_en": "Video · De-Smear v2",
+        "description_de": "Optionaler temporaler Latent-Upscaler v2 für MiniMax H3 (gegen Motion Blur & Ghosting bei schnellen Bewegungen)",
+        "description_en": "Optional temporal latent upscaler v2 for MiniMax H3 (reduces motion blur & ghosting on fast motion)",
+        "nodes": ["MiniMaxH3TemporalUpscaler", "MiniMaxH3CropMotionWindow", "MiniMaxH3MergeMotionWindow"],
     },
     {
         "id": "ComfyUI-MiniMax-H3-Turbo",
         "name": "ComfyUI-MiniMax-H3-Turbo (Larryvrh)",
         "repo": "https://github.com/Larryvrh/ComfyUI-MiniMax-H3-Turbo",
         "required": False,
+        "feature_de": "Video · Turbo LoRA",
+        "feature_en": "Video · Turbo LoRA",
         "description_de": "Optionaler Turbo-LoRA-Loader (low_vram) für Larryvrh H3 Turbo-LoRAs",
         "description_en": "Optional turbo LoRA loader (low_vram) for Larryvrh H3 turbo LoRAs",
         "nodes": ["MiniMaxH3TurboLoRA"],
+    },
+    {
+        "id": "ComfyUI-MiniMax-H3-PDD-Acc",
+        "name": "ComfyUI-MiniMax-H3-PDD-Acc (Alibaba-PAI 8-Step)",
+        "repo": "https://github.com/Jalen-Brunson/ComfyUI-MiniMax-H3-PDD-Acc",
+        "required": False,
+        "feature_de": "Video · PDD Acc 8-Step",
+        "feature_en": "Video · PDD Acc 8-Step",
+        "description_de": "Optionaler PDD-Acc-Loader für offizielle Alibaba-PAI MiniMax-H3 8-Step LoRAs (FL2VA & Ref2VA inkl. Head-Bank; Dateien unter ComfyUI/models/pdd_acc/)",
+        "description_en": "Optional PDD-Acc loader for official Alibaba-PAI MiniMax-H3 8-step LoRAs (FL2VA & Ref2VA incl. head bank; files under ComfyUI/models/pdd_acc/)",
+        "nodes": ["MiniMaxH3PDDAccApply"],
     },
 ]
 
@@ -6338,14 +6388,29 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
 
     def handle_check_nodes(self):
         cfg = load_config()
-        comfy_url = cfg.get("comfy_url", COMFY_URL).rstrip("/")
+        comfy_url = (cfg.get("comfy_url") or COMFY_URL).rstrip("/")
         paths = self._resolve_comfy_paths(cfg)
 
-        try:
-            stats = self._fetch_comfy_json(f"{comfy_url}/system_stats", timeout=3.0)
-            comfy_online = isinstance(stats, dict)
-        except Exception:
-            comfy_online = False
+        comfy_online = False
+        for attempt in range(2):
+            try:
+                stats = self._fetch_comfy_json(f"{comfy_url}/system_stats", timeout=6.0)
+                if isinstance(stats, dict):
+                    comfy_online = True
+                    break
+            except Exception:
+                if attempt == 0:
+                    time.sleep(0.4)
+
+        if not comfy_online:
+            parsed_comfy = urllib.parse.urlparse(comfy_url)
+            comfy_host = parsed_comfy.hostname or "127.0.0.1"
+            comfy_port = parsed_comfy.port or (443 if parsed_comfy.scheme == "https" else 80)
+            try:
+                with socket.create_connection((comfy_host, comfy_port), timeout=1.5):
+                    comfy_online = True
+            except Exception:
+                comfy_online = False
 
         if not comfy_online:
             self.send_json({
@@ -6411,22 +6476,32 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
 
         def _build_pack_entry(pack: dict) -> dict:
             nodes_list = list(pack.get("nodes", []))
-            missing = [
-                n for n in nodes_list
-                if n not in installed_nodes and n not in indeterminate_nodes
-            ]
+            if not nodes_list:
+                folder_ok = _custom_node_folder_exists(pack["id"])
+                missing = [] if folder_ok else [pack["id"]]
+                installed = folder_ok
+            else:
+                missing = [
+                    n for n in nodes_list
+                    if n not in installed_nodes and n not in indeterminate_nodes
+                ]
+                installed = len(missing) == 0
             entry = {
                 "id": pack["id"],
                 "name": pack["name"],
                 "repo": pack["repo"],
                 "required": bool(pack.get("required")),
+                "required_for_de": pack.get("required_for_de", ""),
+                "required_for_en": pack.get("required_for_en", ""),
+                "feature_de": pack.get("feature_de", ""),
+                "feature_en": pack.get("feature_en", ""),
                 "description_de": pack["description_de"],
                 "description_en": pack["description_en"],
                 "total_nodes": len(nodes_list),
                 "missing_nodes": missing,
-                "installed": len(missing) == 0,
+                "installed": installed,
             }
-            if missing:
+            if missing and nodes_list:
                 entry["folder_exists"] = _custom_node_folder_exists(pack["id"])
             return entry
 
@@ -7012,7 +7087,20 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
         requested_ids = payload.get("pack_ids")
         pack_map = {p["id"]: p for p in (REQUIRED_NODE_PACKS + OPTIONAL_NODE_PACKS)}
         if isinstance(requested_ids, list) and requested_ids:
-            packs_to_install = [pack_map[pid] for pid in requested_ids if pid in pack_map]
+            expanded_ids = []
+            seen_ids = set()
+
+            def _add_with_deps(pid: str):
+                if pid in seen_ids or pid not in pack_map:
+                    return
+                seen_ids.add(pid)
+                for dep_id in pack_map[pid].get("depends_on", []):
+                    _add_with_deps(dep_id)
+                expanded_ids.append(pid)
+
+            for pid in requested_ids:
+                _add_with_deps(pid)
+            packs_to_install = [pack_map[pid] for pid in expanded_ids]
         else:
             packs_to_install = list(REQUIRED_NODE_PACKS)
 
@@ -7121,6 +7209,9 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
             "  audio_encoders: audio_encoders",
             "  clip_projections: clip_projections",
             "  plato_keys: plato_keys",
+            "  latent_upscale_models: latent_upscale_models",
+            "  h3_temporal_models: h3_temporal_models",
+            "  pdd_acc: pdd_acc",
             "",
         ]
         data_dir = os.path.dirname(CONFIG_PATH)
@@ -7142,13 +7233,18 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                     ],
                     timeout=6,
                     capture_output=True,
+                    creationflags=_NO_WINDOW_FLAGS,
                 )
             except Exception:
                 pass
         elif sys.platform == "win32":
             pids: set[int] = set()
             try:
-                out = subprocess.check_output(["netstat", "-ano", "-p", "TCP"], text=True, errors="replace", timeout=5)
+                out = subprocess.check_output(
+                    ["netstat", "-ano", "-p", "TCP"],
+                    text=True, errors="replace", timeout=5,
+                    creationflags=_NO_WINDOW_FLAGS,
+                )
                 needle = f":{port}"
                 my_pid = os.getpid()
                 for line in out.splitlines():
@@ -7165,7 +7261,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                 pass
             for pid in pids:
                 try:
-                    subprocess.run(["taskkill", "/PID", str(pid)], timeout=4, capture_output=True)
+                    subprocess.run(["taskkill", "/PID", str(pid)], timeout=4, capture_output=True, creationflags=_NO_WINDOW_FLAGS)
                 except Exception:
                     pass
             # Wait briefly for graceful exit before escalating to /T /F
@@ -7181,7 +7277,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
             if still_up:
                 for pid in pids:
                     try:
-                        subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"], timeout=6, capture_output=True)
+                        subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"], timeout=6, capture_output=True, creationflags=_NO_WINDOW_FLAGS)
                     except Exception:
                         pass
 
@@ -7201,6 +7297,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                     ["wsl", "bash", "-lc", f"fuser -k -KILL {port}/tcp >/dev/null 2>&1 || true"],
                     timeout=6,
                     capture_output=True,
+                    creationflags=_NO_WINDOW_FLAGS,
                 )
                 time.sleep(0.5)
             except Exception:

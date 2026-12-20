@@ -2,6 +2,16 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.43] – 2026-12-20
+### VideoMaker — Complete OBVPM Timeline Integration (Master/Scene Audio, Temporal De-Smear v2 & 2-Column Storyboard Grid)
+- **OBVPM Timeline Master & Scene Audio (`modules/video_maker.py`, `modules/video_comfy.py`, `server.py`, `web/index.html`, `web/video_module.js`, `web/style.css`):**
+  - Integrated the remaining uncommitted `feature/obvpm-timeline` worktree changes into `main` while preserving all `v4.36`–`v4.42` features (Quick/Long Clip dialogue & audio modes, bilingual `?` inline help buttons, unified info-box styling, and phased progress bar).
+  - Added OBVPM **Master audio (Multi-scene Lipsync / Music Video)** player with `Start (s)` offset, optional final audio muxing, per-scene **Scene audio (Lipsync)** hints, project metadata persistence, **Last render** duration badge, **PDD Acc 8-step** toggle, **Reuse Scene 1 image on extends**, and **Net durations (auto overlap)**.
+- **Storyboard Layout & Video Quality (`web/index.html`, `web/style.css`, `web/video_module.js`):**
+  - Restored the 2-column responsive scene-card grid (with container queries, per-scene **Render** enable/disable toggle, and resizable left sidebar), full-width **Render Full Storyboard (AI Film)** button, dedicated **Film title (.mp4)** row, `544p` resolution presets, and the **Video Quality (CRF)** slider (`12–24`).
+- **H3 Temporal Upscaler v2 (De-Smear) & Node Pack Metadata (`modules/video_models.py`, `modules/video_comfy.py`, `server.py`, `web/models_module.js`, `web/app.js`):**
+  - Added the optional **H3 Temporal De-Smear v2 (Motion Blur ↓)** checkbox with live `Ready`/`Missing` badge, registered `comfyui-obvpm` (auto-dependency for `comfyui-obvpm-timeline`), `Minimax-H3-Temporal-Latent-Upscaler`, and `ComfyUI-MiniMax-H3-PDD-Acc` in `OPTIONAL_NODE_PACKS`, added `latent_upscale_models` / `h3_temporal_models` / `pdd_acc` to `studio_extra_model_paths.yaml`, and improved `handle_check_nodes()` retry resilience and Models Manager presentation.
+
 ## [v4.42] – 2026-12-20
 ### Summary of Changes (since v4.37: v4.38 – v4.42)
 

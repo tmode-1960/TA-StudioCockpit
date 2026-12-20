@@ -28,6 +28,7 @@ from typing import Callable, Dict, List, Optional, Tuple
 from modules.video_comfy import ComfyClient, validate_and_preserve_h3_tags
 from modules.video_models import (
     KNOWN_VIDEO_MODELS,
+    ensure_extra_model_paths_entry,
     check_models_status,
     get_disk_free_gb,
 )
@@ -629,7 +630,7 @@ def _probe_remote_size(url: str, fallback_bytes: int) -> int:
     return fallback_bytes
 
 
-def _download_worker(missing_models: List[dict], target_dir: str):
+def _download_worker(missing_models: List[dict], target_dir: str, comfy_base_dir: Optional[str] = None):
     global download_state
     download_state["is_downloading"] = True
     download_state["done"] = False
@@ -658,6 +659,10 @@ def _download_worker(missing_models: List[dict], target_dir: str):
         url = model["url"]
         dest_folder = os.path.join(target_dir, cat_dir)
         os.makedirs(dest_folder, exist_ok=True)
+        try:
+            ensure_extra_model_paths_entry(cat_dir, comfy_base_dir=comfy_base_dir)
+        except Exception:
+            pass
         dest_path = os.path.join(dest_folder, fname)
 
         download_state["current_file"] = fname
@@ -905,6 +910,9 @@ def handle_get(handler, path: str, parsed) -> bool:
             "has_result_preview": False,
             "has_vram_headroom": False,
             "has_latent_upscaler": False,
+            "has_temporal_upscaler": False,
+            "has_pdd_acc": False,
+            "pdd_acc_files": [],
             "conflicts": [],
             "session_conflict": {
                 "restart_required": False,
@@ -1145,9 +1153,10 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
         download_state["is_downloading"] = True
         download_state["cancel_requested"] = False
         download_state["error"] = None
+        comfy_dir = cfg.get("comfy_dir") or _get_comfy().get_comfy_base_dir()
         t = threading.Thread(
             target=_download_worker,
-            args=(models_to_dl, status["target_dir"]),
+            args=(models_to_dl, status["target_dir"], comfy_dir),
             daemon=True,
         )
         t.start()
@@ -1695,7 +1704,8 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
                     try:
                         probe = subprocess.run(
                             ["ffprobe", "-v", "error", "-show_streams", "-select_streams", "a", "-of", "json", out_path],
-                            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, timeout=30
+                            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, timeout=30,
+                            creationflags=NO_WINDOW_FLAG,
                         )
                         if probe.stdout and '"codec_type": "audio"' in probe.stdout:
                             has_audio_stream = True
@@ -1844,7 +1854,7 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
                         trimmed_audio,
                     ]
                     try:
-                        subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=180, check=True)
+                        subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=180, check=True, creationflags=NO_WINDOW_FLAG)
                     except Exception as ex:
                         print(f"[LongClip] Audio trim warning: {ex}")
                         trimmed_audio = resolved_audio
@@ -2059,10 +2069,11 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
         comfy_cfg_dir = load_config().get("comfy_dir", "")
         prereq = comfy.check_obvpm_prerequisites(comfy_cfg_dir)
         if not prereq.get("ok"):
-            miss = ", ".join(prereq.get("missing_nodes") or [])
+            miss_list = prereq.get("missing_packs") or prereq.get("missing_nodes") or []
+            miss = ", ".join(miss_list)
             _send_json(handler, {
                 "ok": False,
-                "error": f"OBVPM Timeline Nodes fehlen ({miss}). Bitte unter Models → Nodes 'comfyui-obvpm-timeline' installieren und ComfyUI neu starten.",
+                "error": f"OBVPM Timeline Abhängigkeiten fehlen ({miss}). Bitte unter Models → Nodes installieren und ComfyUI neu starten.",
             }, status=400)
             return True
 
@@ -2092,13 +2103,19 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
         turbo = bool(body.get("turbo", True))
         turbo_mode = str(body.get("turbo_mode") or "").strip()
         prefer_4step = bool(body.get("prefer_4step", True))
+        use_pdd_acc = bool(body.get("use_pdd_acc", False))
+        h3_temporal_desmear = bool(body.get("h3_temporal_desmear", False))
+        reuse_scene1_ref = bool(body.get("reuse_scene1_ref", False))
         auto_upscale = bool(body.get("auto_upscale", False))
         upscale_engine = str(body.get("upscale_engine", "ffmpeg") or "ffmpeg").strip().lower()
         upscale_target = normalize_upscale_target(body.get("upscale_target", "1080p"))
         bgm_path = str(body.get("bgm_path") or "").strip()
         lut = str(body.get("lut") or "").strip()
         plato_key = str(body.get("plato_key") or "").strip()
-        crf = max(0, min(51, int(body.get("crf") or 19)))
+        crf = max(0, min(51, int(body.get("crf") if body.get("crf") is not None else 16)))
+        master_audio_file = str(body.get("master_audio_file") or "").strip()
+        master_audio_start = max(0.0, float(body.get("master_audio_start") or 0.0))
+        master_audio_replace_final = bool(body.get("master_audio_replace_final", True))
 
         existing_seq: List[str] = []
         start_index = 0
@@ -2110,6 +2127,10 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
                 existing_seq = existing_seq[:start_index]
             else:
                 start_index = len(existing_seq)
+            if not master_audio_file and meta.get("master_audio_file"):
+                master_audio_file = str(meta.get("master_audio_file") or "").strip()
+                if "master_audio_start" not in body and meta.get("master_audio_start") is not None:
+                    master_audio_start = max(0.0, float(meta.get("master_audio_start") or 0.0))
 
         active_job["is_running"] = True
         active_job["type"] = "obvpm_chain"
@@ -2140,6 +2161,9 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
                 "turbo": turbo,
                 "turbo_mode": turbo_mode,
                 "prefer_4step": prefer_4step,
+                "use_pdd_acc": use_pdd_acc,
+                "h3_temporal_desmear": h3_temporal_desmear,
+                "reuse_scene1_ref": reuse_scene1_ref,
                 "auto_upscale": auto_upscale,
                 "upscale_engine": upscale_engine,
                 "upscale_target": upscale_target,
@@ -2147,6 +2171,9 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
                 "lut": lut,
                 "plato_key": plato_key,
                 "crf": crf,
+                "master_audio_file": master_audio_file,
+                "master_audio_start": master_audio_start,
+                "master_audio_replace_final": master_audio_replace_final,
             },
             daemon=True,
         ).start()
@@ -2167,7 +2194,7 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
         if not sequence:
             _send_json(handler, {"ok": False, "error": f"Keine gespeicherten Clips für Projekt '{project}' gefunden."}, status=400)
             return True
-        crf = max(0, min(51, int(body.get("crf") or 19)))
+        crf = max(0, min(51, int(body.get("crf") if body.get("crf") is not None else 16)))
         out_name = sanitize_video_title(body.get("title") or f"{project}_export", default_prefix="obvpm_export")
         out_path = os.path.join(get_output_dir(), out_name)
         ok_exp, exp_res, rel_export = _get_comfy().export_obvpm_sequence(
@@ -2724,6 +2751,7 @@ def apply_end_frame_hold(video_path: str, hold_seconds: float) -> None:
             capture_output=True,
             text=True,
             timeout=120,
+            creationflags=NO_WINDOW_FLAG,
         )
         if res.returncode == 0 and os.path.isfile(tmp_hold) and os.path.getsize(tmp_hold) > 0:
             os.replace(tmp_hold, video_path)
@@ -2739,14 +2767,34 @@ def apply_end_frame_hold(video_path: str, hold_seconds: float) -> None:
                 pass
 
 
+def _auto_seedvr2_params_for_vram() -> Tuple[int, int, float]:
+    """Selects safe, fast SeedVR2 (blocks_to_swap, batch_size, vram_gb) based on GPU VRAM."""
+    vram_gb = 0.0
+    try:
+        hw = _get_comfy().get_hardware_profile() or {}
+        vram_gb = float(hw.get("vram_gb") or 0.0)
+    except Exception:
+        vram_gb = 0.0
+    if vram_gb >= 22.0:
+        return 0, 17, vram_gb
+    if vram_gb >= 14.0:
+        return 6, 9, vram_gb
+    if vram_gb >= 10.0:
+        return 15, 5, vram_gb
+    if vram_gb > 0.0:
+        return 24, 3, vram_gb
+    return 15, 5, vram_gb
+
+
 def apply_upscale_if_requested(
     video_path: str,
     upscale_engine: str = "ffmpeg",
     upscale_target: str = "1080p",
     fps: float = 24.0,
     dit_model: Optional[str] = None,
-    blocks_to_swap: int = 15,
-    batch_size: int = 5,
+    blocks_to_swap: Optional[int] = None,
+    batch_size: Optional[int] = None,
+    crf: int = 16,
     progress_cb=None,
     cancel_cb=None,
 ) -> Tuple[bool, str]:
@@ -2758,6 +2806,10 @@ def apply_upscale_if_requested(
     engine_norm = str(upscale_engine or "ffmpeg").strip().lower()
 
     if engine_norm == "seedvr2" and _get_comfy().is_alive():
+        auto_swap, auto_batch, vram_gb = _auto_seedvr2_params_for_vram()
+        eff_swap = auto_swap if blocks_to_swap is None else int(blocks_to_swap)
+        eff_batch = auto_batch if batch_size is None else int(batch_size)
+        print(f"[SeedVR2] VRAM={vram_gb:.1f}GB -> blocks_to_swap={eff_swap}, batch_size={eff_batch}")
         tmp_svr = video_path + ".seedvr2.mp4"
         ok_svr, res_svr = _get_comfy().upscale_video_seedvr2(
             video_path=video_path,
@@ -2765,8 +2817,9 @@ def apply_upscale_if_requested(
             target_res=target_norm,
             fps=fps,
             dit_model=dit_model,
-            blocks_to_swap=blocks_to_swap,
-            batch_size=batch_size,
+            blocks_to_swap=eff_swap,
+            batch_size=eff_batch,
+            crf=int(crf),
             progress_callback=progress_cb,
             cancel_check=cancel_cb,
         )
@@ -2783,6 +2836,7 @@ def apply_upscale_if_requested(
             video_path=video_path,
             dest_path=tmp_vsr,
             fps=int(round(fps)),
+            crf=int(crf),
             progress_callback=progress_cb,
             cancel_check=cancel_cb,
         )
@@ -2966,11 +3020,13 @@ def generate_lipsync_preview_clip(
 
     res_map = {
         "480p": (864, 496),
+        "544p": (960, 544),
         "512x512": (512, 512),
         "720p": (1280, 720),
         "1080p": (1920, 1080),
         # Portrait (9:16)
         "480p_portrait": (496, 864),
+        "544p_portrait": (544, 960),
         "720p_portrait": (720, 1280),
         "1080p_portrait": (1080, 1920),
         "480x832": (480, 832),
@@ -3384,11 +3440,13 @@ def generate_preview_clip(
 
     res_map = {
         "480p": (854, 480),
+        "544p": (960, 544),
         "512x512": (512, 512),
         "720p": (1280, 720),
         "1080p": (1920, 1080),
         # Portrait (9:16)
         "480p_portrait": (480, 854),
+        "544p_portrait": (544, 960),
         "720p_portrait": (720, 1280),
         "1080p_portrait": (1080, 1920),
         "480x832": (480, 832),
@@ -4101,16 +4159,36 @@ def _load_obvpm_project_meta(project: str) -> dict:
     return data
 
 
-def _save_obvpm_project_meta(project: str, sequence: List[str], scene_count: int = 0, last_output: str = "") -> None:
+def _save_obvpm_project_meta(
+    project: str,
+    sequence: List[str],
+    scene_count: int = 0,
+    last_output: str = "",
+    master_audio_file: str = "",
+    master_audio_start: float = 0.0,
+    last_render_sec: Optional[float] = None,
+    last_render_formatted: str = "",
+) -> None:
     safe = _sanitize_obvpm_project(project)
+    existing = _read_config_json(_obvpm_meta_path(safe)) or {}
     payload = {
         "project": safe,
         "sequence": [str(s).replace("\\", "/").strip() for s in sequence if str(s).strip()],
         "completed_scenes": len(sequence),
         "total_scenes": max(len(sequence), int(scene_count or 0)),
         "last_output": last_output,
+        "master_audio_file": str(master_audio_file or "").strip(),
+        "master_audio_start": max(0.0, float(master_audio_start or 0.0)),
         "updated_at": time.time(),
     }
+    if last_render_sec is not None:
+        payload["last_render_sec"] = round(float(last_render_sec), 1)
+    elif existing.get("last_render_sec") is not None:
+        payload["last_render_sec"] = existing.get("last_render_sec")
+    if last_render_formatted:
+        payload["last_render_formatted"] = str(last_render_formatted).strip()
+    elif existing.get("last_render_formatted"):
+        payload["last_render_formatted"] = existing.get("last_render_formatted")
     try:
         _atomic_write_json(_obvpm_meta_path(safe), payload)
     except Exception as ex:
@@ -4163,6 +4241,84 @@ def _list_obvpm_projects() -> List[dict]:
     return sorted(items.values(), key=lambda x: float(x.get("updated_at") or 0), reverse=True)
 
 
+def _compute_obvpm_scene_audio_windows(
+    scenes: List[dict],
+    default_duration: float = 8.0,
+    overlap_window: int = 39,
+    fps: int = 24,
+    master_audio_start: float = 0.0,
+) -> List[Tuple[float, float]]:
+    """Computes (start_sec, duration_sec) slices matching OBVPM H3Timeline overlap semantics."""
+    safe_fps = float(max(1, int(fps or 24)))
+    overlap_sec = max(5, int(overlap_window or 39)) / safe_fps
+    cursor = max(0.0, float(master_audio_start or 0.0))
+    windows: List[Tuple[float, float]] = []
+    for idx, sc in enumerate(scenes or []):
+        dur = max(2.0, min(20.0, float(sc.get("duration") or default_duration or 8.0)))
+        start_sec = max(0.0, cursor - overlap_sec) if idx > 0 else cursor
+        windows.append((round(start_sec, 4), round(dur, 4)))
+        cursor = start_sec + dur
+    return windows
+
+
+def _slice_audio_segment(src_path: str, dst_path: str, start_sec: float, duration_sec: float) -> Tuple[bool, str]:
+    """Slices a WAV (32kHz stereo PCM) segment from src_path using FFmpeg."""
+    if not src_path or not os.path.isfile(src_path):
+        return False, "Quelldatei nicht gefunden."
+    if not is_ffmpeg_available():
+        return False, "FFmpeg ist nicht verfügbar."
+    try:
+        cmd = [
+            "ffmpeg", "-y",
+            "-ss", f"{max(0.0, float(start_sec)):.3f}",
+            "-t", f"{max(0.5, float(duration_sec)):.3f}",
+            "-i", src_path,
+            "-vn",
+            "-acodec", "pcm_s16le",
+            "-ar", "32000",
+            "-ac", "2",
+            dst_path,
+        ]
+        res = subprocess.run(cmd, capture_output=True, text=True, timeout=120, creationflags=NO_WINDOW_FLAG)
+        if res.returncode == 0 and os.path.isfile(dst_path) and os.path.getsize(dst_path) > 44:
+            return True, dst_path
+        err = (res.stderr or "")[-240:].strip()
+        return False, f"FFmpeg Audio-Slicing fehlgeschlagen: {err}"
+    except Exception as ex:
+        return False, f"Audio-Slicing Fehler: {ex}"
+
+
+def _mux_master_audio_onto_video(video_path: str, audio_path: str, dst_path: str, start_sec: float = 0.0) -> Tuple[bool, str]:
+    """Replaces the video's audio track with the untouched master audio (lossless video copy)."""
+    if not video_path or not os.path.isfile(video_path):
+        return False, "Videodatei nicht gefunden."
+    if not audio_path or not os.path.isfile(audio_path):
+        return False, "Master-Audiodatei nicht gefunden."
+    if not is_ffmpeg_available():
+        return False, "FFmpeg ist nicht verfügbar."
+    try:
+        cmd = [
+            "ffmpeg", "-y",
+            "-i", video_path,
+            "-ss", f"{max(0.0, float(start_sec)):.3f}",
+            "-i", audio_path,
+            "-map", "0:v:0",
+            "-map", "1:a:0",
+            "-c:v", "copy",
+            "-c:a", "aac",
+            "-b:a", "192k",
+            "-shortest",
+            dst_path,
+        ]
+        res = subprocess.run(cmd, capture_output=True, text=True, timeout=180, creationflags=NO_WINDOW_FLAG)
+        if res.returncode == 0 and os.path.isfile(dst_path) and os.path.getsize(dst_path) > 1000:
+            return True, dst_path
+        err = (res.stderr or "")[-240:].strip()
+        return False, f"FFmpeg Audio-Mux fehlgeschlagen: {err}"
+    except Exception as ex:
+        return False, f"Audio-Mux Fehler: {ex}"
+
+
 def _render_obvpm_chain_worker(
     project: str,
     scenes: List[dict],
@@ -4178,35 +4334,75 @@ def _render_obvpm_chain_worker(
     turbo: bool = True,
     turbo_mode: str = "",
     prefer_4step: bool = True,
+    use_pdd_acc: bool = False,
+    h3_temporal_desmear: bool = False,
+    reuse_scene1_ref: bool = False,
     auto_upscale: bool = False,
     upscale_engine: str = "ffmpeg",
     upscale_target: str = "1080p",
     bgm_path: str = "",
     lut: str = "",
     plato_key: str = "",
-    crf: int = 19,
+    crf: int = 16,
+    master_audio_file: str = "",
+    master_audio_start: float = 0.0,
+    master_audio_replace_final: bool = True,
 ):
     global active_job
     t_start = time.time()
     lut_path = resolve_lut_file(lut)
     film_name = sanitize_video_title(title or project, default_prefix="obvpm_film")
     film_path = os.path.join(get_output_dir(), film_name)
+    audio_slice_dir: Optional[str] = None
 
     try:
+        resolved_master_audio = resolve_audio_file(master_audio_file) if master_audio_file else None
+        audio_windows = _compute_obvpm_scene_audio_windows(
+            scenes=scenes,
+            default_duration=default_duration,
+            overlap_window=overlap_window,
+            fps=fps,
+            master_audio_start=master_audio_start,
+        )
+        has_scene_audio_override = False
         resolved_scenes = []
-        for sc in scenes:
+        for idx, sc in enumerate(scenes):
             sc_copy = dict(sc)
             if sc.get("first_frame"):
                 sc_copy["first_frame"] = resolve_image_file(sc.get("first_frame"))
             if sc.get("last_frame"):
                 sc_copy["last_frame"] = resolve_image_file(sc.get("last_frame"))
-            if sc.get("audio_file"):
-                sc_copy["audio_file"] = resolve_audio_file(sc.get("audio_file"))
+
+            override_aud = resolve_audio_file(sc.get("audio_file")) if sc.get("audio_file") else None
+            if override_aud:
+                sc_copy["audio_file"] = override_aud
+                sc_copy["audio_is_override"] = True
+                has_scene_audio_override = True
+            elif resolved_master_audio and is_ffmpeg_available() and idx >= start_index:
+                if audio_slice_dir is None:
+                    audio_slice_dir = tempfile.mkdtemp(prefix="obvpm_aud_")
+                s_start, s_dur = audio_windows[idx]
+                slice_path = os.path.join(audio_slice_dir, f"scene_{idx + 1:03d}.wav")
+                ok_sl, sl_res = _slice_audio_segment(resolved_master_audio, slice_path, s_start, s_dur)
+                if ok_sl:
+                    sc_copy["audio_file"] = sl_res
+                    sc_copy["audio_is_override"] = False
+                else:
+                    print(f"[OBVPM] Audio-Slice Szene {idx + 1} übersprungen: {sl_res}")
+                    sc_copy["audio_file"] = None
+            else:
+                sc_copy["audio_file"] = None
             resolved_scenes.append(sc_copy)
 
         def _seq_cb(seq_list: List[str], done_count: int):
             active_job["current_segment"] = done_count
-            _save_obvpm_project_meta(project, seq_list, scene_count=len(scenes))
+            _save_obvpm_project_meta(
+                project,
+                seq_list,
+                scene_count=len(scenes),
+                master_audio_file=master_audio_file,
+                master_audio_start=master_audio_start,
+            )
 
         def _progress_cb(pct, msg):
             if active_job.get("cancel_requested"):
@@ -4214,6 +4410,10 @@ def _render_obvpm_chain_worker(
             active_job["progress_pct"] = min(94, int(pct))
             active_job["elapsed_sec"] = round(time.time() - t_start, 1)
             active_job["stage"] = str(msg)
+
+        first_scene_mode = str((scenes[0].get("image_mode") if scenes else "") or "reference").strip().lower()
+        if first_scene_mode not in ("first_frame", "reference"):
+            first_scene_mode = "reference"
 
         comfy_cfg_dir = load_config().get("comfy_dir", "")
         ok, res_path, final_seq = _get_comfy().render_obvpm_chain(
@@ -4229,9 +4429,12 @@ def _render_obvpm_chain_worker(
             turbo=turbo,
             turbo_mode=turbo_mode,
             prefer_4step=prefer_4step,
+            use_pdd_acc=use_pdd_acc,
+            h3_temporal_desmear=h3_temporal_desmear,
+            reuse_scene1_ref=reuse_scene1_ref,
             randomize_seed=randomize_seed,
             plato_key=plato_key,
-            image_mode="reference",
+            image_mode=first_scene_mode,
             crf=crf,
             configured_comfy_dir=comfy_cfg_dir,
             sequence_save_cb=_seq_cb,
@@ -4239,9 +4442,44 @@ def _render_obvpm_chain_worker(
             cancel_check=lambda: bool(active_job.get("cancel_requested")),
         )
         if final_seq:
-            _save_obvpm_project_meta(project, final_seq, scene_count=len(scenes), last_output=(film_name if ok else ""))
+            _save_obvpm_project_meta(
+                project,
+                final_seq,
+                scene_count=len(scenes),
+                last_output=(film_name if ok else ""),
+                master_audio_file=master_audio_file,
+                master_audio_start=master_audio_start,
+            )
         if not ok:
             raise Exception(res_path)
+
+        # Smart final master-audio mux: only replace when no per-scene audio override is active
+        if resolved_master_audio and master_audio_replace_final and is_ffmpeg_available():
+            if has_scene_audio_override:
+                print("[OBVPM] Final-Mux übersprungen: Mindestens eine Szene nutzt ein eigenes Audio-Override.")
+            else:
+                active_job["stage"] = "Lege Original-Master-Audio unter das Video..."
+                mux_path = os.path.join(get_output_dir(), f".tmp_masteraud_{film_name}")
+                ok_mux, mux_res = _mux_master_audio_onto_video(
+                    video_path=film_path,
+                    audio_path=resolved_master_audio,
+                    dst_path=mux_path,
+                    start_sec=master_audio_start,
+                )
+                if ok_mux:
+                    try:
+                        os.replace(mux_path, film_path)
+                    except Exception as rep_ex:
+                        print(f"[OBVPM] Konnte gemuxtes Master-Audio nicht über {film_name} ersetzen: {rep_ex}")
+                        film_path = mux_path
+                        film_name = os.path.basename(mux_path)
+                else:
+                    if os.path.isfile(mux_path):
+                        try:
+                            os.remove(mux_path)
+                        except Exception:
+                            pass
+                    print(f"[OBVPM] Final-Mux fehlgeschlagen (behalte generiertes Audio): {mux_res}")
 
         use_ai_upscale = auto_upscale and upscale_engine in ("seedvr2", "relayvsr")
         if (auto_upscale and not use_ai_upscale) or (bgm_path and os.path.isfile(bgm_path)) or lut_path:
@@ -4267,6 +4505,7 @@ def _render_obvpm_chain_worker(
                 upscale_engine=upscale_engine,
                 upscale_target=upscale_target,
                 fps=fps,
+                crf=int(crf),
                 progress_cb=lambda pct, msg: active_job.update({"progress_pct": max(90, min(99, int(pct))), "stage": msg}),
                 cancel_cb=lambda: bool(active_job.get("cancel_requested")),
             )
@@ -4274,8 +4513,19 @@ def _render_obvpm_chain_worker(
         elapsed_sec = round(time.time() - t_start, 1)
         mins = int(elapsed_sec // 60)
         secs = int(elapsed_sec % 60)
+        duration_fmt = f"{mins} Min. {secs} Sek." if mins > 0 else f"{secs} Sekunden"
         active_job["elapsed_sec"] = elapsed_sec
-        active_job["duration_formatted"] = f"{mins} Min. {secs} Sek." if mins > 0 else f"{secs} Sekunden"
+        active_job["duration_formatted"] = duration_fmt
+        _save_obvpm_project_meta(
+            project,
+            final_seq,
+            scene_count=len(scenes),
+            last_output=film_name,
+            master_audio_file=master_audio_file,
+            master_audio_start=master_audio_start,
+            last_render_sec=elapsed_sec,
+            last_render_formatted=duration_fmt,
+        )
         active_job["progress_pct"] = 100
         active_job["stage"] = "done"
         active_job["output_file"] = f"/api/video/output/{film_name}"
@@ -4283,6 +4533,11 @@ def _render_obvpm_chain_worker(
         active_job["error"] = str(ex)
         active_job["stage"] = "error"
     finally:
+        if audio_slice_dir and os.path.isdir(audio_slice_dir):
+            try:
+                shutil.rmtree(audio_slice_dir, ignore_errors=True)
+            except Exception:
+                pass
         active_job["is_running"] = False
 
 

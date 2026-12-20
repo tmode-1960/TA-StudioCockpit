@@ -623,6 +623,59 @@ KNOWN_VIDEO_MODELS: Dict[str, dict] = {
             "minimax_h3_latent_upscaler_3d_conv_v1_bf16.safetensors",
         ],
     },
+    "minimax_h3_temporal_upscaler_4x_desmear_v2_bf16.safetensors": {
+        "name": "minimax_h3_temporal_upscaler_4x_desmear_v2_bf16.safetensors",
+        "title": "MiniMax H3 Temporal Upscaler v2 De-Smear (BF16 • Optional)",
+        "description": "Optionale Gewichte für HyRo34 Temporal Latent Upscaler v2 (reduziert Motion Blur & Ghosting bei schnellen Bewegungen)",
+        "description_en": "Optional weights for HyRo34 Temporal Latent Upscaler v2 (reduces motion blur & ghosting on fast motion)",
+        "directory": "h3_temporal_models",
+        "alt_directories": ["h3_temporal_models"],
+        "comfy_category": "h3_temporal_models",
+        "size_gb": 1.0,
+        "url": "https://huggingface.co/BobMcoy/MinimaxH3_Temporal_Upscaler4x/resolve/main/minimax_h3_temporal_upscaler_4x_desmear_v2_bf16.safetensors",
+        "tier": "minimax_h3",
+        "optional": True,
+        "recommended_for": ["12gb", "16gb", "24gb"],
+        "alternatives": [
+            "minimax_h3_temporal_upscaler_4x_desmear_v2_bf16.safetensors",
+        ],
+    },
+    "MiniMax-H3-Ref2VA-Acc-8Step.safetensors": {
+        "name": "MiniMax-H3-Ref2VA-Acc-8Step.safetensors",
+        "title": "MiniMax H3 Ref2VA PDD-Acc 8-Step LoRA (Alibaba-PAI • Optional)",
+        "description": "Optionale 8-Step PDD-Acc LoRA für Ref2VA & OBVPM Timeline (benötigt ComfyUI-MiniMax-H3-PDD-Acc; Ordner models/pdd_acc/)",
+        "description_en": "Optional 8-step PDD-Acc LoRA for Ref2VA & OBVPM Timeline (requires ComfyUI-MiniMax-H3-PDD-Acc; folder models/pdd_acc/)",
+        "directory": "pdd_acc",
+        "alt_directories": ["pdd_acc"],
+        "comfy_category": "pdd_acc",
+        "size_gb": 1.3,
+        "url": "https://huggingface.co/alibaba-pai/MiniMax-H3-Acc-LoRAs/resolve/main/MiniMax-H3-Ref2VA-Acc-8Step.safetensors",
+        "tier": "minimax_h3",
+        "optional": True,
+        "recommended_for": ["12gb", "16gb", "24gb"],
+        "alternatives": [
+            "MiniMax-H3-Ref2VA-Acc-8Step.safetensors",
+            "minimax_h3_ref2va_pdd_acc_8step_comfyui.safetensors",
+        ],
+    },
+    "MiniMax-H3-FL2VA-Acc-8Step.safetensors": {
+        "name": "MiniMax-H3-FL2VA-Acc-8Step.safetensors",
+        "title": "MiniMax H3 FL2VA PDD-Acc 8-Step LoRA (Alibaba-PAI • Optional)",
+        "description": "Optionale 8-Step PDD-Acc LoRA für FL2VA Root-I2V (benötigt ComfyUI-MiniMax-H3-PDD-Acc; Ordner models/pdd_acc/)",
+        "description_en": "Optional 8-step PDD-Acc LoRA for FL2VA Root-I2V (requires ComfyUI-MiniMax-H3-PDD-Acc; folder models/pdd_acc/)",
+        "directory": "pdd_acc",
+        "alt_directories": ["pdd_acc"],
+        "comfy_category": "pdd_acc",
+        "size_gb": 1.3,
+        "url": "https://huggingface.co/alibaba-pai/MiniMax-H3-Acc-LoRAs/resolve/main/MiniMax-H3-FL2VA-Acc-8Step.safetensors",
+        "tier": "minimax_h3",
+        "optional": True,
+        "recommended_for": ["12gb", "16gb", "24gb"],
+        "alternatives": [
+            "MiniMax-H3-FL2VA-Acc-8Step.safetensors",
+            "minimax_h3_fl2va_pdd_acc_8step_comfyui.safetensors",
+        ],
+    },
 
     # --- RelayVSR AI 2x Video Upscaler ---
     "relayvsr_x2_lightx2v_int8_convrot.safetensors": {
@@ -697,6 +750,105 @@ def _extract_yaml_base_paths(yaml_text: str) -> List[str]:
                 if win_pv not in paths:
                     paths.append(win_pv)
     return paths
+
+
+def _find_extra_model_paths_yaml(comfy_base_dir: Optional[str] = None) -> Optional[str]:
+    """Locate ComfyUI's extra_model_paths.yaml on native Windows or WSL."""
+    candidates: List[str] = []
+    if comfy_base_dir:
+        resolved = _wsl_to_win_path(comfy_base_dir)
+        if resolved and os.path.isdir(resolved):
+            parent = os.path.dirname(resolved.rstrip("\\/"))
+            candidates.append(os.path.join(resolved, "extra_model_paths.yaml"))
+            if parent and parent != resolved:
+                candidates.append(os.path.join(parent, "extra_model_paths.yaml"))
+    for c in candidates:
+        if c and os.path.isfile(c):
+            return c
+    if sys.platform == "win32":
+        try:
+            no_win = subprocess.CREATE_NO_WINDOW if hasattr(subprocess, "CREATE_NO_WINDOW") else 0
+            res = subprocess.run(
+                ["wsl", "find", "/home", "-maxdepth", "4", "-name", "extra_model_paths.yaml"],
+                capture_output=True, text=True, timeout=5, creationflags=no_win,
+            )
+            if res.returncode == 0 and res.stdout:
+                for line in res.stdout.splitlines():
+                    win_yaml = _wsl_to_win_path(line.strip())
+                    if win_yaml and os.path.isfile(win_yaml):
+                        return win_yaml
+        except Exception:
+            pass
+    return None
+
+
+def ensure_extra_model_paths_entry(subdir: str, comfy_base_dir: Optional[str] = None) -> bool:
+    """Ensure `subdir` is registered under the primary base_path section of extra_model_paths.yaml.
+
+    Only updates an existing extra_model_paths.yaml; never creates one from scratch.
+    Returns True if the entry already existed or was successfully added.
+    """
+    key = str(subdir or "").strip().strip("/\\")
+    if not key or "/" in key or "\\" in key or ":" in key:
+        return False
+
+    yaml_path = _find_extra_model_paths_yaml(comfy_base_dir)
+    if not yaml_path:
+        return False
+
+    try:
+        with open(yaml_path, "r", encoding="utf-8", errors="replace") as f:
+            raw = f.read()
+    except Exception:
+        return False
+
+    lines = raw.splitlines()
+    sections: List[dict] = []
+    cur: Optional[dict] = None
+
+    for idx, line in enumerate(lines):
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#"):
+            continue
+        indent = len(line) - len(line.lstrip(" \t"))
+        if indent == 0 and stripped.endswith(":"):
+            if cur is not None:
+                sections.append(cur)
+            cur = {"base_path": "", "keys": set(), "last_idx": idx, "indent": "  "}
+        elif cur is not None and ":" in stripped:
+            k_name, k_val = stripped.split(":", 1)
+            k_clean = k_name.strip().lower()
+            cur["last_idx"] = idx
+            if indent > 0:
+                cur["indent"] = line[:indent]
+            if k_clean == "base_path":
+                cur["base_path"] = k_val.strip().strip("'\"")
+            else:
+                cur["keys"].add(k_clean)
+    if cur is not None:
+        sections.append(cur)
+
+    active = next((s for s in sections if s["base_path"] and key.lower() in s["keys"]), None)
+    if active is not None:
+        return True
+
+    active = next((s for s in sections if s["base_path"]), None)
+    if active is None:
+        return False
+
+    insert_at = active["last_idx"] + 1
+    indent_str = active.get("indent") or "  "
+    lines.insert(insert_at, f"{indent_str}{key}: {key}")
+    new_text = "\n".join(lines) + ("\n" if raw.endswith("\n") or not lines else "")
+
+    try:
+        with open(yaml_path, "w", encoding="utf-8", newline="\n") as f:
+            f.write(new_text)
+        print(f"[VideoModels] Added '{key}: {key}' to {yaml_path}")
+        return True
+    except Exception as ex:
+        print(f"[VideoModels] Failed to update {yaml_path}: {ex}")
+        return False
 
 
 def get_disk_free_gb(path: str) -> float:

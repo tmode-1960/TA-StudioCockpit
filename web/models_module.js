@@ -30,14 +30,17 @@
 
   function showRestartBanner(msgDe, msgEn) {
     window.__ieNeedsRestart = true;
+    if (typeof window.setComfyRestartNeeded === "function") {
+      window.setComfyRestartNeeded(true, "models");
+    }
     if (typeof window.checkIeModels === "function") window.checkIeModels();
     const banner = $("mmRestartBanner");
     const textEl = $("mmRestartText");
     if (!banner) return;
     if (textEl) {
       textEl.textContent = isDe()
-        ? (msgDe || "⚠️ ComfyUI-Neustart erforderlich, damit neue Modelle/Nodes geladen werden.")
-        : (msgEn || "⚠️ ComfyUI restart required so newly downloaded models/nodes are loaded.");
+        ? (msgDe || "⚠️ ComfyUI-Neustart erforderlich, damit neue Modelle/Nodes geladen werden. Bitte oben auf „ComfyUI neu starten“ klicken.")
+        : (msgEn || "⚠️ ComfyUI restart required so newly downloaded models/nodes are loaded. Please click \"Restart ComfyUI\" in the top bar.");
     }
     banner.style.display = "flex";
   }
@@ -587,9 +590,13 @@
           .catch(() => null)
       ),
       fetchPlatoKeys(),
+      fetch("/api/video/obvpm/status")
+        .then((r) => r.json())
+        .catch(() => null),
     ]);
 
     const tierResults = results.slice(0, videoTiers.length);
+    const obvpmSt = results[videoTiers.length + 1] || {};
     const primaryData = tierResults.find((d) => d && d.target_dir) || {};
     const targetDir = primaryData.target_dir || "";
 
@@ -599,7 +606,7 @@
     }
 
     const renderVmRow = (m, isOpt = false) => `
-      <div class="mm-item-row ${m.installed ? "is-installed" : ""}">
+      <div class="mm-item-row ${m.installed ? "is-installed" : ""}" data-installed="${m.installed ? "1" : "0"}" data-search="${escapeHtml(`${m.title || ""} ${m.name || ""} ${m.description || ""}`.toLowerCase())}">
         <div class="mm-item-main">
           <span class="mm-role-tag mm-role-${escapeHtml(String(m.subdir || (isOpt ? "lora" : "model")).replace(/s$/, ""))}">${escapeHtml(roleLabel(m.subdir || (isOpt ? "lora" : "model")))}</span>
           <div>
@@ -652,13 +659,118 @@
     }).join("");
 
     const allOpt = Array.from(optionalMap.values()).sort((a, b) => roleRank(a.subdir || "lora") - roleRank(b.subdir || "lora"));
+
+    const classifyOptGroup = (m) => {
+      const txt = `${m.name || ""} ${m.title || ""} ${m.description || ""}`.toLowerCase();
+      if (txt.includes("pdd-acc") || txt.includes("pdd_acc") || txt.includes("acc-8step")) return "pdd_acc";
+      if (txt.includes("plato") || txt.includes("qwen 3.5") || txt.includes("gemma 4") || txt.includes("donor")) return "plato";
+      if (txt.includes("wav2vec") || txt.includes("mmaudio") || txt.includes("lipsync") || txt.includes("foley")) return "audio";
+      if (txt.includes("upscal") || txt.includes("de-smear") || txt.includes("temporal")) return "upscale";
+      if (txt.includes("wan 2.2") || txt.includes("wan2.2") || txt.includes("wan_2.2") || txt.includes("wan 2.1") || txt.includes("wan2.1") || txt.includes("infinitetalk")) return "wan";
+      return "h3_extra";
+    };
+
+    const optGroupDefs = [
+      {
+        id: "pdd_acc",
+        icon: "⚡",
+        title: de ? "PDD Acc 8-Step (Alibaba-PAI)" : "PDD Acc 8-Step (Alibaba-PAI)",
+        desc: de ? "Offizielle 8-Step-Beschleunigung für MiniMax H3 (Ordner models/pdd_acc/ + Node ComfyUI-MiniMax-H3-PDD-Acc)" : "Official 8-step acceleration for MiniMax H3 (folder models/pdd_acc/ + node ComfyUI-MiniMax-H3-PDD-Acc)",
+        defaultOpen: true,
+      },
+      {
+        id: "plato",
+        icon: "🔑",
+        title: de ? "Plato's Keys (Donor Text-Encoder)" : "Plato's Keys (Donor Text Encoders)",
+        desc: de ? "Ersetzt den großen 32B-Encoder durch Qwen 3.5 / Gemma 4 (Node ComfyUI-H3-Text-Encoders)" : "Replaces the large 32B encoder with Qwen 3.5 / Gemma 4 (node ComfyUI-H3-Text-Encoders)",
+        defaultOpen: true,
+      },
+      {
+        id: "audio",
+        icon: "🎙️",
+        title: de ? "Lipsync & Audio" : "Lipsync & Audio",
+        desc: de ? "Sprachanalyse (Wav2Vec 2.0) & Video-to-Audio Foley (MMAudio)" : "Speech analysis (Wav2Vec 2.0) & video-to-audio foley (MMAudio)",
+        defaultOpen: true,
+      },
+      {
+        id: "upscale",
+        icon: "✨",
+        title: de ? "Upscaling & De-Smear (MiniMax H3)" : "Upscaling & De-Smear (MiniMax H3)",
+        desc: de ? "3D Latent Upscaler & Temporal Upscaler v2 (gegen Motion Blur / Ghosting)" : "3D Latent Upscaler & Temporal Upscaler v2 (reduces motion blur / ghosting)",
+        defaultOpen: true,
+      },
+      {
+        id: "h3_extra",
+        icon: "🎬",
+        title: de ? "MiniMax H3 Turbo & Style-LoRAs" : "MiniMax H3 Turbo & Style LoRAs",
+        desc: de ? "4-Step Turbo, Pika H3 Flex & optionale Stil-Adapter" : "4-step turbo, Pika H3 Flex & optional style adapters",
+        defaultOpen: true,
+      },
+      {
+        id: "wan",
+        icon: "🎞️",
+        title: de ? "Wan 2.2 / Wan 2.1 (Alternative Engine)" : "Wan 2.2 / Wan 2.1 (Alternative Engine)",
+        desc: de ? "Separate Modelle — für MiniMax H3 / OBVPM Timeline nicht erforderlich" : "Separate models — not required for MiniMax H3 / OBVPM Timeline",
+        defaultOpen: false,
+      },
+    ];
+
+    const groupedBuckets = {};
+    optGroupDefs.forEach((g) => { groupedBuckets[g.id] = []; });
+    allOpt.forEach((m) => {
+      groupedBuckets[classifyOptGroup(m)].push(m);
+    });
+
+    const pddNodeReady = Boolean(obvpmSt.has_pdd_acc);
+    const pddLoadedFiles = Array.isArray(obvpmSt.pdd_acc_files) ? obvpmSt.pdd_acc_files : [];
+
+    const optGroupsHtml = optGroupDefs.map((g) => {
+      const list = groupedBuckets[g.id] || [];
+      if (!list.length) return "";
+      const instCount = list.filter((m) => m.installed).length;
+      const shouldOpen = g.defaultOpen || instCount > 0;
+      let statusPill = `<span class="mm-size-tag">${instCount}/${list.length} ${de ? "installiert" : "installed"}</span>`;
+      if (g.id === "pdd_acc") {
+        if (instCount > 0 && pddNodeReady && pddLoadedFiles.length === 0) {
+          statusPill = `<span class="mm-role-badge" style="background:rgba(245,158,11,0.16);color:#f59e0b;border-color:rgba(245,158,11,0.45);">🔄 ${de ? "ComfyUI-Neustart nötig" : "Restart ComfyUI"}</span>`;
+        } else if (instCount > 0 && !pddNodeReady) {
+          statusPill = `<span class="mm-role-badge" style="background:rgba(245,158,11,0.16);color:#f59e0b;border-color:rgba(245,158,11,0.45);">⚠️ ${de ? "Node fehlt (Models → Nodes)" : "Node missing (Models → Nodes)"}</span>`;
+        } else if (instCount === list.length && pddNodeReady && pddLoadedFiles.length > 0) {
+          statusPill = `<span class="mm-badge-ok">✓ ${de ? "Einsatzbereit" : "Ready"} (${instCount}/${list.length})</span>`;
+        }
+      } else if (instCount === list.length) {
+        statusPill = `<span class="mm-badge-ok">✓ ${instCount}/${list.length}</span>`;
+      }
+      return `
+        <details class="mm-card mm-opt-group" data-group="${escapeHtml(g.id)}" ${shouldOpen ? "open" : ""} style="margin-bottom:8px;">
+          <summary class="mm-card-hdr" style="cursor:pointer; list-style:none; user-select:none;">
+            <div>
+              <strong>${g.icon} ${escapeHtml(g.title)}</strong>
+              <div class="mm-card-sub">${escapeHtml(g.desc)}</div>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px;">
+              ${statusPill}
+            </div>
+          </summary>
+          <div class="mm-items-list">${list.map((m) => renderVmRow(m, true)).join("")}</div>
+        </details>
+      `;
+    }).join("");
+
     const optHtml = allOpt.length ? `
-      <div class="mm-card">
-        <div class="mm-card-hdr">
-          <span>🧩 ${de ? "Optionale Donor-Encoder, Addons & LoRAs" : "Optional Donor Encoders, Addons & LoRAs"}</span>
-          <span class="mm-card-sub">${de ? "Für Plato's Keys (Qwen 3.5 / Gemma 4) & Extra-Workflows" : "For Plato's Keys (Qwen 3.5 / Gemma 4) & extra workflows"}</span>
+      <div style="margin-top:12px;">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:8px;">
+          <div>
+            <strong style="font-size:13.5px;">🧩 ${de ? "Optionale Erweiterungen (nach Feature gruppiert)" : "Optional Extensions (grouped by feature)"}</strong>
+          </div>
+          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="secondary mm-opt-filter-btn active" data-filter="all" style="padding:3px 9px; font-size:11px;">${de ? "Alle" : "All"}</button>
+            <button type="button" class="secondary mm-opt-filter-btn" data-filter="missing" style="padding:3px 9px; font-size:11px;">${de ? "Fehlt" : "Missing"}</button>
+            <button type="button" class="secondary mm-opt-filter-btn" data-filter="installed" style="padding:3px 9px; font-size:11px;">${de ? "Installiert" : "Installed"}</button>
+            <input type="text" id="mmOptSearchInput" placeholder="${de ? "Suchen (z.B. pdd, wan)…" : "Search (e.g. pdd, wan)…"}" style="width:170px; padding:3px 8px; font-size:11.5px; border-radius:6px; background:var(--bg); border:1px solid var(--line); color:var(--text);">
+          </div>
         </div>
-        <div class="mm-items-list">${allOpt.map((m) => renderVmRow(m, true)).join("")}</div>
+        <div id="mmOptGroupsWrap">${optGroupsHtml}</div>
       </div>
     ` : "";
 
@@ -685,6 +797,37 @@
     `;
 
     bindPlatoAndNodeActions(container);
+
+    const optWrap = container.querySelector("#mmOptGroupsWrap");
+    if (optWrap) {
+      let curFilter = "all";
+      const searchIn = container.querySelector("#mmOptSearchInput");
+      const filterBtns = Array.from(container.querySelectorAll(".mm-opt-filter-btn"));
+      const applyOptFilter = () => {
+        const q = (searchIn?.value || "").trim().toLowerCase();
+        optWrap.querySelectorAll(".mm-opt-group").forEach((grp) => {
+          let visibleInGrp = 0;
+          grp.querySelectorAll(".mm-item-row").forEach((row) => {
+            const isInst = row.dataset.installed === "1";
+            const matchFilter = curFilter === "all" || (curFilter === "installed" && isInst) || (curFilter === "missing" && !isInst);
+            const matchSearch = !q || (row.dataset.search || "").includes(q);
+            const show = matchFilter && matchSearch;
+            row.style.display = show ? "" : "none";
+            if (show) visibleInGrp++;
+          });
+          grp.style.display = visibleInGrp > 0 ? "" : "none";
+          if ((q || curFilter !== "all") && visibleInGrp > 0) grp.open = true;
+        });
+      };
+      filterBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          curFilter = btn.dataset.filter || "all";
+          filterBtns.forEach((b) => b.classList.toggle("active", b === btn));
+          applyOptFilter();
+        });
+      });
+      if (searchIn) searchIn.addEventListener("input", applyOptFilter);
+    }
 
     container.querySelectorAll(".mm-card").forEach((card) => {
       const hintEl = card.querySelector(".mm-card-hint");
@@ -805,19 +948,58 @@
     try {
       const musicTimeout = new Promise((resolve) => setTimeout(() => resolve(null), 3000));
       const [nodesRes, musicSt] = await Promise.all([
-        fetch("/api/check_nodes").then((r) => r.json()).catch(() => null),
+        fetch("/api/check_nodes")
+          .then(async (r) => {
+            if (!r.ok) return { _httpError: r.status };
+            return r.json();
+          })
+          .catch(() => null),
         Promise.race([fetch("/api/music/status").then((r) => r.json()).catch(() => null), musicTimeout]),
       ]);
-      if (!nodesRes || !nodesRes.comfy_online) {
-        container.innerHTML = `<div class="mm-card"><div class="mm-card-hdr"><span>🧩 ComfyUI Nodes</span></div><div style="font-size:12.5px;color:var(--mute);padding:4px 0;">${de ? "ComfyUI ist nicht erreichbar. Bitte ComfyUI starten und Status prüfen." : "ComfyUI is offline. Please start ComfyUI and refresh."}</div></div>`;
+      if (nodesRes && nodesRes._httpError) {
+        container.innerHTML = `<div class="mm-card"><div class="mm-card-hdr"><span>🧩 ComfyUI Nodes</span></div><div style="font-size:12.5px;color:var(--mute);padding:4px 0;">${de ? `Fehler beim Prüfen der Nodes (HTTP ${nodesRes._httpError}).` : `Failed to check nodes (HTTP ${nodesRes._httpError}).`} <button type="button" class="btn-action" id="mmBtnNodesRetry" style="margin-left:8px;padding:3px 10px;font-size:11.5px;">↻ ${de ? "Erneut prüfen" : "Retry"}</button></div></div>`;
+        container.querySelector("#mmBtnNodesRetry")?.addEventListener("click", () => renderActiveSubTab());
         return;
+      }
+      if (!nodesRes || !nodesRes.comfy_online) {
+        container.innerHTML = `<div class="mm-card"><div class="mm-card-hdr"><span>🧩 ComfyUI Nodes</span></div><div style="font-size:12.5px;color:var(--mute);padding:4px 0;">${de ? "ComfyUI ist nicht erreichbar. Bitte ComfyUI starten und Status prüfen." : "ComfyUI is offline. Please start ComfyUI and refresh."} <button type="button" class="btn-action" id="mmBtnNodesRetry" style="margin-left:8px;padding:3px 10px;font-size:11.5px;">↻ ${de ? "Erneut prüfen" : "Retry"}</button></div></div>`;
+        container.querySelector("#mmBtnNodesRetry")?.addEventListener("click", () => renderActiveSubTab());
+        if (state.nodesRetryTimer) clearTimeout(state.nodesRetryTimer);
+        state.nodesRetryTimer = setTimeout(() => {
+          if (state.activeSubTab === "nodes" && document.getElementById("moduleModelsView")?.style.display !== "none") {
+            renderNodesTab(container);
+          }
+        }, 3000);
+        return;
+      }
+      if (state.nodesRetryTimer) {
+        clearTimeout(state.nodesRetryTimer);
+        state.nodesRetryTimer = null;
       }
       const packs = Array.isArray(nodesRes.all_packs) ? nodesRes.all_packs : [];
       const optPacks = Array.isArray(nodesRes.optional_packs) ? nodesRes.optional_packs : [];
+      const allKnownPacks = packs.concat(optPacks);
+      if (Array.isArray(state.pendingInstalledPackIds) && state.pendingInstalledPackIds.length > 0) {
+        const allLoadedNow = state.pendingInstalledPackIds.every((pid) => {
+          const found = allKnownPacks.find((p) => p.id === pid);
+          return found && found.installed;
+        });
+        if (allLoadedNow) {
+          state.pendingInstalledPackIds = [];
+          const rb = $("mmRestartBanner");
+          if (rb) rb.style.display = "none";
+          if (typeof window.setComfyRestartNeeded === "function") {
+            window.setComfyRestartNeeded(false, "models");
+          }
+          setProgress(false, 0, "", "");
+        }
+      }
       const conflicts = Array.isArray(nodesRes.node_conflicts) ? nodesRes.node_conflicts : [];
       const missingIds = packs.filter((p) => !p.installed).map((p) => p.id);
       const renderPackRow = (p) => {
         const desc = de ? (p.description_de || "") : (p.description_en || "");
+        const reqFor = de ? (p.required_for_de || "") : (p.required_for_en || "");
+        const featureTag = de ? (p.feature_de || "") : (p.feature_en || "");
         const badge = p.installed
           ? `<span class="mm-badge-ok">${de ? "✓ Installiert" : "✓ Installed"}</span>`
           : `<button type="button" class="btn-action mm-node-install-one" data-id="${escapeHtml(p.id)}" style="padding:4px 10px;font-size:11.5px;">⬇ ${de ? "Installieren" : "Install"}</button>`;
@@ -827,11 +1009,20 @@
         const hintHtml = desc
           ? `<div style="font-size:11px;color:var(--mute);margin-top:2px;">${escapeHtml(desc)}</div>`
           : "";
+        const roleBadge = p.required
+          ? `<span class="mm-role-badge" style="background:rgba(245,158,11,0.16);color:#f59e0b;border-color:rgba(245,158,11,0.45);">${de ? "Pflicht" : "Required"}</span>`
+          : reqFor
+            ? `<span class="mm-role-badge" style="background:rgba(167,139,250,0.16);color:#c4b5fd;border-color:rgba(167,139,250,0.45);">${escapeHtml(reqFor)}</span>`
+            : `<span class="mm-role-badge">Optional</span>`;
+        const featurePill = featureTag
+          ? `<span class="mm-role-badge" style="background:rgba(56,189,248,0.10);color:#7dd3fc;border-color:rgba(56,189,248,0.28);font-weight:500;">${escapeHtml(featureTag)}</span>`
+          : "";
         return `
           <div class="mm-item-row ${p.installed ? "installed" : ""}">
             <div class="mm-item-left" style="flex-direction:column;align-items:flex-start;gap:2px;">
-              <div style="display:flex;align-items:center;gap:8px;">
-                <span class="mm-role-badge">${p.required ? (de ? "Pflicht" : "Required") : "Optional"}</span>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                ${roleBadge}
+                ${featurePill}
                 <span class="mm-item-name" title="${escapeHtml(desc)}">${escapeHtml(p.name)}</span>
               </div>
               ${hintHtml}
@@ -927,6 +1118,9 @@
                 clearInterval(timer);
                 if (btnEl) btnEl.disabled = false;
                 if (st.status === "done") {
+                  state.pendingInstalledPackIds = Array.from(
+                    new Set([...(state.pendingInstalledPackIds || []), ...packIds])
+                  );
                   setProgress(false, 100, `✓ ${de ? "Nodes installiert!" : "Nodes installed!"}`, "100%");
                   showRestartBanner();
                   renderActiveSubTab();
@@ -1088,21 +1282,6 @@
         await fetch("/api/video/models/download_cancel", { method: "POST" }).catch(() => {});
       }
     });
-
-    $("mmBtnRestartComfy")?.addEventListener("click", async () => {
-      const btn = $("mmBtnRestartComfy");
-      const textEl = $("mmRestartText");
-      if (typeof window.triggerComfyRestartFromBanner === "function") {
-        window.triggerComfyRestartFromBanner(btn, textEl, $("mmRestartBanner"));
-      } else {
-        if (btn) btn.disabled = true;
-        await fetch("/api/comfy/restart", { method: "POST" }).catch(() => {});
-        setTimeout(() => {
-          if (btn) btn.disabled = false;
-          renderActiveSubTab();
-        }, 4000);
-      }
-    });
   }
 
   window.openModelsManager = function (subTab = "image", focusSection = null) {
@@ -1125,6 +1304,11 @@
   };
 
   window.clearModelsRestartState = () => {
+    state.pendingInstalledPackIds = [];
+    if (state.nodesRetryTimer) {
+      clearTimeout(state.nodesRetryTimer);
+      state.nodesRetryTimer = null;
+    }
     ["mmRestartBanner", "nodesRestartBanner", "platoRestartBanner"].forEach((bid) => {
       const b = $(bid);
       if (b) b.style.display = "none";
@@ -1132,6 +1316,9 @@
     const hasActivePoll = Boolean(state.hfPollTimer || state.platoPollTimer || state.iePollTimer || state.vmPollTimer);
     if (!hasActivePoll) {
       setProgress(false, 0, "", "");
+    }
+    if (typeof window.setComfyRestartNeeded === "function") {
+      window.setComfyRestartNeeded(false, "models");
     }
     if (state.initialized) renderActiveSubTab();
   };
