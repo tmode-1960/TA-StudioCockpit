@@ -180,17 +180,23 @@ class UpdaterTests(unittest.TestCase):
         self.assertFalse(payload["ok"])
 
     def test_run_install_worker_stages_and_writes_ps_script(self) -> None:
+        import hashlib
+
         zip_buf = io.BytesIO()
         with zipfile.ZipFile(zip_buf, "w") as zf:
             zf.writestr("tA-Studio-Cockpit/StudioCockpit.exe", b"NEW_EXE")
             zf.writestr("tA-Studio-Cockpit/README.md", b"# Updated")
         zip_bytes = zip_buf.getvalue()
+        zip_sha256 = hashlib.sha256(zip_bytes).hexdigest()
 
         download_url = (
             "https://github.com/tmode-1960/TA-StudioCockpit/releases/download/v1.48/app-win64.zip"
         )
+        sha256_url = f"{download_url}.sha256"
+        checksum_bytes = f"{zip_sha256}  app-win64.zip\n".encode("ascii")
         info = {
             "download_url": download_url,
+            "sha256_url": sha256_url,
             "asset_name": "app-win64.zip",
             "asset_size": len(zip_bytes),
             "latest_version": "1.48",
@@ -205,16 +211,25 @@ class UpdaterTests(unittest.TestCase):
                 captured["ps_content"] = fh.read()
             return mock.MagicMock()
 
-        with tempfile.TemporaryDirectory() as staging_parent:
-            staging_dir = os.path.join(staging_parent, "ta_cockpit_update_test")
-            os.makedirs(staging_dir, exist_ok=True)
-            fake_resp = _FakeResponse(
+        def _fake_urlopen(req, **_kwargs):
+            url = req.full_url if hasattr(req, "full_url") else str(req)
+            if url == sha256_url:
+                return _FakeResponse(
+                    checksum_bytes,
+                    url=sha256_url,
+                    headers={"Content-Length": str(len(checksum_bytes))},
+                )
+            return _FakeResponse(
                 zip_bytes,
                 url=download_url,
                 headers={"Content-Length": str(len(zip_bytes))},
             )
+
+        with tempfile.TemporaryDirectory() as staging_parent:
+            staging_dir = os.path.join(staging_parent, "ta_cockpit_update_test")
+            os.makedirs(staging_dir, exist_ok=True)
             with mock.patch("tempfile.mkdtemp", return_value=staging_dir), mock.patch(
-                "urllib.request.urlopen", return_value=fake_resp
+                "urllib.request.urlopen", side_effect=_fake_urlopen
             ), mock.patch("subprocess.Popen", side_effect=_fake_popen):
                 updater._run_install_worker(info)
 
@@ -224,6 +239,40 @@ class UpdaterTests(unittest.TestCase):
             self.assertIn("apply_update.ps1", captured.get("ps_path", ""))
             self.assertIn("StudioCockpit.exe", captured.get("ps_content", ""))
             self.assertIn("README.md", captured.get("ps_content", ""))
+
+    def test_run_install_worker_rejects_missing_sha256(self) -> None:
+        zip_buf = io.BytesIO()
+        with zipfile.ZipFile(zip_buf, "w") as zf:
+            zf.writestr("tA-Studio-Cockpit/StudioCockpit.exe", b"NEW_EXE")
+        zip_bytes = zip_buf.getvalue()
+
+        download_url = (
+            "https://github.com/tmode-1960/TA-StudioCockpit/releases/download/v1.48/app-win64.zip"
+        )
+        info = {
+            "download_url": download_url,
+            "asset_name": "app-win64.zip",
+            "asset_size": len(zip_bytes),
+            "latest_version": "1.48",
+        }
+        with tempfile.TemporaryDirectory() as staging_parent:
+            staging_dir = os.path.join(staging_parent, "ta_cockpit_update_nosha")
+            os.makedirs(staging_dir, exist_ok=True)
+            def _fake_urlopen_nosha(req, **_kwargs):
+                return _FakeResponse(
+                    zip_bytes,
+                    url=download_url,
+                    headers={"Content-Length": str(len(zip_bytes))},
+                )
+
+            with mock.patch("tempfile.mkdtemp", return_value=staging_dir), mock.patch(
+                "urllib.request.urlopen", side_effect=_fake_urlopen_nosha
+            ):
+                updater._run_install_worker(info)
+
+            state = updater.get_install_state()
+            self.assertEqual(state["status"], "error")
+            self.assertIn("SHA-256", state["error"])
 
 
 if __name__ == "__main__":

@@ -40,6 +40,14 @@ if errorlevel 1 (
 )
 
 echo.
+echo [1b/5] Fuehre automatische Tests aus (tests/)...
+python -m unittest discover -s tests
+if errorlevel 1 (
+    echo [FEHLER] Automatisierte Tests fehlgeschlagen! Build abgebrochen.
+    exit /b 1
+)
+
+echo.
 echo [2/5] Erstelle Snapshot-Backup in backups/...
 python backup.py build
 if errorlevel 1 (
@@ -105,6 +113,11 @@ if errorlevel 1 (
     echo [WARNUNG] ZIP-Erstellung fehlgeschlagen, Ordner dist\tA-Studio-Cockpit ist aber bereit.
 ) else (
     echo ZIP erstellt: dist\%ZIP_NAME%
+    powershell -NoProfile -Command "Add-Type -AssemblyName System.IO.Compression.FileSystem; $z = [IO.Compression.ZipFile]::OpenRead('dist\%ZIP_NAME%'); $bad = $z.Entries | Where-Object { $_.FullName -match 'data[\\/]config\.json$' }; $z.Dispose(); if ($bad) { Write-Host '[FEHLER] data\config.json gefunden im Release-ZIP!'; exit 1 } else { Write-Host 'ZIP-Check OK: keine data\config.json enthalten.' }"
+    if errorlevel 1 (
+        echo [FEHLER] Release-ZIP enthaelt unerwuenschte config.json!
+        exit /b 1
+    )
     powershell -NoProfile -Command "$h = (Get-FileHash -Path 'dist\%ZIP_NAME%' -Algorithm SHA256).Hash.ToLowerInvariant(); \"$h  %ZIP_NAME%\" | Set-Content -Path 'dist\%ZIP_NAME%.sha256' -Encoding ascii; Write-Host \"SHA256: $h\""
 )
 if exist "build\zip_stage" rmdir /s /q "build\zip_stage"
@@ -115,5 +128,6 @@ echo   Distribution Build v%APP_VER% erfolgreich abgeschlossen!
 echo   Lokal:  dist\tA-Studio-Cockpit\StudioCockpit.exe
 echo   Tester: %VERSIONED_EXE%
 echo   Archiv: dist\%ZIP_NAME%
+echo   Check:  RELEASE_CHECKLIST.md vor Veroeffentlichung durchgehen
 echo ============================================================
 if "%~1" neq "--nopause" pause
