@@ -3,14 +3,13 @@
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
 ## [v4.54] – 2026-12-21
-### Models Manager — Add `Plenio-Music-Production-System` to Nodes Tab
-- **MusicMaker Node Pack Discovery & 1-Click Install (`server.py`, `web/models_module.js`):**
+### Summary of Changes (since v4.52: v4.53 – v4.54)
+
+- **Models Manager — Add `Plenio-Music-Production-System` to Nodes Tab (`server.py`, `web/models_module.js`):**
   - Registered `Plenio-Music-Production-System` (`https://github.com/jplenio/Plenio-Music-Production-System`, nodes: `PlenioLoudness`, `PlenioSongBrief`, `PlenioEngine`, `PlenioAudioModelLoader`) in `OPTIONAL_NODE_PACKS` so it appears in the **Models → Nodes** tab with status detection and 1-click install.
   - Updated the **MusicMaker Engines** status row in **Models → MusicMaker** when the Plenio API is missing to show `Missing node: Plenio` together with an **Install in Nodes tab →** button instead of the vague `Check ComfyUI / Plenio` badge.
 
-## [v4.53] – 2026-12-21
-### Fix — ComfyUI Restart on Windows & Port Conflict Guard
-- **ComfyUI Restart Reliability (`server.py`):**
+- **Fix — ComfyUI Restart on Windows & Port Conflict Guard (`server.py`):**
   - Updated `handle_restart_comfy()` to use the configured `comfy_url` (from `load_config()`) and try `POST` (with `data=b"{}"`) before `GET` against `/api/manager/reboot`, `/manager/reboot`, and `/manager/restart` (treating `RemoteDisconnected`, `ConnectionResetError`, and `ConnectionAbortedError` as success when ComfyUI-Manager restarts in place).
   - Hardened `_stop_comfy_on_port()` to return a `bool` indicating whether the port is actually free, check both IPv4 (`127.0.0.1`) and IPv6 (`::1`) via `_is_port_listening()`, re-query PIDs via `_find_windows_pids_on_port()` before escalating to `taskkill /PID ... /T /F`, and add a Windows PowerShell `Get-NetTCPConnection` + `Stop-Process -Force` fallback equivalent to WSL's `fuser -k -KILL`.
   - Prevented `handle_restart_comfy()` from opening a second terminal tab/window when the old ComfyUI port is still in use, returning HTTP `409` (`PORT_STILL_IN_USE`) with a clear message instead.
