@@ -225,6 +225,8 @@ const I18N = {
     h3tpStepsPlaceholder: "Auto",
     h3tpCrfLabel: "Export CRF",
     h3tpKeepDraftAudio: "Keep draft audio on finalize",
+    h3tpFastDraftLabel: "⚡ Fast Draft (480p + Turbo)",
+    h3tpFastDraftTip: "Overrides Draft (Pass 1) only to 480p (keeps aspect ratio) + Turbo without changing sidebar settings.",
     h3tpUseQuickPromptSeed: "Use Quick Clip prompt/seed for finalize",
     h3tpBtnDraft: "🧪 Draft (Pass 1)",
     h3tpBtnRefreshTip: "Refresh draft list",
@@ -696,6 +698,8 @@ const I18N = {
     h3tpStepsPlaceholder: "Auto",
     h3tpCrfLabel: "Export-CRF",
     h3tpKeepDraftAudio: "Draft-Audio bei Finalize behalten",
+    h3tpFastDraftLabel: "⚡ Fast-Draft (480p + Turbo)",
+    h3tpFastDraftTip: "Überschreibt nur für Draft (Pass 1) automatisch auf 480p (passendes Seitenverhältnis) + Turbo, ohne die Sidebar umzustellen.",
     h3tpUseQuickPromptSeed: "Quick-Clip Prompt/Seed für Finalize nutzen",
     h3tpBtnDraft: "🧪 Draft (Pass 1)",
     h3tpBtnRefreshTip: "Draft-Liste aktualisieren",
@@ -7626,7 +7630,20 @@ async function renderMorphClip() {
       return;
     }
     const title = (vmGetEl("quickTitleInput")?.value || "").trim() || `h3tp_${Date.now()}`;
-    const resVal = vmGetEl("selResolution")?.value || "480p";
+    const rawResVal = vmGetEl("selResolution")?.value || "480p";
+    const useFastDraft = !!vmGetEl("h3tpFastDraft")?.checked;
+    let resVal = rawResVal;
+    let turboVal = typeof isTurboMode === "function" ? isTurboMode() : true;
+    let turboModeVal = typeof getTurboMode === "function" ? getTurboMode() : "";
+    if (useFastDraft) {
+      if (rawResVal.includes("portrait")) resVal = "480p_portrait";
+      else if (rawResVal === "512x512") resVal = "512x512";
+      else resVal = "480p";
+      turboVal = true;
+      if (!turboModeVal || turboModeVal === "standard" || turboModeVal === "20steps") {
+        turboModeVal = "turbo8";
+      }
+    }
     const fpsVal = parseInt(vmGetEl("selFps")?.value || "24", 10) || 24;
     const durVal = parseFloat(vmGetEl("quickDuration")?.value || "4") || 4.0;
     const stepsRaw = parseInt(vmGetEl("h3tpSteps")?.value || "0", 10);
@@ -7642,8 +7659,8 @@ async function renderMorphClip() {
       first_frame: state?.quickClip?.first_frame || null,
       last_frame: state?.quickClip?.last_frame || null,
       image_mode: state?.quickClip?.image_mode || "first_frame",
-      turbo: typeof isTurboMode === "function" ? isTurboMode() : true,
-      turbo_mode: typeof getTurboMode === "function" ? getTurboMode() : "",
+      turbo: turboVal,
+      turbo_mode: turboModeVal,
       refpacks: Array.isArray(state?.quickClip?.refpacks) ? state.quickClip.refpacks : [],
       plato_key: typeof getH3PlatoKey === "function" ? getH3PlatoKey() : "",
       steps: stepsRaw > 0 ? stepsRaw : null,
