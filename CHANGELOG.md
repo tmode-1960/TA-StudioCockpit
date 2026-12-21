@@ -2,6 +2,15 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.50] – 2026-12-21
+### Fix — RefPack Re-Creation Cache Bypass, Auto-Select & Unified Toast Theme
+- **RefPacks (`modules/video_comfy.py`, `web/video_module.js`):**
+  - Verified that the saved `.safetensors` file actually exists on disk after `BExplainsSaveRefPack` finishes; if ComfyUI returned a stale execution-cache hit (e.g. after deleting and re-creating a RefPack with identical inputs), automatically toggled `overwrite` to force a fresh write.
+  - Auto-selected the newly saved RefPack in the dropdown after refreshing the catalog.
+- **Toast Theme & Deduplication (`web/style.css`, `web/video_module.js`):**
+  - Refined `.toast-msg` and `.toast-item` to match the app's quiet card styling (`var(--panel)`, thin `1px` theme-tinted border, subtle glow, clean close button without thick left accent bars or heavy gradients).
+  - Added optional `group` support to `showToast()` (`group: "refpack-status"`) so `RefPack saved` immediately replaces `Encoding RefPack...` instead of stacking two notifications.
+
 ## [v4.49] – 2026-12-21
 ### UI — Theme-Matched Modals/Toasts & Centered RefPack Notifications
 - **Toasts & Modals (`web/style.css`, `web/video_module.js`):**

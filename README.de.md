@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v4.49 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.50 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -200,6 +200,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v4.50:**
+  * **Fix — RefPack-Cache-Bypass beim Neuerstellen, Auto-Auswahl & ruhiges Toast-Theme (`modules/video_comfy.py`, `web/video_module.js`, `web/style.css`):** Prüft nach `BExplainsSaveRefPack`, ob die `.safetensors`-Datei wirklich auf der Festplatte liegt, und erzwingt bei einem veralteten ComfyUI-Cache-Treffer nach dem Löschen automatisch einen Neuschreibvorgang (`overwrite` umgeschaltet); wählt neu erstellte RefPacks direkt im Dropdown aus; passt `.toast-msg`/`.toast-item` an den ruhigen `var(--panel)`-Kartenstil mit feinem `1px`-Theme-Rahmen an; und ersetzt `Encoding RefPack...` per `group`-Schlüssel direkt durch `RefPack saved`.
+
 * **v4.49:**
   * **UI — Theme-Meldungen & zentrierte RefPack-Benachrichtigungen (`web/style.css`, `web/video_module.js`):** Globale `.toast-msg`-Styles auf aktive Theme-Variablen umgestellt, `.toast-container.toast-center` / `{ center: true }` ergänzt (alle RefPack-Meldungen erscheinen mittig im Fenster) sowie `.primary`-, `.secondary`- und `.danger`-Buttons und Karten in `.vm-modals-root` ans aktive App-Theme angepasst.
 
@@ -212,11 +215,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v4.46:**
   * **Fix — Theme-Styling für VideoMaker-Toast-Meldungen (`web/style.css`):** Die `.studio-layout-video .toast-item`-Regeln global als `.toast-item` freigegeben, damit VideoMaker-/RefPack-Toasts im globalen `#toastContainer` im aktiven App-Theme (`--panel2`, `--line`, `--accent-rgb`, `--accent2`, `--danger`, `--warn`) statt ungestylt erscheinen.
 
+<details>
+<summary>Ältere Releases (v1.21 – v4.45)</summary>
+
 * **v4.45:**
   * **Fix — VideoMaker RefPack-Erstellung (`modules/video_comfy.py`):** Das nicht definierte Argument `plato_key=plato_key` beim Aufruf von `self.resolve_minimax_models()` in `encode_image_refpack()` entfernt; behebt den `NameError` (`Interner Serverfehler.`) beim Klick auf **Create from Start Frame**.
-
-<details>
-<summary>Ältere Releases (v1.21 – v4.44)</summary>
 
 * **v4.44:**
   * **Fix — Image Edit: Qwen-Image 2.1 Presets beim Laden (`web/app.js`):** `syncVersionUI(true)` beim Start und beim Wiederherstellen aus der History aufgerufen, damit gespeicherte `2.1`- / `2.1-turbo`-Modelle sofort ihre passenden `Steps`-/ `CFG`-Defaults (`25 / 1.0` bzw. `8 / 1.0`) statt `CFG 4.0` erhalten (verhindert starke Überschärfung und Rauschen). Zudem wird `sc_ie_lora_mode` nur noch bei aktivem Dropdown (`!loraSel.disabled`) wiederhergestellt, damit 2.1-Presets nicht überschrieben werden.

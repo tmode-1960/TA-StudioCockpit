@@ -3150,9 +3150,24 @@ class ComfyClient:
         }
 
         try:
+            saved = clean_name if clean_name.endswith(".safetensors") else f"{clean_name}.safetensors"
             prompt_id = self.queue_prompt(wf)
             self.wait_for_completion(prompt_id, timeout=300)
-            saved = clean_name if clean_name.endswith(".safetensors") else f"{clean_name}.safetensors"
+
+            # ComfyUI may serve BExplainsSaveRefPack from its execution cache if a file
+            # with identical inputs was previously created and later deleted on disk.
+            # Verify on disk when the RefPacks directory is accessible, and force a fresh
+            # save by toggling overwrite if the file is missing.
+            rp_dir = self.get_refpacks_dir()
+            if rp_dir and os.path.isdir(rp_dir):
+                expected = os.path.join(rp_dir, *saved.replace("\\", "/").split("/"))
+                if not os.path.isfile(expected):
+                    wf["3"]["inputs"]["overwrite"] = not bool(overwrite)
+                    retry_id = self.queue_prompt(wf)
+                    self.wait_for_completion(retry_id, timeout=300)
+                if not os.path.isfile(expected):
+                    return False, f"RefPack wurde von ComfyUI gemeldet, aber nicht auf der Festplatte gefunden: {saved}"
+
             return True, saved
         except Exception as ex:
             return False, f"RefPack-Encoding fehlgeschlagen: {ex}"
