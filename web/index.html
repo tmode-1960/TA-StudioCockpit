@@ -2061,14 +2061,16 @@
         <div class="card-help-box" id="helpQuickRefPacks" hidden data-video-i18n-html="longHelpRefPacksHtml" style="margin-top:-6px; margin-bottom:12px;"></div>
 
         <!-- Clean-Room MiniMax H3 Two-Pass (Draft -> Finalize / Redecode) -->
-        <details id="vm_quickTwoPassDetails" style="margin-top:8px; margin-bottom:12px; background:var(--panel-soft); border:1px solid var(--line); border-radius:10px; padding:10px 12px;">
-          <summary style="cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:8px; list-style:none;">
+        <details id="vm_quickTwoPassDetails" style="margin-top:8px; margin-bottom:12px; background:var(--panel2); border:1px solid var(--line); border-radius:8px; padding:8px 12px;">
+          <summary style="cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:8px;">
             <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
               <span style="font-size:12px; font-weight:600; color:var(--accent);" data-video-i18n="h3tpHeading">🔁 H3 Two-Pass (Draft → Finalize / Redecode)</span>
-              <button type="button" class="card-help-btn" data-help-target="helpQuickTwoPass" data-video-i18n-title="helpBtnTitle" title="Hilfe zu diesem Bereich ein-/ausblenden" aria-expanded="false" aria-controls="helpQuickTwoPass">?</button>
               <span id="vm_h3tpNodeBadge" style="font-size:10.5px; padding:2px 7px; border-radius:10px; background:rgba(148,163,184,0.16); color:var(--mute);" data-video-i18n="h3tpChecking">Prüfe...</span>
             </div>
-            <span id="vm_h3tpStorageBadge" style="font-size:11px; color:var(--mute); font-family:Consolas, monospace;">0 Drafts · 0 MB</span>
+            <div style="display:flex; align-items:center; gap:8px; margin-left:auto;">
+              <span id="vm_h3tpStorageBadge" style="font-size:11px; color:var(--mute); font-family:Consolas, monospace;">0 Drafts · 0 MB</span>
+              <button type="button" class="card-help-btn" data-help-target="helpQuickTwoPass" onclick="event.preventDefault();" data-video-i18n-title="helpBtnTitle" title="Hilfe zu diesem Bereich ein-/ausblenden" aria-expanded="false" aria-controls="helpQuickTwoPass">?</button>
+            </div>
           </summary>
           <div style="margin-top:10px; padding-top:10px; border-top:1px solid rgba(255,255,255,0.06); display:flex; flex-direction:column; gap:10px;">
             <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(115px, 1fr)); gap:8px;">
