@@ -1197,7 +1197,7 @@
               <div class="mm-item-right">
                 ${plenioOk
                   ? `<span class="mm-badge-ok">${de ? "✓ Bereit" : "✓ Ready"}</span>`
-                  : `<span class="mm-badge-req">${de ? "ComfyUI / Plenio prüfen" : "Check ComfyUI / Plenio"}</span>`}
+                  : `<span class="mm-badge-req">${de ? "Node fehlt: Plenio" : "Missing node: Plenio"}</span><button type="button" class="btn-secondary mm-btn-goto-nodes" id="mmBtnGotoNodesForPlenio" style="margin-left:8px;padding:3px 8px;font-size:11px;" title="https://github.com/jplenio/Plenio-Music-Production-System">${de ? "Im Tab „Nodes“ installieren →" : "Install in Nodes tab →"}</button>`}
               </div>
             </div>
             <div class="mm-item-row ${mmReady ? "installed" : ""}">
@@ -1235,6 +1235,10 @@
       container.querySelector("#mmMusicDlBtn")?.addEventListener("click", (ev) => {
         const checked = [...container.querySelectorAll(".mm-dl-chk:checked:not(:disabled)")];
         startHfCatalogDownload(checked, ev.currentTarget);
+      });
+      container.querySelector("#mmBtnGotoNodesForPlenio")?.addEventListener("click", () => {
+        state.activeSubTab = "nodes";
+        renderActiveSubTab();
       });
     } catch (err) {
       console.error("[Models MusicTab]", err);

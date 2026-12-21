@@ -43,7 +43,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "4.53"
+APP_VERSION = "4.54"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -725,6 +725,19 @@ OPTIONAL_NODE_PACKS = [
         "description_de": "Optionaler PDD-Acc-Loader für offizielle Alibaba-PAI MiniMax-H3 8-Step LoRAs (FL2VA & Ref2VA inkl. Head-Bank; Dateien unter ComfyUI/models/pdd_acc/)",
         "description_en": "Optional PDD-Acc loader for official Alibaba-PAI MiniMax-H3 8-step LoRAs (FL2VA & Ref2VA incl. head bank; files under ComfyUI/models/pdd_acc/)",
         "nodes": ["MiniMaxH3PDDAccApply"],
+    },
+    {
+        "id": "Plenio-Music-Production-System",
+        "name": "Plenio-Music-Production-System (MusicMaker)",
+        "repo": "https://github.com/jplenio/Plenio-Music-Production-System",
+        "required": False,
+        "required_for_de": "Pflicht für MusicMaker (YuE2 / AI Cover)",
+        "required_for_en": "Required for MusicMaker (YuE2 / AI Cover)",
+        "feature_de": "MusicMaker · YuE2 / Plenio",
+        "feature_en": "MusicMaker · YuE2 / Plenio",
+        "description_de": "Custom Nodes & API für MusicMaker (YuE2-Song, AI Cover, PlenioLoudness, Mastering & Stems)",
+        "description_en": "Custom nodes & API for MusicMaker (YuE2-Song, AI Cover, PlenioLoudness, mastering & stems)",
+        "nodes": ["PlenioLoudness", "PlenioSongBrief", "PlenioEngine", "PlenioAudioModelLoader"],
     },
 ]
 

@@ -2,6 +2,12 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.54] – 2026-12-21
+### Models Manager — Add `Plenio-Music-Production-System` to Nodes Tab
+- **MusicMaker Node Pack Discovery & 1-Click Install (`server.py`, `web/models_module.js`):**
+  - Registered `Plenio-Music-Production-System` (`https://github.com/jplenio/Plenio-Music-Production-System`, nodes: `PlenioLoudness`, `PlenioSongBrief`, `PlenioEngine`, `PlenioAudioModelLoader`) in `OPTIONAL_NODE_PACKS` so it appears in the **Models → Nodes** tab with status detection and 1-click install.
+  - Updated the **MusicMaker Engines** status row in **Models → MusicMaker** when the Plenio API is missing to show `Missing node: Plenio` together with an **Install in Nodes tab →** button instead of the vague `Check ComfyUI / Plenio` badge.
+
 ## [v4.53] – 2026-12-21
 ### Fix — ComfyUI Restart on Windows & Port Conflict Guard
 - **ComfyUI Restart Reliability (`server.py`):**
