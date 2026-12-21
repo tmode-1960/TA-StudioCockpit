@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v4.51 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.52 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -200,6 +200,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v4.52:**
+  * **Fix — RefPack-Tag-Quick-Chips an der Cursor-Position einfügen (`web/video_module.js`):** `insertRefPackTagAtCursor()` und `mousedown` `preventDefault()` ergänzt, sodass ein Klick auf einen RefPack-Tag-Chip ihn mit passenden Leerzeichen direkt an der aktuellen Cursor-Position statt am Ende des Prompts einfügt.
+
 * **v4.51:**
   * **VideoMaker — Dynamische RefPack-Tag-Quick-Chips (`web/index.html`, `web/video_module.js`, `web/style.css`):** Klickbare dynamische RefPack-Tag-Chips (`<Character 1>`, `<Outfit 1>`, `<Style 1>` usw.) in den Quick-Chips-Zeilen von Quick Clip und Long Clip neben `@ref1 / <Picture 1>` ergänzt — passend pro Rolle durchnummeriert für jedes aktive RefPack.
 
@@ -212,11 +215,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v4.48:**
   * **Fix — Theme-Dialog beim Löschen von RefPacks (`web/video_module.js`):** Das native Browser-`window.confirm()`-Popup in `_vmDeleteRefPack()` durch das app-eigene `showConfirm()`-Modal (`studioConfirmModal`) im VideoMaker-Theme ersetzt.
 
+<details>
+<summary>Ältere Releases (v1.21 – v4.47)</summary>
+
 * **v4.47:**
   * **VideoMaker — Gespeicherte RefPacks löschen (`modules/video_comfy.py`, `modules/video_maker.py`, `web/video_module.js`):** `delete_refpack()` mit Path-Traversal-Prüfung auf `models/refpacks`, `POST /api/video/refpacks/delete` sowie einen `🗑️`-Lösch-Button (mit Sicherheitsabfrage) in den Quick-Clip- und Long-Clip-RefPacks-Panels ergänzt, der aktive Auswahlen automatisch bereinigt und den Katalog neu lädt.
-
-<details>
-<summary>Ältere Releases (v1.21 – v4.46)</summary>
 
 * **v4.46:**
   * **Fix — Theme-Styling für VideoMaker-Toast-Meldungen (`web/style.css`):** Die `.studio-layout-video .toast-item`-Regeln global als `.toast-item` freigegeben, damit VideoMaker-/RefPack-Toasts im globalen `#toastContainer` im aktiven App-Theme (`--panel2`, `--line`, `--accent-rgb`, `--accent2`, `--danger`, `--warn`) statt ungestylt erscheinen.

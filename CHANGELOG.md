@@ -2,6 +2,11 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.52] – 2026-12-21
+### Fix — Insert RefPack Tag Quick Chips at Cursor Position
+- **Quick Chips (`web/video_module.js`):**
+  - Added `insertRefPackTagAtCursor()` and `mousedown` `preventDefault()` on `.h3-refpack-chip` buttons so clicking a RefPack tag chip (`<Character 1>`, `<Outfit 1>`, etc.) inserts it directly at the active cursor position (with smart leading/trailing spaces) instead of appending it to the end of the prompt.
+
 ## [v4.51] – 2026-12-21
 ### VideoMaker — Dynamic RefPack Tag Quick Chips
 - **Quick Chips (`web/index.html`, `web/video_module.js`, `web/style.css`):**

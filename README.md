@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v4.51 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.52 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -200,6 +200,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v4.52:**
+  * **Fix — Insert RefPack Tag Quick Chips at Cursor Position (`web/video_module.js`):** Added `insertRefPackTagAtCursor()` and `mousedown` `preventDefault()` so clicking a RefPack tag chip inserts it directly at the cursor position with smart spacing instead of appending it to the end of the prompt.
+
 * **v4.51:**
   * **VideoMaker — Dynamic RefPack Tag Quick Chips (`web/index.html`, `web/video_module.js`, `web/style.css`):** Added clickable dynamic RefPack tag chips (`<Character 1>`, `<Outfit 1>`, `<Style 1>`, etc.) to the Quick Clip and Long Clip Quick Chips rows beside `@ref1 / <Picture 1>`, numbered per role for each active RefPack.
 
@@ -212,11 +215,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v4.48:**
   * **Fix — RefPack Delete Confirmation Dialog Theme (`web/video_module.js`):** Replaced the native browser `window.confirm()` popup in `_vmDeleteRefPack()` with the themed in-app `showConfirm()` modal (`studioConfirmModal`).
 
+<details>
+<summary>Older releases (v1.21 – v4.47)</summary>
+
 * **v4.47:**
   * **VideoMaker — Delete Saved RefPacks (`modules/video_comfy.py`, `modules/video_maker.py`, `web/video_module.js`):** Added `delete_refpack()` with `models/refpacks` path-traversal checks, `POST /api/video/refpacks/delete`, and a `🗑️` delete button (with confirmation dialog) in Quick Clip and Long Clip RefPacks panels that also cleans up active selections and refreshes the catalog.
-
-<details>
-<summary>Older releases (v1.21 – v4.46)</summary>
 
 * **v4.46:**
   * **Fix — VideoMaker Toast Notification Theme Styling (`web/style.css`):** Unscoped `.studio-layout-video .toast-item` rules to global `.toast-item` so VideoMaker/RefPack toasts rendered in `#toastContainer` match the active app theme (`--panel2`, `--line`, `--accent-rgb`, `--accent2`, `--danger`, `--warn`) instead of appearing unstyled.

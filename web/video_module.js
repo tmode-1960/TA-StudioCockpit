@@ -6579,6 +6579,30 @@ async function renderMorphClip() {
     reference: "Picture",
   };
 
+  function insertRefPackTagAtCursor(target, tag) {
+    const promptEl = vmGetEl(target === "long" ? "longPrompt" : "quickPrompt");
+    if (!promptEl || !tag) return;
+    const val = promptEl.value || "";
+    const hasSelection = typeof promptEl.selectionStart === "number" && typeof promptEl.selectionEnd === "number";
+    const start = hasSelection ? promptEl.selectionStart : val.length;
+    const end = hasSelection ? promptEl.selectionEnd : val.length;
+    const before = val.slice(0, start);
+    const after = val.slice(end);
+    const needLeadingSpace = before.length > 0 && !/[\s([{"'„‚]$/.test(before);
+    const needTrailingSpace = after.length > 0 && !/^[\s.,;:!?)\]}"']/.test(after);
+    const insertion = `${needLeadingSpace ? " " : ""}${tag}${needTrailingSpace ? " " : ""}`;
+    promptEl.value = before + insertion + after;
+    const newPos = before.length + insertion.length;
+    promptEl.focus();
+    try {
+      promptEl.setSelectionRange(newPos, newPos);
+    } catch (_) {}
+    if (target === "long") state.longClip.prompt = promptEl.value;
+    else state.quickClip.prompt = promptEl.value;
+    promptEl.dispatchEvent(new Event("input", { bubbles: true }));
+    saveUiState();
+  }
+
   function renderRefPackPromptChips(target, activeList) {
     const host = vmGetEl(target === "long" ? "longRefPackChips" : "quickRefPackChips");
     if (!host) return;
@@ -6598,10 +6622,10 @@ async function renderMorphClip() {
     });
     host.innerHTML = chips.join("");
     host.querySelectorAll(".h3-refpack-chip").forEach((btn) => {
+      btn.addEventListener("mousedown", (e) => e.preventDefault());
       btn.addEventListener("click", () => {
         const tag = btn.dataset.rpTag || "";
-        if (target === "long") appendLongPromptChip(tag);
-        else appendQuickPromptChip(tag);
+        insertRefPackTagAtCursor(target, tag);
       });
     });
   }
