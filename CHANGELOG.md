@@ -2,6 +2,14 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.57] – 2026-12-21
+### MusicMaker — Drag & Drop Song Import into History
+- **History Song Import (`modules/music_maker/music_service.py`):**
+  - Added `import_song_to_history()` and `POST /api/music/history/import` (raw binary upload with `X-File-Name`, max 500 MB) to re-import existing audio files (`.flac`, `.mp3`, `.wav`, `.ogg`, `.opus`, `.m4a`) into the configured MusicMaker output directory (respecting `song_subfolders` and avoiding filename collisions) and add them to `history.json`.
+  - Automatically parses embedded Plenio `plenio.record/1` metadata (`PLNO` block) from `.flac` files via `extract_plenio_record_from_flac()` to restore **title**, **style**, **lyrics**, **artwork prompt**, and **score** into the history entry's `sheet` (so **Load into editor** restores all original song fields immediately).
+- **Drag & Drop UI & Translations (`web/music/index.html`, `web/music/style.css`, `web/music/app.js`, `web/music/i18n.js`):**
+  - Added a compact drag-and-drop / click-to-browse zone (`#historyDropZone`) at the top of the **History** tab supporting multiple audio files at once, drag-over highlighting, toast feedback listing the restored metadata fields, and an **Imported** / **Importiert** badge on imported history cards.
+
 ## [v4.56] – 2026-12-21
 ### Models Manager — Add MiniMax Music 3 Downloads
 - **MusicMaker Catalog (`server.py`):**

@@ -120,6 +120,14 @@ details{margin-top:6px}summary{cursor:pointer;color:var(--mute);margin-bottom:6p
 #pBar.is-indeterminate{background:linear-gradient(90deg,var(--accent),var(--accent2),var(--accent));background-size:200% 100%;animation:pBarFlow 1.6s linear infinite}
 @keyframes pBarFlow{0%{background-position:0% 50%}100%{background-position:200% 50%}}
 .result,.hist{display:flex;flex-direction:column;gap:12px}
+.hist-dropzone{display:flex;align-items:center;justify-content:center;gap:12px;padding:14px 18px;margin-bottom:14px;border:1.5px dashed var(--line);border-radius:12px;background:var(--panel);cursor:pointer;transition:border-color .15s,background .15s,transform .1s;text-align:left}
+.hist-dropzone:hover,.hist-dropzone:focus-visible{border-color:var(--accent);background:var(--panel2);outline:none}
+.hist-dropzone.drag-over{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--panel));transform:scale(1.005)}
+.hist-dropzone.importing{opacity:.65;pointer-events:none}
+.hist-drop-icon{font-size:22px;line-height:1}
+.hist-drop-text{display:flex;flex-direction:column;gap:2px}
+.hist-drop-text b{font-size:13.5px;color:var(--text)}
+.hist-drop-text .hint{font-size:12px;margin:0}
 .item{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
 .item h3{margin:0 0 8px;font-size:15px}
 audio{width:100%;margin:6px 0;border-radius:8px;color-scheme:dark}

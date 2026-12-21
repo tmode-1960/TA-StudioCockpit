@@ -3819,6 +3819,130 @@ def render_video_ffmpeg(audio_url: str, title: str = "Song", aspect: str = "16:9
     }
 
 
+def import_song_to_history(filename: str, raw_bytes: bytes) -> dict:
+    """Import an audio file into the MusicMaker history and restore embedded Plenio metadata."""
+    if not raw_bytes:
+        raise ValueError("Empty audio file")
+    if len(raw_bytes) > 500 * 1024 * 1024:
+        raise ValueError("Invalid file size (max 500 MB)")
+
+    raw_base = os.path.basename(str(filename or "imported.flac")).strip()
+    raw_base = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", raw_base) or "imported.flac"
+    stem, ext = os.path.splitext(raw_base)
+    ext = ext.lower()
+    if ext not in AUDIO_EXT:
+        raise ValueError(f"Unsupported audio format: {ext or 'unknown'}")
+
+    # Write to a temp path first so we can inspect embedded Plenio metadata (.flac)
+    tmp_name = f"import_tmp_{uuid.uuid4().hex[:8]}{ext}"
+    tmp_path = os.path.join(RENDERS_DIR, tmp_name)
+    os.makedirs(RENDERS_DIR, exist_ok=True)
+    with open(tmp_path, "wb") as f_out:
+        f_out.write(raw_bytes)
+
+    rec = None
+    try:
+        if ext == ".flac":
+            rec = srt_translate.extract_plenio_record_from_flac(tmp_path)
+
+        docs = (rec.get("documents") or {}) if isinstance(rec, dict) else {}
+
+        def _doc_text(key: str) -> str:
+            val = docs.get(key)
+            if isinstance(val, dict):
+                return str(val.get("text") or "").strip()
+            return str(val or "").strip()
+
+        clean_stem = re.sub(r"^\d{4}-\d{2}-\d{2}[\s_-]+", "", stem).strip() or stem
+        title = _doc_text("title") or (str(rec.get("title") or "").strip() if isinstance(rec, dict) else "") or clean_stem
+        style = _doc_text("style")
+        lyrics = _doc_text("lyrics")
+        artwork_prompt = _doc_text("artwork_prompt")
+        score = _doc_text("score")
+
+        sheet = {
+            "title": title,
+            "style": style,
+            "lyrics": lyrics,
+            "artwork_prompt": artwork_prompt,
+            "score": score,
+        }
+        has_plenio = bool(isinstance(rec, dict) and rec)
+        has_sheet = any((style, lyrics, artwork_prompt, score))
+
+        dest_root = _get_custom_music_output_dir() or RENDERS_DIR
+        song_sub = _sanitize_song_folder_name(title) if _song_subfolders_enabled() else ""
+        dest_dir = os.path.join(dest_root, song_sub) if song_sub else dest_root
+        os.makedirs(dest_dir, exist_ok=True)
+
+        final_name = f"{stem}{ext}"
+        final_path = os.path.join(dest_dir, final_name)
+        counter = 1
+        while os.path.exists(final_path):
+            final_name = f"{stem}_{counter}{ext}"
+            final_path = os.path.join(dest_dir, final_name)
+            counter += 1
+
+        shutil.move(tmp_path, final_path)
+        tmp_path = ""
+
+        url_qs = f"filename={urllib.parse.quote(final_name)}"
+        if song_sub:
+            url_qs += f"&subfolder={urllib.parse.quote(song_sub)}"
+        url_qs += "&source=local"
+        audio_url = f"/api/music/view?{url_qs}"
+
+        media_item = {
+            "node": "import",
+            "kind": "audio",
+            "name": final_name,
+            "url": audio_url,
+            "temp": False,
+        }
+        if song_sub:
+            media_item["subfolder"] = song_sub
+
+        entry = {
+            "id": uuid.uuid4().hex[:10],
+            "ts": int(time.time()),
+            "title": title,
+            "brief": None,
+            "sheet": sheet if has_sheet else None,
+            "options": {
+                "imported": True,
+                "engine": "yue2",
+                "plenio_record": has_plenio,
+                "original_created": rec.get("created") if isinstance(rec, dict) else None,
+            },
+            "media": [media_item],
+            "texts": [],
+            "auto": False,
+        }
+
+        with _history_lock:
+            history = load_json(HISTORY_PATH, [])
+            if not isinstance(history, list):
+                history = []
+            history.insert(0, entry)
+            save_json(HISTORY_PATH, history[:200])
+
+        return {
+            "ok": True,
+            "entry": entry,
+            "has_plenio": has_plenio,
+            "has_lyrics": bool(lyrics),
+            "has_style": bool(style),
+            "has_artwork_prompt": bool(artwork_prompt),
+            "has_score": bool(score),
+        }
+    finally:
+        if tmp_path and os.path.exists(tmp_path):
+            try:
+                os.remove(tmp_path)
+            except OSError:
+                pass
+
+
 def delete_history_item(del_id: str) -> dict:
     """Permanently delete a history item and all associated media files from disk."""
     if not del_id:
@@ -4212,6 +4336,17 @@ class _MusicHandlerProxy:
 
     def do_POST(self, path: str, parsed):
         try:
+            if path == "/api/history/import":
+                raw = self._post_body or b""
+                if not raw or len(raw) > 500 * 1024 * 1024:
+                    return self._fail("Invalid file size (max 500 MB)", 400)
+                raw_name = self.headers.get("X-File-Name", "")
+                try:
+                    fname = urllib.parse.unquote(raw_name) if raw_name else "imported.flac"
+                except Exception:
+                    fname = "imported.flac"
+                return self._json(import_song_to_history(fname, raw))
+
             if path == "/api/video/upload_bg":
                 raw = self._post_body or b""
                 if not raw or len(raw) > 500 * 1024 * 1024:
