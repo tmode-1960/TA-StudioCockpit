@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v4.52 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.53 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -200,6 +200,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v4.53:**
+  * **Fix — ComfyUI Restart on Windows & Port Conflict Guard (`server.py`):** Updated `handle_restart_comfy()` to read `comfy_url` from config and try `POST` before `GET` on `/api/manager/reboot`, `/manager/reboot`, and `/manager/restart` (handling immediate disconnect on reboot). Hardened `_stop_comfy_on_port()` to check both IPv4 and IPv6 listeners, return whether the port is actually free, re-query Windows PIDs before `taskkill /T /F`, and add a PowerShell `Stop-Process -Force` fallback. Prevented opening a new terminal when the old port is still occupied (returns HTTP `409` `PORT_STILL_IN_USE`).
+
 * **v4.52 (Summary since v4.44: v4.45 – v4.52):**
   * **VideoMaker — RefPacks Creation, Cache Bypass, Delete & Auto-Select (`modules/video_comfy.py`, `modules/video_maker.py`, `web/video_module.js`):** Fixed the `NameError` (`500`) on **Create from Start Frame**, verified `.safetensors` output on disk with automatic `overwrite` retry on stale ComfyUI cache hits after deletion, auto-selected newly created RefPacks, and added `POST /api/video/refpacks/delete` + `🗑️` delete button using the themed in-app `showConfirm()` modal (cleaning up active selections and refreshing the catalog).
   * **VideoMaker — Dynamic RefPack Tag Quick Chips (`web/index.html`, `web/video_module.js`, `web/style.css`):** Added clickable per-role numbered RefPack tag chips (`<Character 1>`, `<Outfit 1>`, `<Style 1>`, etc.) beside `@ref1 / <Picture 1>` in Quick Clip and Long Clip, inserting directly at the cursor position with smart spacing via `insertRefPackTagAtCursor()`.
@@ -217,11 +220,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
   * **VideoMaker — Optional OBVPM Timeline Mode & Models Manager Restart Fix (`modules/video_comfy.py`, `modules/video_maker.py`, `modules/video_models.py`, `server.py`, `web/app.js`, `web/models_module.js`, `web/video_module.js`, `build_dist.bat`):** Merged `feature/obvpm-timeline` (latent-chained MiniMax H3 storyboard mode with `.mctx` sidecars, extend/resume/export, overlap, optional 4-step turbo LoRA, conflict guards, and fixed Director node checks), cleared restart banners/completed bars after ComfyUI restart, and automated smoke + SHA-256 updater tests and ZIP `data\config.json` checks in `build_dist.bat`.
   * **Image Studio & Image Edit — Continuous Phased Progress Bar (`server.py`, `web/app.js`):** Added `_PhasedProgressTracker` using ComfyUI `executing` + `progress` WebSocket events to map multi-node runs onto one strictly monotonic `15% → 95%` bar with phase labels and an `8% → 14%` pre-progress fallback.
 
+<details>
+<summary>Older releases (v1.21 – v4.37)</summary>
+
 * **v4.37:**
   * **Fix — Preserve `extra_model_paths.yaml` Indentation for Plato's Keys (`server.py`):** Captured each section's actual key indentation (`key_indent`) and full multi-line block bounds in `_parse_extra_model_paths_yaml_text()`, used that indentation instead of hardcoded 2 spaces when adding `clip_projections` / `plato_keys` in `_resolve_plato_target_dir(..., ensure_yaml=True)` (fixing ComfyUI startup `ParserError`s on 4-/5-space configs), and added optional `yaml.safe_load()` validation before writing.
-
-<details>
-<summary>Older releases (v1.21 – v4.36)</summary>
 
 * **v4.36:**
   * **Fix — DiscordGIF Native Folder Picker Dialog (`web/gif_module.js`, `modules/discord_gif.py`):** Switched both `#btnGifSelectFolder` (GIF tab) and `#btnBrowseGifDir` (Settings) to the shared `GET /api/browse_folder` endpoint with `?initial=...` (matching all other Settings folder pickers), and updated `select_folder_dialog()` to prefer native `pywebview` / `tkinter` dialogs over the hidden PowerShell WinForms `FolderBrowserDialog` (now a last-resort fallback with error logging).

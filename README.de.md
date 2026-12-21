@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v4.52 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.53 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -200,6 +200,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v4.53:**
+  * **Fix — ComfyUI-Neustart unter Windows & Port-Konflikt-Schutz (`server.py`):** `handle_restart_comfy()` nutzt nun die konfigurierte `comfy_url` und probiert `POST` vor `GET` gegen `/api/manager/reboot`, `/manager/reboot` und `/manager/restart` (inkl. Erkennung sofortiger Verbindungsabbrüche beim In-Place-Neustart). `_stop_comfy_on_port()` prüft IPv4 und IPv6, gibt zurück, ob der Port tatsächlich frei ist, ermittelt Windows-PIDs vor `taskkill /T /F` erneut und ergänzt einen PowerShell-Fallback (`Stop-Process -Force`). Verhindert das Öffnen eines zweiten Terminals, solange der alte Port noch belegt ist (liefert stattdessen HTTP `409` `PORT_STILL_IN_USE`).
+
 * **v4.52 (Zusammenfassung seit v4.44: v4.45 – v4.52):**
   * **VideoMaker — RefPacks-Erstellung, Cache-Bypass, Löschen & Auto-Auswahl (`modules/video_comfy.py`, `modules/video_maker.py`, `web/video_module.js`):** `NameError` (`500`) bei **Create from Start Frame** behoben, `.safetensors`-Datei nach dem Speichern geprüft und bei veraltetem ComfyUI-Cache-Treffer nach dem Löschen per `overwrite`-Umschaltung automatisch neu geschrieben, neu erstellte RefPacks direkt im Dropdown ausgewählt sowie `POST /api/video/refpacks/delete` + `🗑️`-Lösch-Button mit app-eigenem `showConfirm()`-Modal ergänzt (inkl. Bereinigung aktiver Auswahlen und Katalog-Refresh).
   * **VideoMaker — Dynamische RefPack-Tag-Quick-Chips (`web/index.html`, `web/video_module.js`, `web/style.css`):** Klickbare, pro Rolle durchnummerierte RefPack-Tag-Chips (`<Character 1>`, `<Outfit 1>`, `<Style 1>` usw.) neben `@ref1 / <Picture 1>` in Quick Clip und Long Clip ergänzt — mit `insertRefPackTagAtCursor()` zum Einfügen direkt an der Cursor-Position samt passenden Leerzeichen.
@@ -217,11 +220,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
   * **VideoMaker — Optionaler OBVPM-Timeline-Modus & Modelle-Manager-Restart-Fix (`modules/video_comfy.py`, `modules/video_maker.py`, `modules/video_models.py`, `server.py`, `web/app.js`, `web/models_module.js`, `web/video_module.js`, `build_dist.bat`):** `feature/obvpm-timeline` gemerged (Latent-verketteter MiniMax-H3-Storyboard-Modus mit `.mctx`-Sidecars, Extend/Resume/Export, Overlap, optionalem 4-Step-Turbo-LoRA, Konflikt-Hinweisen und korrigierter Director-Node-Prüfung), Restart-Banner/abgeschlossene Download-Balken nach ComfyUI-Neustart bereinigt sowie automatische Smoke-/SHA-256-Updater-Tests und ZIP-`data\config.json`-Prüfung in `build_dist.bat` ergänzt.
   * **Image Studio & Image Edit — Durchgängiger Phasen-Fortschrittsbalken (`server.py`, `web/app.js`):** `_PhasedProgressTracker` nutzt ComfyUIs `executing`- und `progress`-WebSocket-Events für einen strikt monoton steigenden `15% → 95%`-Balken inkl. Phasen-Labels und auf `8% → 14%` gedeckelter Fallback-Schätzung vor dem ersten `progress`-Event.
 
+<details>
+<summary>Ältere Releases (v1.21 – v4.37)</summary>
+
 * **v4.37:**
   * **Fix — Einrückung in `extra_model_paths.yaml` bei Plato's Keys erhalten (`server.py`):** `_parse_extra_model_paths_yaml_text()` erfasst nun die tatsächliche Einrückung (`key_indent`) und vollständige Mehrzeilen-Blöcke jeder Sektion; `_resolve_plato_target_dir(..., ensure_yaml=True)` fügt `clip_projections` / `plato_keys` mit genau dieser Einrückung statt hartkodierter 2 Leerzeichen ein (behebt ComfyUI-Start-`ParserError` bei 4-/5-Leerzeichen-Konfigurationen) und prüft das Ergebnis vor dem Speichern optional per `yaml.safe_load()`.
-
-<details>
-<summary>Ältere Releases (v1.21 – v4.36)</summary>
 
 * **v4.36:**
   * **Fix — Nativer Ordner-Auswahldialog in DiscordGIF (`web/gif_module.js`, `modules/discord_gif.py`):** Beide DiscordGIF-Buttons (`#btnGifSelectFolder` im GIF-Tab und `#btnBrowseGifDir` in den Einstellungen) auf den gemeinsamen Endpunkt `GET /api/browse_folder` (inkl. `?initial=...`) umgestellt — identisch zu allen anderen Ordner-Einstellungen. Zudem nutzt `select_folder_dialog()` nun bevorzugt die nativen `pywebview`-/ `tkinter`-Dialoge statt des versteckten PowerShell-WinForms-Dialogs (`FolderBrowserDialog` nur noch als letzter Fallback mit Fehlerprotokollierung).
