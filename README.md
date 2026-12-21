@@ -202,6 +202,7 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 * **v4.57:**
   * **MusicMaker — Drag & Drop Song Import into History (`modules/music_maker/music_service.py`, `web/music/index.html`, `web/music/style.css`, `web/music/app.js`, `web/music/i18n.js`):** Added `POST /api/music/history/import` and a drag-and-drop / click-to-browse zone in the **History** tab to re-import `.flac`, `.mp3`, `.wav`, `.ogg`, `.opus`, and `.m4a` files (supporting multiple files at once). For Plenio `.flac` files, embedded `plenio.record/1` metadata (`PLNO` block) is automatically restored (**title**, **style**, **lyrics**, **artwork prompt**, and **score**) so **Load into editor** brings back all original fields immediately.
+  * **MusicMaker — ACE Flash Song Title Filename Prefix (`modules/music_maker/music_service.py`):** Used the sanitized song title instead of hardcoded `ace-song` for the `SaveAudioAdvanced` `filename_prefix` (falling back to `ace-song` when empty), so ACE Flash audio and `.srt` files use the song's name.
 
 * **v4.56:**
   * **Models Manager — Add MiniMax Music 3 Downloads (`server.py`):** Added the **MiniMax Music 3 (Plenio 2.0 / MusicMaker)** card to **Models → MusicMaker** with 1-click Hugging Face downloads and target folders for `minimax_music3_dit_fp16.safetensors` (`diffusion_models`), `minimax_music3_text_encoder_pruned_int8_convrot.safetensors` (`text_encoders`), and `minimax_music3_dav.safetensors` (`vae`).

@@ -9,6 +9,8 @@ All notable changes to **thomo.ART StudioCockpit** are documented in this file.
   - Automatically parses embedded Plenio `plenio.record/1` metadata (`PLNO` block) from `.flac` files via `extract_plenio_record_from_flac()` to restore **title**, **style**, **lyrics**, **artwork prompt**, and **score** into the history entry's `sheet` (so **Load into editor** restores all original song fields immediately).
 - **Drag & Drop UI & Translations (`web/music/index.html`, `web/music/style.css`, `web/music/app.js`, `web/music/i18n.js`):**
   - Added a compact drag-and-drop / click-to-browse zone (`#historyDropZone`) at the top of the **History** tab supporting multiple audio files at once, drag-over highlighting, toast feedback listing the restored metadata fields, and an **Imported** / **Importiert** badge on imported history cards.
+- **ACE Flash Filename Prefix (`modules/music_maker/music_service.py`):**
+  - Used the sanitized song title (`sheet.title` / `brief.title` / `req.title`) instead of hardcoded `ace-song` as the ComfyUI `SaveAudioAdvanced` `filename_prefix` (falling back to `ace-song` only when no title is set), so generated audio and `.srt` subtitle files carry the song's name.
 
 ## [v4.56] – 2026-12-21
 ### Models Manager — Add MiniMax Music 3 Downloads

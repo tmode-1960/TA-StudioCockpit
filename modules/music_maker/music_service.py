@@ -3362,8 +3362,14 @@ def _build_ace_flash_prompt(req: dict, auto: bool) -> dict:
     if not (want_flac or want_mp3 or want_wav):
         want_flac = True
 
+    raw_title = (
+        str(sheet.get("title") or "").strip()
+        or str(brief.get("title") or "").strip()
+        or str(req.get("title") or "").strip()
+    )
+    safe_title = _sanitize_song_folder_name(raw_title, fallback="ace-song") if raw_title else "ace-song"
     export_folder = _safe_rel_subpath(export_opts.get("folder") or "") or "audio"
-    filename_prefix = f"{export_folder}/ace-song"
+    filename_prefix = f"{export_folder}/{safe_title}"
     save_node = prompt.get("8")
     if isinstance(save_node, dict) and isinstance(save_node.get("inputs"), dict):
         save_node["inputs"]["filename_prefix"] = filename_prefix
