@@ -3101,7 +3101,7 @@ class ComfyClient:
             except Exception:
                 chosen_vae = None
         if not chosen_vae:
-            resolved = self.resolve_minimax_models(plato_key=plato_key)
+            resolved = self.resolve_minimax_models()
             chosen_vae = resolved.get("vae")
         if not chosen_vae:
             return False, "Kein MiniMax H3 VAE in ComfyUI gefunden."

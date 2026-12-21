@@ -2,6 +2,11 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.45] – 2026-12-21
+### Fix — VideoMaker RefPack Creation (`NameError`)
+- **RefPacks (`modules/video_comfy.py`):**
+  - Removed the undefined `plato_key=plato_key` argument from `self.resolve_minimax_models()` inside `encode_image_refpack()`, fixing the `NameError` (`Interner Serverfehler.`) when clicking **Create from Start Frame**.
+
 ## [v4.44] – 2026-12-20
 ### Fix — Image Edit Qwen-Image 2.1 Default Steps & CFG Presets on Load
 - **Image Edit Preset Sync (`web/app.js`):**
