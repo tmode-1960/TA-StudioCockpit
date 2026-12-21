@@ -1398,13 +1398,27 @@ function localizeErrorMessage(msg) {
   return s;
 }
 
-function showToast(message, type = "info", durationMs = 4500) {
+function showToast(message, type = "info", durationMs = 4500, options = {}) {
   if (window.__studioUpdating && type === "error") return;
   message = localizeErrorMessage(message);
-  const container = vmGetEl("toastContainer");
+  let container = vmGetEl("toastContainer");
+  if (options && options.center) {
+    container = document.getElementById("toastContainerCenter");
+    if (!container) {
+      container = document.createElement("div");
+      container.id = "toastContainerCenter";
+      container.className = "toast-container toast-center";
+      document.body.appendChild(container);
+    }
+  }
   if (!container) return;
 
   const normalizedType = type === "warning" ? "warn" : type;
+
+  // Replace any active toast sharing the same group key (e.g. "refpack-status")
+  if (options && options.group) {
+    container.querySelectorAll(`.toast-item[data-toast-group="${options.group}"]`).forEach((el) => el.remove());
+  }
 
   // Deduplicate identical active toasts
   const existing = Array.from(container.querySelectorAll(".toast-body")).find(el => el.textContent === message);
@@ -1412,6 +1426,9 @@ function showToast(message, type = "info", durationMs = 4500) {
 
   const toast = document.createElement("div");
   toast.className = `toast-item toast-${normalizedType}`;
+  if (options && options.group) {
+    toast.dataset.toastGroup = options.group;
+  }
 
   const iconMap = {
     success: "✅",
@@ -6662,6 +6679,68 @@ async function renderMorphClip() {
     return target === "long" ? state.longClip : state.quickClip;
   }
 
+  const REFPACK_TAG_PREFIX = {
+    character: "Character",
+    outfit: "Outfit",
+    location: "Location",
+    style: "Style",
+    item: "Item",
+    subject: "Subject",
+    motion: "Motion",
+    reference: "Picture",
+  };
+
+  function insertRefPackTagAtCursor(target, tag) {
+    const promptEl = vmGetEl(target === "long" ? "longPrompt" : "quickPrompt");
+    if (!promptEl || !tag) return;
+    const val = promptEl.value || "";
+    const hasSelection = typeof promptEl.selectionStart === "number" && typeof promptEl.selectionEnd === "number";
+    const start = hasSelection ? promptEl.selectionStart : val.length;
+    const end = hasSelection ? promptEl.selectionEnd : val.length;
+    const before = val.slice(0, start);
+    const after = val.slice(end);
+    const needLeadingSpace = before.length > 0 && !/[\s([{"'„‚]$/.test(before);
+    const needTrailingSpace = after.length > 0 && !/^[\s.,;:!?)\]}"']/.test(after);
+    const insertion = `${needLeadingSpace ? " " : ""}${tag}${needTrailingSpace ? " " : ""}`;
+    promptEl.value = before + insertion + after;
+    const newPos = before.length + insertion.length;
+    promptEl.focus();
+    try {
+      promptEl.setSelectionRange(newPos, newPos);
+    } catch (_) {}
+    if (target === "long") state.longClip.prompt = promptEl.value;
+    else state.quickClip.prompt = promptEl.value;
+    promptEl.dispatchEvent(new Event("input", { bubbles: true }));
+    saveUiState();
+  }
+
+  function renderRefPackPromptChips(target, activeList) {
+    const host = vmGetEl(target === "long" ? "longRefPackChips" : "quickRefPackChips");
+    if (!host) return;
+    if (!Array.isArray(activeList) || activeList.length === 0) {
+      host.innerHTML = "";
+      return;
+    }
+    const counts = {};
+    const chips = activeList.map((item) => {
+      const roleKey = String(item.role || "character").toLowerCase();
+      const prefix = REFPACK_TAG_PREFIX[roleKey] || "Character";
+      counts[prefix] = (counts[prefix] || 0) + 1;
+      const tag = `<${prefix} ${counts[prefix]}>`;
+      const fn = item.filename || "";
+      const tip = fn ? `${fn} → ${tag}` : tag;
+      return `<button type="button" class="h3-quick-chip h3-refpack-chip" title="${escapeHtml(tip)}" data-rp-tag="${escapeHtml(tag)}">${escapeHtml(tag)}</button>`;
+    });
+    host.innerHTML = chips.join("");
+    host.querySelectorAll(".h3-refpack-chip").forEach((btn) => {
+      btn.addEventListener("mousedown", (e) => e.preventDefault());
+      btn.addEventListener("click", () => {
+        const tag = btn.dataset.rpTag || "";
+        insertRefPackTagAtCursor(target, tag);
+      });
+    });
+  }
+
   function renderRefPacksPanel(target) {
     const body = vmGetEl(target === "long" ? "longRefPacksBody" : "quickRefPacksBody");
     const badge = vmGetEl(target === "long" ? "longRefPacksCountBadge" : "quickRefPacksCountBadge");
@@ -6670,6 +6749,7 @@ async function renderMorphClip() {
     const targetState = _getRefPackTargetState(target);
     if (!Array.isArray(targetState.refpacks)) targetState.refpacks = [];
     const activeList = targetState.refpacks;
+    renderRefPackPromptChips(target, activeList);
 
     if (badge) {
       badge.textContent = activeList.length > 0
@@ -6730,6 +6810,7 @@ async function renderMorphClip() {
         <select id="vm_${target}RefPackSelect" style="flex:2; min-width:150px; font-size:11px; padding:5px 8px;">${packOptions}</select>
         <select id="vm_${target}RefPackRole" style="flex:1; min-width:130px; font-size:11px; padding:5px 8px;">${roleOptions}</select>
         <button type="button" class="btn-mini" onclick="window._vmAddRefPack('${target}')">+ ${currentLang === "de" ? "Hinzufügen" : "Add"}</button>
+        <button type="button" class="btn-mini" style="color:var(--danger);" onclick="window._vmDeleteRefPack('${target}')" title="${currentLang === "de" ? "Ausgewähltes RefPack dauerhaft löschen" : "Delete selected RefPack permanently"}" ${_refPacksCatalog.refpacks.length === 0 ? "disabled" : ""}>🗑️</button>
         <button type="button" class="btn-mini" onclick="window._vmRefreshRefPacks()" title="Refresh">↻</button>
       </div>
       ${activeHtml}
@@ -6748,7 +6829,7 @@ async function renderMorphClip() {
     const roleSel = vmGetEl(target === "long" ? "longRefPackRole" : "quickRefPackRole");
     const fname = sel?.value?.trim();
     if (!fname) {
-      showToast(currentLang === "de" ? "Bitte zuerst ein RefPack erstellen oder auswählen." : "Please create or select a RefPack first.", "warning");
+      showToast(currentLang === "de" ? "Bitte zuerst ein RefPack erstellen oder auswählen." : "Please create or select a RefPack first.", "warning", 4500, { center: true });
       return;
     }
     const role = roleSel?.value || "character";
@@ -6768,16 +6849,59 @@ async function renderMorphClip() {
     }
   };
 
+  window._vmDeleteRefPack = async function (target) {
+    const sel = vmGetEl(target === "long" ? "longRefPackSelect" : "quickRefPackSelect");
+    const fname = sel?.value?.trim();
+    if (!fname) {
+      showToast(currentLang === "de" ? "Bitte zuerst ein RefPack auswählen." : "Please select a RefPack first.", "warning", 4500, { center: true });
+      return;
+    }
+    const confirmed = await showConfirm({
+      title: currentLang === "de" ? "RefPack löschen" : "Delete RefPack",
+      message: currentLang === "de"
+        ? `RefPack '${fname}' wirklich dauerhaft von der Festplatte löschen?`
+        : `Permanently delete RefPack '${fname}' from disk?`,
+      confirmText: currentLang === "de" ? "Löschen" : "Delete",
+      cancelText: currentLang === "de" ? "Abbrechen" : "Cancel",
+      danger: true,
+      icon: "🗑️",
+    });
+    if (!confirmed) return;
+    try {
+      const res = await fetch("/api/video/refpacks/delete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ filename: fname }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        ["quick", "long"].forEach((t) => {
+          const st = _getRefPackTargetState(t);
+          if (Array.isArray(st.refpacks)) {
+            st.refpacks = st.refpacks.filter((item) => item.filename !== fname);
+          }
+        });
+        saveUiState();
+        showToast(currentLang === "de" ? `RefPack gelöscht: ${fname}` : `RefPack deleted: ${fname}`, "success", 4500, { center: true });
+        await refreshRefPacksCatalog();
+      } else {
+        showToast(data.error || (currentLang === "de" ? "RefPack konnte nicht gelöscht werden." : "Failed to delete RefPack."), "error", 5500, { center: true });
+      }
+    } catch (err) {
+      showToast(String(err), "error", 5500, { center: true });
+    }
+  };
+
   window._vmCreateRefPackFromFrame = async function (target) {
     const targetState = _getRefPackTargetState(target);
     const imgUrl = targetState.first_frame;
     if (!imgUrl) {
-      showToast(currentLang === "de" ? "Bitte zuerst ein Startbild ablegen oder hochladen." : "Please drop or upload a Start Frame first.", "warning");
+      showToast(currentLang === "de" ? "Bitte zuerst ein Startbild ablegen oder hochladen." : "Please drop or upload a Start Frame first.", "warning", 4500, { center: true });
       return;
     }
     const nameInput = vmGetEl(target === "long" ? "longNewRefPackName" : "quickNewRefPackName");
     const name = (nameInput?.value || "").trim() || `refpack_${Date.now()}`;
-    showToast(currentLang === "de" ? `Erstelle RefPack '${name}'...` : `Encoding RefPack '${name}'...`, "info");
+    showToast(currentLang === "de" ? `Erstelle RefPack '${name}'...` : `Encoding RefPack '${name}'...`, "info", 0, { center: true, group: "refpack-status" });
     try {
       const res = await fetch("/api/video/refpacks/create", {
         method: "POST",
@@ -6786,14 +6910,18 @@ async function renderMorphClip() {
       });
       const data = await res.json();
       if (data.ok && data.filename) {
-        showToast(currentLang === "de" ? `RefPack gespeichert: ${data.filename}` : `RefPack saved: ${data.filename}`, "success");
+        showToast(currentLang === "de" ? `RefPack gespeichert: ${data.filename}` : `RefPack saved: ${data.filename}`, "success", 4000, { center: true, group: "refpack-status" });
         if (nameInput) nameInput.value = "";
         await refreshRefPacksCatalog();
+        const sel = vmGetEl(target === "long" ? "longRefPackSelect" : "quickRefPackSelect");
+        if (sel && Array.from(sel.options).some((o) => o.value === data.filename)) {
+          sel.value = data.filename;
+        }
       } else {
-        showToast(data.error || "RefPack-Erstellung fehlgeschlagen", "error");
+        showToast(data.error || "RefPack-Erstellung fehlgeschlagen", "error", 5500, { center: true, group: "refpack-status" });
       }
     } catch (err) {
-      showToast(String(err), "error");
+      showToast(String(err), "error", 5500, { center: true, group: "refpack-status" });
     }
   };
 

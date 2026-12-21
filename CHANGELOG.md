@@ -2,6 +2,24 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.52] – 2026-12-21
+### Summary of Changes (since v4.44: v4.45 – v4.52)
+
+- **VideoMaker — RefPacks Creation, Cache Bypass, Delete & Auto-Select (`modules/video_comfy.py`, `modules/video_maker.py`, `web/video_module.js`):**
+  - Fixed the `NameError` (`500` / `Interner Serverfehler.`) when clicking **Create from Start Frame** by removing the undefined `plato_key=plato_key` argument from `self.resolve_minimax_models()` in `encode_image_refpack()`.
+  - Verified on disk that the `.safetensors` file actually exists after `BExplainsSaveRefPack` finishes; if ComfyUI serves a stale execution-cache hit after deleting and re-creating a RefPack with identical inputs, automatically toggled `overwrite` to force a fresh write.
+  - Auto-selected newly saved RefPacks in the dropdown after refreshing the catalog.
+  - Added `delete_refpack()` (strict `models/refpacks` path-traversal validation and `.safetensors` check), `POST /api/video/refpacks/delete`, and a `🗑️` delete button in Quick Clip and Long Clip RefPacks panels using the themed in-app `showConfirm()` modal (`studioConfirmModal`, bilingual DE/EN, `danger: true`) that also removes deleted RefPacks from active selections and refreshes the catalog.
+
+- **VideoMaker — Dynamic RefPack Tag Quick Chips (`web/index.html`, `web/video_module.js`, `web/style.css`):**
+  - Added clickable, per-role numbered RefPack tag chips (`<Character 1>`, `<Outfit 1>`, `<Location 1>`, `<Style 1>`, `<Item 1>`, `<Subject 1>`, `<Motion 1>`, `<Picture 1>`) in the Quick Clip and Long Clip **Quick Chips** rows beside `@ref1 / <Picture 1>` (with filename tooltips).
+  - Added `insertRefPackTagAtCursor()` and `mousedown` `preventDefault()` so clicking a RefPack tag chip inserts it directly at the active cursor position (with smart spacing) instead of appending it to the end of the prompt.
+
+- **UI — Unified Theme Styling for Toasts, Modals & Centered RefPack Notifications (`web/style.css`, `web/video_module.js`):**
+  - Unscoped `.studio-layout-video .toast-item` rules to global `.toast-item` and switched global `.toast-msg` from hardcoded colors to active theme variables (`var(--panel)`, thin `1px` theme-tinted borders, subtle glow, clean close button).
+  - Added `.toast-container.toast-center` and `{ center: true }` + `group` replacement support in VideoMaker `showToast()` so RefPack notifications appear centered in the viewport and `RefPack saved` replaces `Encoding RefPack...` instead of stacking.
+  - Added missing `.primary`, `.secondary`, and `.danger` button styles inside `.vm-modals-root` and aligned `.studio-alert-card` / `.studio-confirm-card` backgrounds with `var(--panel2)` so confirmation dialogs (including **Delete RefPack**) match the active app theme.
+
 ## [v4.44] – 2026-12-20
 ### Fix — Image Edit Qwen-Image 2.1 Default Steps & CFG Presets on Load
 - **Image Edit Preset Sync (`web/app.js`):**

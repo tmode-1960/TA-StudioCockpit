@@ -3101,7 +3101,7 @@ class ComfyClient:
             except Exception:
                 chosen_vae = None
         if not chosen_vae:
-            resolved = self.resolve_minimax_models(plato_key=plato_key)
+            resolved = self.resolve_minimax_models()
             chosen_vae = resolved.get("vae")
         if not chosen_vae:
             return False, "Kein MiniMax H3 VAE in ComfyUI gefunden."
@@ -3150,12 +3150,52 @@ class ComfyClient:
         }
 
         try:
+            saved = clean_name if clean_name.endswith(".safetensors") else f"{clean_name}.safetensors"
             prompt_id = self.queue_prompt(wf)
             self.wait_for_completion(prompt_id, timeout=300)
-            saved = clean_name if clean_name.endswith(".safetensors") else f"{clean_name}.safetensors"
+
+            # ComfyUI may serve BExplainsSaveRefPack from its execution cache if a file
+            # with identical inputs was previously created and later deleted on disk.
+            # Verify on disk when the RefPacks directory is accessible, and force a fresh
+            # save by toggling overwrite if the file is missing.
+            rp_dir = self.get_refpacks_dir()
+            if rp_dir and os.path.isdir(rp_dir):
+                expected = os.path.join(rp_dir, *saved.replace("\\", "/").split("/"))
+                if not os.path.isfile(expected):
+                    wf["3"]["inputs"]["overwrite"] = not bool(overwrite)
+                    retry_id = self.queue_prompt(wf)
+                    self.wait_for_completion(retry_id, timeout=300)
+                if not os.path.isfile(expected):
+                    return False, f"RefPack wurde von ComfyUI gemeldet, aber nicht auf der Festplatte gefunden: {saved}"
+
             return True, saved
         except Exception as ex:
             return False, f"RefPack-Encoding fehlgeschlagen: {ex}"
+
+    def delete_refpack(self, filename: str, configured_comfy_dir: str = "") -> Tuple[bool, str]:
+        """Deletes a saved .safetensors RefPack inside ComfyUI/models/refpacks."""
+        raw_name = str(filename or "").strip().replace("\\", "/")
+        if not raw_name or ".." in raw_name.split("/") or raw_name.startswith("/"):
+            return False, "Ungültiger RefPack-Dateiname."
+        if not raw_name.endswith(".safetensors"):
+            return False, "Es können nur .safetensors RefPacks gelöscht werden."
+        rp_dir = self.get_refpacks_dir(configured_comfy_dir)
+        if not rp_dir or not os.path.isdir(rp_dir):
+            return False, "RefPacks-Ordner (models/refpacks) nicht gefunden."
+        base_abs = os.path.realpath(rp_dir)
+        target_abs = os.path.realpath(os.path.join(base_abs, *raw_name.split("/")))
+        try:
+            if os.path.commonpath([base_abs, target_abs]) != base_abs:
+                return False, "Ungültiger Pfad außerhalb von models/refpacks."
+        except ValueError:
+            return False, "Ungültiger RefPack-Pfad."
+        if not os.path.isfile(target_abs):
+            return False, f"RefPack nicht gefunden: {raw_name}"
+        try:
+            os.remove(target_abs)
+            return True, raw_name
+        except Exception as ex:
+            return False, f"Löschen fehlgeschlagen: {ex}"
 
     def _attach_refpacks_to_h3_workflow(
         self,
