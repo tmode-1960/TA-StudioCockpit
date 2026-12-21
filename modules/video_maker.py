@@ -1443,6 +1443,10 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
         return True
 
     elif path == "/api/video/render_scene":
+        if active_job["is_running"]:
+            _send_json(handler, {"ok": False, "error": msg_job_running()}, status=400)
+            return True
+
         scene_id = body.get("scene_id", 1)
         prompt = body.get("prompt", "")
         duration = float(body.get("duration", 4.0))
@@ -1465,57 +1469,92 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
         clip_name = f"scene_{safe_scene_id}_{int(time.time())}.mp4"
         clip_path = os.path.join(get_output_dir(), clip_name)
 
-        if engine == "comfyui":
-            if not _get_comfy().is_alive():
-                _send_json(handler, {
-                    "ok": False,
-                    "error": msg_comfy_offline()
-                }, status=400)
-                return True
-            cfg_now = load_config()
-            v_engine = body.get("video_engine") or cfg_now.get("video_engine", "minimax_h3")
-            if v_engine == "wan_2.2":
-                ok, out_path = _get_comfy().render_wan22_video(
-                    prompt=prompt,
-                    duration=duration,
-                    fps=fps,
-                    resolution=resolution,
-                    seed=seed,
-                    dest_path=clip_path,
-                    first_frame_path=first_frame,
-                    cache_mode=cfg_now.get("cache_mode", "auto"),
-                )
+        if engine == "comfyui" and not _get_comfy().is_alive():
+            _send_json(handler, {
+                "ok": False,
+                "error": msg_comfy_offline()
+            }, status=400)
+            return True
+
+        active_job["is_running"] = True
+        active_job["type"] = "single_scene"
+        active_job["stage"] = f"Szene {scene_id} wird gerendert…"
+        active_job["progress"] = 5
+        active_job["progress_pct"] = 5
+        active_job["error"] = None
+        active_job["cancel_requested"] = False
+        active_job["start_time"] = time.time()
+
+        def _scene_progress(pct, msg):
+            active_job["progress"] = pct
+            active_job["progress_pct"] = pct
+            active_job["stage"] = msg
+
+        def _scene_cancel():
+            return active_job.get("cancel_requested", False)
+
+        try:
+            if engine == "comfyui":
+                cfg_now = load_config()
+                v_engine = body.get("video_engine") or cfg_now.get("video_engine", "minimax_h3")
+                if v_engine == "wan_2.2":
+                    ok, out_path = _get_comfy().render_wan22_video(
+                        prompt=prompt,
+                        duration=duration,
+                        fps=fps,
+                        resolution=resolution,
+                        seed=seed,
+                        dest_path=clip_path,
+                        first_frame_path=first_frame,
+                        cache_mode=cfg_now.get("cache_mode", "auto"),
+                        progress_callback=_scene_progress,
+                    )
+                else:
+                    ok, out_path = _get_comfy().render_scene(
+                        prompt=prompt,
+                        duration=duration,
+                        fps=fps,
+                        resolution=resolution,
+                        seed=seed,
+                        dest_path=clip_path,
+                        first_frame_path=first_frame,
+                        last_frame_path=last_frame,
+                        dialogue=dialogue,
+                        dialogue_lang=dialogue_lang,
+                        camera_preset=camera_preset,
+                        subject_name=subject_name,
+                        music_style=music_style,
+                        turbo=turbo,
+                        refpacks=refpacks,
+                        plato_key=str(body.get("plato_key", "") or "").strip(),
+                        image_mode=image_mode,
+                        progress_callback=_scene_progress,
+                        cancel_check=_scene_cancel,
+                    )
             else:
-                ok, out_path = _get_comfy().render_scene(
+                _scene_progress(20, f"Animatic Szene {scene_id}…")
+                ok, out_path = generate_preview_clip(
+                    image_path=first_frame,
+                    last_image_path=last_frame,
                     prompt=prompt,
                     duration=duration,
+                    output_path=clip_path,
                     fps=fps,
                     resolution=resolution,
-                    seed=seed,
-                    dest_path=clip_path,
-                    first_frame_path=first_frame,
-                    last_frame_path=last_frame,
-                    dialogue=dialogue,
-                    dialogue_lang=dialogue_lang,
-                    camera_preset=camera_preset,
-                    subject_name=subject_name,
-                    music_style=music_style,
-                    turbo=turbo,
-                    refpacks=refpacks,
-                    plato_key=str(body.get("plato_key", "") or "").strip(),
-                    image_mode=image_mode,
+                    title=f"Scene {scene_id}",
                 )
-        else:
-            ok, out_path = generate_preview_clip(
-                image_path=first_frame,
-                last_image_path=last_frame,
-                prompt=prompt,
-                duration=duration,
-                output_path=clip_path,
-                fps=fps,
-                resolution=resolution,
-                title=f"Scene {scene_id}",
-            )
+            if ok:
+                active_job["progress"] = 100
+                active_job["progress_pct"] = 100
+                active_job["stage"] = "Fertig!"
+            else:
+                active_job["error"] = str(out_path)
+        except Exception as ex:
+            ok = False
+            out_path = str(ex)
+            active_job["error"] = out_path
+        finally:
+            active_job["is_running"] = False
 
         if ok:
             _send_json(handler, {"ok": True, "video_url": f"/api/video/output/{clip_name}", "path": out_path})

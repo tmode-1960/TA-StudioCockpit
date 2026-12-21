@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v4.55 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.58 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -200,6 +200,16 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v4.58:**
+  * **VideoMaker — Live Progress Bar for Single-Scene Storyboard Renders (`modules/video_maker.py`, `web/video_module.js`):** Registered `POST /api/video/render_scene` in `active_job` with `progress_callback` / `cancel_check` (keeping its synchronous response) and wired `renderSingleScene()` to `beginVmButtonProgress()` + `/api/video/jobs/active` polling so rendering a single Storyboard scene now shows the live progress bar, percentage, elapsed timer, stage label, and **Cancel Action** button.
+
+* **v4.57:**
+  * **MusicMaker — Drag & Drop Song Import into History (`modules/music_maker/music_service.py`, `web/music/index.html`, `web/music/style.css`, `web/music/app.js`, `web/music/i18n.js`):** Added `POST /api/music/history/import` and a drag-and-drop / click-to-browse zone in the **History** tab to re-import `.flac`, `.mp3`, `.wav`, `.ogg`, `.opus`, and `.m4a` files (supporting multiple files at once). For Plenio `.flac` files, embedded `plenio.record/1` metadata (`PLNO` block) is automatically restored (**title**, **style**, **lyrics**, **artwork prompt**, and **score**) so **Load into editor** brings back all original fields immediately.
+  * **MusicMaker — ACE Flash Song Title Filename Prefix (`modules/music_maker/music_service.py`):** Used the sanitized song title instead of hardcoded `ace-song` for the `SaveAudioAdvanced` `filename_prefix` (falling back to `ace-song` when empty), so ACE Flash audio and `.srt` files use the song's name.
+
+* **v4.56:**
+  * **Models Manager — Add MiniMax Music 3 Downloads (`server.py`):** Added the **MiniMax Music 3 (Plenio 2.0 / MusicMaker)** card to **Models → MusicMaker** with 1-click Hugging Face downloads and target folders for `minimax_music3_dit_fp16.safetensors` (`diffusion_models`), `minimax_music3_text_encoder_pruned_int8_convrot.safetensors` (`text_encoders`), and `minimax_music3_dav.safetensors` (`vae`).
+
 * **v4.55 (Summary since v4.52: v4.53 – v4.55):**
   * **Fix — MusicMaker UI Without Plenio (`web/music/app.js`):** Scoped `#tabs button` handlers and `showTab()` to `[data-tab]` (with `if (!name) return;`) so clicking the embedded **Settings (`⚙️`)** button no longer blanks out the **Song Sheet** panel; showed **Studio Tools** (`#plenio2Card`) whenever Plenio or `ACE Flash` is available (with an amber `Plenio missing` badge if Plenio is not installed); and prevented `refreshStatus()` from rebuilding `#briefForm` every 6 seconds on fallback options so **Template** and **Genre** dropdowns stay open.
   * **Models Manager — Add `Plenio-Music-Production-System` to Nodes Tab (`server.py`, `web/models_module.js`):** Registered `Plenio-Music-Production-System` (`PlenioLoudness`, `PlenioSongBrief`, `PlenioEngine`, `PlenioAudioModelLoader`) in `OPTIONAL_NODE_PACKS` for detection and 1-click install in the **Nodes** tab, and replaced the vague `Check ComfyUI / Plenio` badge in **MusicMaker Engines** with `Missing node: Plenio` and a direct **Install in Nodes tab →** button.
@@ -209,6 +219,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
   * **VideoMaker — RefPacks Creation, Cache Bypass, Delete & Auto-Select (`modules/video_comfy.py`, `modules/video_maker.py`, `web/video_module.js`):** Fixed the `NameError` (`500`) on **Create from Start Frame**, verified `.safetensors` output on disk with automatic `overwrite` retry on stale ComfyUI cache hits after deletion, auto-selected newly created RefPacks, and added `POST /api/video/refpacks/delete` + `🗑️` delete button using the themed in-app `showConfirm()` modal (cleaning up active selections and refreshing the catalog).
   * **VideoMaker — Dynamic RefPack Tag Quick Chips (`web/index.html`, `web/video_module.js`, `web/style.css`):** Added clickable per-role numbered RefPack tag chips (`<Character 1>`, `<Outfit 1>`, `<Style 1>`, etc.) beside `@ref1 / <Picture 1>` in Quick Clip and Long Clip, inserting directly at the cursor position with smart spacing via `insertRefPackTagAtCursor()`.
   * **UI — Unified Theme Styling for Toasts, Modals & Centered RefPack Notifications (`web/style.css`, `web/video_module.js`):** Unscoped `.toast-item` globally and updated `.toast-msg`/`.toast-item` to the app's quiet `var(--panel)` card styling with thin `1px` theme borders; added `.toast-container.toast-center` + `group` replacement so RefPack notifications appear centered without stacking; and styled `.primary` / `.secondary` / `.danger` buttons and cards inside `.vm-modals-root`.
+
+<details>
+<summary>Older releases (v1.21 – v4.44)</summary>
 
 * **v4.44:**
   * **Fix — Image Edit Qwen-Image 2.1 Presets on Load (`web/app.js`):** Applied `syncVersionUI(true)` on init and history restore so saved `2.1` / `2.1-turbo` selections immediately get their proper `Steps` / `CFG` defaults (`25 / 1.0` or `8 / 1.0`) instead of leaving `CFG 4.0` active (which caused severe oversharpening and noise), and guarded `sc_ie_lora_mode` restoration with `!loraSel.disabled` so it never overwrites 2.1 presets.
@@ -221,9 +234,6 @@ Nothing is written into your media directories unless you explicitly trigger an 
   * **VideoMaker — Quick Clip & Long Clip Dialogue, Audio Modes, Quick Chips & Help (`modules/video_maker.py`, `web/index.html`, `web/style.css`, `web/video_module.js`):** Aligned Long Clip and Quick Clip with Storyboard Director (token pills, quick chips, `<d>[Language] ...</d>` dialogue field, audio modes `native`/`reference`/`auto`/`bgm`/`mute` with safe `render_long_clip_ai()` routing on Quick Clip, dynamic hints, persisted UI state, bilingual `?` help buttons, and fixed duplicate `helpLongFrames` ID).
   * **VideoMaker — Optional OBVPM Timeline Mode & Models Manager Restart Fix (`modules/video_comfy.py`, `modules/video_maker.py`, `modules/video_models.py`, `server.py`, `web/app.js`, `web/models_module.js`, `web/video_module.js`, `build_dist.bat`):** Merged `feature/obvpm-timeline` (latent-chained MiniMax H3 storyboard mode with `.mctx` sidecars, extend/resume/export, overlap, optional 4-step turbo LoRA, conflict guards, and fixed Director node checks), cleared restart banners/completed bars after ComfyUI restart, and automated smoke + SHA-256 updater tests and ZIP `data\config.json` checks in `build_dist.bat`.
   * **Image Studio & Image Edit — Continuous Phased Progress Bar (`server.py`, `web/app.js`):** Added `_PhasedProgressTracker` using ComfyUI `executing` + `progress` WebSocket events to map multi-node runs onto one strictly monotonic `15% → 95%` bar with phase labels and an `8% → 14%` pre-progress fallback.
-
-<details>
-<summary>Older releases (v1.21 – v4.37)</summary>
 
 * **v4.37:**
   * **Fix — Preserve `extra_model_paths.yaml` Indentation for Plato's Keys (`server.py`):** Captured each section's actual key indentation (`key_indent`) and full multi-line block bounds in `_parse_extra_model_paths_yaml_text()`, used that indentation instead of hardcoded 2 spaces when adding `clip_projections` / `plato_keys` in `_resolve_plato_target_dir(..., ensure_yaml=True)` (fixing ComfyUI startup `ParserError`s on 4-/5-space configs), and added optional `yaml.safe_load()` validation before writing.

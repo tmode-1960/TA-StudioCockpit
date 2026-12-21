@@ -4038,7 +4038,100 @@ async function loadVoiceModels() {
 }
 
 // ---------------------------------------------------------------- history
+const IMPORT_AUDIO_EXT_RE = /\.(flac|mp3|wav|ogg|opus|m4a)$/i;
+let _historyImportBound = false;
+
+function bindHistoryImport() {
+  if (_historyImportBound) return;
+  const zone = $("#historyDropZone");
+  const input = $("#historyImportInput");
+  if (!zone || !input) return;
+  _historyImportBound = true;
+
+  const openPicker = () => input.click();
+  zone.addEventListener("click", openPicker);
+  zone.addEventListener("keydown", (ev) => {
+    if (ev.key === "Enter" || ev.key === " ") {
+      ev.preventDefault();
+      openPicker();
+    }
+  });
+  input.addEventListener("change", async () => {
+    const files = Array.from(input.files || []);
+    input.value = "";
+    if (files.length) await importHistoryFiles(files);
+  });
+
+  ["dragenter", "dragover"].forEach((evt) => {
+    zone.addEventListener(evt, (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      zone.classList.add("drag-over");
+    });
+  });
+  ["dragleave", "drop"].forEach((evt) => {
+    zone.addEventListener(evt, (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      if (evt === "drop" || !zone.contains(ev.relatedTarget)) {
+        zone.classList.remove("drag-over");
+      }
+    });
+  });
+  zone.addEventListener("drop", async (ev) => {
+    const files = Array.from(ev.dataTransfer?.files || []);
+    if (files.length) await importHistoryFiles(files);
+  });
+}
+
+async function importHistoryFiles(files) {
+  const zone = $("#historyDropZone");
+  if (zone) zone.classList.add("importing");
+  let importedCount = 0;
+  try {
+    for (const file of files) {
+      if (!IMPORT_AUDIO_EXT_RE.test(file.name || "")) {
+        toast((t("importUnsupported") || "Unsupported audio format: {name}").replace("{name}", file.name || ""), true);
+        continue;
+      }
+      toast((t("importUploading") || "Importing {name}…").replace("{name}", file.name));
+      try {
+        const resp = await fetch("/api/music/history/import", {
+          method: "POST",
+          headers: { "X-File-Name": encodeURIComponent(file.name || "imported.flac") },
+          body: file,
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok || data.error || !data.ok) {
+          throw new Error(data.error || `HTTP ${resp.status}`);
+        }
+        importedCount++;
+        const title = data.entry?.title || file.name;
+        const fields = [];
+        if (data.has_lyrics) fields.push("Lyrics");
+        if (data.has_style) fields.push("Style");
+        if (data.has_artwork_prompt) fields.push("Artwork-Prompt");
+        if (data.has_score) fields.push("Score");
+        if (fields.length) {
+          toast((t("importDoneMeta") || "Imported „{title}“ — restored: {fields}.")
+            .replace("{title}", title)
+            .replace("{fields}", fields.join(", ")));
+        } else {
+          toast((t("importDoneAudio") || "Imported „{title}“ (audio only).")
+            .replace("{title}", title));
+        }
+      } catch (err) {
+        toast((t("importErrorPrefix") || "Import failed: ") + (err.message || err), true);
+      }
+    }
+    if (importedCount > 0) await loadHistory();
+  } finally {
+    if (zone) zone.classList.remove("importing");
+  }
+}
+
 async function loadHistory() {
+  bindHistoryImport();
   const list = await api("/api/music/history").catch(() => []);
   const box = $("#historyBox"); box.innerHTML = "";
   if (!list.length) { box.append(el("p", "empty", t("noHistory"))); return; }
@@ -4047,7 +4140,10 @@ async function loadHistory() {
     const item = el("div", "item");
     const title = h.title && h.title !== "(automatisch)" && h.title !== "(automatic)" ? h.title : (h.auto ? t("automatic") : t("untitled"));
     const locale = LANG === "de" ? "de-DE" : "en-US";
-    item.append(el("h3", "", title), el("div", "hint", new Date(h.ts * 1000).toLocaleString(locale) + (h.auto ? ` · ${t("batch")}` : "")));
+    const metaParts = [new Date(h.ts * 1000).toLocaleString(locale)];
+    if (h.auto) metaParts.push(t("batch"));
+    if (h.options?.imported) metaParts.push(t("importedBadge") || "Importiert");
+    item.append(el("h3", "", title), el("div", "hint", metaParts.join(" · ")));
     mediaInto(item, h.media || [], { title, lyrics: (h.sheet && h.sheet.lyrics) || "" });
     const row = el("div", "actions");
     const btnPlayInTab = el("button", "accent", t("openInPlayer"));

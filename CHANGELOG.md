@@ -2,6 +2,27 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.58] – 2026-12-21
+### VideoMaker — Live Progress Bar for Single-Scene Storyboard Renders
+- **Storyboard Single-Scene Render Progress (`modules/video_maker.py`, `web/video_module.js`):**
+  - Updated `POST /api/video/render_scene` to register the render in `active_job` (`type="single_scene"`, guarded against concurrent jobs with `try ... finally` cleanup) and forward `progress_callback` / `cancel_check` to `render_scene()` and `render_wan22_video()` while keeping the existing synchronous JSON response contract intact.
+  - Updated `renderSingleScene()` in `web/video_module.js` to drive `beginVmButtonProgress()` on the Storyboard controls bar and poll `/api/video/jobs/active` every second so single-scene renders now display the live progress bar fill, percentage, elapsed timer, active ComfyUI stage, and **Cancel Action** button.
+
+## [v4.57] – 2026-12-21
+### MusicMaker — Drag & Drop Song Import into History
+- **History Song Import (`modules/music_maker/music_service.py`):**
+  - Added `import_song_to_history()` and `POST /api/music/history/import` (raw binary upload with `X-File-Name`, max 500 MB) to re-import existing audio files (`.flac`, `.mp3`, `.wav`, `.ogg`, `.opus`, `.m4a`) into the configured MusicMaker output directory (respecting `song_subfolders` and avoiding filename collisions) and add them to `history.json`.
+  - Automatically parses embedded Plenio `plenio.record/1` metadata (`PLNO` block) from `.flac` files via `extract_plenio_record_from_flac()` to restore **title**, **style**, **lyrics**, **artwork prompt**, and **score** into the history entry's `sheet` (so **Load into editor** restores all original song fields immediately).
+- **Drag & Drop UI & Translations (`web/music/index.html`, `web/music/style.css`, `web/music/app.js`, `web/music/i18n.js`):**
+  - Added a compact drag-and-drop / click-to-browse zone (`#historyDropZone`) at the top of the **History** tab supporting multiple audio files at once, drag-over highlighting, toast feedback listing the restored metadata fields, and an **Imported** / **Importiert** badge on imported history cards.
+- **ACE Flash Filename Prefix (`modules/music_maker/music_service.py`):**
+  - Used the sanitized song title (`sheet.title` / `brief.title` / `req.title`) instead of hardcoded `ace-song` as the ComfyUI `SaveAudioAdvanced` `filename_prefix` (falling back to `ace-song` only when no title is set), so generated audio and `.srt` subtitle files carry the song's name.
+
+## [v4.56] – 2026-12-21
+### Models Manager — Add MiniMax Music 3 Downloads
+- **MusicMaker Catalog (`server.py`):**
+  - Added the **MiniMax Music 3 (Plenio 2.0 / MusicMaker)** card to the **Models → MusicMaker** download catalog with direct Hugging Face downloads and target folder mapping for `minimax_music3_dit_fp16.safetensors` (`diffusion_models`, ~4.6 GB), `minimax_music3_text_encoder_pruned_int8_convrot.safetensors` (`text_encoders`, ~8.6 GB), and `minimax_music3_dav.safetensors` (`vae`, ~0.2 GB).
+
 ## [v4.55] – 2026-12-21
 ### Summary of Changes (since v4.52: v4.53 – v4.55)
 

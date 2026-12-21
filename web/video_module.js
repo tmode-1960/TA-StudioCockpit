@@ -3562,6 +3562,29 @@ async function renderSingleScene(idx) {
   const seedVal = sc._retakeSeed ? sc._retakeSeed : getEffectiveVideoSeed();
   delete sc._retakeSeed;
 
+  const sceneLabel = currentLang === "de" ? `Szene ${sc.id || (idx + 1)}` : `Scene ${sc.id || (idx + 1)}`;
+  resetCancelButtons();
+  const btnProg = beginVmButtonProgress({
+    btnId: "btnRenderAll",
+    fillId: "btnRenderAllFill",
+    textId: "btnRenderAllText",
+    cancelId: "btnCancelStoryboard",
+    labelKey: "renderAll",
+    initialStage: engine === "comfyui" ? `${sceneLabel} · ${t("aiDiffusionProgress")}` : `${sceneLabel} · ${t("animaticProgress")}`,
+  });
+
+  let pollDone = false;
+  const pollTimer = setInterval(async () => {
+    if (pollDone) return;
+    try {
+      const jobRes = await fetch("/api/video/jobs/active");
+      if (!jobRes.ok || pollDone) return;
+      const job = await jobRes.json();
+      if (pollDone) return;
+      btnProg.update(job.progress_pct || 0, job.stage || sceneLabel);
+    } catch (_) {}
+  }, 1000);
+
   try {
     const musicStyle = (vmGetEl("storyboardMusicStyleInput")?.value || "").trim();
     const res = await fetch("/api/video/render_scene", {
@@ -3588,18 +3611,26 @@ async function renderSingleScene(idx) {
       })
     });
     const data = await res.json();
+    pollDone = true;
+    clearInterval(pollTimer);
     if (data.ok && data.video_url) {
+      btnProg.setDone();
+      setTimeout(() => btnProg.stop(), 600);
       sc.video_url = data.video_url;
       sc.status = "done";
       renderScenes();
       showToast(t("sceneRendered"), "success");
       playClip(data.video_url, false);
     } else {
+      btnProg.stop();
       showToast(t("renderFailed") + " " + (data.error || ""), "error");
       sc.status = "ready";
       renderScenes();
     }
   } catch (err) {
+    pollDone = true;
+    clearInterval(pollTimer);
+    btnProg.stop();
     showToast(t("renderNetworkError") + err, "error");
     sc.status = "ready";
     renderScenes();

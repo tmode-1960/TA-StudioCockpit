@@ -43,7 +43,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "4.55"
+APP_VERSION = "4.58"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -8867,6 +8867,39 @@ MODEL_DOWNLOAD_CATALOG = [
                 "file": "ar_lora_inst_v3abc_comfyui.safetensors",
                 "subdir": "loras",
                 "size": "0.4 GB",
+            },
+        ],
+    },
+    {
+        "id": "minimax_music_3",
+        "category": "music",
+        "name": "MiniMax Music 3 (Plenio 2.0 / MusicMaker)",
+        "desc": "MiniMax Music 3 Modelle (DiT, pruned int8 Text-Encoder & Audio VAE)",
+        "gated": False,
+        "items": [
+            {
+                "role": "model",
+                "label": "MiniMax Music 3 DiT (fp16)",
+                "repo": "Comfy-Org/MiniMax-Music-3",
+                "file": "diffusion_models/minimax_music3_dit_fp16.safetensors",
+                "subdir": "diffusion_models",
+                "size": "4.6 GB",
+            },
+            {
+                "role": "text_encoder",
+                "label": "MiniMax Music 3 Text Encoder (pruned int8)",
+                "repo": "Comfy-Org/MiniMax-Music-3",
+                "file": "text_encoders/minimax_music3_text_encoder_pruned_int8_convrot.safetensors",
+                "subdir": "text_encoders",
+                "size": "8.6 GB",
+            },
+            {
+                "role": "vae",
+                "label": "MiniMax Music 3 Audio VAE (DAV)",
+                "repo": "Comfy-Org/MiniMax-Music-3",
+                "file": "vae/minimax_music3_dav.safetensors",
+                "subdir": "vae",
+                "size": "0.2 GB",
             },
         ],
     },

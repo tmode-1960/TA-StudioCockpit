@@ -563,7 +563,17 @@
 
     <div class="tab" id="tab-player" hidden><div id="playerBox"><p class="empty" data-i18n="playerSelectPrompt"></p></div></div>
     <div class="tab" id="tab-result" hidden><div id="resultBox"><p class="empty" data-i18n="noResult"></p></div></div>
-    <div class="tab" id="tab-history" hidden><div id="historyBox"></div></div>
+    <div class="tab" id="tab-history" hidden>
+      <div id="historyDropZone" class="hist-dropzone" role="button" tabindex="0">
+        <span class="hist-drop-icon">📥</span>
+        <div class="hist-drop-text">
+          <b data-i18n="importDropTitle"></b>
+          <span class="hint" data-i18n="importDropHint"></span>
+        </div>
+        <input type="file" id="historyImportInput" accept=".flac,.mp3,.wav,.ogg,.opus,.m4a" multiple hidden />
+      </div>
+      <div id="historyBox"></div>
+    </div>
 
     <div class="tab" id="tab-models" hidden>
       <div class="card">
