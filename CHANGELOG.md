@@ -3,14 +3,12 @@
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
 ## [v4.55] – 2026-12-21
-### Fix — MusicMaker UI Without Plenio (Studio Tools, Blank Sheet & Closing Dropdowns)
-- **MusicMaker (`web/music/app.js`):**
+### Summary of Changes (since v4.52: v4.53 – v4.55)
+
+- **Fix — MusicMaker UI Without Plenio (Studio Tools, Blank Sheet & Closing Dropdowns) (`web/music/app.js`):**
   - Scoped `#tabs button` click binding and active-state toggling in `showTab()` to `#tabs button[data-tab]` (with an early `if (!name) return;` guard) so clicking the embedded **Settings (`⚙️`)** button no longer invokes `showTab(undefined)`, activates the gear icon, and hides all tab panels (including **Song Sheet**).
   - Showed the **Studio Tools** card (`#plenio2Card`) whenever ComfyUI is online and either Plenio (`plenio_api` / `plenio_api_v2`) **or** `ACE Flash` (`ace_ready`) is available, and updated `#plenioVersionBadge` to display `Plenio missing` / `Plenio fehlt` in amber when Plenio is not installed instead of hiding the engine switcher completely.
   - Stopped `refreshStatus()` from rebuilding `#briefForm` via `buildForm()` every 6 seconds when `/api/music/options` returns non-live fallback options without Plenio — preventing **Template** and **Genre** dropdowns from closing automatically. Fallback options are now fetched once and automatically re-checked once Plenio comes online.
-
-## [v4.54] – 2026-12-21
-### Summary of Changes (since v4.52: v4.53 – v4.54)
 
 - **Models Manager — Add `Plenio-Music-Production-System` to Nodes Tab (`server.py`, `web/models_module.js`):**
   - Registered `Plenio-Music-Production-System` (`https://github.com/jplenio/Plenio-Music-Production-System`, nodes: `PlenioLoudness`, `PlenioSongBrief`, `PlenioEngine`, `PlenioAudioModelLoader`) in `OPTIONAL_NODE_PACKS` so it appears in the **Models → Nodes** tab with status detection and 1-click install.
