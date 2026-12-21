@@ -2497,6 +2497,27 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
         refpacks = body.get("refpacks") or []
         h3_chunk_ffn = bool(body.get("h3_chunk_ffn", False))
         h3_fused_mod = bool(body.get("h3_fused_mod", False))
+        source_mode = str(body.get("source_mode") or "quick").strip().lower()
+        if source_mode not in ("quick", "morph", "longclip"):
+            source_mode = "quick"
+        morph_mode = bool(body.get("morph_mode", False)) or (source_mode == "morph")
+        lora_strength = max(0.0, min(1.5, float(body.get("lora_strength") if body.get("lora_strength") is not None else 0.85)))
+        end_hold = max(0.0, min(5.0, float(body.get("end_hold") or 0.0)))
+        audio_file = str(body.get("audio_file") or "").strip()
+        audio_start = max(0.0, float(body.get("audio_start") or 0.0))
+        audio_volume = max(0.0, min(2.0, float(body.get("audio_volume") if body.get("audio_volume") is not None else 1.0)))
+        audio_mode = str(body.get("audio_mode") or "native").strip().lower()
+
+        extra_lora = None
+        if morph_mode:
+            extra_lora = _get_comfy().resolve_morph_lora()
+            if not extra_lora:
+                _send_json(handler, {
+                    "ok": False,
+                    "missing_tier": "morph_lora",
+                    "error": "Die Morph-LoRA (animatediff_style_h3.safetensors, 0.16 GB) fehlt in ComfyUI.",
+                }, status=400)
+                return True
 
         raw_id = body.get("draft_id") or f"tp_{int(time.time())}_{random.randint(100, 999)}"
         draft_id = _sanitize_h3tp_id(raw_id)
@@ -2535,6 +2556,14 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
                 "image_mode": image_mode,
                 "preview_crf": preview_crf,
                 "steps_override": steps_override,
+                "source_mode": source_mode,
+                "extra_lora": extra_lora,
+                "extra_lora_strength": lora_strength,
+                "end_hold": end_hold,
+                "audio_file": audio_file,
+                "audio_start": audio_start,
+                "audio_volume": audio_volume,
+                "audio_mode": audio_mode,
             },
             daemon=True,
         ).start()
@@ -5080,6 +5109,14 @@ def _h3tp_draft_worker(
     image_mode: str,
     preview_crf: int,
     steps_override: Optional[int],
+    source_mode: str = "quick",
+    extra_lora: Optional[str] = None,
+    extra_lora_strength: float = 0.85,
+    end_hold: float = 0.0,
+    audio_file: str = "",
+    audio_start: float = 0.0,
+    audio_volume: float = 1.0,
+    audio_mode: str = "native",
 ) -> None:
     t_start = time.time()
     try:
@@ -5107,6 +5144,8 @@ def _h3tp_draft_worker(
             last_frame_path=last_frame,
             turbo=turbo,
             turbo_mode=turbo_mode,
+            extra_lora=extra_lora,
+            extra_lora_strength=extra_lora_strength,
             refpacks=refpacks,
             h3_chunk_ffn=h3_chunk_ffn,
             h3_fused_mod=h3_fused_mod,
@@ -5125,10 +5164,25 @@ def _h3tp_draft_worker(
             active_job["stage"] = "error"
             return
 
+        if end_hold > 0 and os.path.isfile(preview_path):
+            apply_end_frame_hold(preview_path, end_hold)
+
+        if audio_mode == "bgm" and audio_file:
+            resolved_aud = resolve_audio_file(audio_file)
+            if resolved_aud and os.path.isfile(resolved_aud):
+                mix_audio_to_quick_clip(
+                    video_path=preview_path,
+                    audio_path=resolved_aud,
+                    output_path=preview_path,
+                    start_time=audio_start,
+                    volume=audio_volume,
+                )
+
         now = time.time()
         meta = {
             "id": draft_id,
             "title": title,
+            "source_mode": source_mode,
             "prompt": prompt,
             "duration": duration,
             "fps": fps,
@@ -5141,6 +5195,13 @@ def _h3tp_draft_worker(
             "last_frame": last_frame or "",
             "turbo": turbo,
             "turbo_mode": turbo_mode,
+            "extra_lora": extra_lora or "",
+            "extra_lora_strength": extra_lora_strength,
+            "end_hold": end_hold,
+            "audio_mode": audio_mode,
+            "audio_file": audio_file,
+            "audio_start": audio_start,
+            "audio_volume": audio_volume,
             "plato_key": plato_key,
             "preview_crf": preview_crf,
             "preview_file": preview_name,
@@ -5207,6 +5268,8 @@ def _h3tp_finalize_worker(
             last_frame_path=meta.get("last_frame") or None,
             turbo=bool(meta.get("turbo", True)),
             turbo_mode=str(meta.get("turbo_mode") or ""),
+            extra_lora=str(meta.get("extra_lora") or "") or None,
+            extra_lora_strength=float(meta.get("extra_lora_strength") if meta.get("extra_lora_strength") is not None else 0.85),
             plato_key=plato_key,
             image_mode=str(meta.get("image_mode") or "first_frame"),
             crf=crf,
@@ -5223,12 +5286,29 @@ def _h3tp_finalize_worker(
             active_job["stage"] = "error"
             return
 
-        # Keep draft audio if requested, or fall back to draft audio when output is silent
+        end_hold = float(meta.get("end_hold") or 0.0)
+        if end_hold > 0 and os.path.isfile(out_path):
+            apply_end_frame_hold(out_path, end_hold)
+
+        # Keep draft audio if requested, apply saved BGM track, or fall back to draft audio when output is silent
         preview_file = str(meta.get("preview_file") or "").strip()
         preview_path = os.path.join(get_output_dir(), os.path.basename(preview_file)) if preview_file else ""
-        if preview_path and os.path.isfile(preview_path):
-            if keep_draft_audio or not _video_has_audio_stream(out_path):
-                _remux_audio_from_source(out_path, preview_path)
+        audio_mode = str(meta.get("audio_mode") or "native").strip().lower()
+        audio_file = str(meta.get("audio_file") or "").strip()
+        if keep_draft_audio and preview_path and os.path.isfile(preview_path):
+            _remux_audio_from_source(out_path, preview_path)
+        elif audio_mode == "bgm" and audio_file:
+            resolved_aud = resolve_audio_file(audio_file)
+            if resolved_aud and os.path.isfile(resolved_aud):
+                mix_audio_to_quick_clip(
+                    video_path=out_path,
+                    audio_path=resolved_aud,
+                    output_path=out_path,
+                    start_time=float(meta.get("audio_start") or 0.0),
+                    volume=float(meta.get("audio_volume") if meta.get("audio_volume") is not None else 1.0),
+                )
+        elif preview_path and os.path.isfile(preview_path) and not _video_has_audio_stream(out_path):
+            _remux_audio_from_source(out_path, preview_path)
 
         meta = dict(meta)
         meta["updated_at"] = time.time()

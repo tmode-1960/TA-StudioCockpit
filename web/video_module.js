@@ -2304,10 +2304,13 @@ function initTabs() {
       const targetPane = vmGetEl("tabContent" + tab.charAt(0).toUpperCase() + tab.slice(1));
       if (targetPane) targetPane.style.display = "block";
 
+      if (tab === "quick" || tab === "morph" || tab === "longclip") {
+        if (typeof window.mountH3TwoPassForTab === "function") window.mountH3TwoPassForTab(tab);
+      }
+
       if (tab === "quick") {
         setTimeout(() => {
           renderQuickWaveformCanvas();
-          if (typeof window.refreshH3TwoPass === "function") window.refreshH3TwoPass();
         }, 50);
       }
 
@@ -7541,6 +7544,10 @@ async function renderMorphClip() {
       const mb = (Number(d.latent_size_mb) || 0).toFixed(1);
       const dt = d.updated_at ? new Date(d.updated_at * 1000).toLocaleString() : "";
       const stages = Array.isArray(d.stages) ? d.stages.join(" → ") : "draft";
+      const srcMode = String(d.source_mode || "quick").toLowerCase();
+      const modeLabel = srcMode === "morph" ? "Morph" : (srcMode === "longclip" ? "Long" : "Quick");
+      const modeColor = srcMode === "morph" ? "#c084fc" : (srcMode === "longclip" ? "#38bdf8" : "#94a3b8");
+      const modePill = `<span style="font-size:9.5px; padding:1px 5px; border-radius:6px; border:1px solid ${modeColor}; color:${modeColor}; margin-left:5px; font-weight:500;">${modeLabel}</span>`;
       const previewBtn = d.preview_url
         ? `<button type="button" class="btn-mini" style="font-size:10px; padding:1px 6px; color:var(--accent2);" onclick="h3tpOpenInPlayer('${vmEscHtml(d.preview_url)}', '${title} (Preview)')">▶ Preview</button>`
         : "";
@@ -7553,7 +7560,7 @@ async function renderMorphClip() {
       return `
         <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:7px 9px; border-radius:8px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.06); flex-wrap:wrap;">
           <div style="display:flex; flex-direction:column; gap:3px; min-width:160px; flex:1;">
-            <div style="font-size:12px; font-weight:600; color:var(--fg);">${title}</div>
+            <div style="font-size:12px; font-weight:600; color:var(--fg);">${title}${modePill}</div>
             <div style="font-size:10.5px; color:var(--mute);">${resLabel} · ${dur} · ${mb} MB Latent · ${vmEscHtml(stages)}${dt ? " · " + vmEscHtml(dt) : ""}</div>
             <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">${previewBtn}${finalBtn}${redecodeBtn}</div>
           </div>
@@ -7622,14 +7629,23 @@ async function renderMorphClip() {
     }, 1200);
   }
 
-  async function h3tpRunDraft() {
-    if (_h3tpBusy) return;
-    const prompt = (vmGetEl("quickPrompt")?.value || "").trim();
-    if (!prompt && !state?.quickClip?.first_frame) {
-      showToast(t("h3tpPromptOrImageRequired"), "warning");
-      return;
+  let _h3tpActiveTab = "quick";
+
+  function mountH3TwoPassForTab(tab) {
+    const mode = (tab === "morph" || tab === "longclip") ? tab : "quick";
+    _h3tpActiveTab = mode;
+    const slotId = mode === "morph" ? "h3tpSlotMorph" : (mode === "longclip" ? "h3tpSlotLong" : "h3tpSlotQuick");
+    const slot = vmGetEl(slotId);
+    const details = vmGetEl("quickTwoPassDetails");
+    const helpBox = document.getElementById("helpQuickTwoPass");
+    if (slot && details && details.parentElement !== slot) {
+      slot.appendChild(details);
+      if (helpBox) slot.appendChild(helpBox);
     }
-    const title = (vmGetEl("quickTitleInput")?.value || "").trim() || `h3tp_${Date.now()}`;
+    refreshH3TwoPass();
+  }
+
+  function _h3tpBuildDraftPayload() {
     const rawResVal = vmGetEl("selResolution")?.value || "480p";
     const useFastDraft = !!vmGetEl("h3tpFastDraft")?.checked;
     let resVal = rawResVal;
@@ -7645,28 +7661,76 @@ async function renderMorphClip() {
       }
     }
     const fpsVal = parseInt(vmGetEl("selFps")?.value || "24", 10) || 24;
-    const durVal = parseFloat(vmGetEl("quickDuration")?.value || "4") || 4.0;
     const stepsRaw = parseInt(vmGetEl("h3tpSteps")?.value || "0", 10);
-    const payload = {
-      title,
-      prompt,
-      dialogue_text: (vmGetEl("quickDialogueInput")?.value || "").trim(),
-      dialogue_lang: vmGetEl("selQuickDialogueLang")?.value || "German",
-      duration: durVal,
+    const base = {
+      source_mode: _h3tpActiveTab,
       resolution: resVal,
       fps: fpsVal,
       seed: typeof getEffectiveVideoSeed === "function" ? getEffectiveVideoSeed() : 424242,
-      first_frame: state?.quickClip?.first_frame || null,
-      last_frame: state?.quickClip?.last_frame || null,
-      image_mode: state?.quickClip?.image_mode || "first_frame",
       turbo: turboVal,
       turbo_mode: turboModeVal,
-      refpacks: Array.isArray(state?.quickClip?.refpacks) ? state.quickClip.refpacks : [],
       plato_key: typeof getH3PlatoKey === "function" ? getH3PlatoKey() : "",
       steps: stepsRaw > 0 ? stepsRaw : null,
       preview_crf: 26,
       ...(typeof getH3MemPatchFlags === "function" ? getH3MemPatchFlags() : {}),
     };
+
+    if (_h3tpActiveTab === "morph") {
+      return {
+        ...base,
+        title: (vmGetEl("morphTitleInput")?.value || "").trim() || `h3tp_morph_${Date.now()}`,
+        prompt: (vmGetEl("morphPromptInput")?.value || "").trim(),
+        duration: parseFloat(vmGetEl("morphDuration")?.value || "5") || 5.0,
+        first_frame: state?.morphClip?.first_frame || null,
+        last_frame: state?.morphClip?.last_frame || null,
+        image_mode: "first_frame",
+        morph_mode: true,
+        lora_strength: parseFloat(vmGetEl("morphLoraStrength")?.value || "0.85") || 0.85,
+        end_hold: parseFloat(vmGetEl("morphEndHold")?.value || "0") || 0.0,
+        refpacks: [],
+      };
+    }
+
+    if (_h3tpActiveTab === "longclip") {
+      return {
+        ...base,
+        title: (vmGetEl("longTitleInput")?.value || "").trim() || `h3tp_long_${Date.now()}`,
+        prompt: (vmGetEl("longPrompt")?.value || "").trim(),
+        dialogue_text: (vmGetEl("longDialogueInput")?.value || "").trim(),
+        dialogue_lang: vmGetEl("selLongDialogueLang")?.value || "German",
+        duration: parseFloat(vmGetEl("longDuration")?.value || "15") || 15.0,
+        first_frame: state?.longClip?.first_frame || null,
+        last_frame: state?.longClip?.last_frame || null,
+        image_mode: state?.longClip?.image_mode || "first_frame",
+        refpacks: Array.isArray(state?.longClip?.refpacks) ? state.longClip.refpacks : [],
+        audio_mode: (vmGetEl("longAudioMode")?.value || "native").toLowerCase(),
+        audio_file: state?.longClip?.audio_file || "",
+        audio_start: parseFloat(vmGetEl("longAudioStartSec")?.value || "0") || 0.0,
+        audio_volume: state?.longClip?.audio_volume ?? 1.0,
+      };
+    }
+
+    return {
+      ...base,
+      title: (vmGetEl("quickTitleInput")?.value || "").trim() || `h3tp_${Date.now()}`,
+      prompt: (vmGetEl("quickPrompt")?.value || "").trim(),
+      dialogue_text: (vmGetEl("quickDialogueInput")?.value || "").trim(),
+      dialogue_lang: vmGetEl("selQuickDialogueLang")?.value || "German",
+      duration: parseFloat(vmGetEl("quickDuration")?.value || "4") || 4.0,
+      first_frame: state?.quickClip?.first_frame || null,
+      last_frame: state?.quickClip?.last_frame || null,
+      image_mode: state?.quickClip?.image_mode || "first_frame",
+      refpacks: Array.isArray(state?.quickClip?.refpacks) ? state.quickClip.refpacks : [],
+    };
+  }
+
+  async function h3tpRunDraft() {
+    if (_h3tpBusy) return;
+    const payload = _h3tpBuildDraftPayload();
+    if (!payload.prompt && !payload.first_frame) {
+      showToast(t("h3tpPromptOrImageRequired"), "warning");
+      return;
+    }
     try {
       const r = await fetch("/api/video/h3_twopass/draft", {
         method: "POST",
@@ -7855,6 +7919,7 @@ async function renderMorphClip() {
     h3tpRunRedecode,
     h3tpDeleteDraft,
     h3tpOpenInPlayer: _h3tpOpenInPlayer,
+    mountH3TwoPassForTab,
     refreshH3TwoPass,
   });
 })();
