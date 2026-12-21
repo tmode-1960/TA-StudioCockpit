@@ -2802,31 +2802,59 @@ input[type="range"] {
   pointer-events: none;
 }
 
+.toast-container.toast-center {
+  top: 50%;
+  left: 50%;
+  right: auto;
+  bottom: auto;
+  transform: translate(-50%, -50%);
+  align-items: center;
+  z-index: 100001;
+}
+
 .toast-msg {
   pointer-events: auto;
-  background: #181c28;
-  border: 1px solid var(--panel-hover);
-  color: #fff;
+  background: var(--panel2);
+  border: 1px solid var(--line);
+  color: var(--text);
   padding: 12px 18px;
-  border-radius: 8px;
+  border-radius: 10px;
   font-size: 13px;
   font-weight: 500;
   display: flex;
   align-items: center;
   gap: 10px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(12px);
   animation: toastIn 0.25s ease-out;
   transition: opacity 0.3s ease, transform 0.3s ease;
 }
 
+.toast-msg.info {
+  border-left: 4px solid var(--accent);
+  background: linear-gradient(135deg, rgba(var(--accent-rgb, 139, 92, 246), 0.16), var(--panel2));
+}
+
+.toast-msg.warning,
+.toast-msg.warn {
+  border-left: 4px solid var(--warn);
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.16), var(--panel2));
+}
+
 .toast-msg.success {
-  border-color: #4caf50;
-  box-shadow: 0 10px 30px rgba(76, 175, 80, 0.2);
+  border-left: 4px solid var(--accent2);
+  border-color: var(--line);
+  border-left-color: var(--accent2);
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.16), var(--panel2));
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), 0 0 18px rgba(16, 185, 129, 0.18);
 }
 
 .toast-msg.error {
-  border-color: #f44336;
-  box-shadow: 0 10px 30px rgba(244, 67, 54, 0.2);
+  border-left: 4px solid var(--danger);
+  border-color: var(--line);
+  border-left-color: var(--danger);
+  background: linear-gradient(135deg, rgba(255, 93, 108, 0.16), var(--panel2));
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), 0 0 18px rgba(255, 93, 108, 0.2);
 }
 
 @keyframes toastIn {
@@ -6216,14 +6244,15 @@ header.is-nav-compact .studio-nav-dropdown-wrap {
 
 .vm-modals-root .studio-alert-card {
 
-  background: var(--panel);
+  background: var(--panel2);
   border: 1px solid var(--line);
-  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 18px 54px rgba(0, 0, 0, 0.65);
   border-radius: 12px;
   padding: 24px;
   width: 90%;
   max-width: 440px;
   text-align: center;
+  color: var(--text);
   animation: modalPop 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 
 }
@@ -6266,7 +6295,7 @@ header.is-nav-compact .studio-nav-dropdown-wrap {
 .vm-modals-root .studio-confirm-card.is-danger {
 
   border-top: 3px solid var(--danger);
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8), 0 0 30px rgba(255, 93, 108, 0.18);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8), 0 0 30px rgba(255, 93, 108, 0.2);
 
 }
 
@@ -6277,6 +6306,50 @@ header.is-nav-compact .studio-nav-dropdown-wrap {
   gap: 12px;
   margin-top: 6px;
 
+}
+
+.vm-modals-root button.primary,
+.vm-modals-root button.secondary,
+.vm-modals-root button.danger {
+  border-radius: 8px;
+  padding: 8px 18px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: filter 0.15s ease, transform 0.15s ease, background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.vm-modals-root button.primary {
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  color: #fff;
+  box-shadow: 0 4px 14px rgba(var(--accent-rgb, 139, 92, 246), 0.35);
+}
+
+.vm-modals-root button.primary:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+
+.vm-modals-root button.secondary {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  color: var(--text);
+}
+
+.vm-modals-root button.secondary:hover:not(:disabled) {
+  border-color: rgba(var(--accent-rgb, 139, 92, 246), 0.5);
+  background: var(--panel-hover, var(--panel2));
+}
+
+.vm-modals-root button.danger {
+  background: var(--danger);
+  border: 1px solid var(--danger);
+  color: #fff;
+  box-shadow: 0 4px 14px rgba(255, 93, 108, 0.35);
+}
+
+.vm-modals-root button.danger:hover:not(:disabled) {
+  filter: brightness(1.1);
 }
 
 .studio-layout-video .lipsync-engine-badge {

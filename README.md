@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v4.48 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.49 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -200,6 +200,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v4.49:**
+  * **UI — Theme-Matched Modals/Toasts & Centered RefPack Notifications (`web/style.css`, `web/video_module.js`):** Switched global `.toast-msg` to active theme variables, added `.toast-container.toast-center` / `{ center: true }` so all RefPack notifications appear centered in the viewport, and styled `.primary` / `.secondary` / `.danger` buttons and cards inside `.vm-modals-root` to match the active theme.
+
 * **v4.48:**
   * **Fix — RefPack Delete Confirmation Dialog Theme (`web/video_module.js`):** Replaced the native browser `window.confirm()` popup in `_vmDeleteRefPack()` with the themed in-app `showConfirm()` modal (`studioConfirmModal`).
 
@@ -212,11 +215,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v4.45:**
   * **Fix — VideoMaker RefPack Creation (`modules/video_comfy.py`):** Removed the undefined `plato_key=plato_key` argument from `self.resolve_minimax_models()` inside `encode_image_refpack()`, fixing the `NameError` (`500`) when clicking **Create from Start Frame**.
 
+<details>
+<summary>Older releases (v1.21 – v4.44)</summary>
+
 * **v4.44:**
   * **Fix — Image Edit Qwen-Image 2.1 Presets on Load (`web/app.js`):** Applied `syncVersionUI(true)` on init and history restore so saved `2.1` / `2.1-turbo` selections immediately get their proper `Steps` / `CFG` defaults (`25 / 1.0` or `8 / 1.0`) instead of leaving `CFG 4.0` active (which caused severe oversharpening and noise), and guarded `sc_ie_lora_mode` restoration with `!loraSel.disabled` so it never overwrites 2.1 presets.
-
-<details>
-<summary>Older releases (v1.21 – v4.43)</summary>
 
 * **v4.43:**
   * **VideoMaker — Complete OBVPM Timeline Integration (`modules/video_comfy.py`, `modules/video_maker.py`, `modules/video_models.py`, `server.py`, `web/index.html`, `web/style.css`, `web/video_module.js`, `web/models_module.js`, `web/app.js`):** Integrated the remaining `feature/obvpm-timeline` worktree changes while preserving all `v4.36`–`v4.42` features: **Master audio (Lipsync)** player with `Start (s)` and final muxing, **Scene audio (Lipsync)**, **PDD Acc 8-step**, **Reuse Scene 1 image on extends**, **Net durations (auto overlap)**, **Last render** badge, 2-column responsive scene-card grid with per-scene **Render** toggle, resizable left sidebar, dedicated **Film title (.mp4)** row, full-width **Render Full Storyboard** button, `544p` presets, **Video Quality (CRF)** slider, and optional **H3 Temporal De-Smear v2 (Motion Blur ↓)** toggle with `comfyui-obvpm`, `Minimax-H3-Temporal-Latent-Upscaler`, and `ComfyUI-MiniMax-H3-PDD-Acc` node-pack registration.

@@ -1326,10 +1326,19 @@ function localizeErrorMessage(msg) {
   return s;
 }
 
-function showToast(message, type = "info", durationMs = 4500) {
+function showToast(message, type = "info", durationMs = 4500, options = {}) {
   if (window.__studioUpdating && type === "error") return;
   message = localizeErrorMessage(message);
-  const container = vmGetEl("toastContainer");
+  let container = vmGetEl("toastContainer");
+  if (options && options.center) {
+    container = document.getElementById("toastContainerCenter");
+    if (!container) {
+      container = document.createElement("div");
+      container.id = "toastContainerCenter";
+      container.className = "toast-container toast-center";
+      document.body.appendChild(container);
+    }
+  }
   if (!container) return;
 
   const normalizedType = type === "warning" ? "warn" : type;
@@ -6638,7 +6647,7 @@ async function renderMorphClip() {
     const roleSel = vmGetEl(target === "long" ? "longRefPackRole" : "quickRefPackRole");
     const fname = sel?.value?.trim();
     if (!fname) {
-      showToast(currentLang === "de" ? "Bitte zuerst ein RefPack erstellen oder auswählen." : "Please create or select a RefPack first.", "warning");
+      showToast(currentLang === "de" ? "Bitte zuerst ein RefPack erstellen oder auswählen." : "Please create or select a RefPack first.", "warning", 4500, { center: true });
       return;
     }
     const role = roleSel?.value || "character";
@@ -6662,7 +6671,7 @@ async function renderMorphClip() {
     const sel = vmGetEl(target === "long" ? "longRefPackSelect" : "quickRefPackSelect");
     const fname = sel?.value?.trim();
     if (!fname) {
-      showToast(currentLang === "de" ? "Bitte zuerst ein RefPack auswählen." : "Please select a RefPack first.", "warning");
+      showToast(currentLang === "de" ? "Bitte zuerst ein RefPack auswählen." : "Please select a RefPack first.", "warning", 4500, { center: true });
       return;
     }
     const confirmed = await showConfirm({
@@ -6691,13 +6700,13 @@ async function renderMorphClip() {
           }
         });
         saveUiState();
-        showToast(currentLang === "de" ? `RefPack gelöscht: ${fname}` : `RefPack deleted: ${fname}`, "success");
+        showToast(currentLang === "de" ? `RefPack gelöscht: ${fname}` : `RefPack deleted: ${fname}`, "success", 4500, { center: true });
         await refreshRefPacksCatalog();
       } else {
-        showToast(data.error || (currentLang === "de" ? "RefPack konnte nicht gelöscht werden." : "Failed to delete RefPack."), "error");
+        showToast(data.error || (currentLang === "de" ? "RefPack konnte nicht gelöscht werden." : "Failed to delete RefPack."), "error", 5500, { center: true });
       }
     } catch (err) {
-      showToast(String(err), "error");
+      showToast(String(err), "error", 5500, { center: true });
     }
   };
 
@@ -6705,12 +6714,12 @@ async function renderMorphClip() {
     const targetState = _getRefPackTargetState(target);
     const imgUrl = targetState.first_frame;
     if (!imgUrl) {
-      showToast(currentLang === "de" ? "Bitte zuerst ein Startbild ablegen oder hochladen." : "Please drop or upload a Start Frame first.", "warning");
+      showToast(currentLang === "de" ? "Bitte zuerst ein Startbild ablegen oder hochladen." : "Please drop or upload a Start Frame first.", "warning", 4500, { center: true });
       return;
     }
     const nameInput = vmGetEl(target === "long" ? "longNewRefPackName" : "quickNewRefPackName");
     const name = (nameInput?.value || "").trim() || `refpack_${Date.now()}`;
-    showToast(currentLang === "de" ? `Erstelle RefPack '${name}'...` : `Encoding RefPack '${name}'...`, "info");
+    showToast(currentLang === "de" ? `Erstelle RefPack '${name}'...` : `Encoding RefPack '${name}'...`, "info", 4500, { center: true });
     try {
       const res = await fetch("/api/video/refpacks/create", {
         method: "POST",
@@ -6719,14 +6728,14 @@ async function renderMorphClip() {
       });
       const data = await res.json();
       if (data.ok && data.filename) {
-        showToast(currentLang === "de" ? `RefPack gespeichert: ${data.filename}` : `RefPack saved: ${data.filename}`, "success");
+        showToast(currentLang === "de" ? `RefPack gespeichert: ${data.filename}` : `RefPack saved: ${data.filename}`, "success", 4500, { center: true });
         if (nameInput) nameInput.value = "";
         await refreshRefPacksCatalog();
       } else {
-        showToast(data.error || "RefPack-Erstellung fehlgeschlagen", "error");
+        showToast(data.error || "RefPack-Erstellung fehlgeschlagen", "error", 5500, { center: true });
       }
     } catch (err) {
-      showToast(String(err), "error");
+      showToast(String(err), "error", 5500, { center: true });
     }
   };
 

@@ -2,6 +2,13 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.49] – 2026-12-21
+### UI — Theme-Matched Modals/Toasts & Centered RefPack Notifications
+- **Toasts & Modals (`web/style.css`, `web/video_module.js`):**
+  - Updated global `.toast-msg` styles to use active theme variables (`--panel2`, `--line`, `--text`, `--accent`, `--accent-rgb`, `--accent2`, `--danger`, `--warn`) instead of hardcoded colors.
+  - Added `.toast-container.toast-center` and an optional `{ center: true }` parameter to VideoMaker `showToast()`, centering all RefPack notifications (create, saved, deleted, warnings, errors) in the middle of the viewport.
+  - Added missing `.primary`, `.secondary`, and `.danger` button styles inside `.vm-modals-root` and aligned `.studio-alert-card` / `.studio-confirm-card` backgrounds with `var(--panel2)` so confirmation dialogs (including **Delete RefPack**) match the active app theme with distinct `Cancel` and `Delete` buttons.
+
 ## [v4.48] – 2026-12-21
 ### Fix — RefPack Delete Confirmation Dialog Theme
 - **RefPacks (`web/video_module.js`):**
