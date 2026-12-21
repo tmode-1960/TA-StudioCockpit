@@ -2,6 +2,11 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.56] – 2026-12-21
+### Models Manager — Add MiniMax Music 3 Downloads
+- **MusicMaker Catalog (`server.py`):**
+  - Added the **MiniMax Music 3 (Plenio 2.0 / MusicMaker)** card to the **Models → MusicMaker** download catalog with direct Hugging Face downloads and target folder mapping for `minimax_music3_dit_fp16.safetensors` (`diffusion_models`, ~4.6 GB), `minimax_music3_text_encoder_pruned_int8_convrot.safetensors` (`text_encoders`, ~8.6 GB), and `minimax_music3_dav.safetensors` (`vae`, ~0.2 GB).
+
 ## [v4.55] – 2026-12-21
 ### Summary of Changes (since v4.52: v4.53 – v4.55)
 
