@@ -200,32 +200,10 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
-* **v4.52:**
-  * **Fix — Insert RefPack Tag Quick Chips at Cursor Position (`web/video_module.js`):** Added `insertRefPackTagAtCursor()` and `mousedown` `preventDefault()` so clicking a RefPack tag chip inserts it directly at the cursor position with smart spacing instead of appending it to the end of the prompt.
-
-* **v4.51:**
-  * **VideoMaker — Dynamic RefPack Tag Quick Chips (`web/index.html`, `web/video_module.js`, `web/style.css`):** Added clickable dynamic RefPack tag chips (`<Character 1>`, `<Outfit 1>`, `<Style 1>`, etc.) to the Quick Clip and Long Clip Quick Chips rows beside `@ref1 / <Picture 1>`, numbered per role for each active RefPack.
-
-* **v4.50:**
-  * **Fix — RefPack Re-Creation Cache Bypass, Auto-Select & Unified Toast Theme (`modules/video_comfy.py`, `web/video_module.js`, `web/style.css`):** Verified the saved `.safetensors` file on disk after `BExplainsSaveRefPack` and auto-retried with toggled `overwrite` if ComfyUI served a stale cache hit after deletion; auto-selected newly created RefPacks in the dropdown; refined `.toast-msg`/`.toast-item` to the app's quiet `var(--panel)` card styling with thin `1px` theme borders; and added `group` replacement so `RefPack saved` replaces `Encoding RefPack...` instead of stacking.
-
-* **v4.49:**
-  * **UI — Theme-Matched Modals/Toasts & Centered RefPack Notifications (`web/style.css`, `web/video_module.js`):** Switched global `.toast-msg` to active theme variables, added `.toast-container.toast-center` / `{ center: true }` so all RefPack notifications appear centered in the viewport, and styled `.primary` / `.secondary` / `.danger` buttons and cards inside `.vm-modals-root` to match the active theme.
-
-* **v4.48:**
-  * **Fix — RefPack Delete Confirmation Dialog Theme (`web/video_module.js`):** Replaced the native browser `window.confirm()` popup in `_vmDeleteRefPack()` with the themed in-app `showConfirm()` modal (`studioConfirmModal`).
-
-<details>
-<summary>Older releases (v1.21 – v4.47)</summary>
-
-* **v4.47:**
-  * **VideoMaker — Delete Saved RefPacks (`modules/video_comfy.py`, `modules/video_maker.py`, `web/video_module.js`):** Added `delete_refpack()` with `models/refpacks` path-traversal checks, `POST /api/video/refpacks/delete`, and a `🗑️` delete button (with confirmation dialog) in Quick Clip and Long Clip RefPacks panels that also cleans up active selections and refreshes the catalog.
-
-* **v4.46:**
-  * **Fix — VideoMaker Toast Notification Theme Styling (`web/style.css`):** Unscoped `.studio-layout-video .toast-item` rules to global `.toast-item` so VideoMaker/RefPack toasts rendered in `#toastContainer` match the active app theme (`--panel2`, `--line`, `--accent-rgb`, `--accent2`, `--danger`, `--warn`) instead of appearing unstyled.
-
-* **v4.45:**
-  * **Fix — VideoMaker RefPack Creation (`modules/video_comfy.py`):** Removed the undefined `plato_key=plato_key` argument from `self.resolve_minimax_models()` inside `encode_image_refpack()`, fixing the `NameError` (`500`) when clicking **Create from Start Frame**.
+* **v4.52 (Summary since v4.44: v4.45 – v4.52):**
+  * **VideoMaker — RefPacks Creation, Cache Bypass, Delete & Auto-Select (`modules/video_comfy.py`, `modules/video_maker.py`, `web/video_module.js`):** Fixed the `NameError` (`500`) on **Create from Start Frame**, verified `.safetensors` output on disk with automatic `overwrite` retry on stale ComfyUI cache hits after deletion, auto-selected newly created RefPacks, and added `POST /api/video/refpacks/delete` + `🗑️` delete button using the themed in-app `showConfirm()` modal (cleaning up active selections and refreshing the catalog).
+  * **VideoMaker — Dynamic RefPack Tag Quick Chips (`web/index.html`, `web/video_module.js`, `web/style.css`):** Added clickable per-role numbered RefPack tag chips (`<Character 1>`, `<Outfit 1>`, `<Style 1>`, etc.) beside `@ref1 / <Picture 1>` in Quick Clip and Long Clip, inserting directly at the cursor position with smart spacing via `insertRefPackTagAtCursor()`.
+  * **UI — Unified Theme Styling for Toasts, Modals & Centered RefPack Notifications (`web/style.css`, `web/video_module.js`):** Unscoped `.toast-item` globally and updated `.toast-msg`/`.toast-item` to the app's quiet `var(--panel)` card styling with thin `1px` theme borders; added `.toast-container.toast-center` + `group` replacement so RefPack notifications appear centered without stacking; and styled `.primary` / `.secondary` / `.danger` buttons and cards inside `.vm-modals-root`.
 
 * **v4.44:**
   * **Fix — Image Edit Qwen-Image 2.1 Presets on Load (`web/app.js`):** Applied `syncVersionUI(true)` on init and history restore so saved `2.1` / `2.1-turbo` selections immediately get their proper `Steps` / `CFG` defaults (`25 / 1.0` or `8 / 1.0`) instead of leaving `CFG 4.0` active (which caused severe oversharpening and noise), and guarded `sc_ie_lora_mode` restoration with `!loraSel.disabled` so it never overwrites 2.1 presets.
@@ -241,6 +219,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 * **v4.37:**
   * **Fix — Preserve `extra_model_paths.yaml` Indentation for Plato's Keys (`server.py`):** Captured each section's actual key indentation (`key_indent`) and full multi-line block bounds in `_parse_extra_model_paths_yaml_text()`, used that indentation instead of hardcoded 2 spaces when adding `clip_projections` / `plato_keys` in `_resolve_plato_target_dir(..., ensure_yaml=True)` (fixing ComfyUI startup `ParserError`s on 4-/5-space configs), and added optional `yaml.safe_load()` validation before writing.
+
+<details>
+<summary>Older releases (v1.21 – v4.36)</summary>
 
 * **v4.36:**
   * **Fix — DiscordGIF Native Folder Picker Dialog (`web/gif_module.js`, `modules/discord_gif.py`):** Switched both `#btnGifSelectFolder` (GIF tab) and `#btnBrowseGifDir` (Settings) to the shared `GET /api/browse_folder` endpoint with `?initial=...` (matching all other Settings folder pickers), and updated `select_folder_dialog()` to prefer native `pywebview` / `tkinter` dialogs over the hidden PowerShell WinForms `FolderBrowserDialog` (now a last-resort fallback with error logging).

@@ -200,32 +200,10 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
-* **v4.52:**
-  * **Fix — RefPack-Tag-Quick-Chips an der Cursor-Position einfügen (`web/video_module.js`):** `insertRefPackTagAtCursor()` und `mousedown` `preventDefault()` ergänzt, sodass ein Klick auf einen RefPack-Tag-Chip ihn mit passenden Leerzeichen direkt an der aktuellen Cursor-Position statt am Ende des Prompts einfügt.
-
-* **v4.51:**
-  * **VideoMaker — Dynamische RefPack-Tag-Quick-Chips (`web/index.html`, `web/video_module.js`, `web/style.css`):** Klickbare dynamische RefPack-Tag-Chips (`<Character 1>`, `<Outfit 1>`, `<Style 1>` usw.) in den Quick-Chips-Zeilen von Quick Clip und Long Clip neben `@ref1 / <Picture 1>` ergänzt — passend pro Rolle durchnummeriert für jedes aktive RefPack.
-
-* **v4.50:**
-  * **Fix — RefPack-Cache-Bypass beim Neuerstellen, Auto-Auswahl & ruhiges Toast-Theme (`modules/video_comfy.py`, `web/video_module.js`, `web/style.css`):** Prüft nach `BExplainsSaveRefPack`, ob die `.safetensors`-Datei wirklich auf der Festplatte liegt, und erzwingt bei einem veralteten ComfyUI-Cache-Treffer nach dem Löschen automatisch einen Neuschreibvorgang (`overwrite` umgeschaltet); wählt neu erstellte RefPacks direkt im Dropdown aus; passt `.toast-msg`/`.toast-item` an den ruhigen `var(--panel)`-Kartenstil mit feinem `1px`-Theme-Rahmen an; und ersetzt `Encoding RefPack...` per `group`-Schlüssel direkt durch `RefPack saved`.
-
-* **v4.49:**
-  * **UI — Theme-Meldungen & zentrierte RefPack-Benachrichtigungen (`web/style.css`, `web/video_module.js`):** Globale `.toast-msg`-Styles auf aktive Theme-Variablen umgestellt, `.toast-container.toast-center` / `{ center: true }` ergänzt (alle RefPack-Meldungen erscheinen mittig im Fenster) sowie `.primary`-, `.secondary`- und `.danger`-Buttons und Karten in `.vm-modals-root` ans aktive App-Theme angepasst.
-
-* **v4.48:**
-  * **Fix — Theme-Dialog beim Löschen von RefPacks (`web/video_module.js`):** Das native Browser-`window.confirm()`-Popup in `_vmDeleteRefPack()` durch das app-eigene `showConfirm()`-Modal (`studioConfirmModal`) im VideoMaker-Theme ersetzt.
-
-<details>
-<summary>Ältere Releases (v1.21 – v4.47)</summary>
-
-* **v4.47:**
-  * **VideoMaker — Gespeicherte RefPacks löschen (`modules/video_comfy.py`, `modules/video_maker.py`, `web/video_module.js`):** `delete_refpack()` mit Path-Traversal-Prüfung auf `models/refpacks`, `POST /api/video/refpacks/delete` sowie einen `🗑️`-Lösch-Button (mit Sicherheitsabfrage) in den Quick-Clip- und Long-Clip-RefPacks-Panels ergänzt, der aktive Auswahlen automatisch bereinigt und den Katalog neu lädt.
-
-* **v4.46:**
-  * **Fix — Theme-Styling für VideoMaker-Toast-Meldungen (`web/style.css`):** Die `.studio-layout-video .toast-item`-Regeln global als `.toast-item` freigegeben, damit VideoMaker-/RefPack-Toasts im globalen `#toastContainer` im aktiven App-Theme (`--panel2`, `--line`, `--accent-rgb`, `--accent2`, `--danger`, `--warn`) statt ungestylt erscheinen.
-
-* **v4.45:**
-  * **Fix — VideoMaker RefPack-Erstellung (`modules/video_comfy.py`):** Das nicht definierte Argument `plato_key=plato_key` beim Aufruf von `self.resolve_minimax_models()` in `encode_image_refpack()` entfernt; behebt den `NameError` (`Interner Serverfehler.`) beim Klick auf **Create from Start Frame**.
+* **v4.52 (Zusammenfassung seit v4.44: v4.45 – v4.52):**
+  * **VideoMaker — RefPacks-Erstellung, Cache-Bypass, Löschen & Auto-Auswahl (`modules/video_comfy.py`, `modules/video_maker.py`, `web/video_module.js`):** `NameError` (`500`) bei **Create from Start Frame** behoben, `.safetensors`-Datei nach dem Speichern geprüft und bei veraltetem ComfyUI-Cache-Treffer nach dem Löschen per `overwrite`-Umschaltung automatisch neu geschrieben, neu erstellte RefPacks direkt im Dropdown ausgewählt sowie `POST /api/video/refpacks/delete` + `🗑️`-Lösch-Button mit app-eigenem `showConfirm()`-Modal ergänzt (inkl. Bereinigung aktiver Auswahlen und Katalog-Refresh).
+  * **VideoMaker — Dynamische RefPack-Tag-Quick-Chips (`web/index.html`, `web/video_module.js`, `web/style.css`):** Klickbare, pro Rolle durchnummerierte RefPack-Tag-Chips (`<Character 1>`, `<Outfit 1>`, `<Style 1>` usw.) neben `@ref1 / <Picture 1>` in Quick Clip und Long Clip ergänzt — mit `insertRefPackTagAtCursor()` zum Einfügen direkt an der Cursor-Position samt passenden Leerzeichen.
+  * **UI — Einheitliches Theme für Toasts, Modals & zentrierte RefPack-Meldungen (`web/style.css`, `web/video_module.js`):** `.toast-item` global freigegeben und `.toast-msg`/`.toast-item` auf den ruhigen `var(--panel)`-Kartenstil mit feinem `1px`-Theme-Rahmen umgestellt; `.toast-container.toast-center` + `group`-Ersetzung ergänzt (RefPack-Meldungen erscheinen mittig ohne Doppel-Stapel); sowie `.primary`-, `.secondary`- und `.danger`-Buttons und Karten in `.vm-modals-root` ans aktive Theme angepasst.
 
 * **v4.44:**
   * **Fix — Image Edit: Qwen-Image 2.1 Presets beim Laden (`web/app.js`):** `syncVersionUI(true)` beim Start und beim Wiederherstellen aus der History aufgerufen, damit gespeicherte `2.1`- / `2.1-turbo`-Modelle sofort ihre passenden `Steps`-/ `CFG`-Defaults (`25 / 1.0` bzw. `8 / 1.0`) statt `CFG 4.0` erhalten (verhindert starke Überschärfung und Rauschen). Zudem wird `sc_ie_lora_mode` nur noch bei aktivem Dropdown (`!loraSel.disabled`) wiederhergestellt, damit 2.1-Presets nicht überschrieben werden.
@@ -241,6 +219,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 * **v4.37:**
   * **Fix — Einrückung in `extra_model_paths.yaml` bei Plato's Keys erhalten (`server.py`):** `_parse_extra_model_paths_yaml_text()` erfasst nun die tatsächliche Einrückung (`key_indent`) und vollständige Mehrzeilen-Blöcke jeder Sektion; `_resolve_plato_target_dir(..., ensure_yaml=True)` fügt `clip_projections` / `plato_keys` mit genau dieser Einrückung statt hartkodierter 2 Leerzeichen ein (behebt ComfyUI-Start-`ParserError` bei 4-/5-Leerzeichen-Konfigurationen) und prüft das Ergebnis vor dem Speichern optional per `yaml.safe_load()`.
+
+<details>
+<summary>Ältere Releases (v1.21 – v4.36)</summary>
 
 * **v4.36:**
   * **Fix — Nativer Ordner-Auswahldialog in DiscordGIF (`web/gif_module.js`, `modules/discord_gif.py`):** Beide DiscordGIF-Buttons (`#btnGifSelectFolder` im GIF-Tab und `#btnBrowseGifDir` in den Einstellungen) auf den gemeinsamen Endpunkt `GET /api/browse_folder` (inkl. `?initial=...`) umgestellt — identisch zu allen anderen Ordner-Einstellungen. Zudem nutzt `select_folder_dialog()` nun bevorzugt die nativen `pywebview`-/ `tkinter`-Dialoge statt des versteckten PowerShell-WinForms-Dialogs (`FolderBrowserDialog` nur noch als letzter Fallback mit Fehlerprotokollierung).
