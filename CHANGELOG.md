@@ -2,6 +2,13 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.47] – 2026-12-21
+### VideoMaker — Delete Saved RefPacks
+- **RefPacks (`modules/video_comfy.py`, `modules/video_maker.py`, `web/video_module.js`):**
+  - Added `delete_refpack()` with strict `models/refpacks` path-traversal validation (`realpath` + `commonpath`) and `.safetensors` extension check.
+  - Added `POST /api/video/refpacks/delete` endpoint.
+  - Added a `🗑️` delete button (with confirmation prompt) next to `+ Add` in the Quick Clip and Long Clip RefPacks panels, automatically removing the deleted RefPack from active clip selections and refreshing the catalog.
+
 ## [v4.46] – 2026-12-21
 ### Fix — VideoMaker Toast Notification Theme Styling
 - **Toast Styling (`web/style.css`):**

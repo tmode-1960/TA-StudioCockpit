@@ -6619,6 +6619,7 @@ async function renderMorphClip() {
         <select id="vm_${target}RefPackSelect" style="flex:2; min-width:150px; font-size:11px; padding:5px 8px;">${packOptions}</select>
         <select id="vm_${target}RefPackRole" style="flex:1; min-width:130px; font-size:11px; padding:5px 8px;">${roleOptions}</select>
         <button type="button" class="btn-mini" onclick="window._vmAddRefPack('${target}')">+ ${currentLang === "de" ? "Hinzufügen" : "Add"}</button>
+        <button type="button" class="btn-mini" style="color:var(--danger);" onclick="window._vmDeleteRefPack('${target}')" title="${currentLang === "de" ? "Ausgewähltes RefPack dauerhaft löschen" : "Delete selected RefPack permanently"}" ${_refPacksCatalog.refpacks.length === 0 ? "disabled" : ""}>🗑️</button>
         <button type="button" class="btn-mini" onclick="window._vmRefreshRefPacks()" title="Refresh">↻</button>
       </div>
       ${activeHtml}
@@ -6654,6 +6655,42 @@ async function renderMorphClip() {
       targetState.refpacks.splice(idx, 1);
       saveUiState();
       renderRefPacksPanel(target);
+    }
+  };
+
+  window._vmDeleteRefPack = async function (target) {
+    const sel = vmGetEl(target === "long" ? "longRefPackSelect" : "quickRefPackSelect");
+    const fname = sel?.value?.trim();
+    if (!fname) {
+      showToast(currentLang === "de" ? "Bitte zuerst ein RefPack auswählen." : "Please select a RefPack first.", "warning");
+      return;
+    }
+    const msg = currentLang === "de"
+      ? `RefPack '${fname}' wirklich dauerhaft von der Festplatte löschen?`
+      : `Permanently delete RefPack '${fname}' from disk?`;
+    if (!window.confirm(msg)) return;
+    try {
+      const res = await fetch("/api/video/refpacks/delete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ filename: fname }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        ["quick", "long"].forEach((t) => {
+          const st = _getRefPackTargetState(t);
+          if (Array.isArray(st.refpacks)) {
+            st.refpacks = st.refpacks.filter((item) => item.filename !== fname);
+          }
+        });
+        saveUiState();
+        showToast(currentLang === "de" ? `RefPack gelöscht: ${fname}` : `RefPack deleted: ${fname}`, "success");
+        await refreshRefPacksCatalog();
+      } else {
+        showToast(data.error || (currentLang === "de" ? "RefPack konnte nicht gelöscht werden." : "Failed to delete RefPack."), "error");
+      }
+    } catch (err) {
+      showToast(String(err), "error");
     }
   };
 

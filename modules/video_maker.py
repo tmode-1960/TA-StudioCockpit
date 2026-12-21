@@ -1239,6 +1239,15 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
         _send_json(handler, {"ok": ok, "filename": res if ok else None, "error": None if ok else res}, status=200 if ok else 400)
         return True
 
+    elif path == "/api/video/refpacks/delete":
+        fname = str(body.get("filename") or "").strip()
+        if not fname:
+            _send_json(handler, {"ok": False, "error": "Kein RefPack ausgewählt."}, status=400)
+            return True
+        ok, res = _get_comfy().delete_refpack(fname, configured_comfy_dir=load_config().get("comfy_dir", ""))
+        _send_json(handler, {"ok": ok, "filename": res if ok else None, "error": None if ok else res}, status=200 if ok else 400)
+        return True
+
     elif path == "/api/video/stitch":
         clips = body.get("clips", [])
         raw_out = os.path.basename(str(body.get("output_name") or "").strip())

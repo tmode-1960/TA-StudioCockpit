@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v4.46 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.47 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -200,6 +200,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v4.47:**
+  * **VideoMaker — Gespeicherte RefPacks löschen (`modules/video_comfy.py`, `modules/video_maker.py`, `web/video_module.js`):** `delete_refpack()` mit Path-Traversal-Prüfung auf `models/refpacks`, `POST /api/video/refpacks/delete` sowie einen `🗑️`-Lösch-Button (mit Sicherheitsabfrage) in den Quick-Clip- und Long-Clip-RefPacks-Panels ergänzt, der aktive Auswahlen automatisch bereinigt und den Katalog neu lädt.
+
 * **v4.46:**
   * **Fix — Theme-Styling für VideoMaker-Toast-Meldungen (`web/style.css`):** Die `.studio-layout-video .toast-item`-Regeln global als `.toast-item` freigegeben, damit VideoMaker-/RefPack-Toasts im globalen `#toastContainer` im aktiven App-Theme (`--panel2`, `--line`, `--accent-rgb`, `--accent2`, `--danger`, `--warn`) statt ungestylt erscheinen.
 
@@ -212,14 +215,14 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v4.43:**
   * **VideoMaker — Vollständige OBVPM-Timeline-Integration (`modules/video_comfy.py`, `modules/video_maker.py`, `modules/video_models.py`, `server.py`, `web/index.html`, `web/style.css`, `web/video_module.js`, `web/models_module.js`, `web/app.js`):** Verbleibende Änderungen aus dem `feature/obvpm-timeline`-Worktree integriert (alle `v4.36`–`v4.42`-Features bleiben erhalten): **Master-Audio (Lipsync)**-Player mit `Start (s)` und finalem Audio-Muxing, **Scene audio (Lipsync)**, **PDD Acc 8-Step**, **Szene-1-Bild in Extends wiederverwenden**, **Netto-Dauer (Auto-Overlap)**, **Last render**-Badge, 2-spaltiges responsives Szenenkarten-Grid mit **Render**-Checkbox pro Szene, verschiebbare linke Seitenleiste, eigene **Filmtitel (.mp4)**-Zeile, breiter **Render Full Storyboard**-Button, `544p`-Presets, **Video-Qualität (CRF)**-Slider sowie optionale **H3 Temporal De-Smear v2 (Motion Blur ↓)**-Option inkl. `comfyui-obvpm`, `Minimax-H3-Temporal-Latent-Upscaler` und `ComfyUI-MiniMax-H3-PDD-Acc` Node-Pack-Registrierung.
 
+<details>
+<summary>Ältere Releases (v1.21 – v4.42)</summary>
+
 * **v4.42 (Zusammenfassung seit v4.37: v4.38 – v4.42):**
   * **VideoMaker — Storyboard: Zweisprachige Inline-Hilfe & einheitliche Info-Boxen (`web/index.html`, `web/video_module.js`, `web/style.css`, `web/music/style.css`):** Zweisprachige `?`-Hilfe-Buttons (DE/EN) in allen fünf Storyboard-Bereichen ergänzt und alle Hilfe-, Info-, Hinweis- und Tooltip-Boxen im gesamten Studio Cockpit und MusicMaker (Dark & Light Theme) optisch an Image Studio angeglichen.
   * **VideoMaker — Quick Clip & Long Clip: Dialog-Feld, Audio-Modi, Quick-Chips & Hilfe (`modules/video_maker.py`, `web/index.html`, `web/style.css`, `web/video_module.js`):** Long Clip und Quick Clip am Storyboard Director ausgerichtet (Token-Pills, Quick-Chips, `<d>[Sprache] ...</d>`-Dialogfeld, Audio-Modi `native`/`reference`/`auto`/`bgm`/`mute` mit sicherem `render_long_clip_ai()`-Pfad in Quick Clip, dynamische Hinweise, UI-State-Persistenz, zweisprachige `?`-Hilfe-Buttons sowie Fix der doppelten `helpLongFrames`-ID).
   * **VideoMaker — Optionaler OBVPM-Timeline-Modus & Modelle-Manager-Restart-Fix (`modules/video_comfy.py`, `modules/video_maker.py`, `modules/video_models.py`, `server.py`, `web/app.js`, `web/models_module.js`, `web/video_module.js`, `build_dist.bat`):** `feature/obvpm-timeline` gemerged (Latent-verketteter MiniMax-H3-Storyboard-Modus mit `.mctx`-Sidecars, Extend/Resume/Export, Overlap, optionalem 4-Step-Turbo-LoRA, Konflikt-Hinweisen und korrigierter Director-Node-Prüfung), Restart-Banner/abgeschlossene Download-Balken nach ComfyUI-Neustart bereinigt sowie automatische Smoke-/SHA-256-Updater-Tests und ZIP-`data\config.json`-Prüfung in `build_dist.bat` ergänzt.
   * **Image Studio & Image Edit — Durchgängiger Phasen-Fortschrittsbalken (`server.py`, `web/app.js`):** `_PhasedProgressTracker` nutzt ComfyUIs `executing`- und `progress`-WebSocket-Events für einen strikt monoton steigenden `15% → 95%`-Balken inkl. Phasen-Labels und auf `8% → 14%` gedeckelter Fallback-Schätzung vor dem ersten `progress`-Event.
-
-<details>
-<summary>Ältere Releases (v1.21 – v4.37)</summary>
 
 * **v4.37:**
   * **Fix — Einrückung in `extra_model_paths.yaml` bei Plato's Keys erhalten (`server.py`):** `_parse_extra_model_paths_yaml_text()` erfasst nun die tatsächliche Einrückung (`key_indent`) und vollständige Mehrzeilen-Blöcke jeder Sektion; `_resolve_plato_target_dir(..., ensure_yaml=True)` fügt `clip_projections` / `plato_keys` mit genau dieser Einrückung statt hartkodierter 2 Leerzeichen ein (behebt ComfyUI-Start-`ParserError` bei 4-/5-Leerzeichen-Konfigurationen) und prüft das Ergebnis vor dem Speichern optional per `yaml.safe_load()`.
