@@ -10999,7 +10999,7 @@ const initImageEditModule = () => {
     if (saved && Array.from(sel.options).some((o) => o.value === saved)) {
       sel.value = saved;
     }
-    syncVersionUI(false);
+    syncVersionUI(true);
     sel.addEventListener("change", () => {
       localStorage.setItem(storageKey, sel.value);
       syncVersionUI(true);
@@ -11603,7 +11603,7 @@ const initImageEditModule = () => {
         const hasOpt = Array.from(sel.options).some(o => o.value === p.version);
         if (hasOpt) {
           sel.value = p.version;
-          syncVersionUI(false);
+          syncVersionUI(true);
         }
       }
       const promptEl = document.getElementById("iePrompt");
@@ -11779,7 +11779,7 @@ const initImageEditModule = () => {
   if (loraSel) {
     try {
       const savedLora = localStorage.getItem("sc_ie_lora_mode");
-      if (savedLora && ["none", "4steps", "8steps"].includes(savedLora)) {
+      if (!loraSel.disabled && savedLora && ["none", "4steps", "8steps"].includes(savedLora)) {
         loraSel.value = savedLora;
         applyIeLoraDefaults(savedLora);
       }
