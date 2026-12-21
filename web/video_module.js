@@ -211,6 +211,40 @@ const I18N = {
     h3ChunkFfnLabel: "H3 Chunk FeedForward (Peak-VRAM ↓)",
     h3FusedModLabel: "H3 Fused Modulation (Triton)",
     h3TemporalDesmearLabel: "H3 Temporal De-Smear v2 (Motion Blur ↓)",
+    h3tpHeading: "🔁 H3 Two-Pass (Draft → Finalize / Redecode)",
+    h3tpChecking: "Checking...",
+    h3tpReady: "Ready",
+    h3tpReadyUpscaler: "Ready · 3D Upscaler",
+    h3tpOffline: "ComfyUI offline",
+    h3tpMissingPrefix: "Missing:",
+    h3tpScaleLabel: "Upscale (Pass 2)",
+    h3tpScaleNone: "1.0× (refine only)",
+    h3tpScaleNoUpscaler: "No latent upscaler node",
+    h3tpDenoiseLabel: "Denoise (Pass 2)",
+    h3tpStepsLabel: "Steps (optional)",
+    h3tpStepsPlaceholder: "Auto",
+    h3tpCrfLabel: "Export CRF",
+    h3tpKeepDraftAudio: "Keep draft audio on finalize",
+    h3tpUseQuickPromptSeed: "Use Quick Clip prompt/seed for finalize",
+    h3tpBtnDraft: "🧪 Draft (Pass 1)",
+    h3tpBtnRefreshTip: "Refresh draft list",
+    h3tpBtnCleanup: "🧹 Cleanup",
+    h3tpBtnCleanupTip: "Clean up saved drafts",
+    h3tpDeleteOutputs: "Also delete exported videos",
+    h3tpCleanupKeep5: "Keep latest 5",
+    h3tpCleanupAge7: "Older than 7 days",
+    h3tpCleanupAge30: "Older than 30 days",
+    h3tpCleanupAll: "Delete all drafts",
+    h3tpNoDrafts: "No saved Pass-1 drafts yet.",
+    h3tpBtnFinalize: "✨ Finalize",
+    h3tpBtnRedecode: "◈ Redecode",
+    h3tpBtnDeleteTip: "Delete draft & latent",
+    h3tpConfirmDeleteTitle: "Delete Two-Pass Draft",
+    h3tpConfirmDeleteMsg: "Delete draft '{id}' and its saved Pass-1 latent?",
+    h3tpConfirmCleanupTitle: "Clean Up Draft Storage",
+    h3tpConfirmCleanupMsg: "Run cleanup ({mode})?",
+    h3tpPromptOrImageRequired: "Please enter a prompt or select a start frame first.",
+    h3tpHelpHtml: "<p><strong>MiniMax H3 Two-Pass Workflow</strong></p><ul><li><strong>Draft (Pass 1):</strong> Samples once, stores the <code>pass1.latent</code> file locally, and exports a fast preview MP4.</li><li><strong>Finalize (Pass 2):</strong> Loads the saved latent, optionally upscales it, refines with the selected <code>Denoise</code>, and exports at your target <code>CRF</code>.</li><li><strong>Redecode:</strong> Runs VAE decode + MP4 export only (e.g. finer <code>CRF</code>) with <strong>no new sampling</strong>.</li><li><strong>Storage:</strong> Delete single drafts or clean up by age/count. Optionally delete associated video files too.</li></ul>",
     retakeTitle: "✂️ Retake Range (MiniMax H3 Stitch)",
     retakeBadge: "Opt-in • ComfyUI-MiniMaxH3-Director",
     retakeStartSec: "Start (sec)",
@@ -648,6 +682,40 @@ const I18N = {
     h3ChunkFfnLabel: "H3 Chunk FeedForward (Peak-VRAM ↓)",
     h3FusedModLabel: "H3 Fused Modulation (Triton)",
     h3TemporalDesmearLabel: "H3 Temporal De-Smear v2 (Motion Blur ↓)",
+    h3tpHeading: "🔁 H3 Two-Pass (Draft → Finalize / Redecode)",
+    h3tpChecking: "Prüfe...",
+    h3tpReady: "Bereit",
+    h3tpReadyUpscaler: "Bereit · 3D Upscaler",
+    h3tpOffline: "ComfyUI offline",
+    h3tpMissingPrefix: "Fehlt:",
+    h3tpScaleLabel: "Upscale (Pass 2)",
+    h3tpScaleNone: "1.0× (nur Refine)",
+    h3tpScaleNoUpscaler: "Kein Latent-Upscaler-Node",
+    h3tpDenoiseLabel: "Denoise (Pass 2)",
+    h3tpStepsLabel: "Steps (optional)",
+    h3tpStepsPlaceholder: "Auto",
+    h3tpCrfLabel: "Export-CRF",
+    h3tpKeepDraftAudio: "Draft-Audio bei Finalize behalten",
+    h3tpUseQuickPromptSeed: "Quick-Clip Prompt/Seed für Finalize nutzen",
+    h3tpBtnDraft: "🧪 Draft (Pass 1)",
+    h3tpBtnRefreshTip: "Draft-Liste aktualisieren",
+    h3tpBtnCleanup: "🧹 Aufräumen",
+    h3tpBtnCleanupTip: "Gespeicherte Drafts aufräumen",
+    h3tpDeleteOutputs: "Videos beim Löschen mitentfernen",
+    h3tpCleanupKeep5: "Neueste 5 behalten",
+    h3tpCleanupAge7: "Älter als 7 Tage",
+    h3tpCleanupAge30: "Älter als 30 Tage",
+    h3tpCleanupAll: "Alle Drafts löschen",
+    h3tpNoDrafts: "Noch keine gespeicherten Pass-1-Drafts.",
+    h3tpBtnFinalize: "✨ Finalize",
+    h3tpBtnRedecode: "◈ Redecode",
+    h3tpBtnDeleteTip: "Draft & Latent löschen",
+    h3tpConfirmDeleteTitle: "Two-Pass-Draft löschen",
+    h3tpConfirmDeleteMsg: "Draft '{id}' inkl. gespeichertem Pass-1-Latent löschen?",
+    h3tpConfirmCleanupTitle: "Latent-Speicher aufräumen",
+    h3tpConfirmCleanupMsg: "Aufräumen ausführen ({mode})?",
+    h3tpPromptOrImageRequired: "Bitte zuerst einen Prompt oder ein Startbild angeben.",
+    h3tpHelpHtml: "<p><strong>MiniMax H3 Two-Pass-Workflow</strong></p><ul><li><strong>Draft (Pass 1):</strong> Sampelt einmal, speichert die <code>pass1.latent</code>-Datei lokal und exportiert ein schnelles Vorschau-MP4.</li><li><strong>Finalize (Pass 2):</strong> Lädt das gespeicherte Latent, skaliert optional hoch, verfeinert mit dem gewählten <code>Denoise</code> und exportiert mit deinem <code>CRF</code>.</li><li><strong>Redecode:</strong> Führt nur VAE-Decode + MP4-Export aus (z. B. feineres <code>CRF</code>) — <strong>ohne neues Sampling</strong>.</li><li><strong>Speicher:</strong> Einzelne Drafts löschen oder nach Anzahl/Alter aufräumen. Optional können die erzeugten Videos mitgelöscht werden.</li></ul>",
     retakeTitle: "✂️ Bereich neu rendern (MiniMax H3 Retake Stitch)",
     retakeBadge: "Opt-in • ComfyUI-MiniMaxH3-Director",
     retakeStartSec: "Start (Sek.)",
@@ -2235,6 +2303,7 @@ function initTabs() {
       if (tab === "quick") {
         setTimeout(() => {
           renderQuickWaveformCanvas();
+          if (typeof window.refreshH3TwoPass === "function") window.refreshH3TwoPass();
         }, 50);
       }
 
@@ -7373,6 +7442,7 @@ async function renderMorphClip() {
   let _h3tpStatus = null;
   let _h3tpDrafts = [];
   let _h3tpPollTimer = null;
+  let _h3tpBusy = false;
 
   function _h3tpSetStatusLine(msg, isError = false) {
     const el = vmGetEl("h3tpStatusLine");
@@ -7387,6 +7457,64 @@ async function renderMorphClip() {
     el.textContent = msg;
   }
 
+  function _h3tpSetBusy(busy) {
+    _h3tpBusy = Boolean(busy);
+    const btnDraft = vmGetEl("btnH3tpDraft");
+    const btnCleanup = vmGetEl("btnH3tpCleanup");
+    const btnCancel = vmGetEl("btnCancelQuick");
+    if (btnDraft) btnDraft.disabled = _h3tpBusy;
+    if (btnCleanup) btnCleanup.disabled = _h3tpBusy;
+    if (btnCancel) btnCancel.style.display = _h3tpBusy ? "inline-flex" : "none";
+    document.querySelectorAll("#vm_h3tpDraftList .h3tp-action-btn").forEach((b) => {
+      b.disabled = _h3tpBusy;
+    });
+  }
+
+  function _h3tpUpdateNodeBadge() {
+    const badge = vmGetEl("h3tpNodeBadge");
+    const scaleSel = vmGetEl("h3tpScale");
+    const sData = _h3tpStatus;
+    if (!sData) return;
+
+    const hasUpscaler = Boolean(sData.has_latent_upscaler || sData.has_latent_upscale_by);
+    if (scaleSel) {
+      Array.from(scaleSel.options).forEach((opt) => {
+        const val = parseFloat(opt.value || "1.0");
+        if (val > 1.01) {
+          opt.disabled = sData.comfy_online ? !hasUpscaler : false;
+          opt.title = (!hasUpscaler && sData.comfy_online) ? t("h3tpScaleNoUpscaler") : "";
+        }
+      });
+      if (sData.comfy_online && !hasUpscaler && parseFloat(scaleSel.value || "1.0") > 1.01) {
+        scaleSel.value = "1.0";
+      }
+    }
+
+    if (!badge) return;
+    if (!sData.comfy_online) {
+      badge.textContent = t("h3tpOffline");
+      badge.style.color = "var(--mute)";
+      badge.style.background = "rgba(148,163,184,0.16)";
+    } else if (sData.ok) {
+      badge.textContent = sData.has_latent_upscaler ? t("h3tpReadyUpscaler") : t("h3tpReady");
+      badge.style.color = "#4ade80";
+      badge.style.background = "rgba(34,197,94,0.14)";
+    } else {
+      badge.textContent = `${t("h3tpMissingPrefix")} ${(sData.missing_nodes || []).join(", ")}`;
+      badge.style.color = "#f87171";
+      badge.style.background = "rgba(239,68,68,0.15)";
+    }
+  }
+
+  function _h3tpOpenInPlayer(url, label) {
+    if (!url) return;
+    try {
+      playClip(url, label || "Two-Pass");
+    } catch (_) {
+      window.open(url, "_blank", "noopener");
+    }
+  }
+
   function _h3tpRenderDrafts() {
     const listEl = vmGetEl("h3tpDraftList");
     const badgeEl = vmGetEl("h3tpStorageBadge");
@@ -7397,9 +7525,10 @@ async function renderMorphClip() {
     }
     if (!listEl) return;
     if (!_h3tpDrafts.length) {
-      listEl.innerHTML = `<div style="font-size:11px; color:var(--mute); padding:6px 4px;">Noch keine gespeicherten Pass-1-Drafts.</div>`;
+      listEl.innerHTML = `<div style="font-size:11px; color:var(--mute); padding:6px 4px;">${vmEscHtml(t("h3tpNoDrafts"))}</div>`;
       return;
     }
+    const disAttr = _h3tpBusy ? " disabled" : "";
     listEl.innerHTML = _h3tpDrafts.map((d) => {
       const id = vmEscHtml(d.id);
       const title = vmEscHtml(d.title || d.id);
@@ -7408,26 +7537,26 @@ async function renderMorphClip() {
       const mb = (Number(d.latent_size_mb) || 0).toFixed(1);
       const dt = d.updated_at ? new Date(d.updated_at * 1000).toLocaleString() : "";
       const stages = Array.isArray(d.stages) ? d.stages.join(" → ") : "draft";
-      const previewLink = d.preview_url
-        ? `<a href="${vmEscHtml(d.preview_url)}" target="_blank" rel="noopener" style="font-size:10.5px; color:var(--accent2); text-decoration:none;">▶ Preview</a>`
+      const previewBtn = d.preview_url
+        ? `<button type="button" class="btn-mini" style="font-size:10px; padding:1px 6px; color:var(--accent2);" onclick="h3tpOpenInPlayer('${vmEscHtml(d.preview_url)}', '${title} (Preview)')">▶ Preview</button>`
         : "";
-      const finalLink = d.last_final_url
-        ? `<a href="${vmEscHtml(d.last_final_url)}" target="_blank" rel="noopener" style="font-size:10.5px; color:#60a5fa; text-decoration:none;">★ Final</a>`
+      const finalBtn = d.last_final_url
+        ? `<button type="button" class="btn-mini" style="font-size:10px; padding:1px 6px; color:#60a5fa;" onclick="h3tpOpenInPlayer('${vmEscHtml(d.last_final_url)}', '${title} (Final)')">★ Final</button>`
         : "";
-      const redecodeLink = d.last_redecode_url
-        ? `<a href="${vmEscHtml(d.last_redecode_url)}" target="_blank" rel="noopener" style="font-size:10.5px; color:#c084fc; text-decoration:none;">◈ Redecode</a>`
+      const redecodeBtn = d.last_redecode_url
+        ? `<button type="button" class="btn-mini" style="font-size:10px; padding:1px 6px; color:#c084fc;" onclick="h3tpOpenInPlayer('${vmEscHtml(d.last_redecode_url)}', '${title} (Redecode)')">◈ Redecode</button>`
         : "";
       return `
         <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:7px 9px; border-radius:8px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.06); flex-wrap:wrap;">
-          <div style="display:flex; flex-direction:column; gap:2px; min-width:160px; flex:1;">
+          <div style="display:flex; flex-direction:column; gap:3px; min-width:160px; flex:1;">
             <div style="font-size:12px; font-weight:600; color:var(--fg);">${title}</div>
             <div style="font-size:10.5px; color:var(--mute);">${resLabel} · ${dur} · ${mb} MB Latent · ${vmEscHtml(stages)}${dt ? " · " + vmEscHtml(dt) : ""}</div>
-            <div style="display:flex; gap:10px; align-items:center;">${previewLink}${finalLink}${redecodeLink}</div>
+            <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">${previewBtn}${finalBtn}${redecodeBtn}</div>
           </div>
           <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
-            <button type="button" class="btn-mini" style="font-size:10.5px; padding:3px 7px;" onclick="h3tpRunFinalize('${id}')">✨ Finalize</button>
-            <button type="button" class="btn-mini" style="font-size:10.5px; padding:3px 7px;" onclick="h3tpRunRedecode('${id}')">◈ Redecode</button>
-            <button type="button" class="btn-mini" style="font-size:10.5px; padding:3px 7px; color:var(--danger, #f87171);" onclick="h3tpDeleteDraft('${id}')" title="Draft &amp; Latent löschen">🗑</button>
+            <button type="button" class="btn-mini h3tp-action-btn" style="font-size:10.5px; padding:3px 7px;" onclick="h3tpRunFinalize('${id}')"${disAttr}>${vmEscHtml(t("h3tpBtnFinalize"))}</button>
+            <button type="button" class="btn-mini h3tp-action-btn" style="font-size:10.5px; padding:3px 7px;" onclick="h3tpRunRedecode('${id}')"${disAttr}>${vmEscHtml(t("h3tpBtnRedecode"))}</button>
+            <button type="button" class="btn-mini h3tp-action-btn" style="font-size:10.5px; padding:3px 7px; color:var(--danger, #f87171);" onclick="h3tpDeleteDraft('${id}')" title="${vmEscHtml(t("h3tpBtnDeleteTip"))}"${disAttr}>🗑</button>
           </div>
         </div>
       `;
@@ -7444,25 +7573,10 @@ async function renderMorphClip() {
       const dData = await dRes.json();
       _h3tpStatus = sData;
       _h3tpDrafts = Array.isArray(dData.drafts) ? dData.drafts : [];
-      const badge = vmGetEl("h3tpNodeBadge");
-      if (badge) {
-        if (!sData.comfy_online) {
-          badge.textContent = "ComfyUI offline";
-          badge.style.color = "var(--mute)";
-          badge.style.background = "rgba(148,163,184,0.16)";
-        } else if (sData.ok) {
-          badge.textContent = sData.has_latent_upscaler ? "Bereit · 3D Upscaler" : "Bereit";
-          badge.style.color = "#4ade80";
-          badge.style.background = "rgba(34,197,94,0.14)";
-        } else {
-          badge.textContent = `Fehlt: ${(sData.missing_nodes || []).join(", ")}`;
-          badge.style.color = "#f87171";
-          badge.style.background = "rgba(239,68,68,0.15)";
-        }
-      }
+      _h3tpUpdateNodeBadge();
       _h3tpRenderDrafts();
     } catch (ex) {
-      _h3tpSetStatusLine(`Two-Pass Statusfehler: ${ex.message || ex}`, true);
+      _h3tpSetStatusLine(`Two-Pass: ${ex.message || ex}`, true);
     }
   }
 
@@ -7474,7 +7588,8 @@ async function renderMorphClip() {
     const pStats = vmGetEl("quickProgressStats");
     if (pBox) pBox.style.display = "block";
     if (pTitle) pTitle.textContent = label;
-    _h3tpSetStatusLine(`${label} läuft...`);
+    _h3tpSetBusy(true);
+    _h3tpSetStatusLine(`${label}...`);
 
     _h3tpPollTimer = setInterval(async () => {
       try {
@@ -7486,15 +7601,15 @@ async function renderMorphClip() {
         if (!j.is_running) {
           clearInterval(_h3tpPollTimer);
           _h3tpPollTimer = null;
+          _h3tpSetBusy(false);
           if (j.error) {
-            _h3tpSetStatusLine(`Fehler: ${j.error}`, true);
+            _h3tpSetStatusLine(`${j.error}`, true);
             showToast(j.error, "error");
           } else {
-            _h3tpSetStatusLine(`${label} fertig${j.duration_formatted ? " (" + j.duration_formatted + ")" : ""}.`);
+            const doneSuffix = j.duration_formatted ? ` (${j.duration_formatted})` : "";
+            _h3tpSetStatusLine(`${label} ✓${doneSuffix}`);
             if (j.output_file) {
-              try {
-                playClip(j.output_file, label);
-              } catch (_) {}
+              _h3tpOpenInPlayer(j.output_file, label);
             }
           }
           refreshH3TwoPass();
@@ -7504,9 +7619,10 @@ async function renderMorphClip() {
   }
 
   async function h3tpRunDraft() {
+    if (_h3tpBusy) return;
     const prompt = (vmGetEl("quickPrompt")?.value || "").trim();
     if (!prompt && !state?.quickClip?.first_frame) {
-      showToast("Bitte zuerst einen Prompt oder ein Startbild angeben.", "warning");
+      showToast(t("h3tpPromptOrImageRequired"), "warning");
       return;
     }
     const title = (vmGetEl("quickTitleInput")?.value || "").trim() || `h3tp_${Date.now()}`;
@@ -7542,7 +7658,7 @@ async function renderMorphClip() {
       });
       const d = await r.json();
       if (!r.ok || !d.ok) {
-        _h3tpSetStatusLine(d.error || "Draft konnte nicht gestartet werden.", true);
+        _h3tpSetStatusLine(d.error || "Draft error", true);
         return;
       }
       _h3tpStartJobPoll(`Two-Pass Draft (${d.draft_id})`);
@@ -7552,28 +7668,36 @@ async function renderMorphClip() {
   }
 
   async function h3tpRunFinalize(draftId) {
+    if (_h3tpBusy) return;
     const scale = parseFloat(vmGetEl("h3tpScale")?.value || "1.0") || 1.0;
     const denoise = parseFloat(vmGetEl("h3tpDenoise")?.value || "0.45") || 0.45;
     const stepsRaw = parseInt(vmGetEl("h3tpSteps")?.value || "0", 10);
     const crf = parseInt(vmGetEl("h3tpCrf")?.value || "18", 10);
     const keepDraftAudio = !!vmGetEl("h3tpKeepDraftAudio")?.checked;
+    const useQuickOverrides = !!vmGetEl("h3tpUseQuickPromptSeed")?.checked;
+    const bodyPayload = {
+      draft_id: draftId,
+      upscale_scale: scale,
+      denoise,
+      steps: stepsRaw > 0 ? stepsRaw : null,
+      crf: Number.isFinite(crf) ? crf : 18,
+      keep_draft_audio: keepDraftAudio,
+      use_latent_upscaler: true,
+    };
+    if (useQuickOverrides) {
+      const qPrompt = (vmGetEl("quickPrompt")?.value || "").trim();
+      if (qPrompt) bodyPayload.prompt = qPrompt;
+      if (typeof getEffectiveVideoSeed === "function") bodyPayload.seed = getEffectiveVideoSeed();
+    }
     try {
       const r = await fetch("/api/video/h3_twopass/finalize", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          draft_id: draftId,
-          upscale_scale: scale,
-          denoise,
-          steps: stepsRaw > 0 ? stepsRaw : null,
-          crf: Number.isFinite(crf) ? crf : 18,
-          keep_draft_audio: keepDraftAudio,
-          use_latent_upscaler: true,
-        }),
+        body: JSON.stringify(bodyPayload),
       });
       const d = await r.json();
       if (!r.ok || !d.ok) {
-        _h3tpSetStatusLine(d.error || "Finalize konnte nicht gestartet werden.", true);
+        _h3tpSetStatusLine(d.error || "Finalize error", true);
         return;
       }
       _h3tpStartJobPoll(`Two-Pass Finalize (${draftId})`);
@@ -7583,6 +7707,7 @@ async function renderMorphClip() {
   }
 
   async function h3tpRunRedecode(draftId) {
+    if (_h3tpBusy) return;
     const crf = parseInt(vmGetEl("h3tpCrf")?.value || "16", 10);
     try {
       const r = await fetch("/api/video/h3_twopass/redecode", {
@@ -7595,7 +7720,7 @@ async function renderMorphClip() {
       });
       const d = await r.json();
       if (!r.ok || !d.ok) {
-        _h3tpSetStatusLine(d.error || "Redecode konnte nicht gestartet werden.", true);
+        _h3tpSetStatusLine(d.error || "Redecode error", true);
         return;
       }
       _h3tpStartJobPoll(`Two-Pass Redecode (${draftId})`);
@@ -7605,18 +7730,27 @@ async function renderMorphClip() {
   }
 
   async function h3tpDeleteDraft(draftId) {
+    if (_h3tpBusy) return;
+    const deleteOutputs = !!vmGetEl("h3tpDeleteOutputs")?.checked;
+    const confirmed = typeof showConfirm === "function"
+      ? await showConfirm({
+          title: t("h3tpConfirmDeleteTitle"),
+          message: t("h3tpConfirmDeleteMsg", { id: draftId }),
+        })
+      : true;
+    if (!confirmed) return;
     try {
       const r = await fetch("/api/video/h3_twopass/delete", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ draft_id: draftId, delete_outputs: false }),
+        body: JSON.stringify({ draft_id: draftId, delete_outputs: deleteOutputs }),
       });
       const d = await r.json();
       if (!r.ok || !d.ok) {
-        _h3tpSetStatusLine(d.error || "Löschen fehlgeschlagen.", true);
+        _h3tpSetStatusLine(d.error || "Delete error", true);
         return;
       }
-      _h3tpSetStatusLine(`Draft '${draftId}' gelöscht.`);
+      _h3tpSetStatusLine(`Draft '${draftId}' removed.`);
       refreshH3TwoPass();
     } catch (ex) {
       _h3tpSetStatusLine(String(ex.message || ex), true);
@@ -7624,18 +7758,35 @@ async function renderMorphClip() {
   }
 
   async function h3tpCleanupDrafts() {
+    if (_h3tpBusy) return;
+    const modeSel = vmGetEl("h3tpCleanupMode");
+    const mode = modeSel?.value || "keep_5";
+    const modeLabel = modeSel?.selectedOptions?.[0]?.textContent || mode;
+    const confirmed = typeof showConfirm === "function"
+      ? await showConfirm({
+          title: t("h3tpConfirmCleanupTitle"),
+          message: t("h3tpConfirmCleanupMsg", { mode: modeLabel }),
+        })
+      : true;
+    if (!confirmed) return;
+
+    let payload = { keep_latest: 5 };
+    if (mode === "age_7") payload = { max_age_days: 7 };
+    else if (mode === "age_30") payload = { max_age_days: 30 };
+    else if (mode === "all") payload = { delete_all: true };
+
     try {
       const r = await fetch("/api/video/h3_twopass/cleanup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ keep_latest: 5 }),
+        body: JSON.stringify(payload),
       });
       const d = await r.json();
       if (!r.ok || !d.ok) {
-        _h3tpSetStatusLine(d.error || "Aufräumen fehlgeschlagen.", true);
+        _h3tpSetStatusLine(d.error || "Cleanup error", true);
         return;
       }
-      _h3tpSetStatusLine(`Aufräumen: ${d.deleted_count || 0} Draft(s) entfernt (${d.freed_mb || 0} MB frei).`);
+      _h3tpSetStatusLine(`${d.deleted_count || 0} draft(s) removed (${d.freed_mb || 0} MB freed).`);
       refreshH3TwoPass();
     } catch (ex) {
       _h3tpSetStatusLine(String(ex.message || ex), true);
@@ -7650,6 +7801,7 @@ async function renderMorphClip() {
     vmGetEl("quickTwoPassDetails")?.addEventListener("toggle", (ev) => {
       if (ev.target && ev.target.open) refreshH3TwoPass();
     });
+    setTimeout(refreshH3TwoPass, 800);
   };
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", _bindH3tp);
@@ -7685,6 +7837,7 @@ async function renderMorphClip() {
     h3tpRunFinalize,
     h3tpRunRedecode,
     h3tpDeleteDraft,
+    h3tpOpenInPlayer: _h3tpOpenInPlayer,
     refreshH3TwoPass,
   });
 })();
