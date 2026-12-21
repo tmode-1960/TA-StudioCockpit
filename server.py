@@ -43,7 +43,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "4.52"
+APP_VERSION = "4.55"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -725,6 +725,19 @@ OPTIONAL_NODE_PACKS = [
         "description_de": "Optionaler PDD-Acc-Loader für offizielle Alibaba-PAI MiniMax-H3 8-Step LoRAs (FL2VA & Ref2VA inkl. Head-Bank; Dateien unter ComfyUI/models/pdd_acc/)",
         "description_en": "Optional PDD-Acc loader for official Alibaba-PAI MiniMax-H3 8-step LoRAs (FL2VA & Ref2VA incl. head bank; files under ComfyUI/models/pdd_acc/)",
         "nodes": ["MiniMaxH3PDDAccApply"],
+    },
+    {
+        "id": "Plenio-Music-Production-System",
+        "name": "Plenio-Music-Production-System (MusicMaker)",
+        "repo": "https://github.com/jplenio/Plenio-Music-Production-System",
+        "required": False,
+        "required_for_de": "Pflicht für MusicMaker (YuE2 / AI Cover)",
+        "required_for_en": "Required for MusicMaker (YuE2 / AI Cover)",
+        "feature_de": "MusicMaker · YuE2 / Plenio",
+        "feature_en": "MusicMaker · YuE2 / Plenio",
+        "description_de": "Custom Nodes & API für MusicMaker (YuE2-Song, AI Cover, PlenioLoudness, Mastering & Stems)",
+        "description_en": "Custom nodes & API for MusicMaker (YuE2-Song, AI Cover, PlenioLoudness, mastering & stems)",
+        "nodes": ["PlenioLoudness", "PlenioSongBrief", "PlenioEngine", "PlenioAudioModelLoader"],
     },
 ]
 
@@ -7222,8 +7235,50 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
         cli_yaml = self._to_wsl_path(host_yaml) if is_wsl else host_yaml
         return (host_yaml, cli_yaml)
 
-    def _stop_comfy_on_port(self, port: int, is_wsl: bool = False) -> None:
-        """Stoppt einen laufenden ComfyUI-Prozess auf dem konfigurierten Port (erst sanft, dann bei Bedarf hart)."""
+    def _is_port_listening(self, port: int) -> bool:
+        """Prüft, ob auf dem lokalen Port (IPv4 oder IPv6) noch ein Prozess lauscht."""
+        for family, host in ((socket.AF_INET, "127.0.0.1"), (socket.AF_INET6, "::1")):
+            try:
+                with socket.socket(family, socket.SOCK_STREAM) as sock:
+                    sock.settimeout(0.25)
+                    if sock.connect_ex((host, port)) == 0:
+                        return True
+            except OSError:
+                continue
+        return False
+
+    def _find_windows_pids_on_port(self, port: int) -> set[int]:
+        """Ermittelt alle PIDs, die unter Windows auf einem TCP-Port lauschen."""
+        pids: set[int] = set()
+        my_pid = os.getpid()
+        needle = f":{port}"
+        try:
+            out = subprocess.check_output(
+                ["netstat", "-ano", "-p", "TCP"],
+                text=True, errors="replace", timeout=5,
+                creationflags=_NO_WINDOW_FLAGS,
+            )
+            for line in out.splitlines():
+                parts = line.split()
+                if len(parts) >= 5 and parts[0].upper() == "TCP" and parts[3].upper() == "LISTENING":
+                    if parts[1].endswith(needle):
+                        try:
+                            pid = int(parts[4])
+                            if pid > 0 and pid != my_pid:
+                                pids.add(pid)
+                        except ValueError:
+                            pass
+        except Exception:
+            pass
+        return pids
+
+    def _stop_comfy_on_port(self, port: int, is_wsl: bool = False) -> bool:
+        """Stoppt einen laufenden ComfyUI-Prozess auf dem konfigurierten Port.
+        Gibt True zurück, wenn der Port danach frei ist, sonst False.
+        """
+        if not self._is_port_listening(port):
+            return True
+
         if sys.platform == "win32" and is_wsl:
             try:
                 subprocess.run(
@@ -7237,74 +7292,83 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                 )
             except Exception:
                 pass
+            deadline = time.time() + 3.5
+            while time.time() < deadline:
+                if not self._is_port_listening(port):
+                    break
+                time.sleep(0.25)
+            if self._is_port_listening(port):
+                try:
+                    subprocess.run(
+                        ["wsl", "bash", "-lc", f"fuser -k -KILL {port}/tcp >/dev/null 2>&1 || true"],
+                        timeout=6,
+                        capture_output=True,
+                        creationflags=_NO_WINDOW_FLAGS,
+                    )
+                except Exception:
+                    pass
+                deadline = time.time() + 4.0
+                while time.time() < deadline:
+                    if not self._is_port_listening(port):
+                        break
+                    time.sleep(0.25)
         elif sys.platform == "win32":
-            pids: set[int] = set()
-            try:
-                out = subprocess.check_output(
-                    ["netstat", "-ano", "-p", "TCP"],
-                    text=True, errors="replace", timeout=5,
-                    creationflags=_NO_WINDOW_FLAGS,
-                )
-                needle = f":{port}"
-                my_pid = os.getpid()
-                for line in out.splitlines():
-                    parts = line.split()
-                    if len(parts) >= 5 and parts[0].upper() == "TCP" and parts[3].upper() == "LISTENING":
-                        if parts[1].endswith(needle):
-                            try:
-                                pid = int(parts[4])
-                                if pid > 0 and pid != my_pid:
-                                    pids.add(pid)
-                            except ValueError:
-                                pass
-            except Exception:
-                pass
+            pids = self._find_windows_pids_on_port(port)
             for pid in pids:
                 try:
                     subprocess.run(["taskkill", "/PID", str(pid)], timeout=4, capture_output=True, creationflags=_NO_WINDOW_FLAGS)
                 except Exception:
                     pass
-            # Wait briefly for graceful exit before escalating to /T /F
-            grace_deadline = time.time() + 2.5
-            still_up = True
+
+            grace_deadline = time.time() + 2.0
             while time.time() < grace_deadline:
-                try:
-                    with socket.create_connection(("127.0.0.1", port), timeout=0.25):
-                        time.sleep(0.25)
-                except OSError:
-                    still_up = False
+                if not self._is_port_listening(port):
                     break
-            if still_up:
+                time.sleep(0.25)
+
+            if self._is_port_listening(port):
+                pids |= self._find_windows_pids_on_port(port)
                 for pid in pids:
                     try:
                         subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"], timeout=6, capture_output=True, creationflags=_NO_WINDOW_FLAGS)
                     except Exception:
                         pass
-
-        deadline = time.time() + 4.0
-        still_listening = True
-        while time.time() < deadline:
-            try:
-                with socket.create_connection(("127.0.0.1", port), timeout=0.3):
+                force_deadline = time.time() + 4.0
+                while time.time() < force_deadline:
+                    if not self._is_port_listening(port):
+                        break
                     time.sleep(0.25)
-            except OSError:
-                still_listening = False
-                break
 
-        if still_listening and sys.platform == "win32" and is_wsl:
-            try:
-                subprocess.run(
-                    ["wsl", "bash", "-lc", f"fuser -k -KILL {port}/tcp >/dev/null 2>&1 || true"],
-                    timeout=6,
-                    capture_output=True,
-                    creationflags=_NO_WINDOW_FLAGS,
-                )
-                time.sleep(0.5)
-            except Exception:
-                pass
+            # Extra fallback equivalent to `fuser -k -KILL` on Windows
+            if self._is_port_listening(port):
+                try:
+                    my_pid = os.getpid()
+                    ps_cmd = (
+                        f"Get-NetTCPConnection -LocalPort {int(port)} -State Listen -ErrorAction SilentlyContinue "
+                        f"| Select-Object -ExpandProperty OwningProcess -Unique "
+                        f"| Where-Object {{ $_ -gt 0 -and $_ -ne {my_pid} }} "
+                        f"| ForEach-Object {{ Stop-Process -Id $_ -Force -ErrorAction SilentlyContinue }}"
+                    )
+                    subprocess.run(
+                        ["powershell", "-NoProfile", "-Command", ps_cmd],
+                        timeout=8,
+                        capture_output=True,
+                        creationflags=_NO_WINDOW_FLAGS,
+                    )
+                except Exception:
+                    pass
+                final_deadline = time.time() + 3.0
+                while time.time() < final_deadline:
+                    if not self._is_port_listening(port):
+                        break
+                    time.sleep(0.25)
+
+        if self._is_port_listening(port):
+            return False
 
         # Allow wrapper scripts (e.g. cei1-dev.sh / run_nvidia_gpu.bat) to finish cleanup before relaunch
         time.sleep(1.5 if is_wsl else 0.8)
+        return True
 
     def handle_restart_comfy(self, post_body: bytes = b""):
         cfg = load_config()
@@ -7316,33 +7380,56 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
             except Exception:
                 pass
 
-        parsed_comfy = urllib.parse.urlparse(COMFY_URL)
+        comfy_url = (cfg.get("comfy_url") or COMFY_URL).rstrip("/")
+        parsed_comfy = urllib.parse.urlparse(comfy_url)
         port = parsed_comfy.port or (443 if parsed_comfy.scheme == "https" else 80)
 
         # 1. Prefer in-place ComfyUI-Manager reboot if available (works cleanly on both Windows & WSL)
-        for mgr_path in ("/api/manager/reboot", "/manager/reboot"):
-            try:
-                req = urllib.request.Request(f"{COMFY_URL.rstrip('/')}{mgr_path}", method="GET")
-                with urllib.request.urlopen(req, timeout=4) as resp:
-                    if 200 <= resp.status < 300:
+        for mgr_path in ("/api/manager/reboot", "/manager/reboot", "/manager/restart"):
+            for method in ("POST", "GET"):
+                try:
+                    req = urllib.request.Request(
+                        f"{comfy_url}{mgr_path}",
+                        data=(b"{}" if method == "POST" else None),
+                        headers={"Content-Type": "application/json"} if method == "POST" else {},
+                        method=method,
+                    )
+                    with urllib.request.urlopen(req, timeout=4) as resp:
+                        if 200 <= resp.status < 300:
+                            self.send_json({"status": "launched", "method": "manager_reboot"})
+                            return
+                except (http.client.RemoteDisconnected, ConnectionResetError, ConnectionAbortedError):
+                    # ComfyUI-Manager immediately execv'd and closed the connection
+                    self.send_json({"status": "launched", "method": "manager_reboot"})
+                    return
+                except urllib.error.HTTPError as he:
+                    if he.code in (404, 405):
+                        continue
+                    continue
+                except urllib.error.URLError as ue:
+                    if isinstance(getattr(ue, "reason", None), (http.client.RemoteDisconnected, ConnectionResetError, ConnectionAbortedError)):
                         self.send_json({"status": "launched", "method": "manager_reboot"})
                         return
-            except urllib.error.HTTPError:
-                continue
-            except http.client.RemoteDisconnected:
-                # ComfyUI-Manager immediately execv'd and closed the connection
-                self.send_json({"status": "launched", "method": "manager_reboot"})
-                return
-            except Exception:
-                continue
+                    continue
+                except Exception:
+                    continue
 
         if not cmd:
             self.handle_launch_comfy(post_body)
             return
 
-        # 2. Fallback: gracefully stop ComfyUI on its port, then relaunch via configured command
+        # 2. Fallback: stop ComfyUI on its port and only relaunch once the port is actually free
         is_wsl = cmd.startswith("wsl") or "~/" in cmd or ".sh" in cmd
-        self._stop_comfy_on_port(port, is_wsl=is_wsl)
+        port_free = self._stop_comfy_on_port(port, is_wsl=is_wsl)
+        if not port_free:
+            self.send_json(
+                {
+                    "code": "PORT_STILL_IN_USE",
+                    "error": f"ComfyUI auf Port {port} konnte nicht automatisch beendet werden. Bitte das laufende ComfyUI-Terminal zuerst schließen (z. B. Strg+C) und dann erneut starten.",
+                },
+                status=409,
+            )
+            return
         self.handle_launch_comfy(post_body)
 
     def handle_launch_comfy(self, post_body: bytes = b""):

@@ -2,6 +2,23 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.55] – 2026-12-21
+### Summary of Changes (since v4.52: v4.53 – v4.55)
+
+- **Fix — MusicMaker UI Without Plenio (Studio Tools, Blank Sheet & Closing Dropdowns) (`web/music/app.js`):**
+  - Scoped `#tabs button` click binding and active-state toggling in `showTab()` to `#tabs button[data-tab]` (with an early `if (!name) return;` guard) so clicking the embedded **Settings (`⚙️`)** button no longer invokes `showTab(undefined)`, activates the gear icon, and hides all tab panels (including **Song Sheet**).
+  - Showed the **Studio Tools** card (`#plenio2Card`) whenever ComfyUI is online and either Plenio (`plenio_api` / `plenio_api_v2`) **or** `ACE Flash` (`ace_ready`) is available, and updated `#plenioVersionBadge` to display `Plenio missing` / `Plenio fehlt` in amber when Plenio is not installed instead of hiding the engine switcher completely.
+  - Stopped `refreshStatus()` from rebuilding `#briefForm` via `buildForm()` every 6 seconds when `/api/music/options` returns non-live fallback options without Plenio — preventing **Template** and **Genre** dropdowns from closing automatically. Fallback options are now fetched once and automatically re-checked once Plenio comes online.
+
+- **Models Manager — Add `Plenio-Music-Production-System` to Nodes Tab (`server.py`, `web/models_module.js`):**
+  - Registered `Plenio-Music-Production-System` (`https://github.com/jplenio/Plenio-Music-Production-System`, nodes: `PlenioLoudness`, `PlenioSongBrief`, `PlenioEngine`, `PlenioAudioModelLoader`) in `OPTIONAL_NODE_PACKS` so it appears in the **Models → Nodes** tab with status detection and 1-click install.
+  - Updated the **MusicMaker Engines** status row in **Models → MusicMaker** when the Plenio API is missing to show `Missing node: Plenio` together with an **Install in Nodes tab →** button instead of the vague `Check ComfyUI / Plenio` badge.
+
+- **Fix — ComfyUI Restart on Windows & Port Conflict Guard (`server.py`):**
+  - Updated `handle_restart_comfy()` to use the configured `comfy_url` (from `load_config()`) and try `POST` (with `data=b"{}"`) before `GET` against `/api/manager/reboot`, `/manager/reboot`, and `/manager/restart` (treating `RemoteDisconnected`, `ConnectionResetError`, and `ConnectionAbortedError` as success when ComfyUI-Manager restarts in place).
+  - Hardened `_stop_comfy_on_port()` to return a `bool` indicating whether the port is actually free, check both IPv4 (`127.0.0.1`) and IPv6 (`::1`) via `_is_port_listening()`, re-query PIDs via `_find_windows_pids_on_port()` before escalating to `taskkill /PID ... /T /F`, and add a Windows PowerShell `Get-NetTCPConnection` + `Stop-Process -Force` fallback equivalent to WSL's `fuser -k -KILL`.
+  - Prevented `handle_restart_comfy()` from opening a second terminal tab/window when the old ComfyUI port is still in use, returning HTTP `409` (`PORT_STILL_IN_USE`) with a clear message instead.
+
 ## [v4.52] – 2026-12-21
 ### Summary of Changes (since v4.44: v4.45 – v4.52)
 

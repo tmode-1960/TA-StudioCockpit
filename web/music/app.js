@@ -4216,7 +4216,8 @@ async function ensurePlayerTabLoaded() {
 }
 
 function showTab(name) {
-  document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
+  if (!name) return;
+  document.querySelectorAll("#tabs button[data-tab]").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
   ["sheet", "mastering", "cover", "player", "result", "history", "models"].forEach((tab) => {
     const el = $("#tab-" + tab);
     if (el) el.hidden = tab !== name;
@@ -4282,9 +4283,24 @@ async function refreshStatus() {
     }
     updateLaunchButtonState(st.comfy);
     updateActiveModelInfo();
-    if ($("#plenio2Card")) $("#plenio2Card").hidden = !(st.comfy && st.plenio_api_v2);
-    if ($("#plenioVersionBadge") && st.plenio_version) {
-      $("#plenioVersionBadge").textContent = `Plenio ${String(st.plenio_version).trim()}`;
+    if ($("#plenio2Card")) {
+      $("#plenio2Card").hidden = !(st.comfy && (st.plenio_api || st.plenio_api_v2 || st.ace_ready));
+    }
+    const pBadge = $("#plenioVersionBadge");
+    if (pBadge) {
+      if (st.plenio_version) {
+        pBadge.textContent = `Plenio ${String(st.plenio_version).trim()}`;
+        pBadge.style.background = "var(--accent)";
+        pBadge.style.color = "#fff";
+      } else if (st.plenio_api || st.plenio_api_v2) {
+        pBadge.textContent = "Plenio";
+        pBadge.style.background = "var(--accent)";
+        pBadge.style.color = "#fff";
+      } else {
+        pBadge.textContent = LANG === "de" ? "Plenio fehlt" : "Plenio missing";
+        pBadge.style.background = "rgba(245, 158, 11, 0.22)";
+        pBadge.style.color = "#fbbf24";
+      }
     }
     const btnMinimax = $("#engineSeg button[data-engine='minimax']");
     const btnAce = $("#engineSeg button[data-engine='ace_flash']");
@@ -4325,11 +4341,19 @@ async function refreshStatus() {
         btnMinimax.title = "";
       }
     }
-    if (st.comfy && !S.options._live) {
-      S.options = await api("/api/music/options").catch(() => ({}));
-      if (Object.keys(S.options).length) {
-        buildForm();
-        populateSrModels();
+    if (st.plenio_api && !S.options._live) {
+      S._optionsFallbackFetched = false;
+    }
+    if (st.comfy && !S.options._live && !S._optionsFallbackFetched) {
+      const nextOpts = await api("/api/music/options").catch(() => ({}));
+      if (Object.keys(nextOpts).length) {
+        const changed = JSON.stringify(nextOpts) !== JSON.stringify(S.options || {});
+        S.options = nextOpts;
+        if (!nextOpts._live) S._optionsFallbackFetched = true;
+        if (changed) {
+          buildForm();
+          populateSrModels();
+        }
       }
     }
   } catch {
@@ -4439,7 +4463,7 @@ async function init() {
   refreshDocBadges();
   buildForm();
   document.querySelectorAll("#modeSeg button").forEach((b) => (b.onclick = () => setMode(b.dataset.mode)));
-  document.querySelectorAll("#tabs button").forEach((b) => (b.onclick = () => showTab(b.dataset.tab)));
+  document.querySelectorAll("#tabs button[data-tab]").forEach((b) => (b.onclick = () => showTab(b.dataset.tab)));
 
   // Auto / Manual document state buttons & typing detection
   document.querySelectorAll("[data-doc-auto]").forEach((b) => (b.onclick = () => setDocState(b.dataset.docAuto, "auto", true)));
