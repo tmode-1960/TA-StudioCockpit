@@ -6110,7 +6110,7 @@ header.is-nav-compact .studio-nav-dropdown-wrap {
 
 }
 
-.studio-layout-video .toast-item {
+.toast-item {
 
   pointer-events: auto;
   background: var(--panel2);
@@ -6121,6 +6121,7 @@ header.is-nav-compact .studio-nav-dropdown-wrap {
   display: flex;
   align-items: center;
   gap: 12px;
+  max-width: 440px;
   color: var(--text);
   font-size: 13px;
   backdrop-filter: blur(12px);
@@ -6129,42 +6130,42 @@ header.is-nav-compact .studio-nav-dropdown-wrap {
 
 }
 
-.studio-layout-video .toast-item.toast-success {
+.toast-item.toast-success {
 
   border-left: 4px solid var(--accent2);
-  background: linear-gradient(135deg, rgba(51, 214, 166, 0.14), var(--panel2));
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.16), var(--panel2));
 
 }
 
-.studio-layout-video .toast-item.toast-error {
+.toast-item.toast-error {
 
   border-left: 4px solid var(--danger);
-  background: linear-gradient(135deg, rgba(239, 68, 68, 0.14), var(--panel2));
+  background: linear-gradient(135deg, rgba(255, 93, 108, 0.16), var(--panel2));
 
 }
 
-.studio-layout-video .toast-item.toast-info {
+.toast-item.toast-info {
 
   border-left: 4px solid var(--accent);
-  background: linear-gradient(135deg, rgba(139, 92, 246, 0.14), var(--panel2));
+  background: linear-gradient(135deg, rgba(var(--accent-rgb, 139, 92, 246), 0.16), var(--panel2));
 
 }
 
-.studio-layout-video .toast-item.toast-warn {
+.toast-item.toast-warn {
 
   border-left: 4px solid var(--warn);
-  background: linear-gradient(135deg, rgba(245, 158, 11, 0.14), var(--panel2));
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.16), var(--panel2));
 
 }
 
-.studio-layout-video .toast-item .toast-icon {
+.toast-item .toast-icon {
 
   font-size: 18px;
   flex-shrink: 0;
 
 }
 
-.studio-layout-video .toast-item .toast-body {
+.toast-item .toast-body {
 
   flex: 1;
   line-height: 1.4;
@@ -6172,25 +6173,28 @@ header.is-nav-compact .studio-nav-dropdown-wrap {
 
 }
 
-.studio-layout-video .toast-item .toast-close {
+.toast-item .toast-close {
 
   background: transparent;
   border: none;
+  border-radius: 6px;
   color: var(--mute);
   font-size: 16px;
   cursor: pointer;
-  padding: 0 4px;
+  padding: 2px 6px;
   line-height: 1;
+  transition: color 0.15s ease, background 0.15s ease;
 
 }
 
-.studio-layout-video .toast-item .toast-close:hover {
+.toast-item .toast-close:hover {
 
   color: var(--text);
+  background: rgba(255, 255, 255, 0.08);
 
 }
 
-.studio-layout-video .toast-item.hiding {
+.toast-item.hiding {
 
   opacity: 0;
   transform: translateX(30px);

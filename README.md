@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v4.45 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.46 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -200,6 +200,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v4.46:**
+  * **Fix — VideoMaker Toast Notification Theme Styling (`web/style.css`):** Unscoped `.studio-layout-video .toast-item` rules to global `.toast-item` so VideoMaker/RefPack toasts rendered in `#toastContainer` match the active app theme (`--panel2`, `--line`, `--accent-rgb`, `--accent2`, `--danger`, `--warn`) instead of appearing unstyled.
+
 * **v4.45:**
   * **Fix — VideoMaker RefPack Creation (`modules/video_comfy.py`):** Removed the undefined `plato_key=plato_key` argument from `self.resolve_minimax_models()` inside `encode_image_refpack()`, fixing the `NameError` (`500`) when clicking **Create from Start Frame**.
 
@@ -215,11 +218,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
   * **VideoMaker — Optional OBVPM Timeline Mode & Models Manager Restart Fix (`modules/video_comfy.py`, `modules/video_maker.py`, `modules/video_models.py`, `server.py`, `web/app.js`, `web/models_module.js`, `web/video_module.js`, `build_dist.bat`):** Merged `feature/obvpm-timeline` (latent-chained MiniMax H3 storyboard mode with `.mctx` sidecars, extend/resume/export, overlap, optional 4-step turbo LoRA, conflict guards, and fixed Director node checks), cleared restart banners/completed bars after ComfyUI restart, and automated smoke + SHA-256 updater tests and ZIP `data\config.json` checks in `build_dist.bat`.
   * **Image Studio & Image Edit — Continuous Phased Progress Bar (`server.py`, `web/app.js`):** Added `_PhasedProgressTracker` using ComfyUI `executing` + `progress` WebSocket events to map multi-node runs onto one strictly monotonic `15% → 95%` bar with phase labels and an `8% → 14%` pre-progress fallback.
 
+<details>
+<summary>Older releases (v1.21 – v4.37)</summary>
+
 * **v4.37:**
   * **Fix — Preserve `extra_model_paths.yaml` Indentation for Plato's Keys (`server.py`):** Captured each section's actual key indentation (`key_indent`) and full multi-line block bounds in `_parse_extra_model_paths_yaml_text()`, used that indentation instead of hardcoded 2 spaces when adding `clip_projections` / `plato_keys` in `_resolve_plato_target_dir(..., ensure_yaml=True)` (fixing ComfyUI startup `ParserError`s on 4-/5-space configs), and added optional `yaml.safe_load()` validation before writing.
-
-<details>
-<summary>Older releases (v1.21 – v4.36)</summary>
 
 * **v4.36:**
   * **Fix — DiscordGIF Native Folder Picker Dialog (`web/gif_module.js`, `modules/discord_gif.py`):** Switched both `#btnGifSelectFolder` (GIF tab) and `#btnBrowseGifDir` (Settings) to the shared `GET /api/browse_folder` endpoint with `?initial=...` (matching all other Settings folder pickers), and updated `select_folder_dialog()` to prefer native `pywebview` / `tkinter` dialogs over the hidden PowerShell WinForms `FolderBrowserDialog` (now a last-resort fallback with error logging).

@@ -2,6 +2,11 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.46] – 2026-12-21
+### Fix — VideoMaker Toast Notification Theme Styling
+- **Toast Styling (`web/style.css`):**
+  - Unscoped `.studio-layout-video .toast-item` rules to global `.toast-item` so VideoMaker toasts (including RefPack creation status notifications) rendered inside the top-level `#toastContainer` match the active app theme (`--panel2`, `--line`, `--accent-rgb`, `--accent2`, `--danger`, `--warn`) instead of appearing as unstyled floating text.
+
 ## [v4.45] – 2026-12-21
 ### Fix — VideoMaker RefPack Creation (`NameError`)
 - **RefPacks (`modules/video_comfy.py`):**
