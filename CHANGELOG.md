@@ -2,6 +2,11 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.51] – 2026-12-21
+### VideoMaker — Dynamic RefPack Tag Quick Chips
+- **Quick Chips (`web/index.html`, `web/video_module.js`, `web/style.css`):**
+  - Added dynamic clickable RefPack tag chips (`<Character 1>`, `<Outfit 1>`, `<Location 1>`, `<Style 1>`, `<Item 1>`, `<Subject 1>`, `<Motion 1>`, `<Picture 1>`) in the Quick Clip and Long Clip **Quick Chips** rows next to `@ref1 / <Picture 1>`, numbered per role for each active RefPack and inserting the tag straight into the prompt on click (with filename tooltip).
+
 ## [v4.50] – 2026-12-21
 ### Fix — RefPack Re-Creation Cache Bypass, Auto-Select & Unified Toast Theme
 - **RefPacks (`modules/video_comfy.py`, `web/video_module.js`):**

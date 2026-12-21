@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v4.50 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.51 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -200,6 +200,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v4.51:**
+  * **VideoMaker — Dynamische RefPack-Tag-Quick-Chips (`web/index.html`, `web/video_module.js`, `web/style.css`):** Klickbare dynamische RefPack-Tag-Chips (`<Character 1>`, `<Outfit 1>`, `<Style 1>` usw.) in den Quick-Chips-Zeilen von Quick Clip und Long Clip neben `@ref1 / <Picture 1>` ergänzt — passend pro Rolle durchnummeriert für jedes aktive RefPack.
+
 * **v4.50:**
   * **Fix — RefPack-Cache-Bypass beim Neuerstellen, Auto-Auswahl & ruhiges Toast-Theme (`modules/video_comfy.py`, `web/video_module.js`, `web/style.css`):** Prüft nach `BExplainsSaveRefPack`, ob die `.safetensors`-Datei wirklich auf der Festplatte liegt, und erzwingt bei einem veralteten ComfyUI-Cache-Treffer nach dem Löschen automatisch einen Neuschreibvorgang (`overwrite` umgeschaltet); wählt neu erstellte RefPacks direkt im Dropdown aus; passt `.toast-msg`/`.toast-item` an den ruhigen `var(--panel)`-Kartenstil mit feinem `1px`-Theme-Rahmen an; und ersetzt `Encoding RefPack...` per `group`-Schlüssel direkt durch `RefPack saved`.
 
@@ -212,11 +215,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v4.47:**
   * **VideoMaker — Gespeicherte RefPacks löschen (`modules/video_comfy.py`, `modules/video_maker.py`, `web/video_module.js`):** `delete_refpack()` mit Path-Traversal-Prüfung auf `models/refpacks`, `POST /api/video/refpacks/delete` sowie einen `🗑️`-Lösch-Button (mit Sicherheitsabfrage) in den Quick-Clip- und Long-Clip-RefPacks-Panels ergänzt, der aktive Auswahlen automatisch bereinigt und den Katalog neu lädt.
 
+<details>
+<summary>Ältere Releases (v1.21 – v4.46)</summary>
+
 * **v4.46:**
   * **Fix — Theme-Styling für VideoMaker-Toast-Meldungen (`web/style.css`):** Die `.studio-layout-video .toast-item`-Regeln global als `.toast-item` freigegeben, damit VideoMaker-/RefPack-Toasts im globalen `#toastContainer` im aktiven App-Theme (`--panel2`, `--line`, `--accent-rgb`, `--accent2`, `--danger`, `--warn`) statt ungestylt erscheinen.
-
-<details>
-<summary>Ältere Releases (v1.21 – v4.45)</summary>
 
 * **v4.45:**
   * **Fix — VideoMaker RefPack-Erstellung (`modules/video_comfy.py`):** Das nicht definierte Argument `plato_key=plato_key` beim Aufruf von `self.resolve_minimax_models()` in `encode_image_refpack()` entfernt; behebt den `NameError` (`Interner Serverfehler.`) beim Klick auf **Create from Start Frame**.

@@ -6573,6 +6573,24 @@ header.is-nav-compact .studio-nav-dropdown-wrap {
 
 }
 
+.studio-layout-video .h3-refpack-chips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+
+.studio-layout-video .h3-quick-chip.h3-refpack-chip {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+  color: var(--accent);
+}
+
+.studio-layout-video .h3-quick-chip.h3-refpack-chip:hover {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, var(--panel2));
+  color: var(--text);
+}
+
 .studio-layout-video .h3-chip-hint {
 
   font-size: 10.5px;

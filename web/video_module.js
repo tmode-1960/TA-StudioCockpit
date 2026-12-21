@@ -6568,6 +6568,44 @@ async function renderMorphClip() {
     return target === "long" ? state.longClip : state.quickClip;
   }
 
+  const REFPACK_TAG_PREFIX = {
+    character: "Character",
+    outfit: "Outfit",
+    location: "Location",
+    style: "Style",
+    item: "Item",
+    subject: "Subject",
+    motion: "Motion",
+    reference: "Picture",
+  };
+
+  function renderRefPackPromptChips(target, activeList) {
+    const host = vmGetEl(target === "long" ? "longRefPackChips" : "quickRefPackChips");
+    if (!host) return;
+    if (!Array.isArray(activeList) || activeList.length === 0) {
+      host.innerHTML = "";
+      return;
+    }
+    const counts = {};
+    const chips = activeList.map((item) => {
+      const roleKey = String(item.role || "character").toLowerCase();
+      const prefix = REFPACK_TAG_PREFIX[roleKey] || "Character";
+      counts[prefix] = (counts[prefix] || 0) + 1;
+      const tag = `<${prefix} ${counts[prefix]}>`;
+      const fn = item.filename || "";
+      const tip = fn ? `${fn} → ${tag}` : tag;
+      return `<button type="button" class="h3-quick-chip h3-refpack-chip" title="${escapeHtml(tip)}" data-rp-tag="${escapeHtml(tag)}">${escapeHtml(tag)}</button>`;
+    });
+    host.innerHTML = chips.join("");
+    host.querySelectorAll(".h3-refpack-chip").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const tag = btn.dataset.rpTag || "";
+        if (target === "long") appendLongPromptChip(tag);
+        else appendQuickPromptChip(tag);
+      });
+    });
+  }
+
   function renderRefPacksPanel(target) {
     const body = vmGetEl(target === "long" ? "longRefPacksBody" : "quickRefPacksBody");
     const badge = vmGetEl(target === "long" ? "longRefPacksCountBadge" : "quickRefPacksCountBadge");
@@ -6576,6 +6614,7 @@ async function renderMorphClip() {
     const targetState = _getRefPackTargetState(target);
     if (!Array.isArray(targetState.refpacks)) targetState.refpacks = [];
     const activeList = targetState.refpacks;
+    renderRefPackPromptChips(target, activeList);
 
     if (badge) {
       badge.textContent = activeList.length > 0
