@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v4.57 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.58 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -200,6 +200,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v4.58:**
+  * **VideoMaker — Live-Renderbalken für einzelne Storyboard-Szenen (`modules/video_maker.py`, `web/video_module.js`):** `POST /api/video/render_scene` in `active_job` samt `progress_callback` / `cancel_check` eingebunden (synchroner Antwortvertrag bleibt erhalten) und `renderSingleScene()` an `beginVmButtonProgress()` + `/api/video/jobs/active`-Polling angebunden, sodass auch beim Rendern einzelner Szenen im Storyboard Fortschrittsbalken, Prozentzahl, Laufzeit, Phase und **Aktion abbrechen**-Button angezeigt werden.
+
 * **v4.57:**
   * **MusicMaker — Song-Import per Drag & Drop in die History (`modules/music_maker/music_service.py`, `web/music/index.html`, `web/music/style.css`, `web/music/app.js`, `web/music/i18n.js`):** Neuer Endpunkt `POST /api/music/history/import` und kompakte Drag-&-Drop- / Dateiauswahl-Zone im **History**-Tab zum erneuten Importieren von `.flac`-, `.mp3`-, `.wav`-, `.ogg`-, `.opus`- und `.m4a`-Dateien (auch mehrere auf einmal). Bei Plenio-`.flac`-Dateien werden eingebettete `plenio.record/1`-Metadaten (`PLNO`-Block) automatisch ausgelesen (**Titel**, **Style**, **Lyrics**, **Artwork-Prompt** und **Score**), sodass **In Editor laden** alle Originalfelder sofort wiederherstellt.
   * **MusicMaker — ACE-Flash-Dateiname mit Song-Titel (`modules/music_maker/music_service.py`):** Verwendet für das `SaveAudioAdvanced`-`filename_prefix` nun den bereinigten Song-Titel statt fest `ace-song` (Fallback `ace-song`, falls kein Titel angegeben ist), sodass Audio- und `.srt`-Dateien den vergebenen Songnamen tragen.
@@ -217,11 +220,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
   * **VideoMaker — Dynamische RefPack-Tag-Quick-Chips (`web/index.html`, `web/video_module.js`, `web/style.css`):** Klickbare, pro Rolle durchnummerierte RefPack-Tag-Chips (`<Character 1>`, `<Outfit 1>`, `<Style 1>` usw.) neben `@ref1 / <Picture 1>` in Quick Clip und Long Clip ergänzt — mit `insertRefPackTagAtCursor()` zum Einfügen direkt an der Cursor-Position samt passenden Leerzeichen.
   * **UI — Einheitliches Theme für Toasts, Modals & zentrierte RefPack-Meldungen (`web/style.css`, `web/video_module.js`):** `.toast-item` global freigegeben und `.toast-msg`/`.toast-item` auf den ruhigen `var(--panel)`-Kartenstil mit feinem `1px`-Theme-Rahmen umgestellt; `.toast-container.toast-center` + `group`-Ersetzung ergänzt (RefPack-Meldungen erscheinen mittig ohne Doppel-Stapel); sowie `.primary`-, `.secondary`- und `.danger`-Buttons und Karten in `.vm-modals-root` ans aktive Theme angepasst.
 
+<details>
+<summary>Ältere Releases (v1.21 – v4.44)</summary>
+
 * **v4.44:**
   * **Fix — Image Edit: Qwen-Image 2.1 Presets beim Laden (`web/app.js`):** `syncVersionUI(true)` beim Start und beim Wiederherstellen aus der History aufgerufen, damit gespeicherte `2.1`- / `2.1-turbo`-Modelle sofort ihre passenden `Steps`-/ `CFG`-Defaults (`25 / 1.0` bzw. `8 / 1.0`) statt `CFG 4.0` erhalten (verhindert starke Überschärfung und Rauschen). Zudem wird `sc_ie_lora_mode` nur noch bei aktivem Dropdown (`!loraSel.disabled`) wiederhergestellt, damit 2.1-Presets nicht überschrieben werden.
-
-<details>
-<summary>Ältere Releases (v1.21 – v4.43)</summary>
 
 * **v4.43:**
   * **VideoMaker — Vollständige OBVPM-Timeline-Integration (`modules/video_comfy.py`, `modules/video_maker.py`, `modules/video_models.py`, `server.py`, `web/index.html`, `web/style.css`, `web/video_module.js`, `web/models_module.js`, `web/app.js`):** Verbleibende Änderungen aus dem `feature/obvpm-timeline`-Worktree integriert (alle `v4.36`–`v4.42`-Features bleiben erhalten): **Master-Audio (Lipsync)**-Player mit `Start (s)` und finalem Audio-Muxing, **Scene audio (Lipsync)**, **PDD Acc 8-Step**, **Szene-1-Bild in Extends wiederverwenden**, **Netto-Dauer (Auto-Overlap)**, **Last render**-Badge, 2-spaltiges responsives Szenenkarten-Grid mit **Render**-Checkbox pro Szene, verschiebbare linke Seitenleiste, eigene **Filmtitel (.mp4)**-Zeile, breiter **Render Full Storyboard**-Button, `544p`-Presets, **Video-Qualität (CRF)**-Slider sowie optionale **H3 Temporal De-Smear v2 (Motion Blur ↓)**-Option inkl. `comfyui-obvpm`, `Minimax-H3-Temporal-Latent-Upscaler` und `ComfyUI-MiniMax-H3-PDD-Acc` Node-Pack-Registrierung.

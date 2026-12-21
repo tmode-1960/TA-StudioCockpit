@@ -2,6 +2,12 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.58] – 2026-12-21
+### VideoMaker — Live Progress Bar for Single-Scene Storyboard Renders
+- **Storyboard Single-Scene Render Progress (`modules/video_maker.py`, `web/video_module.js`):**
+  - Updated `POST /api/video/render_scene` to register the render in `active_job` (`type="single_scene"`, guarded against concurrent jobs with `try ... finally` cleanup) and forward `progress_callback` / `cancel_check` to `render_scene()` and `render_wan22_video()` while keeping the existing synchronous JSON response contract intact.
+  - Updated `renderSingleScene()` in `web/video_module.js` to drive `beginVmButtonProgress()` on the Storyboard controls bar and poll `/api/video/jobs/active` every second so single-scene renders now display the live progress bar fill, percentage, elapsed timer, active ComfyUI stage, and **Cancel Action** button.
+
 ## [v4.57] – 2026-12-21
 ### MusicMaker — Drag & Drop Song Import into History
 - **History Song Import (`modules/music_maker/music_service.py`):**
