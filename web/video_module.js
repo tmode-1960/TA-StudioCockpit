@@ -6665,10 +6665,17 @@ async function renderMorphClip() {
       showToast(currentLang === "de" ? "Bitte zuerst ein RefPack auswählen." : "Please select a RefPack first.", "warning");
       return;
     }
-    const msg = currentLang === "de"
-      ? `RefPack '${fname}' wirklich dauerhaft von der Festplatte löschen?`
-      : `Permanently delete RefPack '${fname}' from disk?`;
-    if (!window.confirm(msg)) return;
+    const confirmed = await showConfirm({
+      title: currentLang === "de" ? "RefPack löschen" : "Delete RefPack",
+      message: currentLang === "de"
+        ? `RefPack '${fname}' wirklich dauerhaft von der Festplatte löschen?`
+        : `Permanently delete RefPack '${fname}' from disk?`,
+      confirmText: currentLang === "de" ? "Löschen" : "Delete",
+      cancelText: currentLang === "de" ? "Abbrechen" : "Cancel",
+      danger: true,
+      icon: "🗑️",
+    });
+    if (!confirmed) return;
     try {
       const res = await fetch("/api/video/refpacks/delete", {
         method: "POST",

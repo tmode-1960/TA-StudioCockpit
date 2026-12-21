@@ -2,6 +2,11 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.48] – 2026-12-21
+### Fix — RefPack Delete Confirmation Dialog Theme
+- **RefPacks (`web/video_module.js`):**
+  - Replaced the native browser `window.confirm()` popup in `_vmDeleteRefPack()` with the themed in-app `showConfirm()` modal (`studioConfirmModal`, bilingual DE/EN, `danger: true`).
+
 ## [v4.47] – 2026-12-21
 ### VideoMaker — Delete Saved RefPacks
 - **RefPacks (`modules/video_comfy.py`, `modules/video_maker.py`, `web/video_module.js`):**

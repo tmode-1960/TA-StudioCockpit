@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v4.47 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.48 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -200,6 +200,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v4.48:**
+  * **Fix — RefPack Delete Confirmation Dialog Theme (`web/video_module.js`):** Replaced the native browser `window.confirm()` popup in `_vmDeleteRefPack()` with the themed in-app `showConfirm()` modal (`studioConfirmModal`).
+
 * **v4.47:**
   * **VideoMaker — Delete Saved RefPacks (`modules/video_comfy.py`, `modules/video_maker.py`, `web/video_module.js`):** Added `delete_refpack()` with `models/refpacks` path-traversal checks, `POST /api/video/refpacks/delete`, and a `🗑️` delete button (with confirmation dialog) in Quick Clip and Long Clip RefPacks panels that also cleans up active selections and refreshes the catalog.
 
@@ -212,11 +215,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v4.44:**
   * **Fix — Image Edit Qwen-Image 2.1 Presets on Load (`web/app.js`):** Applied `syncVersionUI(true)` on init and history restore so saved `2.1` / `2.1-turbo` selections immediately get their proper `Steps` / `CFG` defaults (`25 / 1.0` or `8 / 1.0`) instead of leaving `CFG 4.0` active (which caused severe oversharpening and noise), and guarded `sc_ie_lora_mode` restoration with `!loraSel.disabled` so it never overwrites 2.1 presets.
 
+<details>
+<summary>Older releases (v1.21 – v4.43)</summary>
+
 * **v4.43:**
   * **VideoMaker — Complete OBVPM Timeline Integration (`modules/video_comfy.py`, `modules/video_maker.py`, `modules/video_models.py`, `server.py`, `web/index.html`, `web/style.css`, `web/video_module.js`, `web/models_module.js`, `web/app.js`):** Integrated the remaining `feature/obvpm-timeline` worktree changes while preserving all `v4.36`–`v4.42` features: **Master audio (Lipsync)** player with `Start (s)` and final muxing, **Scene audio (Lipsync)**, **PDD Acc 8-step**, **Reuse Scene 1 image on extends**, **Net durations (auto overlap)**, **Last render** badge, 2-column responsive scene-card grid with per-scene **Render** toggle, resizable left sidebar, dedicated **Film title (.mp4)** row, full-width **Render Full Storyboard** button, `544p` presets, **Video Quality (CRF)** slider, and optional **H3 Temporal De-Smear v2 (Motion Blur ↓)** toggle with `comfyui-obvpm`, `Minimax-H3-Temporal-Latent-Upscaler`, and `ComfyUI-MiniMax-H3-PDD-Acc` node-pack registration.
-
-<details>
-<summary>Older releases (v1.21 – v4.42)</summary>
 
 * **v4.42 (Summary since v4.37: v4.38 – v4.42):**
   * **VideoMaker — Storyboard Bilingual Inline Help & Unified Info Boxes (`web/index.html`, `web/video_module.js`, `web/style.css`, `web/music/style.css`):** Added bilingual (DE/EN) inline `?` help buttons across all five Storyboard sections and unified all help, info, notice, and tooltip boxes across Studio Cockpit and MusicMaker (dark & light themes) to match Image Studio.
