@@ -2,6 +2,17 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.59] – 2026-12-22
+### VideoMaker — H3 Two-Pass Workflow, OBVPM Folder Grouping & Gallery Cleanup
+- **MiniMax H3 Two-Pass (`Draft → Finalize / Redecode`):**
+  - Merged the H3 Two-Pass workflow (`modules/video_comfy.py`, `modules/video_maker.py`, `web/video_module.js`, `web/index.html`, `tests/test_h3_twopass.py`) with side-by-side RefPacks / Two-Pass layout across Quick Clip, Morph, and Long Clip tabs, plus opt-in Fast Draft (480p + Turbo, default off).
+  - Properly splits/concats MiniMax H3 joint AV `NestedTensor` latents with `LTXVSeparateAVLatent` / `LTXVConcatAVLatent` around `SaveLatent` / `LoadLatent`.
+- **Long Clip UI Cleanup (`web/index.html`, `web/video_module.js`):**
+  - Removed the redundant `Enable Turbo Sampling` checkbox (`vm_chkLongTurbo`) and its two-way sync in Long Clip; Long Clip now reads `isTurboMode()` / `getTurboMode()` directly from the global sidebar dropdown (preserving `Pika H3 Flex (6 Steps)`).
+- **OBVPM & H3 Two-Pass Output Organization (`modules/video_comfy.py`, `modules/video_maker.py`, `modules/gallery_indexer.py`, `server.py`):**
+  - Grouped new OBVPM projects under `_obvpm/<project>` inside ComfyUI's output directory while keeping existing legacy top-level project folders working for Resume/Export.
+  - Excluded `_obvpm` and `tA_H3TwoPass` folders from both `gallery_indexer.py` and the Image Studio gallery strip scanner in `server.py` so VHS preview thumbnails no longer appear among generated images.
+
 ## [v4.58] – 2026-12-21
 ### VideoMaker — Live Progress Bar for Single-Scene Storyboard Renders
 - **Storyboard Single-Scene Render Progress (`modules/video_maker.py`, `web/video_module.js`):**

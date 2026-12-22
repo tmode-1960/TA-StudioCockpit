@@ -4485,16 +4485,20 @@ def _load_obvpm_project_meta(project: str) -> dict:
         try:
             c_out = _get_comfy().get_comfy_output_dir()
             if c_out:
-                seq_txt = os.path.join(c_out, safe, "auto_sequence.txt")
-                if os.path.isfile(seq_txt):
-                    with open(seq_txt, "r", encoding="utf-8") as f:
-                        seq = [ln.strip() for ln in f if ln.strip() and not ln.strip().startswith("#")]
-                    if seq:
-                        data = {
-                            "project": safe,
-                            "sequence": seq,
-                            "updated_at": os.path.getmtime(seq_txt),
-                        }
+                for cand in (
+                    os.path.join(c_out, "_obvpm", safe, "auto_sequence.txt"),
+                    os.path.join(c_out, safe, "auto_sequence.txt"),
+                ):
+                    if os.path.isfile(cand):
+                        with open(cand, "r", encoding="utf-8") as f:
+                            seq = [ln.strip() for ln in f if ln.strip() and not ln.strip().startswith("#")]
+                        if seq:
+                            data = {
+                                "project": safe,
+                                "sequence": seq,
+                                "updated_at": os.path.getmtime(cand),
+                            }
+                            break
         except Exception:
             pass
     return data
@@ -4535,11 +4539,13 @@ def _save_obvpm_project_meta(
     except Exception as ex:
         print(f"[OBVPM] Project metadata save failed: {ex}")
 
-    # Mirror auto_sequence.txt into ComfyUI output/<project>/ for compatibility with h3_autorun.py & timeline UI
+    # Mirror auto_sequence.txt into ComfyUI output/_obvpm/<project>/ (or legacy <project>/) for compatibility
     try:
-        c_out = _get_comfy().get_comfy_output_dir()
+        comfy = _get_comfy()
+        c_out = comfy.get_comfy_output_dir()
         if c_out and os.path.isdir(c_out):
-            proj_dir = os.path.join(c_out, safe)
+            base_folder = comfy.resolve_obvpm_base_folder(safe)
+            proj_dir = os.path.join(c_out, *base_folder.split("/"))
             os.makedirs(proj_dir, exist_ok=True)
             with open(os.path.join(proj_dir, "auto_sequence.txt"), "w", encoding="utf-8") as f:
                 f.write("\n".join(payload["sequence"]) + ("\n" if payload["sequence"] else ""))
@@ -4558,25 +4564,29 @@ def _list_obvpm_projects() -> List[dict]:
                     items[d["project"]] = d
     except Exception:
         pass
-    # Also scan ComfyUI output folder for auto_sequence.txt projects created outside Cockpit
+    # Also scan ComfyUI output folder (_obvpm/ and legacy root) for auto_sequence.txt projects
     try:
         c_out = _get_comfy().get_comfy_output_dir()
         if c_out and os.path.isdir(c_out):
-            for entry in os.listdir(c_out):
-                if entry in items:
+            scan_roots = [os.path.join(c_out, "_obvpm"), c_out]
+            for root_dir in scan_roots:
+                if not os.path.isdir(root_dir):
                     continue
-                seq_txt = os.path.join(c_out, entry, "auto_sequence.txt")
-                if os.path.isfile(seq_txt):
-                    with open(seq_txt, "r", encoding="utf-8") as f:
-                        seq = [ln.strip() for ln in f if ln.strip() and not ln.strip().startswith("#")]
-                    if seq:
-                        items[entry] = {
-                            "project": entry,
-                            "sequence": seq,
-                            "completed_scenes": len(seq),
-                            "total_scenes": len(seq),
-                            "updated_at": os.path.getmtime(seq_txt),
-                        }
+                for entry in os.listdir(root_dir):
+                    if entry in items or entry == "_obvpm":
+                        continue
+                    seq_txt = os.path.join(root_dir, entry, "auto_sequence.txt")
+                    if os.path.isfile(seq_txt):
+                        with open(seq_txt, "r", encoding="utf-8") as f:
+                            seq = [ln.strip() for ln in f if ln.strip() and not ln.strip().startswith("#")]
+                        if seq:
+                            items[entry] = {
+                                "project": entry,
+                                "sequence": seq,
+                                "completed_scenes": len(seq),
+                                "total_scenes": len(seq),
+                                "updated_at": os.path.getmtime(seq_txt),
+                            }
     except Exception:
         pass
     return sorted(items.values(), key=lambda x: float(x.get("updated_at") or 0), reverse=True)

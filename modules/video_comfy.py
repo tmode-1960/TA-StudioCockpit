@@ -5952,6 +5952,30 @@ class ComfyClient:
         "MiniMaxH3Extender",
     })
 
+    OBVPM_SUBDIR = "_obvpm"
+
+    def resolve_obvpm_base_folder(self, project: str) -> str:
+        """Returns the ComfyUI output-relative base_folder for an OBVPM project.
+
+        New projects are grouped under '_obvpm/<project>' so they do not clutter the
+        top level of ComfyUI's output (image) directory. Existing legacy projects that
+        still live at '<output>/<project>' keep working for resume/export.
+        """
+        raw = str(project or "obvpm_film01").replace("\\", "/").strip().strip("/")
+        if raw.startswith(f"{self.OBVPM_SUBDIR}/"):
+            raw = raw[len(self.OBVPM_SUBDIR) + 1:]
+        safe = re.sub(r"[^a-zA-Z0-9_\-]", "_", raw).strip("_") or "obvpm_film01"
+        try:
+            c_out = self.get_comfy_output_dir()
+            if c_out:
+                legacy_dir = os.path.join(c_out, safe)
+                grouped_dir = os.path.join(c_out, self.OBVPM_SUBDIR, safe)
+                if os.path.isdir(legacy_dir) and not os.path.isdir(grouped_dir):
+                    return safe
+        except Exception:
+            pass
+        return f"{self.OBVPM_SUBDIR}/{safe}"
+
     def check_obvpm_session_conflicts(self) -> dict:
         """Read-only check of ComfyUI's in-memory /history for tritant extender nodes run in this session."""
         history = None
@@ -6411,7 +6435,7 @@ class ComfyClient:
                 "class_type": "H3Timeline",
                 "inputs": {
                     "sequence": "\n".join(safe_seq),
-                    "base_folder": project,
+                    "base_folder": self.resolve_obvpm_base_folder(project),
                     "preview_filename": "obvpm_h3_preview",
                     "export_filename_prefix": "export",
                     "crf": int(crf),
@@ -6769,7 +6793,7 @@ class ComfyClient:
         wf["save_mctx"] = {
             "class_type": "H3TrimAndSaveVideoWithMCtx",
             "inputs": {
-                "base_folder": project,
+                "base_folder": self.resolve_obvpm_base_folder(project),
                 "filename_prefix": filename_prefix,
                 "crf": int(crf),
                 "save_conditioning": True,
@@ -6819,12 +6843,13 @@ class ComfyClient:
         except Exception:
             pass
 
+        base_folder = self.resolve_obvpm_base_folder(project)
         # 2. Query OBVPM HTTP API /obvpm/h3/latest_result (works across WSL/Windows/Remote)
         try:
             res = self._obvpm_http_json(
                 "POST",
                 "/obvpm/h3/latest_result",
-                {"prefix": f"{project}/{filename_prefix}"},
+                {"prefix": f"{base_folder}/{filename_prefix}"},
                 timeout=15.0,
             )
             rel = _pick_rel((res or {}).get("result"))
@@ -6837,7 +6862,7 @@ class ComfyClient:
         try:
             c_out = self.get_comfy_output_dir()
             if c_out:
-                proj_dir = os.path.join(c_out, project)
+                proj_dir = os.path.join(c_out, *base_folder.split("/"))
                 if os.path.isdir(proj_dir):
                     now_files = {
                         os.path.join(proj_dir, f)
@@ -6846,7 +6871,7 @@ class ComfyClient:
                     }
                     diff = sorted(now_files - (before_files or set()), key=os.path.getmtime)
                     if diff:
-                        return f"{project}/{os.path.basename(diff[-1])}"
+                        return f"{base_folder}/{os.path.basename(diff[-1])}"
         except Exception:
             pass
         return None
@@ -6875,7 +6900,7 @@ class ComfyClient:
 
         payload = {
             "sequence": "\n".join(safe_seq),
-            "base_folder": project,
+            "base_folder": self.resolve_obvpm_base_folder(project),
             "preview_filename": "obvpm_h3_preview",
             "export_filename_prefix": export_prefix,
             "crf": int(crf),
@@ -6990,6 +7015,7 @@ class ComfyClient:
         w, h = res_map.get(resolution, (960, 544))
 
         safe_project = re.sub(r"[^a-zA-Z0-9_\-]", "_", str(project or "obvpm_film01")).strip("_") or "obvpm_film01"
+        base_folder = self.resolve_obvpm_base_folder(safe_project)
         sequence = [str(s).replace("\\", "/").strip() for s in (existing_sequence or []) if str(s).strip()]
         total = len(scenes)
         if total == 0:
@@ -7109,7 +7135,7 @@ class ComfyClient:
             try:
                 c_out = self.get_comfy_output_dir()
                 if c_out:
-                    pd = os.path.join(c_out, safe_project)
+                    pd = os.path.join(c_out, *base_folder.split("/"))
                     if os.path.isdir(pd):
                         before_files = {
                             os.path.join(pd, f)
@@ -7211,6 +7237,8 @@ class ComfyClient:
         """Checks ComfyUI node availability for the native H3 Two-Pass workflow."""
         has_save_latent = self.check_node_exists("SaveLatent")
         has_load_latent = self.check_node_exists("LoadLatent")
+        has_separate_av = self.check_node_exists("LTXVSeparateAVLatent")
+        has_concat_av = self.check_node_exists("LTXVConcatAVLatent")
         has_vae_decode = self.check_node_exists("VAEDecode")
         has_vae_decode_audio = self.check_node_exists("VAEDecodeAudio")
         has_latent_upscaler = self.check_node_exists("MinimaxH3LatentUpscaler3D")
@@ -7233,6 +7261,8 @@ class ComfyClient:
             "missing_nodes": missing,
             "has_save_latent": has_save_latent,
             "has_load_latent": has_load_latent,
+            "has_separate_av": has_separate_av,
+            "has_concat_av": has_concat_av,
             "has_vae_decode": has_vae_decode,
             "has_vae_decode_audio": has_vae_decode_audio,
             "has_latent_upscaler": has_latent_upscaler,
@@ -7663,10 +7693,30 @@ class ComfyClient:
                 "denoise": 1.0,
             },
         }
+        # MiniMax H3 outputs a joint AV NestedTensor((video, audio)).
+        # Built-in SaveLatent calls samples["samples"].contiguous() which crashes on NestedTensor.
+        # Split video/audio with core LTXVSeparateAVLatent before saving.
+        save_video_ref: list = ["9", 0]
+        if self.check_node_exists("LTXVSeparateAVLatent"):
+            wf["tp_sep_av"] = {
+                "class_type": "LTXVSeparateAVLatent",
+                "inputs": {
+                    "av_latent": ["9", 0],
+                },
+            }
+            save_video_ref = ["tp_sep_av", 0]
+            wf["tp_save_audio_latent"] = {
+                "class_type": "SaveLatent",
+                "inputs": {
+                    "samples": ["tp_sep_av", 1],
+                    "filename_prefix": f"tA_H3TwoPass/{safe_id}_pass1_audio",
+                },
+            }
+
         wf["tp_save_latent"] = {
             "class_type": "SaveLatent",
             "inputs": {
-                "samples": ["9", 0],
+                "samples": save_video_ref,
                 "filename_prefix": f"tA_H3TwoPass/{safe_id}_pass1",
             },
         }
@@ -7726,6 +7776,7 @@ class ComfyClient:
         draft_id: str = "",
         crf: int = 19,
         decode_audio: bool = True,
+        audio_latent_filename: str = "",
     ) -> dict:
         """Pass 2 (finalize): Loads saved Pass-1 latent, optionally upscales it, refines via KSampler, and exports MP4."""
         safe_id = re.sub(r"[^A-Za-z0-9_-]", "_", draft_id or uuid.uuid4().hex[:10])
@@ -7733,7 +7784,7 @@ class ComfyClient:
         eff_w = max(64, (int(round(width * scale)) // 32) * 32) if scale > 1.01 else max(64, (int(width) // 32) * 32)
         eff_h = max(64, (int(round(height * scale)) // 32) * 32) if scale > 1.01 else max(64, (int(height) // 32) * 32)
 
-        wf, sampler_model, pos_cond, neg_cond, _empty_lat, video_vae, audio_vae, steps, _length = (
+        wf, sampler_model, pos_cond, neg_cond, empty_lat, video_vae, audio_vae, steps, _length = (
             self._build_h3_twopass_conditioning_graph(
                 prompt=prompt,
                 duration=duration,
@@ -7762,11 +7813,37 @@ class ComfyClient:
 
         if scale > 1.01 and use_latent_upscaler:
             if self.check_node_exists("MinimaxH3LatentUpscaler3D"):
+                upscaler_model = "minimax_h3/minimax_h3_latent_upscaler_3d_conv_v1_fp16.safetensors"
+                try:
+                    info = self._request("/object_info/MinimaxH3LatentUpscaler3D", timeout=3)
+                    node_info = info.get("MinimaxH3LatentUpscaler3D", {}) if isinstance(info, dict) else {}
+                    model_opts = (
+                        node_info.get("input", {})
+                        .get("required", {})
+                        .get("model_name", [None, {}])
+                    )
+                    opts_list = []
+                    if isinstance(model_opts, list) and len(model_opts) >= 2 and isinstance(model_opts[1], dict):
+                        opts_list = model_opts[1].get("options") or []
+                    elif isinstance(model_opts, list) and len(model_opts) >= 1 and isinstance(model_opts[0], list):
+                        opts_list = model_opts[0]
+                    valid_opts = [m for m in opts_list if isinstance(m, str) and m and not m.startswith("(")]
+                    if valid_opts:
+                        upscaler_model = valid_opts[0]
+                except Exception:
+                    pass
                 wf["tp_latent_up"] = {
                     "class_type": "MinimaxH3LatentUpscaler3D",
                     "inputs": {
-                        "samples": latent_in,
-                        "scale_by": scale,
+                        "latent": latent_in,
+                        "model_name": upscaler_model,
+                        "mode": "scale by multiplier",
+                        "mode.scale": scale,
+                        "align": 32,
+                        "enable_temporal_chunking": True,
+                        "force_unload": True,
+                        "device": "cuda",
+                        "precision": "fp16",
                     },
                 }
                 latent_in = ["tp_latent_up", 0]
@@ -7780,6 +7857,31 @@ class ComfyClient:
                     },
                 }
                 latent_in = ["tp_latent_up", 0]
+
+        # Re-pack video + audio into a NestedTensor for MiniMax H3's joint AV KSampler
+        if self.check_node_exists("LTXVConcatAVLatent"):
+            audio_lat_ref: Optional[list] = None
+            if audio_latent_filename:
+                wf["tp_load_audio_latent"] = {
+                    "class_type": "LoadLatent",
+                    "inputs": {"latent": audio_latent_filename},
+                }
+                audio_lat_ref = ["tp_load_audio_latent", 0]
+            elif self.check_node_exists("LTXVSeparateAVLatent") and empty_lat:
+                wf["tp_sep_empty_av"] = {
+                    "class_type": "LTXVSeparateAVLatent",
+                    "inputs": {"av_latent": empty_lat},
+                }
+                audio_lat_ref = ["tp_sep_empty_av", 1]
+            if audio_lat_ref:
+                wf["tp_concat_av"] = {
+                    "class_type": "LTXVConcatAVLatent",
+                    "inputs": {
+                        "video_latent": latent_in,
+                        "audio_latent": audio_lat_ref,
+                    },
+                }
+                latent_in = ["tp_concat_av", 0]
 
         eff_steps = max(1, min(100, int(steps_override))) if steps_override else steps
         eff_denoise = max(0.05, min(1.0, float(denoise)))
@@ -7835,6 +7937,7 @@ class ComfyClient:
         draft_id: str = "",
         plato_key: str = "",
         decode_audio: bool = True,
+        audio_latent_filename: str = "",
     ) -> dict:
         """Redecode-only graph: LoadLatent -> VAEDecode (+ optional VAEDecodeAudio) -> MP4 export (no sampling)."""
         safe_id = re.sub(r"[^A-Za-z0-9_-]", "_", draft_id or uuid.uuid4().hex[:10])
@@ -7858,7 +7961,17 @@ class ComfyClient:
             },
         }
         audio_ref: Optional[list] = None
-        if decode_audio and resolved.get("audio_vae") and self.check_node_exists("VAEDecodeAudio"):
+        audio_sample_ref: Optional[list] = None
+        if audio_latent_filename:
+            wf["tp_load_audio_latent"] = {
+                "class_type": "LoadLatent",
+                "inputs": {"latent": audio_latent_filename},
+            }
+            audio_sample_ref = ["tp_load_audio_latent", 0]
+        elif not self.check_node_exists("LTXVSeparateAVLatent"):
+            audio_sample_ref = ["tp_load_latent", 0]
+
+        if decode_audio and audio_sample_ref and resolved.get("audio_vae") and self.check_node_exists("VAEDecodeAudio"):
             wf["4"] = {
                 "class_type": "VAELoader",
                 "inputs": {"vae_name": resolved["audio_vae"]},
@@ -7866,7 +7979,7 @@ class ComfyClient:
             wf["11"] = {
                 "class_type": "VAEDecodeAudio",
                 "inputs": {
-                    "samples": ["tp_load_latent", 0],
+                    "samples": audio_sample_ref,
                     "vae": ["4", 0],
                 },
             }
@@ -7968,12 +8081,17 @@ class ComfyClient:
 
         video_item = None
         latent_item = None
+        audio_latent_item = None
         for item in outputs or []:
             fn = str(item.get("filename") or "").lower()
             if not video_item and fn.endswith((".mp4", ".webm", ".mkv", ".mov")):
                 video_item = item
-            elif not latent_item and fn.endswith(".latent"):
-                latent_item = item
+            elif fn.endswith(".latent"):
+                if "_audio" in fn:
+                    if not audio_latent_item:
+                        audio_latent_item = item
+                elif not latent_item:
+                    latent_item = item
 
         if not video_item:
             return False, "Draft beendet, aber kein Vorschau-Video erzeugt."
@@ -7987,6 +8105,9 @@ class ComfyClient:
                 return False, "Vorschau-Video konnte nicht gespeichert werden."
             if not self._download_comfy_artifact(latent_item, latent_dest_path):
                 return False, "Pass-1-Latent konnte nicht gespeichert werden."
+            if audio_latent_item:
+                audio_dest = os.path.join(os.path.dirname(latent_dest_path), "pass1_audio.latent")
+                self._download_comfy_artifact(audio_latent_item, audio_dest)
         except Exception as ex:
             return False, f"Fehler beim Speichern der Draft-Artefakte: {ex}"
         return True, preview_dest_path
@@ -8038,6 +8159,15 @@ class ComfyClient:
         if not ok_stage:
             return False, staged_name
 
+        staged_audio_name = ""
+        audio_latent_path = os.path.join(os.path.dirname(latent_path), "pass1_audio.latent")
+        if os.path.isfile(audio_latent_path):
+            ok_aud_stage, aud_name = self.stage_latent_to_comfy(
+                audio_latent_path, f"tA_h3tp_{draft_id}_audio.latent", configured_comfy_dir=configured_comfy_dir
+            )
+            if ok_aud_stage:
+                staged_audio_name = aud_name
+
         try:
             wf = self.build_h3_twopass_finalize_workflow(
                 latent_filename=staged_name,
@@ -8065,6 +8195,7 @@ class ComfyClient:
                 draft_id=draft_id,
                 crf=crf,
                 decode_audio=decode_audio,
+                audio_latent_filename=staged_audio_name,
             )
         except Exception as ex:
             return False, f"Fehler beim Erstellen des Finalize-Workflows: {ex}"
@@ -8127,6 +8258,15 @@ class ComfyClient:
         if not ok_stage:
             return False, staged_name
 
+        staged_audio_name = ""
+        audio_latent_path = os.path.join(os.path.dirname(latent_path), "pass1_audio.latent")
+        if os.path.isfile(audio_latent_path):
+            ok_aud_stage, aud_name = self.stage_latent_to_comfy(
+                audio_latent_path, f"tA_h3tp_{draft_id}_audio.latent", configured_comfy_dir=configured_comfy_dir
+            )
+            if ok_aud_stage:
+                staged_audio_name = aud_name
+
         try:
             wf = self.build_h3_twopass_redecode_workflow(
                 latent_filename=staged_name,
@@ -8135,6 +8275,7 @@ class ComfyClient:
                 draft_id=draft_id,
                 plato_key=plato_key,
                 decode_audio=decode_audio,
+                audio_latent_filename=staged_audio_name,
             )
         except Exception as ex:
             return False, f"Fehler beim Erstellen des Redecode-Workflows: {ex}"

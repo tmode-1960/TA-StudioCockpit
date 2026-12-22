@@ -186,7 +186,6 @@ const I18N = {
     longFramesSectionLabel: "Start / End Frame & Image Mode",
     longHelpFramesHtml: "<p><strong>Start / End Frame &amp; Image Mode</strong></p><ul><li><strong>Start Frame (<code>&lt;Picture 1&gt;</code>):</strong> Optional — leave empty for pure Text-to-Video.</li><li><strong>End Frame (<code>&lt;Picture 2&gt;</code>):</strong> Optional target frame to interpolate motion toward (in I2V) or an extra visual reference (in Ref2V).</li><li><strong>Image Mode — I2V:</strong> Uses the image literally as the opening (and optional closing) frame.</li><li><strong>Image Mode — Ref2V:</strong> Uses the image uncropped as a character/subject reference via <code>MiniMaxH3ReferenceToVideo</code> (ideal for character sheets).</li><li><strong>Image→Prompt / H3 Image:</strong> Analyze the start frame with your LLM or generate a new start frame directly.</li></ul>",
     longHelpDurationHtml: "<p><strong>Video Duration (Seconds)</strong></p><ul><li>Sets the target length of the continuous take (5–60s; quick presets for 10s, 15s, 20s, 30s).</li><li>Longer clips require more VRAM and rendering time. For very long takes, start with 10–15s to test your prompt and motion.</li></ul>",
-    longHelpTurboHtml: "<p><strong>Turbo Sampling</strong></p><ul><li>Enables the few-step Turbo LoRA (e.g. 8 steps) for dramatically faster renders.</li><li>Turn off for full-step sampling when maximum fine detail and stability matter more than speed.</li></ul>",
     longRefPacksHeading: "🧩 RefPacks (Optional — Character, Outfit, Style)",
     longHelpRefPacksHtml: "<p><strong>RefPacks (Optional Reusable References)</strong></p><ul><li>Saved <code>.safetensors</code> reference bundles for reusing the same <strong>character</strong>, <strong>outfit</strong>, or <strong>style</strong> across multiple clips without re-uploading images.</li><li><strong>Create from Start Frame:</strong> Enter a name and save your current start frame as a new RefPack.</li><li><strong>+ Add:</strong> Pick a saved pack and assign its role (e.g. <code>Character</code>, <code>Outfit</code>, <code>Style</code>).</li><li>Completely optional — while <em>inactive</em>, the standard workflow is used. Requires the optional <code>BExplains_RefPacks</code> and <code>BExplains_H3_RefPacks</code> ComfyUI custom nodes.</li></ul>",
     quickAudioModeAuto: "✨ Auto Sound (Soundscape)",
@@ -203,8 +202,6 @@ const I18N = {
     sbHelpObvpmHtml: "<p><strong>Seamless Latent Chain (OBVPM Timeline)</strong></p><ul><li>Optional mode for smooth, continuous transitions between storyboard scenes by carrying latent context (<code>.mctx</code>) forward.</li><li><strong>Project:</strong> Folder/name used inside ComfyUI's output directory to store source clips and latent context for Resume/Export.</li><li><strong>Overlap (Frames):</strong> Frames shared with the previous scene (e.g. <code>39 fr ≈ 1.6 s</code> overlap → an <code>8 s</code> render yields <code>~6.4 s</code> of new footage).</li><li><strong>4-Step Turbo preferred / Random Seed per scene:</strong> Speed up generation or vary sampling seeds between shots.</li><li><strong>Resume &amp; Start Scene:</strong> Continue rendering an existing OBVPM chain from a specific scene number instead of starting from scratch.</li><li><strong>Export / Refresh:</strong> Stitch the finished chain or reload project status. Requires the optional OBVPM ComfyUI custom nodes.</li></ul>",
     sbHelpScenesHtml: "<p><strong>Scene Cards &amp; Per-Scene Options</strong></p><ul><li><strong>Prompt:</strong> Visual action, environment, lighting, and motion for this shot.</li><li><strong>Subject / Character:</strong> Optional name or identifier to keep the main subject consistent (pairs with <code>&lt;Subject 1&gt;</code>).</li><li><strong>Dialogue:</strong> Optional spoken lines — automatically wrapped in protected H3 dialogue tags.</li><li><strong>Camera Preset:</strong> Quick camera movement (e.g. Slow Push-In, Subtle Orbit, Over-the-Shoulder, or Custom).</li><li><strong>Image Mode (I2V / Ref2V):</strong> Use start/end images literally as first/last frames (<code>I2V</code>) or uncropped as character/subject references (<code>Ref2V</code>).</li><li><strong>Frame Slots (✨ / 🎨 H3):</strong> Drag &amp; drop or browse images, analyze the start frame to generate a prompt (✨), or generate a fresh start image with H3 (🎨).</li><li><strong>Continue from previous scene:</strong> Automatically links the previous scene's final frame as this scene's start frame.</li><li><strong>Duration / Render / Retake:</strong> Set scene length (2–60s), render a single scene individually, or re-render an existing clip with a new seed (<strong>Retake</strong>).</li></ul>",
     btnSelectLongAudio: "📁 Choose Audio Track",
-    longTurboCheckbox: "⚡ Enable Turbo Sampling (Few-Step LoRA, ~90s render time)",
-    longTurboHint: "Reduces diffusion steps for maximum rendering speed",
     turboModeLabel: "Sampling / Steps",
     turboMode8Steps: "⚡ Turbo (8 Steps — Fast)",
     turboModePikaFlex: "⚡ Pika H3 Flex (6 Steps — Optional)",
@@ -659,7 +656,6 @@ const I18N = {
     longFramesSectionLabel: "Start- / Endbild & Bildmodus",
     longHelpFramesHtml: "<p><strong>Start- / Endbild &amp; Bildmodus</strong></p><ul><li><strong>Startbild (<code>&lt;Picture 1&gt;</code>):</strong> Optional — leer lassen für reines Text-to-Video.</li><li><strong>Endbild (<code>&lt;Picture 2&gt;</code>):</strong> Optionales Zielbild für fließende Interpolation (bei I2V) oder zusätzliche visuelle Referenz (bei Ref2V).</li><li><strong>Bildmodus — I2V:</strong> Nutzt das Bild direkt als erstes (und optional letztes) Einzelbild.</li><li><strong>Bildmodus — Ref2V:</strong> Nutzt das Bild unbeschnitten als Charakter-/Motiv-Referenz über <code>MiniMaxH3ReferenceToVideo</code> (ideal für Character Sheets).</li><li><strong>Bild→Prompt / H3 Image:</strong> Analysiert das Startbild per LLM oder generiert direkt ein neues Startbild.</li></ul>",
     longHelpDurationHtml: "<p><strong>Video-Dauer (Sekunden)</strong></p><ul><li>Legt die Ziellänge des durchgehenden Takes fest (5–60s; Schnellwahl für 10s, 15s, 20s, 30s).</li><li>Längere Clips brauchen mehr VRAM und Renderzeit. Zum Testen von Prompt und Bewegung empfiehlt sich der Start mit 10–15s.</li></ul>",
-    longHelpTurboHtml: "<p><strong>Turbo-Sampling</strong></p><ul><li>Aktiviert das Few-Step-Turbo-LoRA (z. B. 8 Steps) für deutlich kürzere Renderzeiten.</li><li>Deaktivieren für volle Steps, wenn maximale Detailtiefe und Stabilität wichtiger als Tempo sind.</li></ul>",
     longRefPacksHeading: "🧩 RefPacks (Optional — Charakter, Outfit, Style)",
     longHelpRefPacksHtml: "<p><strong>RefPacks (Optionale wiederverwendbare Referenzen)</strong></p><ul><li>Gespeicherte <code>.safetensors</code>-Referenzen, um denselben <strong>Charakter</strong>, dasselbe <strong>Outfit</strong> oder einen <strong>Style</strong> über mehrere Clips hinweg ohne erneuten Bild-Upload wiederzuverwenden.</li><li><strong>Create from Start Frame:</strong> Namen eingeben und das aktuelle Startbild als neues RefPack speichern.</li><li><strong>+ Add:</strong> Gespeichertes Pack wählen und Rolle zuweisen (z. B. <code>Character</code>, <code>Outfit</code>, <code>Style</code>).</li><li>Komplett optional — solange <em>inactive</em> steht, läuft der Standard-Workflow. Benötigt die optionalen ComfyUI-Custom-Nodes <code>BExplains_RefPacks</code> und <code>BExplains_H3_RefPacks</code>.</li></ul>",
     quickAudioModeAuto: "✨ Auto Sound (Soundscape)",
@@ -676,8 +672,6 @@ const I18N = {
     sbHelpObvpmHtml: "<p><strong>Nahtlose Latent-Kette (OBVPM Timeline)</strong></p><ul><li>Optionaler Modus für flüssige, nahtlose Übergänge zwischen Storyboard-Szenen, indem der Latent-Kontext (<code>.mctx</code>) weitergegeben wird.</li><li><strong>Projekt:</strong> Ordner-/Projektname im ComfyUI-Output, in dem Quell-Clips und Latent-Kontext für Resume/Export gespeichert werden.</li><li><strong>Overlap (Frames):</strong> Überlappung zur vorherigen Szene (z. B. <code>39 fr ≈ 1,6 s</code> Overlap → <code>8 s</code> Render ergeben <code>~6,4 s</code> neues Material).</li><li><strong>4-Step Turbo bevorzugt / Zufalls-Seed:</strong> Renderzeit beschleunigen oder zwischen den Szenen variierende Seeds verwenden.</li><li><strong>Fortsetzen (Resume) &amp; ab Szene:</strong> Setzt eine bestehende OBVPM-Kette ab einer bestimmten Szene fort, statt von vorn zu starten.</li><li><strong>Export / ↻:</strong> Exportiert die fertige Kette oder aktualisiert Status &amp; Projekte. Benötigt die optionalen OBVPM-ComfyUI-Custom-Nodes.</li></ul>",
     sbHelpScenesHtml: "<p><strong>Szenen-Karten &amp; Einzeloptionen</strong></p><ul><li><strong>Prompt:</strong> Bildinhalt, Handlung, Licht und Bewegung für genau diese Szene.</li><li><strong>Subjekt / Charakter:</strong> Optionaler Name zur Wiedererkennung der Hauptfigur (passend zu <code>&lt;Subject 1&gt;</code>).</li><li><strong>Dialog:</strong> Optionaler gesprochener Text — wird automatisch in geschützte H3-Dialog-Tags verpackt.</li><li><strong>Kamera-Preset:</strong> Vordefinierte Kamerafahrt (z. B. Slow Push-In, Subtle Orbit, Over-the-Shoulder oder Custom).</li><li><strong>Bildmodus (I2V / Ref2V):</strong> Start-/Endbilder direkt als erstes/letztes Einzelbild nutzen (<code>I2V</code>) oder unbeschnitten als Charakter-/Motiv-Referenz (<code>Ref2V</code>).</li><li><strong>Bild-Slots (✨ / 🎨 H3):</strong> Bilder per Drag &amp; Drop oder Datei-Dialog wählen, Startbild per KI analysieren (✨) oder ein neues Startbild per H3 generieren (🎨).</li><li><strong>Nahtlos an vorherige Szene anknüpfen:</strong> Übernimmt automatisch das letzte Bild der vorherigen Szene als Startbild.</li><li><strong>Dauer / Rendern / Retake:</strong> Szenenlänge (2–60s) festlegen, eine einzelne Szene separat rendern oder einen vorhandenen Clip mit neuem Seed neu erzeugen (<strong>Retake</strong>).</li></ul>",
     btnSelectLongAudio: "📁 Audio-Track wählen",
-    longTurboCheckbox: "⚡ Turbo-Sampling aktivieren (Few-Step LoRA, ~90s Renderzeit)",
-    longTurboHint: "Reduziert Schritte für maximale Render-Geschwindigkeit",
     turboModeLabel: "Sampling / Steps",
     turboMode8Steps: "⚡ Turbo (8 Steps — Schnell)",
     turboModePikaFlex: "⚡ Pika H3 Flex (6 Steps — Optional)",
@@ -1724,7 +1718,6 @@ function collectUiState() {
       audio_mode: state.longClip.audio_mode || "native",
       dialogue_text: vmGetEl("longDialogueInput")?.value || "",
       dialogue_lang: vmGetEl("selLongDialogueLang")?.value || "German",
-      turbo: vmGetEl("chkLongTurbo") ? !!vmGetEl("chkLongTurbo").checked : true,
       refpacks: Array.isArray(state.longClip.refpacks) ? state.longClip.refpacks : [],
     },
     lipsync: {
@@ -2050,9 +2043,6 @@ function restoreUiState(customUi = null) {
         state.longClip.dialogue_lang = lc.dialogue_lang;
       }
       syncLongAudioModeUI();
-      if (lc.turbo !== undefined && vmGetEl("chkLongTurbo")) {
-        vmGetEl("chkLongTurbo").checked = !!lc.turbo;
-      }
       if (lc.first_frame) {
         state.longClip.first_frame = lc.first_frame;
         const lFirstDrop = vmGetEl("longFirstFrameDrop");
@@ -4967,7 +4957,7 @@ async function renderLongClip() {
   const duration = parseFloat(vmGetEl("longDuration").value) || 30.0;
   const resVal = vmGetEl("selResolution").value;
   const fpsVal = parseInt(vmGetEl("selFps").value) || 24;
-  const turbo = !!vmGetEl("chkLongTurbo")?.checked;
+  const turbo = isTurboMode();
 
   if (state.comfyConnected) {
     const isReady = await ensureDirectorReady();
@@ -6107,11 +6097,6 @@ function initEventListeners() {
     });
   }
 
-  const chkLongTurbo = vmGetEl("chkLongTurbo");
-  if (chkLongTurbo) {
-    chkLongTurbo.addEventListener("change", () => saveUiState());
-  }
-
   initQuickWaveformMouseEvents();
   initLongWaveformInteractions();
 
@@ -6353,15 +6338,6 @@ function initEventListeners() {
       if (!resFormatHelpWrap.contains(e.target)) {
         resFormatHelpWrap.classList.remove("is-open");
       }
-    });
-  }
-  const longTurboEl = vmGetEl("chkLongTurbo");
-  if (selTurboMode && longTurboEl) {
-    selTurboMode.addEventListener("change", () => {
-      longTurboEl.checked = selTurboMode.value !== "quality";
-    });
-    longTurboEl.addEventListener("change", () => {
-      selTurboMode.value = longTurboEl.checked ? "turbo" : "quality";
     });
   }
 
@@ -7655,6 +7631,7 @@ async function renderMorphClip() {
         scaleSel.value = "1.0";
       }
     }
+    _h3tpUpdateScaleTargetLabel();
 
     if (!badge) return;
     if (!sData.comfy_online) {
@@ -7670,6 +7647,51 @@ async function renderMorphClip() {
       badge.style.color = "#f87171";
       badge.style.background = "rgba(239,68,68,0.15)";
     }
+  }
+
+  const _H3TP_RES_MAP = {
+    "480p": [832, 480],
+    "512x512": [512, 512],
+    "720p": [1280, 704],
+    "1080p": [1920, 1088],
+    "480p_portrait": [480, 832],
+    "720p_portrait": [704, 1280],
+    "1080p_portrait": [1088, 1920],
+    "480x832": [480, 832],
+    "720x1280": [704, 1280],
+    "544p": [960, 544],
+    "544p_portrait": [544, 960],
+  };
+
+  function _h3tpCalcTargetDims(baseW, baseH, scale) {
+    const s = Math.max(1.0, Math.min(2.0, Number(scale) || 1.0));
+    const w = s > 1.01
+      ? Math.max(64, Math.floor(Math.round(baseW * s) / 32) * 32)
+      : Math.max(64, Math.floor(baseW / 32) * 32);
+    const h = s > 1.01
+      ? Math.max(64, Math.floor(Math.round(baseH * s) / 32) * 32)
+      : Math.max(64, Math.floor(baseH / 32) * 32);
+    return [w, h];
+  }
+
+  function _h3tpUpdateScaleTargetLabel(rerenderDrafts = false) {
+    const targetEl = vmGetEl("h3tpScaleTarget");
+    if (targetEl) {
+      const rawResVal = String(vmGetEl("selResolution")?.value || "480p").trim().toLowerCase();
+      const useFastDraft = !!vmGetEl("h3tpFastDraft")?.checked;
+      let effResKey = rawResVal;
+      if (useFastDraft) {
+        if (rawResVal.includes("portrait")) effResKey = "480p_portrait";
+        else if (rawResVal === "512x512") effResKey = "512x512";
+        else effResKey = "480p";
+      }
+      const [baseW, baseH] = _H3TP_RES_MAP[effResKey] || [832, 480];
+      const scale = Math.max(1.0, Math.min(2.0, parseFloat(vmGetEl("h3tpScale")?.value || "1.0") || 1.0));
+      const [effW, effH] = _h3tpCalcTargetDims(baseW, baseH, scale);
+      targetEl.textContent = scale > 1.01 ? `Neu: ${effW}×${effH}` : `Neu: ${baseW}×${baseH}`;
+      targetEl.title = `Neuer Draft: ${baseW}×${baseH} × ${scale.toFixed(2).replace(/\.00$/, "")} = ${effW}×${effH} (gespeicherte Drafts zeigen ihr eigenes Ziel direkt in der Zeile)`;
+    }
+    if (rerenderDrafts) _h3tpRenderDrafts();
   }
 
   function _h3tpOpenInPlayer(url, label) {
@@ -7695,10 +7717,17 @@ async function renderMorphClip() {
       return;
     }
     const disAttr = _h3tpBusy ? " disabled" : "";
+    const curScale = Math.max(1.0, Math.min(2.0, parseFloat(vmGetEl("h3tpScale")?.value || "1.0") || 1.0));
     listEl.innerHTML = _h3tpDrafts.map((d) => {
       const id = vmEscHtml(d.id);
       const title = vmEscHtml(d.title || d.id);
-      const resLabel = vmEscHtml(d.resolution || `${d.width || "?"}×${d.height || "?"}`);
+      const fallbackDims = _H3TP_RES_MAP[String(d.resolution || "").trim().toLowerCase()] || [832, 480];
+      const dW = Number(d.width) > 0 ? Number(d.width) : fallbackDims[0];
+      const dH = Number(d.height) > 0 ? Number(d.height) : fallbackDims[1];
+      const [finW, finH] = _h3tpCalcTargetDims(dW, dH, curScale);
+      const resLabel = vmEscHtml(`${d.resolution || `${dW}×${dH}`} (${dW}×${dH})`);
+      const finalTargetTitle = `${dW}×${dH} × ${curScale.toFixed(2).replace(/\.00$/, "")} = ${finW}×${finH}`;
+      const finalTargetPill = `<span style="font-size:10px; color:#6ee7b7; font-weight:600; font-variant-numeric:tabular-nums;" title="${vmEscHtml(finalTargetTitle)}">→ Final: ${finW}×${finH}</span>`;
       const dur = d.duration ? `${d.duration}s` : "";
       const mb = (Number(d.latent_size_mb) || 0).toFixed(1);
       const dt = d.updated_at ? new Date(d.updated_at * 1000).toLocaleString() : "";
@@ -7724,7 +7753,8 @@ async function renderMorphClip() {
             <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">${previewBtn}${finalBtn}${redecodeBtn}</div>
           </div>
           <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
-            <button type="button" class="btn-mini h3tp-action-btn" style="font-size:10.5px; padding:3px 7px;" onclick="h3tpRunFinalize('${id}')"${disAttr}>${vmEscHtml(t("h3tpBtnFinalize"))}</button>
+            ${finalTargetPill}
+            <button type="button" class="btn-mini h3tp-action-btn" style="font-size:10.5px; padding:3px 7px;" onclick="h3tpRunFinalize('${id}')" title="Finalize → ${finW}×${finH}"${disAttr}>${vmEscHtml(t("h3tpBtnFinalize"))}</button>
             <button type="button" class="btn-mini h3tp-action-btn" style="font-size:10.5px; padding:3px 7px;" onclick="h3tpRunRedecode('${id}')"${disAttr}>${vmEscHtml(t("h3tpBtnRedecode"))}</button>
             <button type="button" class="btn-mini h3tp-action-btn" style="font-size:10.5px; padding:3px 7px; color:var(--danger, #f87171);" onclick="h3tpDeleteDraft('${id}')" title="${vmEscHtml(t("h3tpBtnDeleteTip"))}"${disAttr}>🗑</button>
           </div>
@@ -7750,14 +7780,71 @@ async function renderMorphClip() {
     }
   }
 
+  function _h3tpGetTabRenderBtnConfig(mode) {
+    if (mode === "morph") {
+      return {
+        btnId: "btnRenderMorph",
+        fillId: "btnRenderMorphFill",
+        textId: "btnRenderMorphText",
+        cancelId: "btnCancelMorph",
+        labelKey: "btnRenderMorph",
+        pBoxId: "morphProgressBox",
+        pBarId: "morphProgressBar",
+        pTitleId: "morphProgressTitle",
+        pStatsId: "morphProgressStats",
+      };
+    }
+    if (mode === "longclip") {
+      return {
+        btnId: "btnRenderLong",
+        fillId: "btnRenderLongFill",
+        textId: "btnRenderLongText",
+        cancelId: "btnCancelLong",
+        labelKey: "btnRenderLong",
+        pBoxId: "longProgressBox",
+        pBarId: "longProgressBar",
+        pTitleId: "longProgressTitle",
+        pStatsId: "longProgressStats",
+      };
+    }
+    return {
+      btnId: "btnRenderQuick",
+      fillId: "btnRenderQuickFill",
+      textId: "btnRenderQuickText",
+      cancelId: "btnCancelQuick",
+      labelKey: "btnRenderQuick",
+      pBoxId: "quickProgressBox",
+      pBarId: "quickProgressBar",
+      pTitleId: "quickProgressTitle",
+      pStatsId: "quickProgressStats",
+    };
+  }
+
+  let _h3tpActiveBtnProg = null;
+
   function _h3tpStartJobPoll(label) {
     if (_h3tpPollTimer) clearInterval(_h3tpPollTimer);
-    const pBox = vmGetEl("quickProgressBox");
-    const pBar = vmGetEl("quickProgressBar");
-    const pTitle = vmGetEl("quickProgressTitle");
-    const pStats = vmGetEl("quickProgressStats");
-    if (pBox) pBox.style.display = "block";
+    if (_h3tpActiveBtnProg) {
+      try { _h3tpActiveBtnProg.stop(); } catch (_) {}
+      _h3tpActiveBtnProg = null;
+    }
+    const cfg = _h3tpGetTabRenderBtnConfig(_h3tpActiveTab);
+    const pBox = vmGetEl(cfg.pBoxId);
+    const pBar = vmGetEl(cfg.pBarId);
+    const pTitle = vmGetEl(cfg.pTitleId);
+    const pStats = vmGetEl(cfg.pStatsId);
+    if (pBox) pBox.style.display = "none";
     if (pTitle) pTitle.textContent = label;
+    if (typeof beginVmButtonProgress === "function") {
+      _h3tpActiveBtnProg = beginVmButtonProgress({
+        btnId: cfg.btnId,
+        fillId: cfg.fillId,
+        textId: cfg.textId,
+        cancelId: cfg.cancelId,
+        labelKey: cfg.labelKey,
+        initialStage: label,
+      });
+    }
     _h3tpSetBusy(true);
     _h3tpSetStatusLine(`${label}...`);
 
@@ -7766,17 +7853,26 @@ async function renderMorphClip() {
         const jr = await fetch("/api/video/jobs/active");
         const j = await jr.json();
         const pct = Math.max(0, Math.min(100, Number(j.progress_pct || 0)));
+        const stageText = j.stage ? `${label} · ${j.stage}` : label;
         if (pBar) pBar.style.width = `${pct}%`;
         if (pStats) pStats.textContent = `${pct}% · ${j.stage || ""}`;
+        if (_h3tpActiveBtnProg) _h3tpActiveBtnProg.update(pct, stageText);
         if (!j.is_running) {
           clearInterval(_h3tpPollTimer);
           _h3tpPollTimer = null;
           _h3tpSetBusy(false);
+          const doneProg = _h3tpActiveBtnProg;
+          _h3tpActiveBtnProg = null;
           if (j.error) {
+            if (doneProg) doneProg.stop();
             _h3tpSetStatusLine(`${j.error}`, true);
             showToast(j.error, "error");
           } else {
             const doneSuffix = j.duration_formatted ? ` (${j.duration_formatted})` : "";
+            if (doneProg) {
+              doneProg.setDone();
+              setTimeout(() => { try { doneProg.stop(); } catch (_) {} }, 1800);
+            }
             _h3tpSetStatusLine(`${label} ✓${doneSuffix}`);
             if (j.output_file) {
               _h3tpOpenInPlayer(j.output_file, label);
@@ -8038,6 +8134,10 @@ async function renderMorphClip() {
     vmGetEl("btnH3tpDraft")?.addEventListener("click", h3tpRunDraft);
     vmGetEl("btnH3tpRefresh")?.addEventListener("click", refreshH3TwoPass);
     vmGetEl("btnH3tpCleanup")?.addEventListener("click", h3tpCleanupDrafts);
+    vmGetEl("h3tpScale")?.addEventListener("change", () => _h3tpUpdateScaleTargetLabel(true));
+    vmGetEl("h3tpFastDraft")?.addEventListener("change", () => _h3tpUpdateScaleTargetLabel(false));
+    vmGetEl("selResolution")?.addEventListener("change", () => _h3tpUpdateScaleTargetLabel(false));
+    _h3tpUpdateScaleTargetLabel(false);
     vmGetEl("quickTwoPassDetails")?.addEventListener("toggle", (ev) => {
       if (ev.target && ev.target.open) refreshH3TwoPass();
     });

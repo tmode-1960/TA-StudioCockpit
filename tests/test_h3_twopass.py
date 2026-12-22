@@ -88,7 +88,15 @@ class TestH3TwoPassWorkflows(unittest.TestCase):
         self.assertEqual(wf["tp_load_latent"]["class_type"], "LoadLatent")
         self.assertEqual(wf["tp_load_latent"]["inputs"]["latent"], "tA_h3tp_draft_01.latent")
         self.assertEqual(wf["tp_latent_up"]["class_type"], "MinimaxH3LatentUpscaler3D")
-        self.assertEqual(wf["tp_latent_up"]["inputs"]["scale_by"], 1.5)
+        self.assertEqual(wf["tp_latent_up"]["inputs"]["latent"], ["tp_load_latent", 0])
+        self.assertEqual(wf["tp_latent_up"]["inputs"]["mode"], "scale by multiplier")
+        self.assertEqual(wf["tp_latent_up"]["inputs"]["mode.scale"], 1.5)
+        self.assertEqual(wf["tp_latent_up"]["inputs"]["align"], 32)
+        self.assertEqual(wf["tp_latent_up"]["inputs"]["precision"], "fp16")
+        self.assertEqual(wf["tp_latent_up"]["inputs"]["device"], "cuda")
+        self.assertTrue(wf["tp_latent_up"]["inputs"]["enable_temporal_chunking"])
+        self.assertTrue(wf["tp_latent_up"]["inputs"]["force_unload"])
+        self.assertIn("model_name", wf["tp_latent_up"]["inputs"])
         self.assertEqual(wf["9"]["inputs"]["latent_image"], ["tp_latent_up", 0])
         self.assertAlmostEqual(wf["9"]["inputs"]["denoise"], 0.4)
         self.assertEqual(wf["tp_final_vhs"]["inputs"]["crf"], 18)
@@ -123,6 +131,64 @@ class TestH3TwoPassWorkflows(unittest.TestCase):
         self.assertNotIn("UNETLoader", class_types)
         self.assertNotIn("CLIPLoader", class_types)
         self.assertEqual(wf["tp_redecode_vhs"]["inputs"]["crf"], 14)
+
+    def test_draft_workflow_separates_av_latent_before_save(self):
+        client = _FakeTwoPassComfy(
+            self.BASE_NODES | {"LTXVSeparateAVLatent", "LTXVConcatAVLatent"}
+        )
+        wf = client.build_h3_twopass_draft_workflow(
+            prompt="nested tensor test",
+            duration=4.0,
+            fps=24,
+            width=832,
+            height=480,
+            seed=7,
+            draft_id="draft_av",
+        )
+        self.assertEqual(wf["tp_sep_av"]["class_type"], "LTXVSeparateAVLatent")
+        self.assertEqual(wf["tp_sep_av"]["inputs"]["av_latent"], ["9", 0])
+        self.assertEqual(wf["tp_save_latent"]["inputs"]["samples"], ["tp_sep_av", 0])
+        self.assertEqual(wf["tp_save_audio_latent"]["class_type"], "SaveLatent")
+        self.assertEqual(wf["tp_save_audio_latent"]["inputs"]["samples"], ["tp_sep_av", 1])
+
+    def test_finalize_workflow_concats_av_latent_for_h3_sampler(self):
+        client = _FakeTwoPassComfy(
+            self.BASE_NODES | {"LTXVSeparateAVLatent", "LTXVConcatAVLatent"}
+        )
+        wf = client.build_h3_twopass_finalize_workflow(
+            latent_filename="tA_h3tp_draft_av.latent",
+            audio_latent_filename="tA_h3tp_draft_av_audio.latent",
+            prompt="nested tensor finalize",
+            duration=4.0,
+            fps=24,
+            width=832,
+            height=480,
+            seed=7,
+            denoise=0.45,
+            draft_id="draft_av",
+        )
+        self.assertEqual(wf["tp_load_audio_latent"]["class_type"], "LoadLatent")
+        self.assertEqual(wf["tp_load_audio_latent"]["inputs"]["latent"], "tA_h3tp_draft_av_audio.latent")
+        self.assertEqual(wf["tp_concat_av"]["class_type"], "LTXVConcatAVLatent")
+        self.assertEqual(wf["tp_concat_av"]["inputs"]["video_latent"], ["tp_load_latent", 0])
+        self.assertEqual(wf["tp_concat_av"]["inputs"]["audio_latent"], ["tp_load_audio_latent", 0])
+        self.assertEqual(wf["9"]["inputs"]["latent_image"], ["tp_concat_av", 0])
+
+    def test_redecode_workflow_uses_separate_audio_latent(self):
+        client = _FakeTwoPassComfy(
+            self.BASE_NODES | {"LTXVSeparateAVLatent", "LTXVConcatAVLatent"}
+        )
+        wf = client.build_h3_twopass_redecode_workflow(
+            latent_filename="tA_h3tp_draft_av.latent",
+            audio_latent_filename="tA_h3tp_draft_av_audio.latent",
+            fps=24.0,
+            crf=16,
+            draft_id="draft_av",
+            decode_audio=True,
+        )
+        self.assertEqual(wf["10"]["inputs"]["samples"], ["tp_load_latent", 0])
+        self.assertEqual(wf["tp_load_audio_latent"]["inputs"]["latent"], "tA_h3tp_draft_av_audio.latent")
+        self.assertEqual(wf["11"]["inputs"]["samples"], ["tp_load_audio_latent", 0])
 
 
 class TestH3TwoPassStorage(unittest.TestCase):
