@@ -3019,11 +3019,27 @@ class ComfyClient:
             return None
         return os.path.join(base, "models", "refpacks")
 
+    def get_supported_refpack_roles(self) -> List[str]:
+        """Returns lowercase role names supported by the installed BExplainsAddRefPack node."""
+        if not self.is_alive():
+            return []
+        try:
+            info = self._request("/object_info/BExplainsAddRefPack", timeout=10)
+            node_info = info.get("BExplainsAddRefPack", {}) if isinstance(info, dict) else {}
+            req = node_info.get("input", {}).get("required", {})
+            opts = _extract_combo_options(req.get("role"))
+            if opts:
+                return [str(x).strip().lower() for x in opts if str(x).strip()]
+        except Exception:
+            pass
+        return []
+
     def list_refpacks(self, configured_comfy_dir: str = "") -> dict:
         """Lists available individual RefPacks (.safetensors) and reference bundles."""
         packs: List[str] = []
         bundles: List[str] = []
         installed = self.has_refpacks_support() if self.is_alive() else False
+        supported_roles: List[str] = self.get_supported_refpack_roles() if installed else []
 
         if self.is_alive():
             try:
@@ -3069,6 +3085,8 @@ class ComfyClient:
             "refpacks_dir": rp_dir,
             "refpacks": packs,
             "bundles": bundles,
+            "supported_roles": supported_roles,
+            "supports_picture_role": "picture" in supported_roles,
         }
 
     def encode_image_refpack(
@@ -3221,6 +3239,7 @@ class ComfyClient:
             )
 
         valid_roles = {"subject", "character", "item", "video", "motion", "outfit", "location", "reference", "audio", "style", "picture"}
+        installed_roles = set(self.get_supported_refpack_roles())
         prev_refs = None
         for idx, item in enumerate(refpacks):
             if isinstance(item, str):
@@ -3233,7 +3252,7 @@ class ComfyClient:
                 continue
             if not fname:
                 continue
-            if role not in valid_roles:
+            if role not in valid_roles or (installed_roles and role not in installed_roles):
                 role = "reference"
 
             load_id = f"{node_prefix}_load_{idx}"

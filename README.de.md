@@ -201,7 +201,7 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 ## 📝 Letzte Änderungen (Changelog)
 
 * **v4.60:**
-  * **VideoMaker — BExplains RefPacks `picture`-Rolle & `<Reference n>`-Tags (`modules/video_comfy.py`, `web/video_module.js`):** Rolle `picture` (`<Picture n>`) in `valid_roles`, `REFPACK_ROLES` und `REFPACK_TAG_PREFIX` ergänzt (setzt `ComfyUI-RefPacks` ≥ v1.4.2 und `ComfyUI-MiniMax-H3-RefPacks` ≥ v1.4.1 voraus) und Label sowie Quick-Chip-Präfix von `reference` auf `<Reference n>` umgestellt.
+  * **VideoMaker — BExplains RefPacks `picture`-Rolle & `<Reference n>`-Tags (`modules/video_comfy.py`, `web/video_module.js`):** Rolle `picture` (`<Picture n>`) in `valid_roles`, `REFPACK_ROLES` und `REFPACK_TAG_PREFIX` ergänzt und Label sowie Quick-Chip-Präfix von `reference` auf `<Reference n>` umgestellt. Prüft automatisch `/object_info/BExplainsAddRefPack`, sodass ältere `BExplains_RefPacks`-Versionen (≤ 1.4.1) `picture` ausblenden, `Reference (<Picture n>)`-Labels/Chips behalten und im Backend sicher auf `reference` zurückfallen.
 
 * **v4.59:**
   * **VideoMaker — MiniMax H3 Two-Pass Workflow (`modules/video_comfy.py`, `modules/video_maker.py`, `web/video_module.js`, `web/index.html`, `tests/test_h3_twopass.py`):** H3-Two-Pass-Workflow (`Draft → Finalize / Redecode`) mit nebeneinanderliegendem RefPacks-/Two-Pass-Layout in Quick Clip, Morph und Long Clip sowie optionalem Fast Draft (480p + Turbo, standardmäßig aus) gemerged. Trennt bzw. verkettet kombinierte AV-`NestedTensor`-Latents korrekt per `LTXVSeparateAVLatent` / `LTXVConcatAVLatent` um `SaveLatent` / `LoadLatent`.

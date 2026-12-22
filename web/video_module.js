@@ -6662,17 +6662,33 @@ async function renderMorphClip() {
     { id: "reference", labelDe: "Reference (<Reference n>)", labelEn: "Reference (<Reference n>)" },
     { id: "audio", labelDe: "Audio (<Audio n>)", labelEn: "Audio (<Audio n>)" },
   ];
-  let _refPacksCatalog = { installed: false, refpacks: [], bundles: [], loaded: false };
+  let _refPacksCatalog = {
+    installed: false,
+    refpacks: [],
+    bundles: [],
+    supported_roles: [],
+    supports_picture_role: false,
+    loaded: false,
+  };
+
+  function _refPacksSupportsPicture() {
+    return !!_refPacksCatalog.supports_picture_role;
+  }
 
   async function refreshRefPacksCatalog() {
     try {
       const res = await fetch("/api/video/refpacks/list");
       const data = await res.json();
       if (data && data.ok) {
+        const supportedRoles = Array.isArray(data.supported_roles)
+          ? data.supported_roles.map((r) => String(r).toLowerCase())
+          : [];
         _refPacksCatalog = {
           installed: !!data.installed,
           refpacks: Array.isArray(data.refpacks) ? data.refpacks : [],
           bundles: Array.isArray(data.bundles) ? data.bundles : [],
+          supported_roles: supportedRoles,
+          supports_picture_role: Boolean(data.supports_picture_role) || supportedRoles.includes("picture"),
           loaded: true,
         };
       }
@@ -6730,10 +6746,12 @@ async function renderMorphClip() {
       host.innerHTML = "";
       return;
     }
+    const supportsPic = _refPacksSupportsPicture();
     const counts = {};
     const chips = activeList.map((item) => {
       const roleKey = String(item.role || "character").toLowerCase();
-      const prefix = REFPACK_TAG_PREFIX[roleKey] || "Character";
+      let prefix = REFPACK_TAG_PREFIX[roleKey] || "Character";
+      if (roleKey === "reference" && !supportsPic) prefix = "Picture";
       counts[prefix] = (counts[prefix] || 0) + 1;
       const tag = `<${prefix} ${counts[prefix]}>`;
       const fn = item.filename || "";
@@ -6789,9 +6807,15 @@ async function renderMorphClip() {
       ? _refPacksCatalog.refpacks.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join("")
       : `<option value="">${currentLang === "de" ? "(Noch keine RefPacks in models/refpacks)" : "(No RefPacks yet)"}</option>`;
 
-    const roleOptions = REFPACK_ROLES.map(r =>
-      `<option value="${r.id}">${escapeHtml(currentLang === "de" ? r.labelDe : r.labelEn)}</option>`
-    ).join("");
+    const supportsPic = _refPacksSupportsPicture();
+    const roleOptions = REFPACK_ROLES
+      .filter(r => r.id !== "picture" || supportsPic)
+      .map(r => {
+        const label = (r.id === "reference" && !supportsPic)
+          ? "Reference (<Picture n>)"
+          : (currentLang === "de" ? r.labelDe : r.labelEn);
+        return `<option value="${r.id}">${escapeHtml(label)}</option>`;
+      }).join("");
 
     const activeHtml = activeList.length > 0
       ? activeList.map((item, idx) => `
