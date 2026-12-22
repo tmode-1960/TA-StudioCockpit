@@ -3283,5 +3283,22 @@
     "meter": "9/8",
     "vocals": "instrumental",
     "length": "standard (about 3:00)"
+  },
+  "custom/glass-and-wind-ballad": {
+    "id": "custom/glass-and-wind-ballad",
+    "name": "Glass and Wind (Cinematic Ballad)",
+    "group": "Custom",
+    "description": "Emotional cinematic ballad: delicate melancholic piano, warm ambient strings and atmospheric pads building gently into the chorus, dramatic emotional bridge with swelling strings, quiet fading piano outro. Close, breathy, intimate vocal with audible breath and lots of space.",
+    "genre": "cinematic ballad",
+    "mood": "melancholic, ethereal, intimate, longing",
+    "tempo": "Laid-back (70-100 BPM)",
+    "key": "A minor",
+    "meter": "4/4",
+    "length": "about 3:30",
+    "vocals": "sung",
+    "language": "English",
+    "voice": "whispered & intimate vocal",
+    "theme": "longing, invisible barrier, closeness and distance",
+    "lyrics": "[Intro]\n\n[Verse 1]\nYou stand in morning light, so clear and yet so far\nJust like a drifting thought, or like a fading star\nThe sparks catch in your hair, you shine right here before me\nYet something in between still keeps you from my reach\nI take a step ahead, you meet me on the way\nWe almost breathe as one beneath the pouring rain\n\n[Pre-Chorus]\nJust a single inch of air\nDividing like a sea\nA quiet curse no one can see\nAnd no one else can feel\n\n[Chorus]\nI reach to take your hand, but only touch the air\nYou are my brightest day, my most distant prayer\nSo close that I can feel you, yet still out of my sight\nTwo magnets pulling back, forever out of line\nA spell of fog and glass, of shadows and of time\nThat pulls us close together - and leaves us both behind\n\n[Verse 2]\nYou drift so weightlessly, as if not from this place\nA creature made of light, yet trapped inside this space\nYou press your fingertips against the unseen wall\nI press mine close to yours, afraid that we might fall\nNo pain, no sound at all, just this cold, silent line\nThat keeps us worlds apart, so foreign and yet mine\n\n[Pre-Chorus]\nJust a single inch of air\nDividing like a sea\nA quiet curse no one can see\nAnd no one else can feel\n\n[Chorus]\nI reach to take your hand, but only touch the air\nYou are my brightest day, my most distant prayer\nSo close that I can feel you, yet still out of my sight\nTwo magnets pulling back, forever out of line\nA spell of fog and glass, of shadows and of time\nThat pulls us close together - and leaves us both behind\n\n[Bridge]\nWhy give us two hearts beating as the same,\nIf unseen borders tear us through the frame?\nI scream into the storm, you whisper out my name\nAnd through the freezing glass our eyes ignite in flame\n\n[Outro]\nYou stay a breath of light\nRight here before my eyes\nI look at you -\nAnd touch the night."
   }
 }

@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v4.64 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.67 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -200,8 +200,10 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
-* **v4.64:**
-  * **VideoMaker — Projektweite BExplains RefPacks & `<Character n>`-Chips im Storyboard Director (`web/index.html`, `web/video_module.js`, `modules/video_maker.py`, `modules/video_comfy.py`):** Einklappbares projektweites **RefPacks**-Panel und klickbare `<Character n>`- / Rollen-Chips direkt unter jedem Szenen-Prompt im Storyboard Director ergänzt (gespeichert im UI-State & in `.tav.json`-Projektdateien). Aktive RefPacks funktionieren nun im **Einzelszenen-Render**, im **kompletten Storyboard-Render** (Szenen einzeln via `render_scene` + `concat_segments` bei aktiven RefPacks; sonst unverändert `NGH3Director`) und in der **OBVPM-Latent-Kette**.
+* **v4.67 (Zusammenfassung seit v4.63: v4.64 – v4.67):**
+  * **VideoMaker — Projektweite BExplains RefPacks & `<Character n>`-Chips im Storyboard Director (`web/index.html`, `web/video_module.js`, `modules/video_maker.py`, `modules/video_comfy.py`):** Einklappbares projektweites **RefPacks**-Panel und klickbare `<Character n>`- / Rollen-Chips direkt unter jedem Szenen-Prompt im Storyboard Director ergänzt (gespeichert im UI-State & in `.tav.json`-Projektdateien). Aktive RefPacks funktionieren nun im **Einzelszenen-Render**, im **kompletten Storyboard-Render** und in der **OBVPM-Latent-Kette** (inkl. automatischer Tag-Filterung pro Szene, sodass RefPacks ohne Tag im Prompt übersprungen werden).
+  * **VideoMaker — Vereinheitlichtes `Sampling / Steps`-Dropdown (`web/index.html`, `web/video_module.js`, `modules/video_comfy.py`):** `pdd_acc` (**8 Steps — PDD Acc**) und `turbo_4step` (**4 Steps — Schnell**) direkt in `#vm_selTurboMode` integriert und die doppelten OBVPM-Checkboxen entfernt.
+  * **MusicMaker — Eigene Vorlage (`music_maker/plenio_templates.json`):** Vorlage `custom/glass-and-wind-ballad` (*Glass and Wind — Cinematic Ballad*) ergänzt.
 
 * **v4.63:**
   * **Image Studio — Fix: Vorschaubilder beim Import bereits vorhandener Styles wiederherstellen (`modules/style_library.py`):** Beim Import einer JSON-Exportdatei mit Styles, die lokal bereits existieren, überspringt `POST /api/styles/import` weiterhin das Duplikat, speichert ein mitgeliefertes `preview_base64`-Bild jetzt aber unter der vorhandenen Style-ID (inkl. Zähler in `previews_restored`).

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>thomo.ART StudioCockpit v4.64 (FLEXMOD Edition)</title>
+  <title>thomo.ART StudioCockpit v4.67 (FLEXMOD Edition)</title>
   <link rel="icon" type="image/png" href="/logo.png?v=1.45">
   <link rel="icon" href="/favicon.ico?v=1.45">
   <script>
@@ -1633,7 +1633,9 @@
       <div class="field" style="margin-top:6px;">
         <span data-video-i18n="turboModeLabel">Sampling / Steps</span>
         <select id="vm_selTurboMode">
-          <option value="turbo" selected data-video-i18n="turboMode8Steps">⚡ Turbo (8 Steps — Schnell)</option>
+          <option value="turbo" selected data-video-i18n="turboMode8Steps">⚡ Turbo (8 Steps — LoRA)</option>
+          <option value="pdd_acc" data-video-i18n="turboModePddAcc" disabled title="Node fehlt — unter Models / Nodes per Klick installierbar (ComfyUI-MiniMax-H3-PDD-Acc).">⚡ Turbo (8 Steps — PDD Acc)</option>
+          <option value="turbo_4step" data-video-i18n="turboMode4Steps">⚡ Turbo (4 Steps — Schnell)</option>
           <option value="pika_flex" data-video-i18n="turboModePikaFlex">⚡ Pika H3 Flex (6 Steps — Optional)</option>
           <option value="quality" data-video-i18n="turboMode20Steps">🎬 Standard (20 Steps — Qualität)</option>
         </select>
@@ -1797,14 +1799,6 @@
               <span>Overlap:</span>
               <input type="number" id="vm_obvpmOverlapInput" value="39" min="5" max="97" step="1" style="width:58px; padding:4px 6px; font-size:11.5px; border-radius:6px; background:var(--bg); border:1px solid var(--line); color:var(--text);">
               <span id="vm_obvpmOverlapHint" style="font-size:11px; color:var(--mute);">fr (~1,6 s)</span>
-            </label>
-            <label style="display:flex; align-items:center; gap:5px; font-size:11.5px; color:var(--mute); cursor:pointer;">
-              <input type="checkbox" id="vm_obvpmPrefer4Step" checked style="accent-color:var(--accent);">
-              <span id="vm_obvpm4StepLabel">4-Step Turbo bevorzugt</span>
-            </label>
-            <label id="vm_obvpmPddAccWrap" style="display:flex; align-items:center; gap:5px; font-size:11.5px; color:var(--mute); cursor:not-allowed; opacity:0.55;" title="Node fehlt — unter Models / Nodes per Klick installierbar (ComfyUI-MiniMax-H3-PDD-Acc).">
-              <input type="checkbox" id="vm_obvpmPddAcc" disabled style="accent-color:var(--accent);">
-              <span id="vm_obvpmPddAccLabel">PDD Acc 8-Step</span>
             </label>
             <label style="display:flex; align-items:center; gap:5px; font-size:11.5px; color:var(--mute); cursor:pointer;">
               <input type="checkbox" id="vm_obvpmRandomSeed" style="accent-color:var(--accent);">
@@ -4861,7 +4855,7 @@
   <!-- Toast Notification Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="/app.js?v=4.64"></script>
+  <script src="/app.js?v=4.67"></script>
   <script src="/gif_module.js?v=0.79"></script>
   <script src="/gallery_module.js?v=6"></script>
   <script src="/video_module.js?v=1.00"></script>

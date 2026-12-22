@@ -2,15 +2,22 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
-## [v4.64] – 2026-12-22
-### VideoMaker — Project-Wide BExplains RefPacks & `<Character n>` Chips in Storyboard Director
-- **Storyboard Director RefPacks UI (`web/index.html`, `web/video_module.js`):**
+## [v4.67] – 2026-12-22
+### Summary of Changes (since v4.63: v4.64 – v4.67)
+
+- **VideoMaker — Project-Wide BExplains RefPacks & `<Character n>` Chips in Storyboard Director (`web/index.html`, `web/video_module.js`, `modules/video_maker.py`, `modules/video_comfy.py`):**
   - Added a collapsible project-wide **RefPacks** panel (`#vm_storyboardRefPacksDetails`) directly in the Storyboard Director tab (matching Quick Clip and Long Clip), with add/remove/delete, create-from-first-scene-frame, Plato's Key vision hint, and DE/EN help text.
   - Added clickable `<Character n>` / role chips directly under every scene prompt textarea (and in the RefPacks panel summary row) to insert tags at the cursor position of the scene prompt.
   - Persisted `state.storyboardRefpacks` in UI state and `.tav.json` project files (`collectUiState` / `restoreUiState`) and passed active RefPacks in **Single Scene Render**, **Full Storyboard Render**, and **OBVPM Latent Chain** requests.
-- **Backend RefPack Support for Storyboard & OBVPM (`modules/video_maker.py`, `modules/video_comfy.py`):**
   - Updated `POST /api/video/render_storyboard` and `_render_storyboard_worker` to accept `refpacks`. When RefPacks are active, scenes render sequentially via `render_scene(..., refpacks=...)` (supporting `from_prev` frame extraction) and stitch via `concat_segments` + optional upscaling/LUT/BGM; when inactive, the existing `NGH3Director` workflow runs unchanged.
   - Updated `POST /api/video/render_obvpm_chain`, `_render_obvpm_chain_worker`, `render_obvpm_chain`, and `build_obvpm_timeline_clip_workflow` to accept and attach `refpacks` via `_attach_refpacks_to_h3_workflow` (allowing node-link `length` values like `["timeline", 1]`).
+  - Added smart per-scene RefPack prompt filtering in `render_obvpm_chain()`: project-wide RefPacks are skipped on scenes whose prompt contains no `<Character n>` / role tag (unless explicit per-scene `refpacks` are set).
+
+- **VideoMaker — Consolidated `Sampling / Steps` Dropdown (`web/index.html`, `web/video_module.js`, `modules/video_comfy.py`):**
+  - Moved **Turbo (8 Steps — PDD Acc)** (`pdd_acc`) and **Turbo (4 Steps — Fast)** (`turbo_4step`) directly into the global `#vm_selTurboMode` dropdown and removed the duplicate OBVPM checkboxes (`vm_obvpmPrefer4Step`, `vm_obvpmPddAcc`).
+
+- **MusicMaker — Custom Template (`music_maker/plenio_templates.json`):**
+  - Added the `custom/glass-and-wind-ballad` (*Glass and Wind — Cinematic Ballad*) template.
 
 ## [v4.63] – 2026-12-22
 ### Image Studio — Fix Preview Image Restore for Existing Styles on Import

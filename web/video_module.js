@@ -205,7 +205,9 @@ const I18N = {
     sbHelpScenesHtml: "<p><strong>Scene Cards &amp; Per-Scene Options</strong></p><ul><li><strong>Prompt:</strong> Visual action, environment, lighting, and motion for this shot.</li><li><strong>Subject / Character:</strong> Optional name or identifier to keep the main subject consistent (pairs with <code>&lt;Subject 1&gt;</code>).</li><li><strong>Dialogue:</strong> Optional spoken lines — automatically wrapped in protected H3 dialogue tags.</li><li><strong>Camera Preset:</strong> Quick camera movement (e.g. Slow Push-In, Subtle Orbit, Over-the-Shoulder, or Custom).</li><li><strong>Image Mode (I2V / Ref2V):</strong> Use start/end images literally as first/last frames (<code>I2V</code>) or uncropped as character/subject references (<code>Ref2V</code>).</li><li><strong>Frame Slots (✨ / 🎨 H3):</strong> Drag &amp; drop or browse images, analyze the start frame to generate a prompt (✨), or generate a fresh start image with H3 (🎨).</li><li><strong>Continue from previous scene:</strong> Automatically links the previous scene's final frame as this scene's start frame.</li><li><strong>Duration / Render / Retake:</strong> Set scene length (2–60s), render a single scene individually, or re-render an existing clip with a new seed (<strong>Retake</strong>).</li></ul>",
     btnSelectLongAudio: "📁 Choose Audio Track",
     turboModeLabel: "Sampling / Steps",
-    turboMode8Steps: "⚡ Turbo (8 Steps — Fast)",
+    turboMode8Steps: "⚡ Turbo (8 Steps — LoRA)",
+    turboModePddAcc: "⚡ Turbo (8 Steps — PDD Acc)",
+    turboMode4Steps: "⚡ Turbo (4 Steps — Fast)",
     turboModePikaFlex: "⚡ Pika H3 Flex (6 Steps — Optional)",
     h3ChunkFfnLabel: "H3 Chunk FeedForward (Peak-VRAM ↓)",
     h3FusedModLabel: "H3 Fused Modulation (Triton)",
@@ -677,7 +679,9 @@ const I18N = {
     sbHelpScenesHtml: "<p><strong>Szenen-Karten &amp; Einzeloptionen</strong></p><ul><li><strong>Prompt:</strong> Bildinhalt, Handlung, Licht und Bewegung für genau diese Szene.</li><li><strong>Subjekt / Charakter:</strong> Optionaler Name zur Wiedererkennung der Hauptfigur (passend zu <code>&lt;Subject 1&gt;</code>).</li><li><strong>Dialog:</strong> Optionaler gesprochener Text — wird automatisch in geschützte H3-Dialog-Tags verpackt.</li><li><strong>Kamera-Preset:</strong> Vordefinierte Kamerafahrt (z. B. Slow Push-In, Subtle Orbit, Over-the-Shoulder oder Custom).</li><li><strong>Bildmodus (I2V / Ref2V):</strong> Start-/Endbilder direkt als erstes/letztes Einzelbild nutzen (<code>I2V</code>) oder unbeschnitten als Charakter-/Motiv-Referenz (<code>Ref2V</code>).</li><li><strong>Bild-Slots (✨ / 🎨 H3):</strong> Bilder per Drag &amp; Drop oder Datei-Dialog wählen, Startbild per KI analysieren (✨) oder ein neues Startbild per H3 generieren (🎨).</li><li><strong>Nahtlos an vorherige Szene anknüpfen:</strong> Übernimmt automatisch das letzte Bild der vorherigen Szene als Startbild.</li><li><strong>Dauer / Rendern / Retake:</strong> Szenenlänge (2–60s) festlegen, eine einzelne Szene separat rendern oder einen vorhandenen Clip mit neuem Seed neu erzeugen (<strong>Retake</strong>).</li></ul>",
     btnSelectLongAudio: "📁 Audio-Track wählen",
     turboModeLabel: "Sampling / Steps",
-    turboMode8Steps: "⚡ Turbo (8 Steps — Schnell)",
+    turboMode8Steps: "⚡ Turbo (8 Steps — LoRA)",
+    turboModePddAcc: "⚡ Turbo (8 Steps — PDD Acc)",
+    turboMode4Steps: "⚡ Turbo (4 Steps — Schnell)",
     turboModePikaFlex: "⚡ Pika H3 Flex (6 Steps — Optional)",
     h3ChunkFfnLabel: "H3 Chunk FeedForward (Peak-VRAM ↓)",
     h3FusedModLabel: "H3 Fused Modulation (Triton)",
@@ -3735,16 +3739,27 @@ async function renderAllScenes(engine = "comfyui") {
     const refNoteEn = reusedScene1RefFallback ? "\n\n(Reference image from Scene 1 will be reused automatically for this test run.)" : "";
     const netNoteDe = obvpmNetDurations ? `\n\n(Netto-Dauer aktiv: Overlap wird ab Szene 2 automatisch aufaddiert${autoAudioOffsetApplied ? `; Audio startet bei ${effectiveMasterAudioStart.toFixed(1).replace(".", ",")} s` : ""}.)` : "";
     const netNoteEn = obvpmNetDurations ? `\n\n(Net durations enabled: overlap is automatically added from Scene 2 onward${autoAudioOffsetApplied ? `; audio starts at ${effectiveMasterAudioStart.toFixed(1)} s` : ""}.)` : "";
-    const msgDe = isPartial
-      ? `Möchtest du die ${activeScenes.length} von ${state.scenes.length} aktiven Szenen ${modeLabelDe} rendern?${useObvpm ? "\n\n(Hinweis: Deaktivierte Szenen werden für diesen Testlauf übersprungen.)" : ""}${refNoteDe}${netNoteDe}`
-      : `Möchtest du alle ${activeScenes.length} Szenen des Storyboards ${modeLabelDe} rendern?${netNoteDe}`;
-    const msgEn = isPartial
-      ? `Do you want to render the ${activeScenes.length} of ${state.scenes.length} active scenes ${modeLabelEn}?${useObvpm ? "\n\n(Note: Disabled scenes are skipped for this test run.)" : ""}${refNoteEn}${netNoteEn}`
-      : `Do you want to render all ${activeScenes.length} storyboard scenes ${modeLabelEn}?${netNoteEn}`;
+    const obvpmResumeDlg = useObvpm && Boolean(vmGetEl("obvpmResume")?.checked);
+    const obvpmStartDlg = Math.max(1, parseInt(vmGetEl("obvpmStartSceneInput")?.value, 10) || 1);
+    const isResumePartial = obvpmResumeDlg && obvpmStartDlg > 1 && obvpmStartDlg <= activeScenes.length;
+    const msgDe = isResumePartial
+      ? `Möchtest du die OBVPM-Kette ab Szene ${obvpmStartDlg} bis ${activeScenes.length} fortsetzen?\n\n(Bereits gerenderte Szenen 1–${obvpmStartDlg - 1} bleiben unverändert erhalten und werden beim Export wieder mit zusammengesetzt.)${netNoteDe}`
+      : isPartial
+        ? `Möchtest du die ${activeScenes.length} von ${state.scenes.length} aktiven Szenen ${modeLabelDe} rendern?${useObvpm ? "\n\n(Hinweis: Deaktivierte Szenen werden für diesen Testlauf übersprungen.)" : ""}${refNoteDe}${netNoteDe}`
+        : `Möchtest du alle ${activeScenes.length} Szenen des Storyboards ${modeLabelDe} rendern?${netNoteDe}`;
+    const msgEn = isResumePartial
+      ? `Do you want to resume the OBVPM chain from scene ${obvpmStartDlg} through ${activeScenes.length}?\n\n(Existing scenes 1–${obvpmStartDlg - 1} stay untouched and will be included in the final export.)${netNoteEn}`
+      : isPartial
+        ? `Do you want to render the ${activeScenes.length} of ${state.scenes.length} active scenes ${modeLabelEn}?${useObvpm ? "\n\n(Note: Disabled scenes are skipped for this test run.)" : ""}${refNoteEn}${netNoteEn}`
+        : `Do you want to render all ${activeScenes.length} storyboard scenes ${modeLabelEn}?${netNoteEn}`;
     const isConfirmed = await showConfirm({
-      title: currentLang === "de" ? (useObvpm ? "OBVPM-Kette rendern?" : "Storyboard rendern?") : (useObvpm ? "Render OBVPM Chain?" : "Render Storyboard?"),
+      title: currentLang === "de"
+        ? (isResumePartial ? "OBVPM-Kette fortsetzen?" : (useObvpm ? "OBVPM-Kette rendern?" : "Storyboard rendern?"))
+        : (isResumePartial ? "Resume OBVPM Chain?" : (useObvpm ? "Render OBVPM Chain?" : "Render Storyboard?")),
       message: currentLang === "de" ? msgDe : msgEn,
-      confirmText: currentLang === "de" ? (useObvpm ? "🔗 Ja, OBVPM-Kette rendern" : "✨ Ja, Storyboard rendern") : (useObvpm ? "🔗 Yes, Render OBVPM Chain" : "✨ Yes, Render Storyboard"),
+      confirmText: currentLang === "de"
+        ? (isResumePartial ? `🔗 Ja, ab Szene ${obvpmStartDlg} fortsetzen` : (useObvpm ? "🔗 Ja, OBVPM-Kette rendern" : "✨ Ja, Storyboard rendern"))
+        : (isResumePartial ? `🔗 Yes, Resume from Scene ${obvpmStartDlg}` : (useObvpm ? "🔗 Yes, Render OBVPM Chain" : "✨ Yes, Render Storyboard")),
       cancelText: currentLang === "de" ? "Abbrechen" : "Cancel",
       danger: false,
       icon: useObvpm ? "🔗" : "🎬"
@@ -3804,8 +3819,9 @@ async function renderAllScenes(engine = "comfyui") {
           upscale_target: upscaleCfg.target,
           bgm_path: bgmPath,
           turbo: isTurboMode(),
-          prefer_4step: Boolean(vmGetEl("obvpmPrefer4Step")?.checked),
-          use_pdd_acc: Boolean(vmGetEl("obvpmPddAcc")?.checked),
+          turbo_mode: getTurboMode(),
+          prefer_4step: getTurboMode() === "turbo_4step",
+          use_pdd_acc: getTurboMode() === "pdd_acc",
           h3_temporal_desmear: Boolean(vmGetEl("chkH3TemporalDesmear")?.checked),
           reuse_scene1_ref: Boolean(vmGetEl("obvpmReuseScene1Ref")?.checked),
           lut: vmGetEl("selFilmLut")?.value || "",
@@ -7219,35 +7235,26 @@ async function renderMorphClip() {
           desmearBadge.style.color = "var(--mute)";
         }
       }
-      const pddChk = vmGetEl("obvpmPddAcc");
-      const pddWrap = vmGetEl("obvpmPddAccWrap");
-      const prefer4Chk = vmGetEl("obvpmPrefer4Step");
+      const turboSel = vmGetEl("selTurboMode");
+      const pddOpt = turboSel ? turboSel.querySelector('option[value="pdd_acc"]') : null;
       const pddReady = Boolean(d.has_pdd_acc);
       const pddFiles = Array.isArray(d.pdd_acc_files) ? d.pdd_acc_files : [];
       const pddUsable = pddReady && pddFiles.length > 0;
-      if (pddChk) {
-        pddChk.disabled = !pddUsable;
-        if (!pddUsable) {
-          pddChk.checked = false;
-        } else {
-          const savedPdd = localStorage.getItem("tavideomaker.obvpmPddAcc") === "1";
-          pddChk.checked = savedPdd;
-          if (savedPdd && prefer4Chk) prefer4Chk.checked = false;
+      if (pddOpt) {
+        pddOpt.disabled = !pddUsable;
+        if (!pddUsable && turboSel && turboSel.value === "pdd_acc") {
+          turboSel.value = "turbo";
         }
-      }
-      if (pddWrap) {
-        pddWrap.style.opacity = pddUsable ? "1" : "0.55";
-        pddWrap.style.cursor = pddUsable ? "pointer" : "not-allowed";
         if (!pddReady) {
-          pddWrap.title = de
+          pddOpt.title = de
             ? "Node fehlt — unter Models / Nodes per Klick installierbar (ComfyUI-MiniMax-H3-PDD-Acc)."
             : "Node missing — install with one click under Models / Nodes (ComfyUI-MiniMax-H3-PDD-Acc).";
         } else if (pddUsable) {
-          pddWrap.title = de
+          pddOpt.title = de
             ? `Offizielle Alibaba-PAI 8-Step PDD-Acc LoRA aktivieren (gefunden: ${pddFiles.join(", ")}). Ersetzt Standard-LoRA & Scheduler.`
             : `Enable official Alibaba-PAI 8-step PDD-Acc LoRA (found: ${pddFiles.join(", ")}). Replaces standard LoRA & scheduler.`;
         } else {
-          pddWrap.title = de
+          pddOpt.title = de
             ? "Node bereit, aber keine Datei in ComfyUI/models/pdd_acc/ gefunden — deaktiviert, um stillen Fallback auf 20 Steps zu verhindern (Dateien unter Models → Video herunterladen)."
             : "Node ready, but no file found in ComfyUI/models/pdd_acc/ — disabled to prevent silent fallback to 20 steps (download weights under Models → Video).";
         }
@@ -7350,8 +7357,6 @@ async function renderMorphClip() {
     const setTxt = (id, text) => { const el = vmGetEl(id); if (el) el.textContent = text; };
     setTxt("obvpmToggleLabel", de ? "🔗 Nahtlose Latent-Kette (OBVPM Timeline)" : "🔗 Seamless Latent Chain (OBVPM Timeline)");
     setTxt("obvpmProjectLabel", de ? "Projekt:" : "Project:");
-    setTxt("obvpm4StepLabel", de ? "4-Step Turbo bevorzugt" : "Prefer 4-step turbo");
-    setTxt("obvpmPddAccLabel", de ? "PDD Acc 8-Step" : "PDD Acc 8-step");
     setTxt("obvpmRandomSeedLabel", de ? "Zufalls-Seed pro Szene" : "Random seed per scene");
     setTxt("obvpmReuseScene1RefLabel", de ? "Szene-1-Bild in Extends wiederverwenden" : "Reuse Scene 1 image on extends");
     setTxt("obvpmNetDurationsLabel", de ? "Netto-Dauer (Auto-Overlap)" : "Net durations (auto overlap)");
@@ -7402,23 +7407,6 @@ async function renderMorphClip() {
   }
   if (obvpmEnabledEl) {
     obvpmEnabledEl.addEventListener("change", () => updateAllSceneGrossHints());
-  }
-  const obvpmPddEl = vmGetEl("obvpmPddAcc");
-  const obvpmPrefer4El = vmGetEl("obvpmPrefer4Step");
-  if (obvpmPddEl) {
-    obvpmPddEl.addEventListener("change", () => {
-      const on = Boolean(obvpmPddEl.checked);
-      localStorage.setItem("tavideomaker.obvpmPddAcc", on ? "1" : "0");
-      if (on && obvpmPrefer4El) obvpmPrefer4El.checked = false;
-    });
-  }
-  if (obvpmPrefer4El && obvpmPddEl) {
-    obvpmPrefer4El.addEventListener("change", () => {
-      if (obvpmPrefer4El.checked && obvpmPddEl.checked) {
-        obvpmPddEl.checked = false;
-        localStorage.setItem("tavideomaker.obvpmPddAcc", "0");
-      }
-    });
   }
   vmGetEl("btnObvpmRefresh")?.addEventListener("click", refreshObvpmStatus);
   vmGetEl("btnObvpmOpenNodes")?.addEventListener("click", () => {

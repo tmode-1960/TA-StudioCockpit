@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v4.64 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.67 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -200,8 +200,10 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
-* **v4.64:**
-  * **VideoMaker — Project-Wide BExplains RefPacks & `<Character n>` Chips in Storyboard Director (`web/index.html`, `web/video_module.js`, `modules/video_maker.py`, `modules/video_comfy.py`):** Added a collapsible project-wide **RefPacks** panel and clickable `<Character n>` / role chips directly under every scene prompt in the Storyboard Director (persisted in UI state & `.tav.json` project files). Active RefPacks now work in **Single Scene Render**, **Full Storyboard Render** (per-scene `render_scene` + `concat_segments` when RefPacks are active; unchanged `NGH3Director` otherwise), and **OBVPM Latent Chain**.
+* **v4.67 (Summary since v4.63: v4.64 – v4.67):**
+  * **VideoMaker — Project-Wide BExplains RefPacks & `<Character n>` Chips in Storyboard Director (`web/index.html`, `web/video_module.js`, `modules/video_maker.py`, `modules/video_comfy.py`):** Added a collapsible project-wide **RefPacks** panel and clickable `<Character n>` / role chips directly under every scene prompt in the Storyboard Director (persisted in UI state & `.tav.json` project files). Active RefPacks now work in **Single Scene Render**, **Full Storyboard Render**, and **OBVPM Latent Chain** (with smart per-scene tag filtering so RefPacks are skipped when a scene prompt contains no RefPack tag).
+  * **VideoMaker — Consolidated `Sampling / Steps` Dropdown (`web/index.html`, `web/video_module.js`, `modules/video_comfy.py`):** Moved `pdd_acc` (**8 Steps — PDD Acc**) and `turbo_4step` (**4 Steps — Fast**) directly into `#vm_selTurboMode` and removed the redundant OBVPM checkboxes.
+  * **MusicMaker — Custom Template (`music_maker/plenio_templates.json`):** Added `custom/glass-and-wind-ballad` (*Glass and Wind — Cinematic Ballad*).
 
 * **v4.63:**
   * **Image Studio — Fix Preview Image Restore for Existing Styles on Import (`modules/style_library.py`):** When importing a JSON export containing styles that already exist locally, `POST /api/styles/import` now restores their embedded `preview_base64` image onto the existing style ID (without creating duplicates) and includes it in `previews_restored`.

@@ -6391,13 +6391,13 @@ class ComfyClient:
         mode_low = (turbo_mode or "").strip().lower()
         if not turbo or mode_low == "quality":
             use_turbo_lora, chosen_lora, steps, sampler_name = False, "None", 20, "res_multistep"
-        elif use_pdd_acc:
+        elif use_pdd_acc or mode_low == "pdd_acc":
             pdd_cfg = self.resolve_obvpm_pdd_acc(chosen_unet)
             if pdd_cfg:
                 use_turbo_lora, chosen_lora, steps, sampler_name = False, pdd_cfg["file"], 8, "euler"
             else:
                 use_turbo_lora, chosen_lora, steps, sampler_name = self.resolve_obvpm_turbo_lora(
-                    resolved, prefer_4step=prefer_4step, unet_name=chosen_unet
+                    resolved, prefer_4step=prefer_4step or mode_low == "turbo_4step", unet_name=chosen_unet
                 )
         elif mode_low == "pika_flex":
             use_turbo_lora, chosen_lora, steps = self._resolve_turbo_config(
@@ -6406,7 +6406,7 @@ class ComfyClient:
             sampler_name = "res_multistep"
         else:
             use_turbo_lora, chosen_lora, steps, sampler_name = self.resolve_obvpm_turbo_lora(
-                resolved, prefer_4step=prefer_4step, unet_name=chosen_unet
+                resolved, prefer_4step=prefer_4step or mode_low == "turbo_4step", unet_name=chosen_unet
             )
 
         accel_desc = (
@@ -7206,6 +7206,20 @@ class ComfyClient:
             except Exception:
                 pass
 
+            sc_explicit_refpacks = sc.get("refpacks") if isinstance(sc.get("refpacks"), list) and sc.get("refpacks") else None
+            if sc_explicit_refpacks:
+                sc_refpacks = sc_explicit_refpacks
+            elif refpacks and re.search(
+                r"<\s*(?:character|outfit|location|style|item|subject|motion|picture|reference|audio)\s+\d+\s*>",
+                final_prompt or "",
+                re.IGNORECASE,
+            ):
+                sc_refpacks = refpacks
+            else:
+                sc_refpacks = None
+                if refpacks:
+                    print(f"[OBVPM] Szene {idx + 1}/{total}: kein RefPack-Tag im Prompt — RefPacks für diese Szene übersprungen.")
+
             wf = self.build_obvpm_timeline_clip_workflow(
                 project=safe_project,
                 prompt=final_prompt,
@@ -7231,7 +7245,7 @@ class ComfyClient:
                 filename_prefix="clip",
                 audio_is_override=bool(sc.get("audio_is_override", False)),
                 prev_had_audio=(idx > 0 and bool(scenes[idx - 1].get("audio_file"))),
-                refpacks=(sc.get("refpacks") if isinstance(sc.get("refpacks"), list) and sc.get("refpacks") else refpacks),
+                refpacks=sc_refpacks,
             )
 
             try:
