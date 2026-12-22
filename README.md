@@ -200,6 +200,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v4.59:**
+  * **VideoMaker — MiniMax H3 Two-Pass Workflow (`modules/video_comfy.py`, `modules/video_maker.py`, `web/video_module.js`, `web/index.html`, `tests/test_h3_twopass.py`):** Merged the H3 Two-Pass workflow (`Draft → Finalize / Redecode`) with side-by-side RefPacks / Two-Pass layout across Quick Clip, Morph, and Long Clip, plus opt-in Fast Draft (480p + Turbo, default off). Properly splits/concats joint AV `NestedTensor` latents via `LTXVSeparateAVLatent` / `LTXVConcatAVLatent` around `SaveLatent` / `LoadLatent`.
+  * **VideoMaker — Long Clip UI Cleanup (`web/index.html`, `web/video_module.js`):** Removed the redundant `Enable Turbo Sampling` checkbox (`vm_chkLongTurbo`) and its two-way sync; Long Clip now reads `isTurboMode()` / `getTurboMode()` directly from the global sidebar dropdown (preserving `Pika H3 Flex (6 Steps)`).
+  * **OBVPM & H3 Two-Pass Output Organization (`modules/video_comfy.py`, `modules/video_maker.py`, `modules/gallery_indexer.py`, `server.py`):** Grouped new OBVPM projects under `_obvpm/<project>` inside ComfyUI's output directory (keeping legacy top-level folders working for Resume/Export) and excluded `_obvpm` and `tA_H3TwoPass` folders from `gallery_indexer.py` and the Image Studio gallery strip scanner so VHS previews no longer appear among generated images.
+
 * **v4.58:**
   * **VideoMaker — Live Progress Bar for Single-Scene Storyboard Renders (`modules/video_maker.py`, `web/video_module.js`):** Registered `POST /api/video/render_scene` in `active_job` with `progress_callback` / `cancel_check` (keeping its synchronous response) and wired `renderSingleScene()` to `beginVmButtonProgress()` + `/api/video/jobs/active` polling so rendering a single Storyboard scene now shows the live progress bar, percentage, elapsed timer, stage label, and **Cancel Action** button.
 
@@ -215,13 +220,13 @@ Nothing is written into your media directories unless you explicitly trigger an 
   * **Models Manager — Add `Plenio-Music-Production-System` to Nodes Tab (`server.py`, `web/models_module.js`):** Registered `Plenio-Music-Production-System` (`PlenioLoudness`, `PlenioSongBrief`, `PlenioEngine`, `PlenioAudioModelLoader`) in `OPTIONAL_NODE_PACKS` for detection and 1-click install in the **Nodes** tab, and replaced the vague `Check ComfyUI / Plenio` badge in **MusicMaker Engines** with `Missing node: Plenio` and a direct **Install in Nodes tab →** button.
   * **Fix — ComfyUI Restart on Windows & Port Conflict Guard (`server.py`):** Updated `handle_restart_comfy()` to read `comfy_url` from config and try `POST` before `GET` on `/api/manager/reboot`, `/manager/reboot`, and `/manager/restart` (handling immediate disconnect on reboot). Hardened `_stop_comfy_on_port()` to check both IPv4 and IPv6 listeners, return whether the port is actually free, re-query Windows PIDs before `taskkill /T /F`, and add a PowerShell `Stop-Process -Force` fallback. Prevented opening a new terminal when the old port is still occupied (returns HTTP `409` `PORT_STILL_IN_USE`).
 
+<details>
+<summary>Older releases (v1.21 – v4.52)</summary>
+
 * **v4.52 (Summary since v4.44: v4.45 – v4.52):**
   * **VideoMaker — RefPacks Creation, Cache Bypass, Delete & Auto-Select (`modules/video_comfy.py`, `modules/video_maker.py`, `web/video_module.js`):** Fixed the `NameError` (`500`) on **Create from Start Frame**, verified `.safetensors` output on disk with automatic `overwrite` retry on stale ComfyUI cache hits after deletion, auto-selected newly created RefPacks, and added `POST /api/video/refpacks/delete` + `🗑️` delete button using the themed in-app `showConfirm()` modal (cleaning up active selections and refreshing the catalog).
   * **VideoMaker — Dynamic RefPack Tag Quick Chips (`web/index.html`, `web/video_module.js`, `web/style.css`):** Added clickable per-role numbered RefPack tag chips (`<Character 1>`, `<Outfit 1>`, `<Style 1>`, etc.) beside `@ref1 / <Picture 1>` in Quick Clip and Long Clip, inserting directly at the cursor position with smart spacing via `insertRefPackTagAtCursor()`.
   * **UI — Unified Theme Styling for Toasts, Modals & Centered RefPack Notifications (`web/style.css`, `web/video_module.js`):** Unscoped `.toast-item` globally and updated `.toast-msg`/`.toast-item` to the app's quiet `var(--panel)` card styling with thin `1px` theme borders; added `.toast-container.toast-center` + `group` replacement so RefPack notifications appear centered without stacking; and styled `.primary` / `.secondary` / `.danger` buttons and cards inside `.vm-modals-root`.
-
-<details>
-<summary>Older releases (v1.21 – v4.44)</summary>
 
 * **v4.44:**
   * **Fix — Image Edit Qwen-Image 2.1 Presets on Load (`web/app.js`):** Applied `syncVersionUI(true)` on init and history restore so saved `2.1` / `2.1-turbo` selections immediately get their proper `Steps` / `CFG` defaults (`25 / 1.0` or `8 / 1.0`) instead of leaving `CFG 4.0` active (which caused severe oversharpening and noise), and guarded `sc_ie_lora_mode` restoration with `!loraSel.disabled` so it never overwrites 2.1 presets.

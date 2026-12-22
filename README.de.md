@@ -200,6 +200,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v4.59:**
+  * **VideoMaker — MiniMax H3 Two-Pass Workflow (`modules/video_comfy.py`, `modules/video_maker.py`, `web/video_module.js`, `web/index.html`, `tests/test_h3_twopass.py`):** H3-Two-Pass-Workflow (`Draft → Finalize / Redecode`) mit nebeneinanderliegendem RefPacks-/Two-Pass-Layout in Quick Clip, Morph und Long Clip sowie optionalem Fast Draft (480p + Turbo, standardmäßig aus) gemerged. Trennt bzw. verkettet kombinierte AV-`NestedTensor`-Latents korrekt per `LTXVSeparateAVLatent` / `LTXVConcatAVLatent` um `SaveLatent` / `LoadLatent`.
+  * **VideoMaker — Long-Clip-UI aufgeräumt (`web/index.html`, `web/video_module.js`):** Redundante Checkbox `Enable Turbo Sampling` (`vm_chkLongTurbo`) und deren Zwei-Wege-Sync in Long Clip entfernt; Long Clip liest `isTurboMode()` / `getTurboMode()` jetzt direkt aus dem globalen Seitenleisten-Dropdown (`Pika H3 Flex (6 Steps)` bleibt erhalten).
+  * **OBVPM- & H3-Two-Pass-Ausgabeordner (`modules/video_comfy.py`, `modules/video_maker.py`, `modules/gallery_indexer.py`, `server.py`):** Neue OBVPM-Projekte werden unter `_obvpm/<projekt>` im ComfyUI-Output-Ordner gruppiert (bestehende Top-Level-Ordner funktionieren weiter für Resume/Export). `_obvpm` und `tA_H3TwoPass` sind sowohl in `gallery_indexer.py` als auch im Galerie-Strip-Scanner in `server.py` ausgeschlossen, damit VHS-Vorschaubilder nicht mehr zwischen generierten Bildern auftauchen.
+
 * **v4.58:**
   * **VideoMaker — Live-Renderbalken für einzelne Storyboard-Szenen (`modules/video_maker.py`, `web/video_module.js`):** `POST /api/video/render_scene` in `active_job` samt `progress_callback` / `cancel_check` eingebunden (synchroner Antwortvertrag bleibt erhalten) und `renderSingleScene()` an `beginVmButtonProgress()` + `/api/video/jobs/active`-Polling angebunden, sodass auch beim Rendern einzelner Szenen im Storyboard Fortschrittsbalken, Prozentzahl, Laufzeit, Phase und **Aktion abbrechen**-Button angezeigt werden.
 
@@ -215,13 +220,13 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
   * **Modelle-Manager — `Plenio-Music-Production-System` im Nodes-Tab (`server.py`, `web/models_module.js`):** `Plenio-Music-Production-System` (`PlenioLoudness`, `PlenioSongBrief`, `PlenioEngine`, `PlenioAudioModelLoader`) in `OPTIONAL_NODE_PACKS` eingetragen, sodass es im **Nodes**-Tab erkannt und per 1-Klick installiert werden kann; den Hinweis **„ComfyUI / Plenio prüfen“** unter **MusicMaker Engines** durch **„Node fehlt: Plenio“** inkl. Button **„Im Tab „Nodes“ installieren →“** ersetzt.
   * **Fix — ComfyUI-Neustart unter Windows & Port-Konflikt-Schutz (`server.py`):** `handle_restart_comfy()` nutzt nun die konfigurierte `comfy_url` und probiert `POST` vor `GET` gegen `/api/manager/reboot`, `/manager/reboot` und `/manager/restart` (inkl. Erkennung sofortiger Verbindungsabbrüche beim In-Place-Neustart). `_stop_comfy_on_port()` prüft IPv4 und IPv6, gibt zurück, ob der Port tatsächlich frei ist, ermittelt Windows-PIDs vor `taskkill /T /F` erneut und ergänzt einen PowerShell-Fallback (`Stop-Process -Force`). Verhindert das Öffnen eines zweiten Terminals, solange der alte Port noch belegt ist (liefert stattdessen HTTP `409` `PORT_STILL_IN_USE`).
 
+<details>
+<summary>Ältere Releases (v1.21 – v4.52)</summary>
+
 * **v4.52 (Zusammenfassung seit v4.44: v4.45 – v4.52):**
   * **VideoMaker — RefPacks-Erstellung, Cache-Bypass, Löschen & Auto-Auswahl (`modules/video_comfy.py`, `modules/video_maker.py`, `web/video_module.js`):** `NameError` (`500`) bei **Create from Start Frame** behoben, `.safetensors`-Datei nach dem Speichern geprüft und bei veraltetem ComfyUI-Cache-Treffer nach dem Löschen per `overwrite`-Umschaltung automatisch neu geschrieben, neu erstellte RefPacks direkt im Dropdown ausgewählt sowie `POST /api/video/refpacks/delete` + `🗑️`-Lösch-Button mit app-eigenem `showConfirm()`-Modal ergänzt (inkl. Bereinigung aktiver Auswahlen und Katalog-Refresh).
   * **VideoMaker — Dynamische RefPack-Tag-Quick-Chips (`web/index.html`, `web/video_module.js`, `web/style.css`):** Klickbare, pro Rolle durchnummerierte RefPack-Tag-Chips (`<Character 1>`, `<Outfit 1>`, `<Style 1>` usw.) neben `@ref1 / <Picture 1>` in Quick Clip und Long Clip ergänzt — mit `insertRefPackTagAtCursor()` zum Einfügen direkt an der Cursor-Position samt passenden Leerzeichen.
   * **UI — Einheitliches Theme für Toasts, Modals & zentrierte RefPack-Meldungen (`web/style.css`, `web/video_module.js`):** `.toast-item` global freigegeben und `.toast-msg`/`.toast-item` auf den ruhigen `var(--panel)`-Kartenstil mit feinem `1px`-Theme-Rahmen umgestellt; `.toast-container.toast-center` + `group`-Ersetzung ergänzt (RefPack-Meldungen erscheinen mittig ohne Doppel-Stapel); sowie `.primary`-, `.secondary`- und `.danger`-Buttons und Karten in `.vm-modals-root` ans aktive Theme angepasst.
-
-<details>
-<summary>Ältere Releases (v1.21 – v4.44)</summary>
 
 * **v4.44:**
   * **Fix — Image Edit: Qwen-Image 2.1 Presets beim Laden (`web/app.js`):** `syncVersionUI(true)` beim Start und beim Wiederherstellen aus der History aufgerufen, damit gespeicherte `2.1`- / `2.1-turbo`-Modelle sofort ihre passenden `Steps`-/ `CFG`-Defaults (`25 / 1.0` bzw. `8 / 1.0`) statt `CFG 4.0` erhalten (verhindert starke Überschärfung und Rauschen). Zudem wird `sc_ie_lora_mode` nur noch bei aktivem Dropdown (`!loraSel.disabled`) wiederhergestellt, damit 2.1-Presets nicht überschrieben werden.
