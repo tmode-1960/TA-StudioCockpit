@@ -12,6 +12,9 @@
   let allCategories = [];
   let isRollingStyle = false;
   let editingStyleId = null;
+  let stagedPreviewData = null;
+  let stagedPreviewRemoved = false;
+  let stagedPreviewExistingUrl = "";
   let mixedStyles = [];
   let isMixingStyles = false;
   const MAX_MIX_STYLES = 4;
@@ -62,6 +65,18 @@
       btn_fav_title: "Favorit umschalten",
       btn_edit_title: "Eigenen Style bearbeiten",
       btn_del_title: "Eigenen Style löschen",
+      lbl_preview: "Vorschaubild (optional)",
+      btn_preview_upload: "Vorschaubild hochladen",
+      btn_preview_current: "Aktuelles Studio-Bild als Vorschau verwenden",
+      btn_preview_remove: "Vorschaubild entfernen",
+      preview_none: "Kein Bild hinterlegt",
+      preview_set: "Vorschau ausgewählt",
+      preview_removed_staged: "Wird beim Speichern entfernt",
+      preview_no_current: "Kein aktuelles Bild im Studio-Viewer verfügbar.",
+      preview_saved_toast: "Vorschaubild gespeichert.",
+      preview_removed_toast: "Vorschaubild entfernt.",
+      preview_err_toast: "Vorschaubild konnte nicht gespeichert werden.",
+      preview_zoom_title: "Klicken zum Vergrößern",
       src_user: "Eigene",
       src_fooocus: "Fooocus (GPL-3.0)",
       empty_list: "Keine Styles für diesen Filter gefunden.",
@@ -152,6 +167,18 @@
       btn_fav_title: "Toggle favorite",
       btn_edit_title: "Edit custom style",
       btn_del_title: "Delete custom style",
+      lbl_preview: "Preview image (optional)",
+      btn_preview_upload: "Upload preview image",
+      btn_preview_current: "Use current Studio image as preview",
+      btn_preview_remove: "Remove preview image",
+      preview_none: "No image attached",
+      preview_set: "Preview selected",
+      preview_removed_staged: "Will be removed on save",
+      preview_no_current: "No current image available in the Studio viewer.",
+      preview_saved_toast: "Preview image saved.",
+      preview_removed_toast: "Preview image removed.",
+      preview_err_toast: "Failed to save preview image.",
+      preview_zoom_title: "Click to enlarge",
       src_user: "Custom",
       src_fooocus: "Fooocus (GPL-3.0)",
       empty_list: "No styles found for this filter.",
@@ -287,6 +314,10 @@
     setTxt("lblSaveStyleCategory", "lbl_category");
     setTxt("lblSaveStyleTags", "lbl_tags");
     setPh("txtSaveStyleTags", "ph_tags");
+    setTxt("lblSaveStylePreview", "lbl_preview");
+    setTitle("btnSaveStylePreviewUpload", "btn_preview_upload");
+    setTitle("btnSaveStylePreviewCurrent", "btn_preview_current");
+    setTitle("btnSaveStylePreviewRemove", "btn_preview_remove");
     setTxt("btnStyleSaveCancel", "btn_cancel");
     setTxt("btnStyleSaveConfirm", "btn_confirm_save");
 
@@ -765,17 +796,94 @@
       addEl.className = "prompt-db-text";
       addEl.textContent = item.additional;
 
-      card.append(head, addEl);
+      if (item.has_preview && item.preview_url) {
+        const bodyRow = document.createElement("div");
+        bodyRow.className = "style-card-body";
 
-      if (item.negative) {
-        const negEl = document.createElement("div");
-        negEl.className = "prompt-db-sub";
-        negEl.textContent = `🚫 Negative: ${item.negative}`;
-        card.appendChild(negEl);
+        const thumb = document.createElement("img");
+        thumb.className = "style-card-thumb";
+        thumb.src = item.preview_url;
+        thumb.alt = item.title;
+        thumb.loading = "lazy";
+        thumb.title = tr("preview_zoom_title");
+        thumb.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          openPreviewLightbox(item.preview_url, item.title);
+        });
+
+        const mainCol = document.createElement("div");
+        mainCol.className = "style-card-main";
+        mainCol.append(head, addEl);
+        if (item.negative) {
+          const negEl = document.createElement("div");
+          negEl.className = "prompt-db-sub";
+          negEl.textContent = `🚫 Negative: ${item.negative}`;
+          mainCol.appendChild(negEl);
+        }
+        bodyRow.append(thumb, mainCol);
+        card.appendChild(bodyRow);
+      } else {
+        card.append(head, addEl);
+        if (item.negative) {
+          const negEl = document.createElement("div");
+          negEl.className = "prompt-db-sub";
+          negEl.textContent = `🚫 Negative: ${item.negative}`;
+          card.appendChild(negEl);
+        }
       }
 
       const actions = document.createElement("div");
       actions.className = "prompt-db-item-actions";
+
+      if (item.source === "user") {
+        const pill = document.createElement("div");
+        pill.className = "style-icon-pill";
+
+        const uploadBtn = makeIconBtn("upload", tr("btn_preview_upload"), "", () => {
+          pickPreviewFile((dataUrl) => uploadStylePreview(item.id, dataUrl));
+        });
+
+        const currentBtn = makeIconBtn("image", tr("btn_preview_current"), "", async () => {
+          const dataUrl = await grabCurrentStudioImageDataUrl();
+          if (!dataUrl) {
+            toast(tr("preview_no_current"), "info", 2800);
+            return;
+          }
+          await uploadStylePreview(item.id, dataUrl);
+        });
+
+        pill.append(uploadBtn, currentBtn);
+
+        if (item.has_preview) {
+          const remPrevBtn = makeIconBtn("img-off", tr("btn_preview_remove"), "is-danger", () => {
+            deleteStylePreview(item.id);
+          });
+          pill.appendChild(remPrevBtn);
+        }
+
+        const editBtn = makeIconBtn("edit", tr("btn_edit_title"), "", () => openEditStyleModal(item));
+
+        const delBtn = makeIconBtn("trash", tr("btn_del_title"), "is-danger", async () => {
+          try {
+            const res = await fetch("/api/styles/delete", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ id: item.id }),
+            });
+            const data = await res.json();
+            if (data.ok) {
+              await fetchStyleList();
+              renderStyleList();
+              toast(tr("toast_deleted"), "info", 2200);
+            }
+          } catch (_) {
+            toast(tr("toast_del_err"), "error");
+          }
+        });
+
+        pill.append(editBtn, delBtn);
+        actions.appendChild(pill);
+      }
 
       const favBtn = document.createElement("button");
       favBtn.type = "button";
@@ -816,51 +924,167 @@
 
       actions.append(favBtn, mixBtn, useBtn);
 
-      if (item.source === "user") {
-        const editBtn = document.createElement("button");
-        editBtn.type = "button";
-        editBtn.className = "btn-action prompt-tb-btn";
-        editBtn.textContent = "✏️";
-        editBtn.title = tr("btn_edit_title");
-        editBtn.addEventListener("click", () => openEditStyleModal(item));
-
-        const delBtn = document.createElement("button");
-        delBtn.type = "button";
-        delBtn.className = "btn-action prompt-tb-btn";
-        delBtn.style.color = "var(--danger, #f43f5e)";
-        delBtn.textContent = "🗑️";
-        delBtn.title = tr("btn_del_title");
-        delBtn.addEventListener("click", async () => {
-          try {
-            const res = await fetch("/api/styles/delete", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ id: item.id }),
-            });
-            const data = await res.json();
-            if (data.ok) {
-              await fetchStyleList();
-              renderStyleList();
-              toast(tr("toast_deleted"), "info", 2200);
-            }
-          } catch (_) {
-            toast(tr("toast_del_err"), "error");
-          }
-        });
-        actions.append(editBtn, delBtn);
-      }
-
       card.appendChild(actions);
       listEl.appendChild(card);
     }
     listEl.scrollTop = prevScrollTop;
   }
 
+  const SVG_ICONS = {
+    upload: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>',
+    image: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>',
+    "img-off": '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="2" y1="2" x2="22" y2="22"/><path d="M10.41 10.41a2 2 0 1 1-2.83-2.83"/><line x1="13.5" y1="13.5" x2="6" y2="21"/><path d="M18 12l3 3"/><path d="M3.59 3.59A1.99 1.99 0 0 0 3 5v14a2 2 0 0 0 2 2h14c.55 0 1.05-.22 1.41-.59"/><path d="M21 15V5a2 2 0 0 0-2-2H9"/></svg>',
+    edit: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>',
+    trash: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>',
+  };
+
+  function makeIconBtn(iconName, title, extraClass, onClick) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = extraClass ? `style-icon-btn ${extraClass}` : "style-icon-btn";
+    btn.title = title;
+    btn.setAttribute("aria-label", title);
+    btn.innerHTML = SVG_ICONS[iconName] || "";
+    btn.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      onClick(ev);
+    });
+    return btn;
+  }
+
+  function openPreviewLightbox(url, titleText) {
+    const lb = $("stylePreviewLightbox");
+    const img = $("imgStylePreviewLightbox");
+    const t = $("txtStylePreviewLightboxTitle");
+    if (!lb || !img || !url) return;
+    img.src = url;
+    img.alt = titleText || "";
+    if (t) t.textContent = titleText || "";
+    lb.style.display = "flex";
+  }
+
+  function readFileAsDataUrl(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ""));
+      reader.onerror = () => reject(new Error("read failed"));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function pickPreviewFile(onDataUrl) {
+    const inp = document.createElement("input");
+    inp.type = "file";
+    inp.accept = "image/png,image/jpeg,image/webp,image/gif";
+    inp.style.display = "none";
+    inp.addEventListener("change", async () => {
+      const file = inp.files?.[0];
+      inp.remove();
+      if (!file) return;
+      try {
+        const dataUrl = await readFileAsDataUrl(file);
+        if (dataUrl) onDataUrl(dataUrl);
+      } catch (_) {
+        toast(tr("preview_err_toast"), "error");
+      }
+    });
+    document.body.appendChild(inp);
+    inp.click();
+  }
+
+  async function grabCurrentStudioImageDataUrl() {
+    const mp = $("mainPreview");
+    if (!mp || !mp.src || mp.style.display === "none" || mp.src.includes("mockup")) {
+      return null;
+    }
+    try {
+      const resp = await fetch(mp.src);
+      if (!resp.ok) return null;
+      const blob = await resp.blob();
+      if (!blob || !blob.size) return null;
+      return await readFileAsDataUrl(blob);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  async function uploadStylePreview(styleId, imageDataUrl) {
+    try {
+      const res = await fetch("/api/styles/preview", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: styleId, image_data: imageDataUrl }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) throw new Error(data.error || tr("preview_err_toast"));
+      const target = allStyles.find((s) => s.id === styleId);
+      if (target) {
+        target.has_preview = true;
+        target.preview_url = data.preview_url;
+      }
+      renderStyleList();
+      toast(tr("preview_saved_toast"), "success", 2200);
+    } catch (err) {
+      toast(err.message || tr("preview_err_toast"), "error");
+    }
+  }
+
+  async function deleteStylePreview(styleId) {
+    try {
+      const res = await fetch("/api/styles/preview/delete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: styleId }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) throw new Error(data.error || tr("preview_err_toast"));
+      const target = allStyles.find((s) => s.id === styleId);
+      if (target) {
+        target.has_preview = false;
+        target.preview_url = "";
+      }
+      renderStyleList();
+      toast(tr("preview_removed_toast"), "info", 2200);
+    } catch (err) {
+      toast(err.message || tr("preview_err_toast"), "error");
+    }
+  }
+
+  function refreshSaveModalPreviewUI() {
+    const img = $("imgSaveStylePreview");
+    const remBtn = $("btnSaveStylePreviewRemove");
+    const st = $("txtSaveStylePreviewStatus");
+    const displayUrl = stagedPreviewData || (!stagedPreviewRemoved ? stagedPreviewExistingUrl : "");
+    if (img) {
+      if (displayUrl) {
+        img.src = displayUrl;
+        img.style.display = "block";
+      } else {
+        img.src = "";
+        img.style.display = "none";
+      }
+    }
+    if (remBtn) {
+      remBtn.style.display = displayUrl ? "inline-flex" : "none";
+    }
+    if (st) {
+      if (stagedPreviewData) st.textContent = tr("preview_set");
+      else if (stagedPreviewRemoved && stagedPreviewExistingUrl) st.textContent = tr("preview_removed_staged");
+      else if (!displayUrl) st.textContent = tr("preview_none");
+      else st.textContent = "";
+    }
+  }
+
   function openModal(id) { const el = $(id); if (el) el.style.display = "flex"; }
   function closeModal(id) {
     const el = $(id);
     if (el) el.style.display = "none";
-    if (id === "styleSaveModal") editingStyleId = null;
+    if (id === "styleSaveModal") {
+      editingStyleId = null;
+      stagedPreviewData = null;
+      stagedPreviewRemoved = false;
+      stagedPreviewExistingUrl = "";
+    }
   }
 
   async function openStyleDbModal() {
@@ -881,10 +1105,14 @@
       return;
     }
     editingStyleId = null;
+    stagedPreviewData = null;
+    stagedPreviewRemoved = false;
+    stagedPreviewExistingUrl = "";
     if (!allCategories.length) {
       try { await fetchStyleList(); } catch (_) {}
     }
     applyTranslations();
+    refreshSaveModalPreviewUI();
     const negative = ($("txtNegPrompt")?.value || "").trim();
     if ($("txtSaveStyleTitle")) $("txtSaveStyleTitle").value = additional.slice(0, 44).replace(/[,.;:]+$/, "");
     if ($("txtSaveStyleTags")) $("txtSaveStyleTags").value = "";
@@ -902,10 +1130,14 @@
   async function openEditStyleModal(item) {
     if (!item || !item.id) return;
     editingStyleId = item.id;
+    stagedPreviewData = null;
+    stagedPreviewRemoved = false;
+    stagedPreviewExistingUrl = item.has_preview ? (item.preview_url || "") : "";
     if (!allCategories.length) {
       try { await fetchStyleList(); } catch (_) {}
     }
     applyTranslations();
+    refreshSaveModalPreviewUI();
     if ($("txtSaveStyleTitle")) $("txtSaveStyleTitle").value = item.title || "";
     if ($("txtSaveStyleAdditional")) $("txtSaveStyleAdditional").value = item.additional || "";
     if ($("txtSaveStyleNegative")) $("txtSaveStyleNegative").value = item.negative || "";
@@ -950,6 +1182,20 @@
       });
       const data = await res.json();
       if (!res.ok || !data.ok) throw new Error(data.error || tr("toast_save_err"));
+      const savedId = data.entry?.id || editingStyleId;
+      if (savedId && stagedPreviewData) {
+        await fetch("/api/styles/preview", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: savedId, image_data: stagedPreviewData }),
+        }).catch(() => {});
+      } else if (savedId && stagedPreviewRemoved) {
+        await fetch("/api/styles/preview/delete", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: savedId }),
+        }).catch(() => {});
+      }
       closeModal("styleSaveModal");
       await fetchStyleList();
       if ($("styleDbModal")?.style.display !== "none") {
@@ -1056,6 +1302,42 @@
     $("btnStyleSaveCancel")?.addEventListener("click", () => closeModal("styleSaveModal"));
     $("btnStyleSaveConfirm")?.addEventListener("click", saveCurrentStyle);
 
+    $("btnSaveStylePreviewUpload")?.addEventListener("click", () => {
+      $("fileSaveStylePreview")?.click();
+    });
+    $("fileSaveStylePreview")?.addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      e.target.value = "";
+      if (!file) return;
+      try {
+        stagedPreviewData = await readFileAsDataUrl(file);
+        stagedPreviewRemoved = false;
+        refreshSaveModalPreviewUI();
+      } catch (_) {
+        toast(tr("preview_err_toast"), "error");
+      }
+    });
+    $("btnSaveStylePreviewCurrent")?.addEventListener("click", async () => {
+      const dataUrl = await grabCurrentStudioImageDataUrl();
+      if (!dataUrl) {
+        toast(tr("preview_no_current"), "info", 2800);
+        return;
+      }
+      stagedPreviewData = dataUrl;
+      stagedPreviewRemoved = false;
+      refreshSaveModalPreviewUI();
+    });
+    $("btnSaveStylePreviewRemove")?.addEventListener("click", () => {
+      stagedPreviewData = null;
+      stagedPreviewRemoved = true;
+      refreshSaveModalPreviewUI();
+    });
+    $("imgSaveStylePreview")?.addEventListener("click", () => {
+      const img = $("imgSaveStylePreview");
+      if (img?.src) openPreviewLightbox(img.src, $("txtSaveStyleTitle")?.value || "");
+    });
+    $("btnStylePreviewLightboxClose")?.addEventListener("click", () => closeModal("stylePreviewLightbox"));
+
     $("txtStyleDbSearch")?.addEventListener("input", renderStyleList);
     $("selStyleDbCategory")?.addEventListener("change", renderStyleList);
 
@@ -1082,7 +1364,7 @@
       window.location.href = "/api/styles/export";
     });
 
-    for (const modalId of ["styleDbModal", "styleSaveModal", "styleAiPickModal"]) {
+    for (const modalId of ["styleDbModal", "styleSaveModal", "styleAiPickModal", "stylePreviewLightbox"]) {
       $(modalId)?.addEventListener("click", (e) => {
         if (e.target && e.target.id === modalId) closeModal(modalId);
       });

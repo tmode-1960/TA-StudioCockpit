@@ -9,6 +9,7 @@ Provides:
 
 from __future__ import annotations
 
+import base64
 import csv
 import glob
 import io
@@ -21,6 +22,12 @@ import time
 import urllib.parse
 import uuid
 from typing import Any, Callable
+
+try:
+    from PIL import Image, ImageOps
+except Exception:  # pragma: no cover
+    Image = None
+    ImageOps = None
 
 DATA_ROOT = ""
 BUNDLE_DIR = ""
@@ -38,6 +45,7 @@ def init_module(
     BUNDLE_DIR = bundle_dir
     _LLM_CALL_FN = llm_call_fn
     os.makedirs(_packs_dir(), exist_ok=True)
+    os.makedirs(_previews_dir(), exist_ok=True)
 
 
 def _data_dir() -> str:
@@ -46,6 +54,94 @@ def _data_dir() -> str:
 
 def _packs_dir() -> str:
     return os.path.join(_data_dir(), "style_packs")
+
+
+def _previews_dir() -> str:
+    return os.path.join(_data_dir(), "style_previews")
+
+
+def _safe_preview_id(entry_id: str) -> str:
+    s = str(entry_id or "").strip()
+    if not s or not re.fullmatch(r"[A-Za-z0-9_-]{1,80}", s):
+        return ""
+    return s
+
+
+def _preview_path(entry_id: str) -> str:
+    sid = _safe_preview_id(entry_id)
+    if not sid:
+        return ""
+    return os.path.join(_previews_dir(), f"{sid}.webp")
+
+
+def _decode_image_data(image_data: str) -> bytes | None:
+    s = str(image_data or "").strip()
+    if not s:
+        return None
+    if "," in s and s.lower().startswith("data:"):
+        s = s.split(",", 1)[1].strip()
+    try:
+        raw = base64.b64decode(s, validate=False)
+    except Exception:
+        return None
+    if not raw or len(raw) > 12 * 1024 * 1024:
+        return None
+    return raw
+
+
+def _save_preview_bytes(entry_id: str, raw_bytes: bytes) -> bool:
+    path = _preview_path(entry_id)
+    if not path or not raw_bytes:
+        return False
+    os.makedirs(_previews_dir(), exist_ok=True)
+    tmp = f"{path}.{os.getpid()}.tmp"
+    try:
+        if Image is not None:
+            with Image.open(io.BytesIO(raw_bytes)) as img:
+                if ImageOps is not None:
+                    img = ImageOps.exif_transpose(img)
+                if img.mode not in ("RGB", "RGBA"):
+                    img = img.convert("RGBA" if "A" in img.getbands() else "RGB")
+                img.thumbnail((512, 512), Image.Resampling.LANCZOS)
+                img.save(tmp, format="WEBP", quality=84, method=4)
+        else:
+            with open(tmp, "wb") as f:
+                f.write(raw_bytes)
+        os.replace(tmp, path)
+        return True
+    except Exception:
+        try:
+            if os.path.exists(tmp):
+                os.remove(tmp)
+        except Exception:
+            pass
+        return False
+
+
+def _delete_preview_file(entry_id: str) -> bool:
+    path = _preview_path(entry_id)
+    if not path or not os.path.exists(path):
+        return False
+    try:
+        os.remove(path)
+        return True
+    except Exception:
+        return False
+
+
+def _attach_preview_meta(entry: dict) -> dict:
+    p = _preview_path(entry.get("id", ""))
+    if p and os.path.exists(p):
+        try:
+            mtime = int(os.path.getmtime(p))
+        except Exception:
+            mtime = 0
+        entry["has_preview"] = True
+        entry["preview_url"] = f"/api/styles/preview/{urllib.parse.quote(entry['id'])}?t={mtime}"
+    else:
+        entry["has_preview"] = False
+        entry["preview_url"] = ""
+    return entry
 
 
 def _user_styles_path() -> str:
@@ -151,6 +247,7 @@ def load_all_styles() -> dict:
         e = _normalize_entry(raw, default_source="user")
         if e and e["id"] not in seen_ids:
             e["is_favorite"] = e["id"] in fav_set
+            _attach_preview_meta(e)
             seen_ids.add(e["id"])
             _add_cat(e["category"])
             user_entries.append(e)
@@ -171,6 +268,7 @@ def load_all_styles() -> dict:
             e = _normalize_entry(raw, default_source=f"pack:{pack_name}")
             if e and e["id"] not in seen_ids:
                 e["is_favorite"] = e["id"] in fav_set
+                _attach_preview_meta(e)
                 seen_ids.add(e["id"])
                 _add_cat(e["category"])
                 entries.append(e)
@@ -220,9 +318,42 @@ def handle_get(handler: Any, path: str, parsed: urllib.parse.ParseResult) -> boo
         handler.send_json(random.choice(pool))
         return True
 
+    if path.startswith("/api/styles/preview/"):
+        raw_id = urllib.parse.unquote(path[len("/api/styles/preview/"):]).strip()
+        p = _preview_path(raw_id)
+        if not p or not os.path.exists(p):
+            handler.send_json({"error": "Vorschau nicht gefunden."}, status=404)
+            return True
+        try:
+            with open(p, "rb") as f:
+                body = f.read()
+            handler.send_response(200)
+            handler.send_header("Content-Type", "image/webp")
+            handler.send_header("Cache-Control", "public, max-age=3600")
+            handler.send_header("Content-Length", str(len(body)))
+            handler.end_headers()
+            handler.wfile.write(body)
+        except Exception as exc:
+            handler.send_json({"error": str(exc)}, status=500)
+        return True
+
     if path == "/api/styles/export":
         store = _load_user_store()
-        payload = {"version": 1, "styles": store.get("styles", [])}
+        exported_styles = []
+        for raw in store.get("styles", []):
+            if not isinstance(raw, dict):
+                continue
+            item = dict(raw)
+            p = _preview_path(item.get("id", ""))
+            if p and os.path.exists(p):
+                try:
+                    with open(p, "rb") as f:
+                        b64 = base64.b64encode(f.read()).decode("ascii")
+                    item["preview_base64"] = f"data:image/webp;base64,{b64}"
+                except Exception:
+                    pass
+            exported_styles.append(item)
+        payload = {"version": 2, "styles": exported_styles}
         body = json.dumps(payload, ensure_ascii=False, indent=2).encode("utf-8")
         handler.send_response(200)
         handler.send_header("Content-Type", "application/json; charset=utf-8")
@@ -291,7 +422,33 @@ def handle_post(handler: Any, path: str, parsed: urllib.parse.ParseResult, post_
         store["styles"] = [s for s in (store.get("styles") or []) if not (isinstance(s, dict) and s.get("id") == entry_id)]
         store["favorites"] = [fid for fid in (store.get("favorites") or []) if fid != entry_id]
         _save_user_store(store)
+        _delete_preview_file(entry_id)
         handler.send_json({"ok": True, "deleted": before - len(store["styles"])})
+        return True
+
+    if path == "/api/styles/preview":
+        entry_id = _safe_preview_id(payload.get("id") or "")
+        if not entry_id:
+            handler.send_json({"error": "Ungültige Style-ID."}, status=400)
+            return True
+        raw_bytes = _decode_image_data(payload.get("image_data") or "")
+        if not raw_bytes:
+            handler.send_json({"error": "Ungültige oder zu große Bilddaten (max. 12 MB)."}, status=400)
+            return True
+        if not _save_preview_bytes(entry_id, raw_bytes):
+            handler.send_json({"error": "Vorschau konnte nicht gespeichert werden."}, status=500)
+            return True
+        meta = _attach_preview_meta({"id": entry_id})
+        handler.send_json({"ok": True, "id": entry_id, "has_preview": meta["has_preview"], "preview_url": meta["preview_url"]})
+        return True
+
+    if path == "/api/styles/preview/delete":
+        entry_id = _safe_preview_id(payload.get("id") or "")
+        if not entry_id:
+            handler.send_json({"error": "Ungültige Style-ID."}, status=400)
+            return True
+        deleted = _delete_preview_file(entry_id)
+        handler.send_json({"ok": True, "id": entry_id, "deleted": deleted})
         return True
 
     if path == "/api/styles/favorite":
@@ -388,6 +545,11 @@ def handle_post(handler: Any, path: str, parsed: urllib.parse.ParseResult, post_
             existing_texts.add(key)
             norm["id"] = f"user_style_{uuid.uuid4().hex[:10]}"
             norm["created_at"] = now_ts
+            preview_b64 = row.get("preview_base64") or row.get("preview") or ""
+            if isinstance(preview_b64, str) and preview_b64.strip():
+                raw_img = _decode_image_data(preview_b64)
+                if raw_img:
+                    _save_preview_bytes(norm["id"], raw_img)
             user_styles.insert(0, norm)
             added += 1
 

@@ -2,6 +2,17 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.61] – 2026-12-22
+### Image Studio — Custom Style Preview Images & Compact SVG Icon Toolbar
+- **Custom Style Preview Storage & API (`modules/style_library.py`):**
+  - Added per-style WebP preview storage under `data/style_previews/<id>.webp` (EXIF-transposed, resized to max 512×512, quality 84, atomic writes) with strict safe-ID validation to prevent path traversal.
+  - Added `GET /api/styles/preview/<id>`, `POST /api/styles/preview`, and `POST /api/styles/preview/delete`, plus automatic preview file cleanup when deleting a custom style.
+  - Embedded optional preview images as `preview_base64` data URIs in `/api/styles/export` (v2) and automatically restored them during JSON import in `/api/styles/import`.
+  - Built-in Fooocus styles remain untouched with zero extra repository/release bloat or empty placeholders.
+- **Compact Preview UI & Lightbox (`web/index.html`, `web/style_library.js`, `web/style.css`):**
+  - Rendered lazy-loaded `82×82 px` thumbnails on style cards that have a preview image, with click-to-enlarge lightbox (`#stylePreviewLightbox`).
+  - Added a compact monochrome outline-SVG pill toolbar (matching the Studio viewer toolbar) on custom style cards and in the Save/Edit Style modal for **Upload preview image**, **Use current Studio image**, **Remove preview image**, **Edit**, and **Delete** (with full DE/EN translations).
+
 ## [v4.60] – 2026-12-22
 ### VideoMaker — BExplains RefPacks `picture` Role & `<Reference n>` Tag Alignment
 - **RefPacks Role & Prompt Tag Alignment (`modules/video_comfy.py`, `web/video_module.js`):**

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>thomo.ART StudioCockpit v4.60 (FLEXMOD Edition)</title>
+  <title>thomo.ART StudioCockpit v4.61 (FLEXMOD Edition)</title>
   <link rel="icon" type="image/png" href="/logo.png?v=1.45">
   <link rel="icon" href="/favicon.ico?v=1.45">
   <script>
@@ -24,7 +24,7 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="/style.css?v=0.78">
+  <link rel="stylesheet" href="/style.css?v=0.79">
 </head>
 <body>
 
@@ -4710,12 +4710,40 @@
           <div class="field-label"><span id="lblSaveStyleTags">Tags (comma-separated, optional)</span></div>
           <input type="text" id="txtSaveStyleTags" placeholder="e.g. film, moody, 35mm">
         </div>
+        <div class="field-group">
+          <div class="field-label"><span id="lblSaveStylePreview">Preview image (optional)</span></div>
+          <div class="style-save-preview-row">
+            <img id="imgSaveStylePreview" class="style-save-preview-thumb" src="" alt="" style="display:none;">
+            <div class="style-icon-pill" role="group">
+              <button type="button" class="style-icon-btn" id="btnSaveStylePreviewUpload" title="Upload preview image" aria-label="Upload preview image">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              </button>
+              <button type="button" class="style-icon-btn" id="btnSaveStylePreviewCurrent" title="Use current Studio image" aria-label="Use current Studio image">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+              </button>
+              <button type="button" class="style-icon-btn is-danger" id="btnSaveStylePreviewRemove" title="Remove preview image" aria-label="Remove preview image" style="display:none;">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+              </button>
+            </div>
+            <span id="txtSaveStylePreviewStatus" class="style-save-preview-status"></span>
+            <input type="file" id="fileSaveStylePreview" accept="image/png,image/jpeg,image/webp,image/gif" style="display:none;">
+          </div>
+        </div>
         <div id="saveStylePreviewInfo" style="font-size:11px; color:var(--text-muted); line-height:1.4;"></div>
       </div>
       <div class="modal-footer" style="display:flex; justify-content:flex-end; gap:8px;">
         <button type="button" class="btn-action" id="btnStyleSaveCancel">Cancel</button>
         <button type="button" class="btn-action btn-accent" id="btnStyleSaveConfirm" style="font-weight:600;">💾 Save</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Style Preview Lightbox -->
+  <div class="modal-overlay" id="stylePreviewLightbox" style="display:none; z-index:1200;">
+    <div class="style-preview-lightbox-inner">
+      <button type="button" class="modal-close style-preview-lightbox-close" id="btnStylePreviewLightboxClose">✕</button>
+      <img id="imgStylePreviewLightbox" src="" alt="">
+      <div id="txtStylePreviewLightboxTitle" class="style-preview-lightbox-title"></div>
     </div>
   </div>
 
@@ -4817,12 +4845,12 @@
   <!-- Toast Notification Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="/app.js?v=4.60"></script>
+  <script src="/app.js?v=4.61"></script>
   <script src="/gif_module.js?v=0.79"></script>
   <script src="/gallery_module.js?v=6"></script>
   <script src="/video_module.js?v=1.00"></script>
   <script src="/prompt_library.js?v=1.02"></script>
-  <script src="/style_library.js?v=1.02"></script>
+  <script src="/style_library.js?v=1.03"></script>
   <script src="/models_module.js?v=1.00"></script>
   <!-- HuggingFace Model Downloader Modal -->
   <div id="modelDownloaderModal" style="display:none; position:fixed; inset:0; z-index:9999; background:rgba(0,0,0,0.72); backdrop-filter:blur(8px); align-items:center; justify-content:center; padding:20px;">

@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v4.60 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.61 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -200,6 +200,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v4.61:**
+  * **Image Studio — Custom Style Preview Images & Compact SVG Icon Toolbar (`modules/style_library.py`, `web/index.html`, `web/style_library.js`, `web/style.css`):** Added optional WebP preview images (`data/style_previews/<id>.webp`, max 512×512) for custom styles with `GET /api/styles/preview/<id>`, `POST /api/styles/preview`, `POST /api/styles/preview/delete`, automatic cleanup on delete, and full round-trip support in JSON **Export** (`preview_base64`, v2) and **Import**. Cards with a preview show a lazy-loaded `82×82 px` click-to-enlarge lightbox thumbnail (built-in styles stay compact with no placeholder). Added a compact outline-SVG pill toolbar on custom style cards and in the Save/Edit modal for **Upload**, **Use current Studio image**, **Remove preview**, **Edit**, and **Delete** (DE/EN).
+
 * **v4.60:**
   * **VideoMaker — BExplains RefPacks `picture` Role & `<Reference n>` Tag Alignment (`modules/video_comfy.py`, `web/video_module.js`):** Added the `picture` role (`<Picture n>`) to `valid_roles`, `REFPACK_ROLES`, and `REFPACK_TAG_PREFIX`, and updated the `reference` role label and quick-chip prefix to `<Reference n>`. Automatically checks `/object_info/BExplainsAddRefPack` so older `BExplains_RefPacks` versions (≤ 1.4.1) hide `picture`, keep `Reference (<Picture n>)` labels/chips, and safely fall back to `reference`.
 
@@ -215,11 +218,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
   * **MusicMaker — Drag & Drop Song Import into History (`modules/music_maker/music_service.py`, `web/music/index.html`, `web/music/style.css`, `web/music/app.js`, `web/music/i18n.js`):** Added `POST /api/music/history/import` and a drag-and-drop / click-to-browse zone in the **History** tab to re-import `.flac`, `.mp3`, `.wav`, `.ogg`, `.opus`, and `.m4a` files (supporting multiple files at once). For Plenio `.flac` files, embedded `plenio.record/1` metadata (`PLNO` block) is automatically restored (**title**, **style**, **lyrics**, **artwork prompt**, and **score**) so **Load into editor** brings back all original fields immediately.
   * **MusicMaker — ACE Flash Song Title Filename Prefix (`modules/music_maker/music_service.py`):** Used the sanitized song title instead of hardcoded `ace-song` for the `SaveAudioAdvanced` `filename_prefix` (falling back to `ace-song` when empty), so ACE Flash audio and `.srt` files use the song's name.
 
+<details>
+<summary>Older releases (v1.21 – v4.56)</summary>
+
 * **v4.56:**
   * **Models Manager — Add MiniMax Music 3 Downloads (`server.py`):** Added the **MiniMax Music 3 (Plenio 2.0 / MusicMaker)** card to **Models → MusicMaker** with 1-click Hugging Face downloads and target folders for `minimax_music3_dit_fp16.safetensors` (`diffusion_models`), `minimax_music3_text_encoder_pruned_int8_convrot.safetensors` (`text_encoders`), and `minimax_music3_dav.safetensors` (`vae`).
-
-<details>
-<summary>Older releases (v1.21 – v4.55)</summary>
 
 * **v4.55 (Summary since v4.52: v4.53 – v4.55):**
   * **Fix — MusicMaker UI Without Plenio (`web/music/app.js`):** Scoped `#tabs button` handlers and `showTab()` to `[data-tab]` (with `if (!name) return;`) so clicking the embedded **Settings (`⚙️`)** button no longer blanks out the **Song Sheet** panel; showed **Studio Tools** (`#plenio2Card`) whenever Plenio or `ACE Flash` is available (with an amber `Plenio missing` badge if Plenio is not installed); and prevented `refreshStatus()` from rebuilding `#briefForm` every 6 seconds on fallback options so **Template** and **Genre** dropdowns stay open.
