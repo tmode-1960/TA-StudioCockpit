@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>thomo.ART StudioCockpit v4.63 (FLEXMOD Edition)</title>
+  <title>thomo.ART StudioCockpit v4.64 (FLEXMOD Edition)</title>
   <link rel="icon" type="image/png" href="/logo.png?v=1.45">
   <link rel="icon" href="/favicon.ico?v=1.45">
   <script>
@@ -1860,6 +1860,22 @@
           <div id="vm_obvpmTipLine">💡 Tipp: 8 s Extend liefert ~6,4 s neues Material (ideal für 11–16 Wörter Dialog). Quell-Clips &amp; .mctx bleiben für Resume/Export im ComfyUI-Output erhalten.</div>
         </div>
       </div>
+
+      <!-- Projektweite BExplains RefPacks (Charakter, Outfit, Style) -->
+      <details id="vm_storyboardRefPacksDetails" style="margin:6px 0 8px 0; background:var(--panel2); border:1px solid var(--line); border-radius:8px; padding:8px 12px;">
+        <summary style="cursor:pointer; font-size:12px; font-weight:600; color:var(--accent); display:flex; align-items:center; justify-content:space-between; gap:8px;">
+          <span data-video-i18n="sbRefPacksHeading">🧩 RefPacks (Projektweit — Charakter, Outfit, Style)</span>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span id="vm_storyboardRefPacksCountBadge" style="font-size:11px; color:var(--mute); font-weight:400;"></span>
+            <button type="button" class="card-help-btn" data-help-target="helpStoryboardRefPacks" onclick="event.preventDefault();" data-video-i18n-title="helpBtnTitle" title="Hilfe zu diesem Bereich ein-/ausblenden" aria-expanded="false" aria-controls="helpStoryboardRefPacks">?</button>
+          </div>
+        </summary>
+        <div id="vm_storyboardRefPacksBody" style="margin-top:10px; padding-top:8px; border-top:1px solid rgba(255,255,255,0.06);"></div>
+        <div class="h3-chip-row" style="margin-top:8px; margin-bottom:0;">
+          <span id="vm_storyboardRefPackChips" class="h3-refpack-chips"></span>
+        </div>
+      </details>
+      <div class="card-help-box" id="helpStoryboardRefPacks" hidden data-video-i18n-html="sbHelpRefPacksHtml" style="margin:0 0 8px 0;"></div>
 
       <!-- Storyboard Render Progress Bar (legacy hidden container) -->
       <div id="vm_storyboardProgressBox" style="display:none;">
@@ -4845,7 +4861,7 @@
   <!-- Toast Notification Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="/app.js?v=4.63"></script>
+  <script src="/app.js?v=4.64"></script>
   <script src="/gif_module.js?v=0.79"></script>
   <script src="/gallery_module.js?v=6"></script>
   <script src="/video_module.js?v=1.00"></script>

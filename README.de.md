@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v4.63 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.64 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -200,6 +200,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v4.64:**
+  * **VideoMaker — Projektweite BExplains RefPacks & `<Character n>`-Chips im Storyboard Director (`web/index.html`, `web/video_module.js`, `modules/video_maker.py`, `modules/video_comfy.py`):** Einklappbares projektweites **RefPacks**-Panel und klickbare `<Character n>`- / Rollen-Chips direkt unter jedem Szenen-Prompt im Storyboard Director ergänzt (gespeichert im UI-State & in `.tav.json`-Projektdateien). Aktive RefPacks funktionieren nun im **Einzelszenen-Render**, im **kompletten Storyboard-Render** (Szenen einzeln via `render_scene` + `concat_segments` bei aktiven RefPacks; sonst unverändert `NGH3Director`) und in der **OBVPM-Latent-Kette**.
+
 * **v4.63:**
   * **Image Studio — Fix: Vorschaubilder beim Import bereits vorhandener Styles wiederherstellen (`modules/style_library.py`):** Beim Import einer JSON-Exportdatei mit Styles, die lokal bereits existieren, überspringt `POST /api/styles/import` weiterhin das Duplikat, speichert ein mitgeliefertes `preview_base64`-Bild jetzt aber unter der vorhandenen Style-ID (inkl. Zähler in `previews_restored`).
 
@@ -212,13 +215,13 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v4.60:**
   * **VideoMaker — BExplains RefPacks `picture`-Rolle & `<Reference n>`-Tags (`modules/video_comfy.py`, `web/video_module.js`):** Rolle `picture` (`<Picture n>`) in `valid_roles`, `REFPACK_ROLES` und `REFPACK_TAG_PREFIX` ergänzt und Label sowie Quick-Chip-Präfix von `reference` auf `<Reference n>` umgestellt. Prüft automatisch `/object_info/BExplainsAddRefPack`, sodass ältere `BExplains_RefPacks`-Versionen (≤ 1.4.1) `picture` ausblenden, `Reference (<Picture n>)`-Labels/Chips behalten und im Backend sicher auf `reference` zurückfallen.
 
+<details>
+<summary>Ältere Releases (v1.21 – v4.59)</summary>
+
 * **v4.59:**
   * **VideoMaker — MiniMax H3 Two-Pass Workflow (`modules/video_comfy.py`, `modules/video_maker.py`, `web/video_module.js`, `web/index.html`, `tests/test_h3_twopass.py`):** H3-Two-Pass-Workflow (`Draft → Finalize / Redecode`) mit nebeneinanderliegendem RefPacks-/Two-Pass-Layout in Quick Clip, Morph und Long Clip sowie optionalem Fast Draft (480p + Turbo, standardmäßig aus) gemerged. Trennt bzw. verkettet kombinierte AV-`NestedTensor`-Latents korrekt per `LTXVSeparateAVLatent` / `LTXVConcatAVLatent` um `SaveLatent` / `LoadLatent`.
   * **VideoMaker — Long-Clip-UI aufgeräumt (`web/index.html`, `web/video_module.js`):** Redundante Checkbox `Enable Turbo Sampling` (`vm_chkLongTurbo`) und deren Zwei-Wege-Sync in Long Clip entfernt; Long Clip liest `isTurboMode()` / `getTurboMode()` jetzt direkt aus dem globalen Seitenleisten-Dropdown (`Pika H3 Flex (6 Steps)` bleibt erhalten).
   * **OBVPM- & H3-Two-Pass-Ausgabeordner (`modules/video_comfy.py`, `modules/video_maker.py`, `modules/gallery_indexer.py`, `server.py`):** Neue OBVPM-Projekte werden unter `_obvpm/<projekt>` im ComfyUI-Output-Ordner gruppiert (bestehende Top-Level-Ordner funktionieren weiter für Resume/Export). `_obvpm` und `tA_H3TwoPass` sind sowohl in `gallery_indexer.py` als auch im Galerie-Strip-Scanner in `server.py` ausgeschlossen, damit VHS-Vorschaubilder nicht mehr zwischen generierten Bildern auftauchen.
-
-<details>
-<summary>Ältere Releases (v1.21 – v4.58)</summary>
 
 * **v4.58:**
   * **VideoMaker — Live-Renderbalken für einzelne Storyboard-Szenen (`modules/video_maker.py`, `web/video_module.js`):** `POST /api/video/render_scene` in `active_job` samt `progress_callback` / `cancel_check` eingebunden (synchroner Antwortvertrag bleibt erhalten) und `renderSingleScene()` an `beginVmButtonProgress()` + `/api/video/jobs/active`-Polling angebunden, sodass auch beim Rendern einzelner Szenen im Storyboard Fortschrittsbalken, Prozentzahl, Laufzeit, Phase und **Aktion abbrechen**-Button angezeigt werden.

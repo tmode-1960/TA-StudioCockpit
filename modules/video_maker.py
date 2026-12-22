@@ -2122,9 +2122,10 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
         active_job["duration_formatted"] = ""
 
         plato_key = str(body.get("plato_key", "") or "").strip()
+        refpacks = body.get("refpacks") or []
         t = threading.Thread(
             target=_render_storyboard_worker,
-            args=(scenes, resolution, fps, seed, auto_upscale, bgm_path, engine, title, music_style, turbo, lut, upscale_engine, upscale_target, plato_key),
+            args=(scenes, resolution, fps, seed, auto_upscale, bgm_path, engine, title, music_style, turbo, lut, upscale_engine, upscale_target, plato_key, refpacks),
             daemon=True,
         )
         t.start()
@@ -2196,6 +2197,7 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
         master_audio_file = str(body.get("master_audio_file") or "").strip()
         master_audio_start = max(0.0, float(body.get("master_audio_start") or 0.0))
         master_audio_replace_final = bool(body.get("master_audio_replace_final", True))
+        refpacks = body.get("refpacks") or []
 
         existing_seq: List[str] = []
         start_index = 0
@@ -2254,6 +2256,7 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
                 "master_audio_file": master_audio_file,
                 "master_audio_start": master_audio_start,
                 "master_audio_replace_final": master_audio_replace_final,
+                "refpacks": refpacks,
             },
             daemon=True,
         ).start()
@@ -3903,6 +3906,7 @@ def _render_storyboard_worker(
     upscale_engine: str = "ffmpeg",
     upscale_target: str = "1080p",
     plato_key: str = "",
+    refpacks: Optional[List[dict]] = None,
 ):
     global active_job
     lut_path = resolve_lut_file(lut)
@@ -3942,31 +3946,108 @@ def _render_storyboard_worker(
                     sc_copy["last_frame"] = resolve_image_file(sc.get("last_frame"))
                 resolved_scenes.append(sc_copy)
 
-            def comfy_progress(pct, msg):
-                if active_job.get("cancel_requested"):
-                    raise InterruptedError("Generierung wurde vom Benutzer abgebrochen.")
-                active_job["progress_pct"] = min(95, pct)
-                active_job["elapsed_sec"] = round(time.time() - t_start, 1)
-                active_job["stage"] = f"MiniMax H3 Diffusion: {msg}"
+            has_refpacks = bool(refpacks) or any(bool(sc.get("refpacks")) for sc in resolved_scenes)
+            if has_refpacks:
+                # Per-scene rendering via render_scene() so BExplains RefPacks (<Character n>, <Outfit n>, ...)
+                # are attached properly (NGH3Director only accepts NGContextImage nodes).
+                rendered_clips = []
+                prev_video_path = None
+                total_sc = len(resolved_scenes)
+                for idx, sc in enumerate(resolved_scenes):
+                    if active_job.get("cancel_requested"):
+                        raise InterruptedError("Generierung wurde vom Benutzer abgebrochen.")
+                    active_job["current_segment"] = idx + 1
+                    base_pct = int((idx / max(1, total_sc)) * 88)
+                    active_job["progress_pct"] = base_pct
+                    active_job["elapsed_sec"] = round(time.time() - t_start, 1)
+                    active_job["stage"] = f"Szene {idx + 1}/{total_sc} (RefPacks) wird gerendert..."
 
-            ok, out_path = _get_comfy().render_storyboard_ai(
-                scenes=resolved_scenes,
-                resolution=resolution,
-                fps=fps,
-                seed=seed,
-                dest_path=film_path,
-                music_style=music_style,
-                turbo=turbo,
-                plato_key=plato_key,
-                progress_callback=comfy_progress,
-                cancel_check=lambda: bool(active_job.get("cancel_requested")),
-            )
+                    ff_path = sc.get("first_frame")
+                    if sc.get("from_prev") and prev_video_path and os.path.isfile(prev_video_path):
+                        ext_path = os.path.join(UPLOADS_DIR, f"auto_prev_frame_rp_scene_{idx + 1}.png")
+                        ok_ext, _ = extract_last_frame(prev_video_path, ext_path)
+                        if ok_ext and os.path.isfile(ext_path):
+                            ff_path = ext_path
+
+                    sc_refpacks = sc.get("refpacks") if isinstance(sc.get("refpacks"), list) and sc.get("refpacks") else (refpacks or [])
+                    clip_name = f"sb_rp_scene_{idx + 1}_{int(time.time())}.mp4"
+                    clip_path = os.path.join(get_output_dir(), clip_name)
+
+                    def _sc_rp_progress(sub_pct, sub_msg, _idx=idx, _base=base_pct, _tot=total_sc):
+                        if active_job.get("cancel_requested"):
+                            raise InterruptedError("Generierung wurde vom Benutzer abgebrochen.")
+                        span = max(1, int(88 / max(1, _tot)))
+                        mapped = min(90, _base + int((float(sub_pct or 0) / 100.0) * span))
+                        active_job["progress_pct"] = mapped
+                        active_job["elapsed_sec"] = round(time.time() - t_start, 1)
+                        active_job["stage"] = f"Szene {_idx + 1}/{_tot} (RefPacks): {sub_msg}"
+
+                    sc_ok, sc_out = _get_comfy().render_scene(
+                        prompt=sc.get("prompt", "") or f"Cinematic shot {idx + 1}",
+                        duration=float(sc.get("duration", 4.0)),
+                        fps=fps,
+                        resolution=resolution,
+                        seed=int(seed) + idx,
+                        dest_path=clip_path,
+                        first_frame_path=ff_path,
+                        last_frame_path=sc.get("last_frame"),
+                        dialogue=sc.get("dialogue", ""),
+                        dialogue_lang=sc.get("dialogue_lang", "German"),
+                        camera_preset=sc.get("camera_preset", ""),
+                        subject_name=sc.get("subject_name", ""),
+                        music_style=music_style,
+                        turbo=turbo,
+                        refpacks=sc_refpacks,
+                        plato_key=plato_key,
+                        image_mode=str(sc.get("image_mode") or "first_frame").strip().lower(),
+                        progress_callback=_sc_rp_progress,
+                        cancel_check=lambda: bool(active_job.get("cancel_requested")),
+                    )
+                    if not sc_ok:
+                        raise Exception(f"Szene {idx + 1} fehlgeschlagen: {sc_out}")
+                    rendered_clips.append(sc_out)
+                    prev_video_path = sc_out
+
+                active_job["stage"] = "Füge RefPack-Szenen zusammen..."
+                active_job["progress_pct"] = 92
+                use_ai_upscale = auto_upscale and upscale_engine in ("seedvr2", "relayvsr")
+                ok_s, msg = concat_segments(
+                    rendered_clips,
+                    film_path,
+                    upscale_1080p=(auto_upscale and not use_ai_upscale),
+                    bgm_path=bgm_path if bgm_path and os.path.isfile(bgm_path) else None,
+                    lut_path=lut_path,
+                    upscale_target=upscale_target,
+                )
+                if not ok_s:
+                    raise Exception(f"Fehler beim Zusammenfügen der RefPack-Szenen: {msg}")
+                ok, out_path = True, film_path
+            else:
+                def comfy_progress(pct, msg):
+                    if active_job.get("cancel_requested"):
+                        raise InterruptedError("Generierung wurde vom Benutzer abgebrochen.")
+                    active_job["progress_pct"] = min(95, pct)
+                    active_job["elapsed_sec"] = round(time.time() - t_start, 1)
+                    active_job["stage"] = f"MiniMax H3 Diffusion: {msg}"
+
+                ok, out_path = _get_comfy().render_storyboard_ai(
+                    scenes=resolved_scenes,
+                    resolution=resolution,
+                    fps=fps,
+                    seed=seed,
+                    dest_path=film_path,
+                    music_style=music_style,
+                    turbo=turbo,
+                    plato_key=plato_key,
+                    progress_callback=comfy_progress,
+                    cancel_check=lambda: bool(active_job.get("cancel_requested")),
+                )
 
             if not ok:
                 raise Exception(out_path)
 
             use_ai_upscale = auto_upscale and upscale_engine in ("seedvr2", "relayvsr")
-            if (auto_upscale and not use_ai_upscale) or (bgm_path and os.path.isfile(bgm_path)) or lut_path:
+            if (not has_refpacks) and ((auto_upscale and not use_ai_upscale) or (bgm_path and os.path.isfile(bgm_path)) or lut_path):
                 active_job["stage"] = "Post-Processing Film..."
                 final_film = os.path.join(get_output_dir(), f"final_{film_name}")
                 ok_s, msg = concat_segments(
@@ -4698,6 +4779,7 @@ def _render_obvpm_chain_worker(
     master_audio_file: str = "",
     master_audio_start: float = 0.0,
     master_audio_replace_final: bool = True,
+    refpacks: Optional[List[dict]] = None,
 ):
     global active_job
     t_start = time.time()
@@ -4788,6 +4870,7 @@ def _render_obvpm_chain_worker(
             image_mode=first_scene_mode,
             crf=crf,
             configured_comfy_dir=comfy_cfg_dir,
+            refpacks=refpacks,
             sequence_save_cb=_seq_cb,
             progress_callback=_progress_cb,
             cancel_check=lambda: bool(active_job.get("cancel_requested")),

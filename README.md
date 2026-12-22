@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v4.63 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.64 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -200,6 +200,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v4.64:**
+  * **VideoMaker — Project-Wide BExplains RefPacks & `<Character n>` Chips in Storyboard Director (`web/index.html`, `web/video_module.js`, `modules/video_maker.py`, `modules/video_comfy.py`):** Added a collapsible project-wide **RefPacks** panel and clickable `<Character n>` / role chips directly under every scene prompt in the Storyboard Director (persisted in UI state & `.tav.json` project files). Active RefPacks now work in **Single Scene Render**, **Full Storyboard Render** (per-scene `render_scene` + `concat_segments` when RefPacks are active; unchanged `NGH3Director` otherwise), and **OBVPM Latent Chain**.
+
 * **v4.63:**
   * **Image Studio — Fix Preview Image Restore for Existing Styles on Import (`modules/style_library.py`):** When importing a JSON export containing styles that already exist locally, `POST /api/styles/import` now restores their embedded `preview_base64` image onto the existing style ID (without creating duplicates) and includes it in `previews_restored`.
 
@@ -212,13 +215,13 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v4.60:**
   * **VideoMaker — BExplains RefPacks `picture` Role & `<Reference n>` Tag Alignment (`modules/video_comfy.py`, `web/video_module.js`):** Added the `picture` role (`<Picture n>`) to `valid_roles`, `REFPACK_ROLES`, and `REFPACK_TAG_PREFIX`, and updated the `reference` role label and quick-chip prefix to `<Reference n>`. Automatically checks `/object_info/BExplainsAddRefPack` so older `BExplains_RefPacks` versions (≤ 1.4.1) hide `picture`, keep `Reference (<Picture n>)` labels/chips, and safely fall back to `reference`.
 
+<details>
+<summary>Older releases (v1.21 – v4.59)</summary>
+
 * **v4.59:**
   * **VideoMaker — MiniMax H3 Two-Pass Workflow (`modules/video_comfy.py`, `modules/video_maker.py`, `web/video_module.js`, `web/index.html`, `tests/test_h3_twopass.py`):** Merged the H3 Two-Pass workflow (`Draft → Finalize / Redecode`) with side-by-side RefPacks / Two-Pass layout across Quick Clip, Morph, and Long Clip, plus opt-in Fast Draft (480p + Turbo, default off). Properly splits/concats joint AV `NestedTensor` latents via `LTXVSeparateAVLatent` / `LTXVConcatAVLatent` around `SaveLatent` / `LoadLatent`.
   * **VideoMaker — Long Clip UI Cleanup (`web/index.html`, `web/video_module.js`):** Removed the redundant `Enable Turbo Sampling` checkbox (`vm_chkLongTurbo`) and its two-way sync; Long Clip now reads `isTurboMode()` / `getTurboMode()` directly from the global sidebar dropdown (preserving `Pika H3 Flex (6 Steps)`).
   * **OBVPM & H3 Two-Pass Output Organization (`modules/video_comfy.py`, `modules/video_maker.py`, `modules/gallery_indexer.py`, `server.py`):** Grouped new OBVPM projects under `_obvpm/<project>` inside ComfyUI's output directory (keeping legacy top-level folders working for Resume/Export) and excluded `_obvpm` and `tA_H3TwoPass` folders from `gallery_indexer.py` and the Image Studio gallery strip scanner so VHS previews no longer appear among generated images.
-
-<details>
-<summary>Older releases (v1.21 – v4.58)</summary>
 
 * **v4.58:**
   * **VideoMaker — Live Progress Bar for Single-Scene Storyboard Renders (`modules/video_maker.py`, `web/video_module.js`):** Registered `POST /api/video/render_scene` in `active_job` with `progress_callback` / `cancel_check` (keeping its synchronous response) and wired `renderSingleScene()` to `beginVmButtonProgress()` + `/api/video/jobs/active` polling so rendering a single Storyboard scene now shows the live progress bar, percentage, elapsed timer, stage label, and **Cancel Action** button.

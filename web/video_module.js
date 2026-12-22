@@ -187,6 +187,8 @@ const I18N = {
     longHelpFramesHtml: "<p><strong>Start / End Frame &amp; Image Mode</strong></p><ul><li><strong>Start Frame (<code>&lt;Picture 1&gt;</code>):</strong> Optional — leave empty for pure Text-to-Video.</li><li><strong>End Frame (<code>&lt;Picture 2&gt;</code>):</strong> Optional target frame to interpolate motion toward (in I2V) or an extra visual reference (in Ref2V).</li><li><strong>Image Mode — I2V:</strong> Uses the image literally as the opening (and optional closing) frame.</li><li><strong>Image Mode — Ref2V:</strong> Uses the image uncropped as a character/subject reference via <code>MiniMaxH3ReferenceToVideo</code> (ideal for character sheets).</li><li><strong>Image→Prompt / H3 Image:</strong> Analyze the start frame with your LLM or generate a new start frame directly.</li></ul>",
     longHelpDurationHtml: "<p><strong>Video Duration (Seconds)</strong></p><ul><li>Sets the target length of the continuous take (5–60s; quick presets for 10s, 15s, 20s, 30s).</li><li>Longer clips require more VRAM and rendering time. For very long takes, start with 10–15s to test your prompt and motion.</li></ul>",
     longRefPacksHeading: "🧩 RefPacks (Optional — Character, Outfit, Style)",
+    sbRefPacksHeading: "🧩 RefPacks (Project-wide — Character, Outfit, Style)",
+    sbHelpRefPacksHtml: "<p><strong>Project-wide RefPacks (Storyboard Director)</strong></p><ul><li>Load saved <code>.safetensors</code> reference bundles (e.g. multiple characters, outfits, styles) once for the entire storyboard.</li><li>Click any <code>&lt;Character n&gt;</code> chip directly under a scene's prompt to insert the tag at the cursor position.</li><li>When active, RefPacks are sent with <strong>Single Scene Render</strong>, <strong>Full Storyboard Render</strong> (renders each scene with RefPacks and stitches them together), and <strong>OBVPM Latent Chain</strong>.</li><li>While <em>inactive</em>, the standard <code>NGH3Director</code> storyboard workflow is used unchanged.</li></ul>",
     longHelpRefPacksHtml: "<p><strong>RefPacks (Optional Reusable References)</strong></p><ul><li>Saved <code>.safetensors</code> reference bundles for reusing the same <strong>character</strong>, <strong>outfit</strong>, or <strong>style</strong> across multiple clips without re-uploading images.</li><li><strong>Create from Start Frame:</strong> Enter a name and save your current start frame as a new RefPack.</li><li><strong>+ Add:</strong> Pick a saved pack and assign its role (e.g. <code>Character</code>, <code>Outfit</code>, <code>Style</code>).</li><li>Completely optional — while <em>inactive</em>, the standard workflow is used. Requires the optional <code>BExplains_RefPacks</code> and <code>BExplains_H3_RefPacks</code> ComfyUI custom nodes.</li></ul>",
     quickAudioModeAuto: "✨ Auto Sound (Soundscape)",
     quickAudioModeHintAuto: "Automatically selects a matching atmospheric soundscape based on your prompt and mixes it via FFmpeg.",
@@ -657,6 +659,8 @@ const I18N = {
     longHelpFramesHtml: "<p><strong>Start- / Endbild &amp; Bildmodus</strong></p><ul><li><strong>Startbild (<code>&lt;Picture 1&gt;</code>):</strong> Optional — leer lassen für reines Text-to-Video.</li><li><strong>Endbild (<code>&lt;Picture 2&gt;</code>):</strong> Optionales Zielbild für fließende Interpolation (bei I2V) oder zusätzliche visuelle Referenz (bei Ref2V).</li><li><strong>Bildmodus — I2V:</strong> Nutzt das Bild direkt als erstes (und optional letztes) Einzelbild.</li><li><strong>Bildmodus — Ref2V:</strong> Nutzt das Bild unbeschnitten als Charakter-/Motiv-Referenz über <code>MiniMaxH3ReferenceToVideo</code> (ideal für Character Sheets).</li><li><strong>Bild→Prompt / H3 Image:</strong> Analysiert das Startbild per LLM oder generiert direkt ein neues Startbild.</li></ul>",
     longHelpDurationHtml: "<p><strong>Video-Dauer (Sekunden)</strong></p><ul><li>Legt die Ziellänge des durchgehenden Takes fest (5–60s; Schnellwahl für 10s, 15s, 20s, 30s).</li><li>Längere Clips brauchen mehr VRAM und Renderzeit. Zum Testen von Prompt und Bewegung empfiehlt sich der Start mit 10–15s.</li></ul>",
     longRefPacksHeading: "🧩 RefPacks (Optional — Charakter, Outfit, Style)",
+    sbRefPacksHeading: "🧩 RefPacks (Projektweit — Charakter, Outfit, Style)",
+    sbHelpRefPacksHtml: "<p><strong>Projektweite RefPacks (Storyboard Director)</strong></p><ul><li>Lade gespeicherte <code>.safetensors</code>-Referenzen (z. B. mehrere Charaktere, Outfits, Styles) einmal zentral für das gesamte Storyboard.</li><li>Klicke direkt unter dem Prompt einer Szene auf einen <code>&lt;Character n&gt;</code>-Chip, um das Tag an der Cursorposition einzufügen.</li><li>Wenn aktiv, werden die RefPacks beim <strong>Einzelszenen-Render</strong>, beim <strong>kompletten Storyboard-Render</strong> (rendert jede Szene einzeln mit RefPacks und fügt sie zusammen) sowie in der <strong>OBVPM-Latent-Kette</strong> übergeben.</li><li>Solange <em>inaktiv</em>, läuft unverändert der Standard-<code>NGH3Director</code>-Storyboard-Workflow.</li></ul>",
     longHelpRefPacksHtml: "<p><strong>RefPacks (Optionale wiederverwendbare Referenzen)</strong></p><ul><li>Gespeicherte <code>.safetensors</code>-Referenzen, um denselben <strong>Charakter</strong>, dasselbe <strong>Outfit</strong> oder einen <strong>Style</strong> über mehrere Clips hinweg ohne erneuten Bild-Upload wiederzuverwenden.</li><li><strong>Create from Start Frame:</strong> Namen eingeben und das aktuelle Startbild als neues RefPack speichern.</li><li><strong>+ Add:</strong> Gespeichertes Pack wählen und Rolle zuweisen (z. B. <code>Character</code>, <code>Outfit</code>, <code>Style</code>).</li><li>Komplett optional — solange <em>inactive</em> steht, läuft der Standard-Workflow. Benötigt die optionalen ComfyUI-Custom-Nodes <code>BExplains_RefPacks</code> und <code>BExplains_H3_RefPacks</code>.</li></ul>",
     quickAudioModeAuto: "✨ Auto Sound (Soundscape)",
     quickAudioModeHintAuto: "Wählt vollautomatisch eine passende Klangatmosphäre anhand deines Prompts und mischt sie per FFmpeg unter.",
@@ -1269,6 +1273,7 @@ let state = {
     language: "en",
   },
   scenes: JSON.parse(JSON.stringify(DEFAULT_SCENES)),
+  storyboardRefpacks: [],
   obvpmAudio: {
     file: null,
     filename: "",
@@ -1679,6 +1684,7 @@ function collectUiState() {
     aiIdea: vmGetEl("aiIdeaInput")?.value || "",
     bgmPath: vmGetEl("bgmPath")?.value || "",
     scenes: state.scenes,
+    storyboardRefpacks: Array.isArray(state.storyboardRefpacks) ? state.storyboardRefpacks : [],
     obvpmAudio: {
       file: state.obvpmAudio?.file || null,
       filename: state.obvpmAudio?.filename || "",
@@ -2008,6 +2014,11 @@ function restoreUiState(customUi = null) {
       syncImageModeHints("quick");
       state.quickClip.refpacks = Array.isArray(qc.refpacks) ? qc.refpacks : [];
       if (typeof renderRefPacksPanel === "function") renderRefPacksPanel("quick");
+    }
+
+    if (Array.isArray(ui.storyboardRefpacks)) {
+      state.storyboardRefpacks = ui.storyboardRefpacks;
+      if (typeof renderRefPacksPanel === "function") renderRefPacksPanel("storyboard");
     }
 
     // 3b. Long Clip
@@ -3129,7 +3140,10 @@ function renderScenes(skipSave = false) {
         </div>
       </div>
       <div class="field">
-        <textarea rows="8" onchange="updateScenePrompt(${idx}, this.value)">${sc.prompt || ""}</textarea>
+        <textarea id="vm_scenePrompt_${idx}" rows="8" onfocus="window._vmLastFocusedSceneIdx = ${idx}" oninput="state.scenes[${idx}].prompt = this.value" onchange="updateScenePrompt(${idx}, this.value)">${sc.prompt || ""}</textarea>
+        <div class="h3-chip-row scene-refpack-chip-row" data-scene-idx="${idx}" style="margin-top:4px; margin-bottom:2px; min-height:0;">
+          <span class="h3-refpack-chips" id="vm_sceneRefPackChips_${idx}"></span>
+        </div>
       </div>
 
       <div class="scene-h3-row">
@@ -3244,6 +3258,9 @@ function renderScenes(skipSave = false) {
 
     container.appendChild(card);
   });
+  if (typeof window._vmRenderSceneRefPackChips === "function") {
+    window._vmRenderSceneRefPackChips();
+  }
   if (!skipSave) saveUiState();
 }
 
@@ -3597,6 +3614,7 @@ async function renderSingleScene(idx) {
         camera_preset: sc.camera_preset || "",
         music_style: musicStyle,
         turbo: isTurboMode(),
+        refpacks: Array.isArray(state.storyboardRefpacks) ? state.storyboardRefpacks : [],
         ...getH3MemPatchFlags(),
       })
     });
@@ -3793,6 +3811,7 @@ async function renderAllScenes(engine = "comfyui") {
           master_audio_file: state.obvpmAudio?.file || "",
           master_audio_start: effectiveMasterAudioStart,
           master_audio_replace_final: vmGetEl("obvpmAudioReplaceFinal") ? Boolean(vmGetEl("obvpmAudioReplaceFinal").checked) : true,
+          refpacks: Array.isArray(state.storyboardRefpacks) ? state.storyboardRefpacks : [],
         }
       : {
           title: filmTitle,
@@ -3812,6 +3831,7 @@ async function renderAllScenes(engine = "comfyui") {
           master_audio_file: state.obvpmAudio?.file || "",
           master_audio_start: rawMasterAudioStart,
           master_audio_replace_final: vmGetEl("obvpmAudioReplaceFinal") ? Boolean(vmGetEl("obvpmAudioReplaceFinal").checked) : true,
+          refpacks: Array.isArray(state.storyboardRefpacks) ? state.storyboardRefpacks : [],
         };
 
     let res = await fetch(endpoint, {
@@ -6697,10 +6717,29 @@ async function renderMorphClip() {
     }
     renderRefPacksPanel("quick");
     renderRefPacksPanel("long");
+    renderRefPacksPanel("storyboard");
   }
 
   function _getRefPackTargetState(target) {
-    return target === "long" ? state.longClip : state.quickClip;
+    if (target === "long") return state.longClip;
+    if (target === "storyboard") {
+      if (!Array.isArray(state.storyboardRefpacks)) state.storyboardRefpacks = [];
+      const firstSceneImg = (Array.isArray(state.scenes)
+        ? (state.scenes.find((s) => s && s.first_frame)?.first_frame || "")
+        : "");
+      return {
+        get refpacks() { return state.storyboardRefpacks; },
+        set refpacks(val) { state.storyboardRefpacks = Array.isArray(val) ? val : []; },
+        get first_frame() { return firstSceneImg; },
+      };
+    }
+    return state.quickClip;
+  }
+
+  function _getRefPackElId(target, suffix) {
+    if (target === "long") return `long${suffix}`;
+    if (target === "storyboard") return `storyboard${suffix}`;
+    return `quick${suffix}`;
   }
 
   const REFPACK_TAG_PREFIX = {
@@ -6715,8 +6754,7 @@ async function renderMorphClip() {
     reference: "Reference",
   };
 
-  function insertRefPackTagAtCursor(target, tag) {
-    const promptEl = vmGetEl(target === "long" ? "longPrompt" : "quickPrompt");
+  function _insertTagIntoTextarea(promptEl, tag, onAfter) {
     if (!promptEl || !tag) return;
     const val = promptEl.value || "";
     const hasSelection = typeof promptEl.selectionStart === "number" && typeof promptEl.selectionEnd === "number";
@@ -6733,22 +6771,35 @@ async function renderMorphClip() {
     try {
       promptEl.setSelectionRange(newPos, newPos);
     } catch (_) {}
-    if (target === "long") state.longClip.prompt = promptEl.value;
-    else state.quickClip.prompt = promptEl.value;
+    if (typeof onAfter === "function") onAfter(promptEl.value);
     promptEl.dispatchEvent(new Event("input", { bubbles: true }));
     saveUiState();
   }
 
-  function renderRefPackPromptChips(target, activeList) {
-    const host = vmGetEl(target === "long" ? "longRefPackChips" : "quickRefPackChips");
-    if (!host) return;
-    if (!Array.isArray(activeList) || activeList.length === 0) {
-      host.innerHTML = "";
+  function insertRefPackTagAtCursor(target, tag, sceneIdx) {
+    if (target === "storyboard") {
+      const idx = (typeof sceneIdx === "number" && sceneIdx >= 0)
+        ? sceneIdx
+        : (typeof window._vmLastFocusedSceneIdx === "number" && window._vmLastFocusedSceneIdx >= 0
+          ? window._vmLastFocusedSceneIdx
+          : 0);
+      const promptEl = vmGetEl(`scenePrompt_${idx}`);
+      if (!promptEl || !state.scenes[idx]) return;
+      _insertTagIntoTextarea(promptEl, tag, (v) => { state.scenes[idx].prompt = v; });
       return;
     }
+    const promptEl = vmGetEl(target === "long" ? "longPrompt" : "quickPrompt");
+    _insertTagIntoTextarea(promptEl, tag, (v) => {
+      if (target === "long") state.longClip.prompt = v;
+      else state.quickClip.prompt = v;
+    });
+  }
+
+  function _buildRefPackChipsHtml(activeList) {
+    if (!Array.isArray(activeList) || activeList.length === 0) return "";
     const supportsPic = _refPacksSupportsPicture();
     const counts = {};
-    const chips = activeList.map((item) => {
+    return activeList.map((item) => {
       const roleKey = String(item.role || "character").toLowerCase();
       let prefix = REFPACK_TAG_PREFIX[roleKey] || "Character";
       if (roleKey === "reference" && !supportsPic) prefix = "Picture";
@@ -6757,8 +6808,42 @@ async function renderMorphClip() {
       const fn = item.filename || "";
       const tip = fn ? `${fn} → ${tag}` : tag;
       return `<button type="button" class="h3-quick-chip h3-refpack-chip" title="${escapeHtml(tip)}" data-rp-tag="${escapeHtml(tag)}">${escapeHtml(tag)}</button>`;
+    }).join("");
+  }
+
+  function renderSceneRefPackChips() {
+    const activeList = Array.isArray(state.storyboardRefpacks) ? state.storyboardRefpacks : [];
+    const html = _buildRefPackChipsHtml(activeList);
+    document.querySelectorAll(".scene-refpack-chip-row").forEach((row) => {
+      const idx = parseInt(row.dataset.sceneIdx, 10);
+      const host = row.querySelector(".h3-refpack-chips");
+      if (!host) return;
+      if (!html) {
+        host.innerHTML = "";
+        row.style.display = "none";
+        return;
+      }
+      row.style.display = "flex";
+      host.innerHTML = html;
+      host.querySelectorAll(".h3-refpack-chip").forEach((btn) => {
+        btn.addEventListener("mousedown", (e) => e.preventDefault());
+        btn.addEventListener("click", () => {
+          insertRefPackTagAtCursor("storyboard", btn.dataset.rpTag || "", idx);
+        });
+      });
     });
-    host.innerHTML = chips.join("");
+  }
+  window._vmRenderSceneRefPackChips = renderSceneRefPackChips;
+
+  function renderRefPackPromptChips(target, activeList) {
+    const host = vmGetEl(_getRefPackElId(target, "RefPackChips"));
+    if (!host) return;
+    const html = _buildRefPackChipsHtml(activeList);
+    if (!html) {
+      host.innerHTML = "";
+      return;
+    }
+    host.innerHTML = html;
     host.querySelectorAll(".h3-refpack-chip").forEach((btn) => {
       btn.addEventListener("mousedown", (e) => e.preventDefault());
       btn.addEventListener("click", () => {
@@ -6769,14 +6854,15 @@ async function renderMorphClip() {
   }
 
   function renderRefPacksPanel(target) {
-    const body = vmGetEl(target === "long" ? "longRefPacksBody" : "quickRefPacksBody");
-    const badge = vmGetEl(target === "long" ? "longRefPacksCountBadge" : "quickRefPacksCountBadge");
+    const body = vmGetEl(_getRefPackElId(target, "RefPacksBody"));
+    const badge = vmGetEl(_getRefPackElId(target, "RefPacksCountBadge"));
     if (!body) return;
 
     const targetState = _getRefPackTargetState(target);
     if (!Array.isArray(targetState.refpacks)) targetState.refpacks = [];
     const activeList = targetState.refpacks;
     renderRefPackPromptChips(target, activeList);
+    if (target === "storyboard") renderSceneRefPackChips();
 
     if (badge) {
       badge.textContent = activeList.length > 0
@@ -6858,8 +6944,8 @@ async function renderMorphClip() {
   window._vmRefreshRefPacks = refreshRefPacksCatalog;
 
   window._vmAddRefPack = function (target) {
-    const sel = vmGetEl(target === "long" ? "longRefPackSelect" : "quickRefPackSelect");
-    const roleSel = vmGetEl(target === "long" ? "longRefPackRole" : "quickRefPackRole");
+    const sel = vmGetEl(_getRefPackElId(target, "RefPackSelect"));
+    const roleSel = vmGetEl(_getRefPackElId(target, "RefPackRole"));
     const fname = sel?.value?.trim();
     if (!fname) {
       showToast(currentLang === "de" ? "Bitte zuerst ein RefPack erstellen oder auswählen." : "Please create or select a RefPack first.", "warning", 4500, { center: true });
@@ -6883,7 +6969,7 @@ async function renderMorphClip() {
   };
 
   window._vmDeleteRefPack = async function (target) {
-    const sel = vmGetEl(target === "long" ? "longRefPackSelect" : "quickRefPackSelect");
+    const sel = vmGetEl(_getRefPackElId(target, "RefPackSelect"));
     const fname = sel?.value?.trim();
     if (!fname) {
       showToast(currentLang === "de" ? "Bitte zuerst ein RefPack auswählen." : "Please select a RefPack first.", "warning", 4500, { center: true });
@@ -6908,7 +6994,7 @@ async function renderMorphClip() {
       });
       const data = await res.json();
       if (data.ok) {
-        ["quick", "long"].forEach((t) => {
+        ["quick", "long", "storyboard"].forEach((t) => {
           const st = _getRefPackTargetState(t);
           if (Array.isArray(st.refpacks)) {
             st.refpacks = st.refpacks.filter((item) => item.filename !== fname);
@@ -6932,7 +7018,7 @@ async function renderMorphClip() {
       showToast(currentLang === "de" ? "Bitte zuerst ein Startbild ablegen oder hochladen." : "Please drop or upload a Start Frame first.", "warning", 4500, { center: true });
       return;
     }
-    const nameInput = vmGetEl(target === "long" ? "longNewRefPackName" : "quickNewRefPackName");
+    const nameInput = vmGetEl(_getRefPackElId(target, "NewRefPackName"));
     const name = (nameInput?.value || "").trim() || `refpack_${Date.now()}`;
     showToast(currentLang === "de" ? `Erstelle RefPack '${name}'...` : `Encoding RefPack '${name}'...`, "info", 0, { center: true, group: "refpack-status" });
     try {
@@ -6946,7 +7032,7 @@ async function renderMorphClip() {
         showToast(currentLang === "de" ? `RefPack gespeichert: ${data.filename}` : `RefPack saved: ${data.filename}`, "success", 4000, { center: true, group: "refpack-status" });
         if (nameInput) nameInput.value = "";
         await refreshRefPacksCatalog();
-        const sel = vmGetEl(target === "long" ? "longRefPackSelect" : "quickRefPackSelect");
+        const sel = vmGetEl(_getRefPackElId(target, "RefPackSelect"));
         if (sel && Array.from(sel.options).some((o) => o.value === data.filename)) {
           sel.value = data.filename;
         }
@@ -6999,6 +7085,7 @@ async function renderMorphClip() {
       if (typeof renderRefPacksPanel === "function") {
         renderRefPacksPanel("quick");
         renderRefPacksPanel("long");
+        renderRefPacksPanel("storyboard");
       }
     });
   }

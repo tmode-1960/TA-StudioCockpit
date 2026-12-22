@@ -3291,7 +3291,7 @@ class ComfyClient:
                 "negative_prompt": negative_prompt or "",
                 "width": int(width),
                 "height": int(height),
-                "length": int(length),
+                "length": length if isinstance(length, list) else int(length),
                 "auto_outfit": bool(auto_outfit),
                 "generation_mode": generation_mode,
                 "log_performance": True,
@@ -6360,6 +6360,7 @@ class ComfyClient:
         filename_prefix: str = "clip",
         audio_is_override: bool = False,
         prev_had_audio: bool = False,
+        refpacks: Optional[List[dict]] = None,
     ) -> dict:
         """Builds a minimal native ComfyUI API workflow for a single OBVPM Timeline clip.
 
@@ -6571,13 +6572,53 @@ class ComfyClient:
             model_out = ["vram_headroom", 0]
 
         cond_out = ["r2v", 0]
+        lat_out = ["r2v", 1]
+        vae_vid_out = ["vae_vid", 0]
         use_add_guide_audio = bool(
             (not use_i2v_root)
+            and (not refpacks)
             and audio_ref_name
             and self.check_node_exists("MiniMaxH3AddGuide")
             and (self.check_node_exists("LoadAudio") or self.check_node_exists("VHS_LoadAudio"))
         )
-        if use_i2v_root:
+        if refpacks:
+            model_out, cond_out, _neg_rp, lat_out, vae_vid_out = self._attach_refpacks_to_h3_workflow(
+                wf=wf,
+                model_out=model_out,
+                clip_out=clip_out,
+                vae_out=["vae_vid", 0],
+                refpacks=refpacks,
+                prompt=prompt or "Cinematic continuous shot, natural lighting, expressive motion.",
+                width=w,
+                height=h,
+                length=["timeline", 1],
+                generation_mode="Video",
+                node_prefix="obvpm_rp",
+            )
+            if audio_ref_name and self.check_node_exists("MiniMaxH3AddGuide") and (self.check_node_exists("LoadAudio") or self.check_node_exists("VHS_LoadAudio")):
+                if self.check_node_exists("LoadAudio"):
+                    wf["ref_audio_0"] = {"class_type": "LoadAudio", "inputs": {"audio": audio_ref_name}}
+                elif self.check_node_exists("VHS_LoadAudio"):
+                    wf["ref_audio_0"] = {"class_type": "VHS_LoadAudio", "inputs": {"audio_file": audio_ref_name}}
+                if "ref_audio_0" in wf:
+                    ov_fr = max(5, int(overlap_window or 39))
+                    guide_frame_idx = (
+                        max(0, min(ov_fr, max(0, int(safe_dur * 24) - 24)))
+                        if (audio_is_override and safe_seq)
+                        else 0
+                    )
+                    wf["add_guide_audio"] = {
+                        "class_type": "MiniMaxH3AddGuide",
+                        "inputs": {
+                            "positive": cond_out,
+                            "audio_vae": ["vae_aud", 0],
+                            "latent": lat_out,
+                            "audio": ["ref_audio_0", 0],
+                            "frame_idx": guide_frame_idx,
+                        },
+                    }
+                    cond_out = ["add_guide_audio", 0]
+        elif use_i2v_root:
             i2v_inputs = {
                 "prompt": prompt or "Cinematic continuous shot, natural lighting, expressive motion.",
                 "width": w,
@@ -6664,10 +6705,10 @@ class ComfyClient:
                 "freeze_audio": False,
                 "masked_audio_feather": audio_feather,
                 "audio_denoise": 0.0,
-                "video_vae": ["vae_vid", 0],
+                "video_vae": vae_vid_out,
                 "audio_vae": ["vae_aud", 0],
                 "conditioning": cond_out,
-                "latent": ["r2v", 1],
+                "latent": lat_out,
                 "pin_specs": ["timeline", 0],
             },
         }
@@ -6986,6 +7027,7 @@ class ComfyClient:
         crf: int = 19,
         vram_headroom_gb: float = 2.0,
         configured_comfy_dir: str = "",
+        refpacks: Optional[List[dict]] = None,
         sequence_save_cb: Optional[Callable[[List[str], int], None]] = None,
         progress_callback: Optional[Callable[[int, str], None]] = None,
         cancel_check: Optional[Callable[[], bool]] = None,
@@ -7189,6 +7231,7 @@ class ComfyClient:
                 filename_prefix="clip",
                 audio_is_override=bool(sc.get("audio_is_override", False)),
                 prev_had_audio=(idx > 0 and bool(scenes[idx - 1].get("audio_file"))),
+                refpacks=(sc.get("refpacks") if isinstance(sc.get("refpacks"), list) and sc.get("refpacks") else refpacks),
             )
 
             try:
