@@ -43,7 +43,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "4.58"
+APP_VERSION = "4.59"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -1145,12 +1145,14 @@ def scan_output_images(out_dir: str) -> list[tuple[float, str, str]]:
                 excluded_dirs.add(abs_sub)
     except Exception:
         pass
+    excluded_names = {"_obvpm", "ta_h3twopass", "__pycache__"}
     for root, dirs, filenames in os.walk(out_dir):
-        if excluded_dirs:
-            dirs[:] = [
-                d for d in dirs
-                if os.path.normcase(os.path.abspath(os.path.join(root, d))) not in excluded_dirs
-            ]
+        dirs[:] = [
+            d for d in dirs
+            if not d.startswith(".")
+            and d.lower() not in excluded_names
+            and os.path.normcase(os.path.abspath(os.path.join(root, d))) not in excluded_dirs
+        ]
         for name in filenames:
             if name.lower().endswith(IMAGE_EXTENSIONS):
                 full_path = os.path.join(root, name)

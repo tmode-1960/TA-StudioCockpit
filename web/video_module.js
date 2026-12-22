@@ -186,7 +186,6 @@ const I18N = {
     longFramesSectionLabel: "Start / End Frame & Image Mode",
     longHelpFramesHtml: "<p><strong>Start / End Frame &amp; Image Mode</strong></p><ul><li><strong>Start Frame (<code>&lt;Picture 1&gt;</code>):</strong> Optional — leave empty for pure Text-to-Video.</li><li><strong>End Frame (<code>&lt;Picture 2&gt;</code>):</strong> Optional target frame to interpolate motion toward (in I2V) or an extra visual reference (in Ref2V).</li><li><strong>Image Mode — I2V:</strong> Uses the image literally as the opening (and optional closing) frame.</li><li><strong>Image Mode — Ref2V:</strong> Uses the image uncropped as a character/subject reference via <code>MiniMaxH3ReferenceToVideo</code> (ideal for character sheets).</li><li><strong>Image→Prompt / H3 Image:</strong> Analyze the start frame with your LLM or generate a new start frame directly.</li></ul>",
     longHelpDurationHtml: "<p><strong>Video Duration (Seconds)</strong></p><ul><li>Sets the target length of the continuous take (5–60s; quick presets for 10s, 15s, 20s, 30s).</li><li>Longer clips require more VRAM and rendering time. For very long takes, start with 10–15s to test your prompt and motion.</li></ul>",
-    longHelpTurboHtml: "<p><strong>Turbo Sampling</strong></p><ul><li>Enables the few-step Turbo LoRA (e.g. 8 steps) for dramatically faster renders.</li><li>Turn off for full-step sampling when maximum fine detail and stability matter more than speed.</li></ul>",
     longRefPacksHeading: "🧩 RefPacks (Optional — Character, Outfit, Style)",
     longHelpRefPacksHtml: "<p><strong>RefPacks (Optional Reusable References)</strong></p><ul><li>Saved <code>.safetensors</code> reference bundles for reusing the same <strong>character</strong>, <strong>outfit</strong>, or <strong>style</strong> across multiple clips without re-uploading images.</li><li><strong>Create from Start Frame:</strong> Enter a name and save your current start frame as a new RefPack.</li><li><strong>+ Add:</strong> Pick a saved pack and assign its role (e.g. <code>Character</code>, <code>Outfit</code>, <code>Style</code>).</li><li>Completely optional — while <em>inactive</em>, the standard workflow is used. Requires the optional <code>BExplains_RefPacks</code> and <code>BExplains_H3_RefPacks</code> ComfyUI custom nodes.</li></ul>",
     quickAudioModeAuto: "✨ Auto Sound (Soundscape)",
@@ -203,14 +202,48 @@ const I18N = {
     sbHelpObvpmHtml: "<p><strong>Seamless Latent Chain (OBVPM Timeline)</strong></p><ul><li>Optional mode for smooth, continuous transitions between storyboard scenes by carrying latent context (<code>.mctx</code>) forward.</li><li><strong>Project:</strong> Folder/name used inside ComfyUI's output directory to store source clips and latent context for Resume/Export.</li><li><strong>Overlap (Frames):</strong> Frames shared with the previous scene (e.g. <code>39 fr ≈ 1.6 s</code> overlap → an <code>8 s</code> render yields <code>~6.4 s</code> of new footage).</li><li><strong>4-Step Turbo preferred / Random Seed per scene:</strong> Speed up generation or vary sampling seeds between shots.</li><li><strong>Resume &amp; Start Scene:</strong> Continue rendering an existing OBVPM chain from a specific scene number instead of starting from scratch.</li><li><strong>Export / Refresh:</strong> Stitch the finished chain or reload project status. Requires the optional OBVPM ComfyUI custom nodes.</li></ul>",
     sbHelpScenesHtml: "<p><strong>Scene Cards &amp; Per-Scene Options</strong></p><ul><li><strong>Prompt:</strong> Visual action, environment, lighting, and motion for this shot.</li><li><strong>Subject / Character:</strong> Optional name or identifier to keep the main subject consistent (pairs with <code>&lt;Subject 1&gt;</code>).</li><li><strong>Dialogue:</strong> Optional spoken lines — automatically wrapped in protected H3 dialogue tags.</li><li><strong>Camera Preset:</strong> Quick camera movement (e.g. Slow Push-In, Subtle Orbit, Over-the-Shoulder, or Custom).</li><li><strong>Image Mode (I2V / Ref2V):</strong> Use start/end images literally as first/last frames (<code>I2V</code>) or uncropped as character/subject references (<code>Ref2V</code>).</li><li><strong>Frame Slots (✨ / 🎨 H3):</strong> Drag &amp; drop or browse images, analyze the start frame to generate a prompt (✨), or generate a fresh start image with H3 (🎨).</li><li><strong>Continue from previous scene:</strong> Automatically links the previous scene's final frame as this scene's start frame.</li><li><strong>Duration / Render / Retake:</strong> Set scene length (2–60s), render a single scene individually, or re-render an existing clip with a new seed (<strong>Retake</strong>).</li></ul>",
     btnSelectLongAudio: "📁 Choose Audio Track",
-    longTurboCheckbox: "⚡ Enable Turbo Sampling (Few-Step LoRA, ~90s render time)",
-    longTurboHint: "Reduces diffusion steps for maximum rendering speed",
     turboModeLabel: "Sampling / Steps",
     turboMode8Steps: "⚡ Turbo (8 Steps — Fast)",
     turboModePikaFlex: "⚡ Pika H3 Flex (6 Steps — Optional)",
     h3ChunkFfnLabel: "H3 Chunk FeedForward (Peak-VRAM ↓)",
     h3FusedModLabel: "H3 Fused Modulation (Triton)",
     h3TemporalDesmearLabel: "H3 Temporal De-Smear v2 (Motion Blur ↓)",
+    h3tpHeading: "🔁 H3 Two-Pass (Draft → Finalize / Redecode)",
+    h3tpChecking: "Checking...",
+    h3tpReady: "Ready",
+    h3tpReadyUpscaler: "Ready · 3D Upscaler",
+    h3tpOffline: "ComfyUI offline",
+    h3tpMissingPrefix: "Missing:",
+    h3tpScaleLabel: "Upscale (Pass 2)",
+    h3tpScaleNone: "1.0× (refine only)",
+    h3tpScaleNoUpscaler: "No latent upscaler node",
+    h3tpDenoiseLabel: "Denoise (Pass 2)",
+    h3tpStepsLabel: "Steps (optional)",
+    h3tpStepsPlaceholder: "Auto",
+    h3tpCrfLabel: "Export CRF",
+    h3tpKeepDraftAudio: "Keep draft audio on finalize",
+    h3tpFastDraftLabel: "⚡ Fast Draft (480p + Turbo)",
+    h3tpFastDraftTip: "Overrides Draft (Pass 1) only to 480p (keeps aspect ratio) + Turbo without changing sidebar settings.",
+    h3tpUseQuickPromptSeed: "Use Quick Clip prompt/seed for finalize",
+    h3tpBtnDraft: "🧪 Draft (Pass 1)",
+    h3tpBtnRefreshTip: "Refresh draft list",
+    h3tpBtnCleanup: "🧹 Cleanup",
+    h3tpBtnCleanupTip: "Clean up saved drafts",
+    h3tpDeleteOutputs: "Also delete exported videos",
+    h3tpCleanupKeep5: "Keep latest 5",
+    h3tpCleanupAge7: "Older than 7 days",
+    h3tpCleanupAge30: "Older than 30 days",
+    h3tpCleanupAll: "Delete all drafts",
+    h3tpNoDrafts: "No saved Pass-1 drafts yet.",
+    h3tpBtnFinalize: "✨ Finalize",
+    h3tpBtnRedecode: "◈ Redecode",
+    h3tpBtnDeleteTip: "Delete draft & latent",
+    h3tpConfirmDeleteTitle: "Delete Two-Pass Draft",
+    h3tpConfirmDeleteMsg: "Delete draft '{id}' and its saved Pass-1 latent?",
+    h3tpConfirmCleanupTitle: "Clean Up Draft Storage",
+    h3tpConfirmCleanupMsg: "Run cleanup ({mode})?",
+    h3tpPromptOrImageRequired: "Please enter a prompt or select a start frame first.",
+    h3tpHelpHtml: "<p><strong>MiniMax H3 Two-Pass Workflow</strong></p><ul><li><strong>Draft (Pass 1):</strong> Samples once, stores the <code>pass1.latent</code> file locally, and exports a fast preview MP4.</li><li><strong>Finalize (Pass 2):</strong> Loads the saved latent, optionally upscales it, refines with the selected <code>Denoise</code>, and exports at your target <code>CRF</code>.</li><li><strong>Redecode:</strong> Runs VAE decode + MP4 export only (e.g. finer <code>CRF</code>) with <strong>no new sampling</strong>.</li><li><strong>Storage:</strong> Delete single drafts or clean up by age/count. Optionally delete associated video files too.</li></ul>",
     retakeTitle: "✂️ Retake Range (MiniMax H3 Stitch)",
     retakeBadge: "Opt-in • ComfyUI-MiniMaxH3-Director",
     retakeStartSec: "Start (sec)",
@@ -623,7 +656,6 @@ const I18N = {
     longFramesSectionLabel: "Start- / Endbild & Bildmodus",
     longHelpFramesHtml: "<p><strong>Start- / Endbild &amp; Bildmodus</strong></p><ul><li><strong>Startbild (<code>&lt;Picture 1&gt;</code>):</strong> Optional — leer lassen für reines Text-to-Video.</li><li><strong>Endbild (<code>&lt;Picture 2&gt;</code>):</strong> Optionales Zielbild für fließende Interpolation (bei I2V) oder zusätzliche visuelle Referenz (bei Ref2V).</li><li><strong>Bildmodus — I2V:</strong> Nutzt das Bild direkt als erstes (und optional letztes) Einzelbild.</li><li><strong>Bildmodus — Ref2V:</strong> Nutzt das Bild unbeschnitten als Charakter-/Motiv-Referenz über <code>MiniMaxH3ReferenceToVideo</code> (ideal für Character Sheets).</li><li><strong>Bild→Prompt / H3 Image:</strong> Analysiert das Startbild per LLM oder generiert direkt ein neues Startbild.</li></ul>",
     longHelpDurationHtml: "<p><strong>Video-Dauer (Sekunden)</strong></p><ul><li>Legt die Ziellänge des durchgehenden Takes fest (5–60s; Schnellwahl für 10s, 15s, 20s, 30s).</li><li>Längere Clips brauchen mehr VRAM und Renderzeit. Zum Testen von Prompt und Bewegung empfiehlt sich der Start mit 10–15s.</li></ul>",
-    longHelpTurboHtml: "<p><strong>Turbo-Sampling</strong></p><ul><li>Aktiviert das Few-Step-Turbo-LoRA (z. B. 8 Steps) für deutlich kürzere Renderzeiten.</li><li>Deaktivieren für volle Steps, wenn maximale Detailtiefe und Stabilität wichtiger als Tempo sind.</li></ul>",
     longRefPacksHeading: "🧩 RefPacks (Optional — Charakter, Outfit, Style)",
     longHelpRefPacksHtml: "<p><strong>RefPacks (Optionale wiederverwendbare Referenzen)</strong></p><ul><li>Gespeicherte <code>.safetensors</code>-Referenzen, um denselben <strong>Charakter</strong>, dasselbe <strong>Outfit</strong> oder einen <strong>Style</strong> über mehrere Clips hinweg ohne erneuten Bild-Upload wiederzuverwenden.</li><li><strong>Create from Start Frame:</strong> Namen eingeben und das aktuelle Startbild als neues RefPack speichern.</li><li><strong>+ Add:</strong> Gespeichertes Pack wählen und Rolle zuweisen (z. B. <code>Character</code>, <code>Outfit</code>, <code>Style</code>).</li><li>Komplett optional — solange <em>inactive</em> steht, läuft der Standard-Workflow. Benötigt die optionalen ComfyUI-Custom-Nodes <code>BExplains_RefPacks</code> und <code>BExplains_H3_RefPacks</code>.</li></ul>",
     quickAudioModeAuto: "✨ Auto Sound (Soundscape)",
@@ -640,14 +672,48 @@ const I18N = {
     sbHelpObvpmHtml: "<p><strong>Nahtlose Latent-Kette (OBVPM Timeline)</strong></p><ul><li>Optionaler Modus für flüssige, nahtlose Übergänge zwischen Storyboard-Szenen, indem der Latent-Kontext (<code>.mctx</code>) weitergegeben wird.</li><li><strong>Projekt:</strong> Ordner-/Projektname im ComfyUI-Output, in dem Quell-Clips und Latent-Kontext für Resume/Export gespeichert werden.</li><li><strong>Overlap (Frames):</strong> Überlappung zur vorherigen Szene (z. B. <code>39 fr ≈ 1,6 s</code> Overlap → <code>8 s</code> Render ergeben <code>~6,4 s</code> neues Material).</li><li><strong>4-Step Turbo bevorzugt / Zufalls-Seed:</strong> Renderzeit beschleunigen oder zwischen den Szenen variierende Seeds verwenden.</li><li><strong>Fortsetzen (Resume) &amp; ab Szene:</strong> Setzt eine bestehende OBVPM-Kette ab einer bestimmten Szene fort, statt von vorn zu starten.</li><li><strong>Export / ↻:</strong> Exportiert die fertige Kette oder aktualisiert Status &amp; Projekte. Benötigt die optionalen OBVPM-ComfyUI-Custom-Nodes.</li></ul>",
     sbHelpScenesHtml: "<p><strong>Szenen-Karten &amp; Einzeloptionen</strong></p><ul><li><strong>Prompt:</strong> Bildinhalt, Handlung, Licht und Bewegung für genau diese Szene.</li><li><strong>Subjekt / Charakter:</strong> Optionaler Name zur Wiedererkennung der Hauptfigur (passend zu <code>&lt;Subject 1&gt;</code>).</li><li><strong>Dialog:</strong> Optionaler gesprochener Text — wird automatisch in geschützte H3-Dialog-Tags verpackt.</li><li><strong>Kamera-Preset:</strong> Vordefinierte Kamerafahrt (z. B. Slow Push-In, Subtle Orbit, Over-the-Shoulder oder Custom).</li><li><strong>Bildmodus (I2V / Ref2V):</strong> Start-/Endbilder direkt als erstes/letztes Einzelbild nutzen (<code>I2V</code>) oder unbeschnitten als Charakter-/Motiv-Referenz (<code>Ref2V</code>).</li><li><strong>Bild-Slots (✨ / 🎨 H3):</strong> Bilder per Drag &amp; Drop oder Datei-Dialog wählen, Startbild per KI analysieren (✨) oder ein neues Startbild per H3 generieren (🎨).</li><li><strong>Nahtlos an vorherige Szene anknüpfen:</strong> Übernimmt automatisch das letzte Bild der vorherigen Szene als Startbild.</li><li><strong>Dauer / Rendern / Retake:</strong> Szenenlänge (2–60s) festlegen, eine einzelne Szene separat rendern oder einen vorhandenen Clip mit neuem Seed neu erzeugen (<strong>Retake</strong>).</li></ul>",
     btnSelectLongAudio: "📁 Audio-Track wählen",
-    longTurboCheckbox: "⚡ Turbo-Sampling aktivieren (Few-Step LoRA, ~90s Renderzeit)",
-    longTurboHint: "Reduziert Schritte für maximale Render-Geschwindigkeit",
     turboModeLabel: "Sampling / Steps",
     turboMode8Steps: "⚡ Turbo (8 Steps — Schnell)",
     turboModePikaFlex: "⚡ Pika H3 Flex (6 Steps — Optional)",
     h3ChunkFfnLabel: "H3 Chunk FeedForward (Peak-VRAM ↓)",
     h3FusedModLabel: "H3 Fused Modulation (Triton)",
     h3TemporalDesmearLabel: "H3 Temporal De-Smear v2 (Motion Blur ↓)",
+    h3tpHeading: "🔁 H3 Two-Pass (Draft → Finalize / Redecode)",
+    h3tpChecking: "Prüfe...",
+    h3tpReady: "Bereit",
+    h3tpReadyUpscaler: "Bereit · 3D Upscaler",
+    h3tpOffline: "ComfyUI offline",
+    h3tpMissingPrefix: "Fehlt:",
+    h3tpScaleLabel: "Upscale (Pass 2)",
+    h3tpScaleNone: "1.0× (nur Refine)",
+    h3tpScaleNoUpscaler: "Kein Latent-Upscaler-Node",
+    h3tpDenoiseLabel: "Denoise (Pass 2)",
+    h3tpStepsLabel: "Steps (optional)",
+    h3tpStepsPlaceholder: "Auto",
+    h3tpCrfLabel: "Export-CRF",
+    h3tpKeepDraftAudio: "Draft-Audio bei Finalize behalten",
+    h3tpFastDraftLabel: "⚡ Fast-Draft (480p + Turbo)",
+    h3tpFastDraftTip: "Überschreibt nur für Draft (Pass 1) automatisch auf 480p (passendes Seitenverhältnis) + Turbo, ohne die Sidebar umzustellen.",
+    h3tpUseQuickPromptSeed: "Quick-Clip Prompt/Seed für Finalize nutzen",
+    h3tpBtnDraft: "🧪 Draft (Pass 1)",
+    h3tpBtnRefreshTip: "Draft-Liste aktualisieren",
+    h3tpBtnCleanup: "🧹 Aufräumen",
+    h3tpBtnCleanupTip: "Gespeicherte Drafts aufräumen",
+    h3tpDeleteOutputs: "Videos beim Löschen mitentfernen",
+    h3tpCleanupKeep5: "Neueste 5 behalten",
+    h3tpCleanupAge7: "Älter als 7 Tage",
+    h3tpCleanupAge30: "Älter als 30 Tage",
+    h3tpCleanupAll: "Alle Drafts löschen",
+    h3tpNoDrafts: "Noch keine gespeicherten Pass-1-Drafts.",
+    h3tpBtnFinalize: "✨ Finalize",
+    h3tpBtnRedecode: "◈ Redecode",
+    h3tpBtnDeleteTip: "Draft & Latent löschen",
+    h3tpConfirmDeleteTitle: "Two-Pass-Draft löschen",
+    h3tpConfirmDeleteMsg: "Draft '{id}' inkl. gespeichertem Pass-1-Latent löschen?",
+    h3tpConfirmCleanupTitle: "Latent-Speicher aufräumen",
+    h3tpConfirmCleanupMsg: "Aufräumen ausführen ({mode})?",
+    h3tpPromptOrImageRequired: "Bitte zuerst einen Prompt oder ein Startbild angeben.",
+    h3tpHelpHtml: "<p><strong>MiniMax H3 Two-Pass-Workflow</strong></p><ul><li><strong>Draft (Pass 1):</strong> Sampelt einmal, speichert die <code>pass1.latent</code>-Datei lokal und exportiert ein schnelles Vorschau-MP4.</li><li><strong>Finalize (Pass 2):</strong> Lädt das gespeicherte Latent, skaliert optional hoch, verfeinert mit dem gewählten <code>Denoise</code> und exportiert mit deinem <code>CRF</code>.</li><li><strong>Redecode:</strong> Führt nur VAE-Decode + MP4-Export aus (z. B. feineres <code>CRF</code>) — <strong>ohne neues Sampling</strong>.</li><li><strong>Speicher:</strong> Einzelne Drafts löschen oder nach Anzahl/Alter aufräumen. Optional können die erzeugten Videos mitgelöscht werden.</li></ul>",
     retakeTitle: "✂️ Bereich neu rendern (MiniMax H3 Retake Stitch)",
     retakeBadge: "Opt-in • ComfyUI-MiniMaxH3-Director",
     retakeStartSec: "Start (Sek.)",
@@ -1652,7 +1718,6 @@ function collectUiState() {
       audio_mode: state.longClip.audio_mode || "native",
       dialogue_text: vmGetEl("longDialogueInput")?.value || "",
       dialogue_lang: vmGetEl("selLongDialogueLang")?.value || "German",
-      turbo: vmGetEl("chkLongTurbo") ? !!vmGetEl("chkLongTurbo").checked : true,
       refpacks: Array.isArray(state.longClip.refpacks) ? state.longClip.refpacks : [],
     },
     lipsync: {
@@ -1978,9 +2043,6 @@ function restoreUiState(customUi = null) {
         state.longClip.dialogue_lang = lc.dialogue_lang;
       }
       syncLongAudioModeUI();
-      if (lc.turbo !== undefined && vmGetEl("chkLongTurbo")) {
-        vmGetEl("chkLongTurbo").checked = !!lc.turbo;
-      }
       if (lc.first_frame) {
         state.longClip.first_frame = lc.first_frame;
         const lFirstDrop = vmGetEl("longFirstFrameDrop");
@@ -2249,6 +2311,10 @@ function initTabs() {
       const targetPane = vmGetEl("tabContent" + tab.charAt(0).toUpperCase() + tab.slice(1));
       if (targetPane) targetPane.style.display = "block";
 
+      if (tab === "quick" || tab === "morph" || tab === "longclip") {
+        if (typeof window.mountH3TwoPassForTab === "function") window.mountH3TwoPassForTab(tab);
+      }
+
       if (tab === "quick") {
         setTimeout(() => {
           renderQuickWaveformCanvas();
@@ -2315,6 +2381,38 @@ function initModeSwitch() {
 }
 
 // --- Status & Hardware Polling ---
+function updateH3TemporalDesmearUi(desmearReady) {
+  const de = currentLang !== "en";
+  const ready = Boolean(desmearReady);
+  const desmearBadge = vmGetEl("h3TemporalDesmearBadge");
+  const desmearChk = vmGetEl("chkH3TemporalDesmear");
+  const desmearLbl = vmGetEl("lblH3TemporalDesmear");
+  if (desmearChk) {
+    desmearChk.disabled = !ready;
+    if (!ready) desmearChk.checked = false;
+  }
+  if (desmearLbl) {
+    desmearLbl.style.opacity = ready ? "1" : "0.55";
+    desmearLbl.style.cursor = ready ? "" : "not-allowed";
+    desmearLbl.title = ready
+      ? (de
+        ? "Optional (HyRo34 Minimax-H3-Temporal-Latent-Upscaler): Reduziert Motion Blur & Ghosting bei schnellen Bewegungen. Für ruhige/Lipsync-Clips auslassen."
+        : "Optional (HyRo34 Minimax-H3-Temporal-Latent-Upscaler): Reduces motion blur & ghosting on fast motion. Leave off for calm/lipsync clips.")
+      : (de
+        ? "Node fehlt — unter Models / Nodes per Klick installierbar (Minimax-H3-Temporal-Latent-Upscaler)."
+        : "Node missing — install with one click under Models / Nodes (Minimax-H3-Temporal-Latent-Upscaler).");
+  }
+  if (desmearBadge) {
+    if (ready) {
+      desmearBadge.textContent = de ? "Bereit" : "Ready";
+      desmearBadge.style.color = "#22c55e";
+    } else {
+      desmearBadge.textContent = de ? "Fehlt" : "Missing";
+      desmearBadge.style.color = "var(--mute)";
+    }
+  }
+}
+
 let _pollStatusInFlight = false;
 async function pollStatus() {
   if (_pollStatusInFlight) return;
@@ -2367,6 +2465,9 @@ async function pollStatus() {
       const retakeCard = vmGetEl("retakeStitchCard");
       if (retakeCard) {
         retakeCard.style.display = data.has_retake_stitch ? "block" : "none";
+      }
+      if (typeof data.has_temporal_upscaler === "boolean") {
+        updateH3TemporalDesmearUi(data.has_temporal_upscaler);
       }
 
       if (data.minimax_node_installed === false && !state.autoFixAttempted) {
@@ -4856,7 +4957,7 @@ async function renderLongClip() {
   const duration = parseFloat(vmGetEl("longDuration").value) || 30.0;
   const resVal = vmGetEl("selResolution").value;
   const fpsVal = parseInt(vmGetEl("selFps").value) || 24;
-  const turbo = !!vmGetEl("chkLongTurbo")?.checked;
+  const turbo = isTurboMode();
 
   if (state.comfyConnected) {
     const isReady = await ensureDirectorReady();
@@ -5996,11 +6097,6 @@ function initEventListeners() {
     });
   }
 
-  const chkLongTurbo = vmGetEl("chkLongTurbo");
-  if (chkLongTurbo) {
-    chkLongTurbo.addEventListener("change", () => saveUiState());
-  }
-
   initQuickWaveformMouseEvents();
   initLongWaveformInteractions();
 
@@ -6242,15 +6338,6 @@ function initEventListeners() {
       if (!resFormatHelpWrap.contains(e.target)) {
         resFormatHelpWrap.classList.remove("is-open");
       }
-    });
-  }
-  const longTurboEl = vmGetEl("chkLongTurbo");
-  if (selTurboMode && longTurboEl) {
-    selTurboMode.addEventListener("change", () => {
-      longTurboEl.checked = selTurboMode.value !== "quality";
-    });
-    longTurboEl.addEventListener("change", () => {
-      selTurboMode.value = longTurboEl.checked ? "turbo" : "quality";
     });
   }
 
@@ -7491,6 +7578,577 @@ async function renderMorphClip() {
     }
   });
 
+  // -------------------------------------------------------------------------
+  // Clean-Room MiniMax H3 Two-Pass (Draft -> Finalize / Redecode) UI Logic
+  // -------------------------------------------------------------------------
+  let _h3tpStatus = null;
+  let _h3tpDrafts = [];
+  let _h3tpPollTimer = null;
+  let _h3tpBusy = false;
+
+  function _h3tpSetStatusLine(msg, isError = false) {
+    const el = vmGetEl("h3tpStatusLine");
+    if (!el) return;
+    if (!msg) {
+      el.style.display = "none";
+      el.textContent = "";
+      return;
+    }
+    el.style.display = "block";
+    el.style.color = isError ? "var(--danger, #f87171)" : "var(--accent2, #4ade80)";
+    el.textContent = msg;
+  }
+
+  function _h3tpSetBusy(busy) {
+    _h3tpBusy = Boolean(busy);
+    const btnDraft = vmGetEl("btnH3tpDraft");
+    const btnCleanup = vmGetEl("btnH3tpCleanup");
+    const btnCancel = vmGetEl("btnCancelQuick");
+    if (btnDraft) btnDraft.disabled = _h3tpBusy;
+    if (btnCleanup) btnCleanup.disabled = _h3tpBusy;
+    if (btnCancel) btnCancel.style.display = _h3tpBusy ? "inline-flex" : "none";
+    document.querySelectorAll("#vm_h3tpDraftList .h3tp-action-btn").forEach((b) => {
+      b.disabled = _h3tpBusy;
+    });
+  }
+
+  function _h3tpUpdateNodeBadge() {
+    const badge = vmGetEl("h3tpNodeBadge");
+    const scaleSel = vmGetEl("h3tpScale");
+    const sData = _h3tpStatus;
+    if (!sData) return;
+
+    const hasUpscaler = Boolean(sData.has_latent_upscaler || sData.has_latent_upscale_by);
+    if (scaleSel) {
+      Array.from(scaleSel.options).forEach((opt) => {
+        const val = parseFloat(opt.value || "1.0");
+        if (val > 1.01) {
+          opt.disabled = sData.comfy_online ? !hasUpscaler : false;
+          opt.title = (!hasUpscaler && sData.comfy_online) ? t("h3tpScaleNoUpscaler") : "";
+        }
+      });
+      if (sData.comfy_online && !hasUpscaler && parseFloat(scaleSel.value || "1.0") > 1.01) {
+        scaleSel.value = "1.0";
+      }
+    }
+    _h3tpUpdateScaleTargetLabel();
+
+    if (!badge) return;
+    if (!sData.comfy_online) {
+      badge.textContent = t("h3tpOffline");
+      badge.style.color = "var(--mute)";
+      badge.style.background = "rgba(148,163,184,0.16)";
+    } else if (sData.ok) {
+      badge.textContent = sData.has_latent_upscaler ? t("h3tpReadyUpscaler") : t("h3tpReady");
+      badge.style.color = "#4ade80";
+      badge.style.background = "rgba(34,197,94,0.14)";
+    } else {
+      badge.textContent = `${t("h3tpMissingPrefix")} ${(sData.missing_nodes || []).join(", ")}`;
+      badge.style.color = "#f87171";
+      badge.style.background = "rgba(239,68,68,0.15)";
+    }
+  }
+
+  const _H3TP_RES_MAP = {
+    "480p": [832, 480],
+    "512x512": [512, 512],
+    "720p": [1280, 704],
+    "1080p": [1920, 1088],
+    "480p_portrait": [480, 832],
+    "720p_portrait": [704, 1280],
+    "1080p_portrait": [1088, 1920],
+    "480x832": [480, 832],
+    "720x1280": [704, 1280],
+    "544p": [960, 544],
+    "544p_portrait": [544, 960],
+  };
+
+  function _h3tpCalcTargetDims(baseW, baseH, scale) {
+    const s = Math.max(1.0, Math.min(2.0, Number(scale) || 1.0));
+    const w = s > 1.01
+      ? Math.max(64, Math.floor(Math.round(baseW * s) / 32) * 32)
+      : Math.max(64, Math.floor(baseW / 32) * 32);
+    const h = s > 1.01
+      ? Math.max(64, Math.floor(Math.round(baseH * s) / 32) * 32)
+      : Math.max(64, Math.floor(baseH / 32) * 32);
+    return [w, h];
+  }
+
+  function _h3tpUpdateScaleTargetLabel(rerenderDrafts = false) {
+    const targetEl = vmGetEl("h3tpScaleTarget");
+    if (targetEl) {
+      const rawResVal = String(vmGetEl("selResolution")?.value || "480p").trim().toLowerCase();
+      const useFastDraft = !!vmGetEl("h3tpFastDraft")?.checked;
+      let effResKey = rawResVal;
+      if (useFastDraft) {
+        if (rawResVal.includes("portrait")) effResKey = "480p_portrait";
+        else if (rawResVal === "512x512") effResKey = "512x512";
+        else effResKey = "480p";
+      }
+      const [baseW, baseH] = _H3TP_RES_MAP[effResKey] || [832, 480];
+      const scale = Math.max(1.0, Math.min(2.0, parseFloat(vmGetEl("h3tpScale")?.value || "1.0") || 1.0));
+      const [effW, effH] = _h3tpCalcTargetDims(baseW, baseH, scale);
+      targetEl.textContent = scale > 1.01 ? `Neu: ${effW}×${effH}` : `Neu: ${baseW}×${baseH}`;
+      targetEl.title = `Neuer Draft: ${baseW}×${baseH} × ${scale.toFixed(2).replace(/\.00$/, "")} = ${effW}×${effH} (gespeicherte Drafts zeigen ihr eigenes Ziel direkt in der Zeile)`;
+    }
+    if (rerenderDrafts) _h3tpRenderDrafts();
+  }
+
+  function _h3tpOpenInPlayer(url, label) {
+    if (!url) return;
+    try {
+      playClip(url, label || "Two-Pass");
+    } catch (_) {
+      window.open(url, "_blank", "noopener");
+    }
+  }
+
+  function _h3tpRenderDrafts() {
+    const listEl = vmGetEl("h3tpDraftList");
+    const badgeEl = vmGetEl("h3tpStorageBadge");
+    if (badgeEl) {
+      const cnt = _h3tpDrafts.length;
+      const totalMb = _h3tpDrafts.reduce((acc, d) => acc + (Number(d.total_size_mb) || 0), 0);
+      badgeEl.textContent = `${cnt} Draft${cnt === 1 ? "" : "s"} · ${totalMb.toFixed(1)} MB`;
+    }
+    if (!listEl) return;
+    if (!_h3tpDrafts.length) {
+      listEl.innerHTML = `<div style="font-size:11px; color:var(--mute); padding:6px 4px;">${vmEscHtml(t("h3tpNoDrafts"))}</div>`;
+      return;
+    }
+    const disAttr = _h3tpBusy ? " disabled" : "";
+    const curScale = Math.max(1.0, Math.min(2.0, parseFloat(vmGetEl("h3tpScale")?.value || "1.0") || 1.0));
+    listEl.innerHTML = _h3tpDrafts.map((d) => {
+      const id = vmEscHtml(d.id);
+      const title = vmEscHtml(d.title || d.id);
+      const fallbackDims = _H3TP_RES_MAP[String(d.resolution || "").trim().toLowerCase()] || [832, 480];
+      const dW = Number(d.width) > 0 ? Number(d.width) : fallbackDims[0];
+      const dH = Number(d.height) > 0 ? Number(d.height) : fallbackDims[1];
+      const [finW, finH] = _h3tpCalcTargetDims(dW, dH, curScale);
+      const resLabel = vmEscHtml(`${d.resolution || `${dW}×${dH}`} (${dW}×${dH})`);
+      const finalTargetTitle = `${dW}×${dH} × ${curScale.toFixed(2).replace(/\.00$/, "")} = ${finW}×${finH}`;
+      const finalTargetPill = `<span style="font-size:10px; color:#6ee7b7; font-weight:600; font-variant-numeric:tabular-nums;" title="${vmEscHtml(finalTargetTitle)}">→ Final: ${finW}×${finH}</span>`;
+      const dur = d.duration ? `${d.duration}s` : "";
+      const mb = (Number(d.latent_size_mb) || 0).toFixed(1);
+      const dt = d.updated_at ? new Date(d.updated_at * 1000).toLocaleString() : "";
+      const stages = Array.isArray(d.stages) ? d.stages.join(" → ") : "draft";
+      const srcMode = String(d.source_mode || "quick").toLowerCase();
+      const modeLabel = srcMode === "morph" ? "Morph" : (srcMode === "longclip" ? "Long" : "Quick");
+      const modeColor = srcMode === "morph" ? "#c084fc" : (srcMode === "longclip" ? "#38bdf8" : "#94a3b8");
+      const modePill = `<span style="font-size:9.5px; padding:1px 5px; border-radius:6px; border:1px solid ${modeColor}; color:${modeColor}; margin-left:5px; font-weight:500;">${modeLabel}</span>`;
+      const previewBtn = d.preview_url
+        ? `<button type="button" class="btn-mini" style="font-size:10px; padding:1px 6px; color:var(--accent2);" onclick="h3tpOpenInPlayer('${vmEscHtml(d.preview_url)}', '${title} (Preview)')">▶ Preview</button>`
+        : "";
+      const finalBtn = d.last_final_url
+        ? `<button type="button" class="btn-mini" style="font-size:10px; padding:1px 6px; color:#60a5fa;" onclick="h3tpOpenInPlayer('${vmEscHtml(d.last_final_url)}', '${title} (Final)')">★ Final</button>`
+        : "";
+      const redecodeBtn = d.last_redecode_url
+        ? `<button type="button" class="btn-mini" style="font-size:10px; padding:1px 6px; color:#c084fc;" onclick="h3tpOpenInPlayer('${vmEscHtml(d.last_redecode_url)}', '${title} (Redecode)')">◈ Redecode</button>`
+        : "";
+      return `
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:7px 9px; border-radius:8px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.06); flex-wrap:wrap;">
+          <div style="display:flex; flex-direction:column; gap:3px; min-width:160px; flex:1;">
+            <div style="font-size:12px; font-weight:600; color:var(--fg);">${title}${modePill}</div>
+            <div style="font-size:10.5px; color:var(--mute);">${resLabel} · ${dur} · ${mb} MB Latent · ${vmEscHtml(stages)}${dt ? " · " + vmEscHtml(dt) : ""}</div>
+            <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">${previewBtn}${finalBtn}${redecodeBtn}</div>
+          </div>
+          <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
+            ${finalTargetPill}
+            <button type="button" class="btn-mini h3tp-action-btn" style="font-size:10.5px; padding:3px 7px;" onclick="h3tpRunFinalize('${id}')" title="Finalize → ${finW}×${finH}"${disAttr}>${vmEscHtml(t("h3tpBtnFinalize"))}</button>
+            <button type="button" class="btn-mini h3tp-action-btn" style="font-size:10.5px; padding:3px 7px;" onclick="h3tpRunRedecode('${id}')"${disAttr}>${vmEscHtml(t("h3tpBtnRedecode"))}</button>
+            <button type="button" class="btn-mini h3tp-action-btn" style="font-size:10.5px; padding:3px 7px; color:var(--danger, #f87171);" onclick="h3tpDeleteDraft('${id}')" title="${vmEscHtml(t("h3tpBtnDeleteTip"))}"${disAttr}>🗑</button>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  async function refreshH3TwoPass() {
+    try {
+      const [sRes, dRes] = await Promise.all([
+        fetch("/api/video/h3_twopass/status"),
+        fetch("/api/video/h3_twopass/drafts"),
+      ]);
+      const sData = await sRes.json();
+      const dData = await dRes.json();
+      _h3tpStatus = sData;
+      _h3tpDrafts = Array.isArray(dData.drafts) ? dData.drafts : [];
+      _h3tpUpdateNodeBadge();
+      _h3tpRenderDrafts();
+    } catch (ex) {
+      _h3tpSetStatusLine(`Two-Pass: ${ex.message || ex}`, true);
+    }
+  }
+
+  function _h3tpGetTabRenderBtnConfig(mode) {
+    if (mode === "morph") {
+      return {
+        btnId: "btnRenderMorph",
+        fillId: "btnRenderMorphFill",
+        textId: "btnRenderMorphText",
+        cancelId: "btnCancelMorph",
+        labelKey: "btnRenderMorph",
+        pBoxId: "morphProgressBox",
+        pBarId: "morphProgressBar",
+        pTitleId: "morphProgressTitle",
+        pStatsId: "morphProgressStats",
+      };
+    }
+    if (mode === "longclip") {
+      return {
+        btnId: "btnRenderLong",
+        fillId: "btnRenderLongFill",
+        textId: "btnRenderLongText",
+        cancelId: "btnCancelLong",
+        labelKey: "btnRenderLong",
+        pBoxId: "longProgressBox",
+        pBarId: "longProgressBar",
+        pTitleId: "longProgressTitle",
+        pStatsId: "longProgressStats",
+      };
+    }
+    return {
+      btnId: "btnRenderQuick",
+      fillId: "btnRenderQuickFill",
+      textId: "btnRenderQuickText",
+      cancelId: "btnCancelQuick",
+      labelKey: "btnRenderQuick",
+      pBoxId: "quickProgressBox",
+      pBarId: "quickProgressBar",
+      pTitleId: "quickProgressTitle",
+      pStatsId: "quickProgressStats",
+    };
+  }
+
+  let _h3tpActiveBtnProg = null;
+
+  function _h3tpStartJobPoll(label) {
+    if (_h3tpPollTimer) clearInterval(_h3tpPollTimer);
+    if (_h3tpActiveBtnProg) {
+      try { _h3tpActiveBtnProg.stop(); } catch (_) {}
+      _h3tpActiveBtnProg = null;
+    }
+    const cfg = _h3tpGetTabRenderBtnConfig(_h3tpActiveTab);
+    const pBox = vmGetEl(cfg.pBoxId);
+    const pBar = vmGetEl(cfg.pBarId);
+    const pTitle = vmGetEl(cfg.pTitleId);
+    const pStats = vmGetEl(cfg.pStatsId);
+    if (pBox) pBox.style.display = "none";
+    if (pTitle) pTitle.textContent = label;
+    if (typeof beginVmButtonProgress === "function") {
+      _h3tpActiveBtnProg = beginVmButtonProgress({
+        btnId: cfg.btnId,
+        fillId: cfg.fillId,
+        textId: cfg.textId,
+        cancelId: cfg.cancelId,
+        labelKey: cfg.labelKey,
+        initialStage: label,
+      });
+    }
+    _h3tpSetBusy(true);
+    _h3tpSetStatusLine(`${label}...`);
+
+    _h3tpPollTimer = setInterval(async () => {
+      try {
+        const jr = await fetch("/api/video/jobs/active");
+        const j = await jr.json();
+        const pct = Math.max(0, Math.min(100, Number(j.progress_pct || 0)));
+        const stageText = j.stage ? `${label} · ${j.stage}` : label;
+        if (pBar) pBar.style.width = `${pct}%`;
+        if (pStats) pStats.textContent = `${pct}% · ${j.stage || ""}`;
+        if (_h3tpActiveBtnProg) _h3tpActiveBtnProg.update(pct, stageText);
+        if (!j.is_running) {
+          clearInterval(_h3tpPollTimer);
+          _h3tpPollTimer = null;
+          _h3tpSetBusy(false);
+          const doneProg = _h3tpActiveBtnProg;
+          _h3tpActiveBtnProg = null;
+          if (j.error) {
+            if (doneProg) doneProg.stop();
+            _h3tpSetStatusLine(`${j.error}`, true);
+            showToast(j.error, "error");
+          } else {
+            const doneSuffix = j.duration_formatted ? ` (${j.duration_formatted})` : "";
+            if (doneProg) {
+              doneProg.setDone();
+              setTimeout(() => { try { doneProg.stop(); } catch (_) {} }, 1800);
+            }
+            _h3tpSetStatusLine(`${label} ✓${doneSuffix}`);
+            if (j.output_file) {
+              _h3tpOpenInPlayer(j.output_file, label);
+            }
+          }
+          refreshH3TwoPass();
+        }
+      } catch (_) {}
+    }, 1200);
+  }
+
+  let _h3tpActiveTab = "quick";
+
+  function mountH3TwoPassForTab(tab) {
+    const mode = (tab === "morph" || tab === "longclip") ? tab : "quick";
+    _h3tpActiveTab = mode;
+    const slotId = mode === "morph" ? "h3tpSlotMorph" : (mode === "longclip" ? "h3tpSlotLong" : "h3tpSlotQuick");
+    const slot = vmGetEl(slotId);
+    const details = vmGetEl("quickTwoPassDetails");
+    const helpBox = document.getElementById("helpQuickTwoPass");
+    if (slot && details && details.parentElement !== slot) {
+      slot.appendChild(details);
+      if (helpBox) slot.appendChild(helpBox);
+    }
+    refreshH3TwoPass();
+  }
+
+  function _h3tpBuildDraftPayload() {
+    const rawResVal = vmGetEl("selResolution")?.value || "480p";
+    const useFastDraft = !!vmGetEl("h3tpFastDraft")?.checked;
+    let resVal = rawResVal;
+    let turboVal = typeof isTurboMode === "function" ? isTurboMode() : true;
+    let turboModeVal = typeof getTurboMode === "function" ? getTurboMode() : "";
+    if (useFastDraft) {
+      if (rawResVal.includes("portrait")) resVal = "480p_portrait";
+      else if (rawResVal === "512x512") resVal = "512x512";
+      else resVal = "480p";
+      turboVal = true;
+      if (!turboModeVal || turboModeVal === "standard" || turboModeVal === "20steps") {
+        turboModeVal = "turbo8";
+      }
+    }
+    const fpsVal = parseInt(vmGetEl("selFps")?.value || "24", 10) || 24;
+    const stepsRaw = parseInt(vmGetEl("h3tpSteps")?.value || "0", 10);
+    const base = {
+      source_mode: _h3tpActiveTab,
+      resolution: resVal,
+      fps: fpsVal,
+      seed: typeof getEffectiveVideoSeed === "function" ? getEffectiveVideoSeed() : 424242,
+      turbo: turboVal,
+      turbo_mode: turboModeVal,
+      plato_key: typeof getH3PlatoKey === "function" ? getH3PlatoKey() : "",
+      steps: stepsRaw > 0 ? stepsRaw : null,
+      preview_crf: 26,
+      ...(typeof getH3MemPatchFlags === "function" ? getH3MemPatchFlags() : {}),
+    };
+
+    if (_h3tpActiveTab === "morph") {
+      return {
+        ...base,
+        title: (vmGetEl("morphTitleInput")?.value || "").trim() || `h3tp_morph_${Date.now()}`,
+        prompt: (vmGetEl("morphPromptInput")?.value || "").trim(),
+        duration: parseFloat(vmGetEl("morphDuration")?.value || "5") || 5.0,
+        first_frame: state?.morphClip?.first_frame || null,
+        last_frame: state?.morphClip?.last_frame || null,
+        image_mode: "first_frame",
+        morph_mode: true,
+        lora_strength: parseFloat(vmGetEl("morphLoraStrength")?.value || "0.85") || 0.85,
+        end_hold: parseFloat(vmGetEl("morphEndHold")?.value || "0") || 0.0,
+        refpacks: [],
+      };
+    }
+
+    if (_h3tpActiveTab === "longclip") {
+      return {
+        ...base,
+        title: (vmGetEl("longTitleInput")?.value || "").trim() || `h3tp_long_${Date.now()}`,
+        prompt: (vmGetEl("longPrompt")?.value || "").trim(),
+        dialogue_text: (vmGetEl("longDialogueInput")?.value || "").trim(),
+        dialogue_lang: vmGetEl("selLongDialogueLang")?.value || "German",
+        duration: parseFloat(vmGetEl("longDuration")?.value || "15") || 15.0,
+        first_frame: state?.longClip?.first_frame || null,
+        last_frame: state?.longClip?.last_frame || null,
+        image_mode: state?.longClip?.image_mode || "first_frame",
+        refpacks: Array.isArray(state?.longClip?.refpacks) ? state.longClip.refpacks : [],
+        audio_mode: (vmGetEl("longAudioMode")?.value || "native").toLowerCase(),
+        audio_file: state?.longClip?.audio_file || "",
+        audio_start: parseFloat(vmGetEl("longAudioStartSec")?.value || "0") || 0.0,
+        audio_volume: state?.longClip?.audio_volume ?? 1.0,
+      };
+    }
+
+    return {
+      ...base,
+      title: (vmGetEl("quickTitleInput")?.value || "").trim() || `h3tp_${Date.now()}`,
+      prompt: (vmGetEl("quickPrompt")?.value || "").trim(),
+      dialogue_text: (vmGetEl("quickDialogueInput")?.value || "").trim(),
+      dialogue_lang: vmGetEl("selQuickDialogueLang")?.value || "German",
+      duration: parseFloat(vmGetEl("quickDuration")?.value || "4") || 4.0,
+      first_frame: state?.quickClip?.first_frame || null,
+      last_frame: state?.quickClip?.last_frame || null,
+      image_mode: state?.quickClip?.image_mode || "first_frame",
+      refpacks: Array.isArray(state?.quickClip?.refpacks) ? state.quickClip.refpacks : [],
+    };
+  }
+
+  async function h3tpRunDraft() {
+    if (_h3tpBusy) return;
+    const payload = _h3tpBuildDraftPayload();
+    if (!payload.prompt && !payload.first_frame) {
+      showToast(t("h3tpPromptOrImageRequired"), "warning");
+      return;
+    }
+    try {
+      const r = await fetch("/api/video/h3_twopass/draft", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const d = await r.json();
+      if (!r.ok || !d.ok) {
+        _h3tpSetStatusLine(d.error || "Draft error", true);
+        return;
+      }
+      _h3tpStartJobPoll(`Two-Pass Draft (${d.draft_id})`);
+    } catch (ex) {
+      _h3tpSetStatusLine(String(ex.message || ex), true);
+    }
+  }
+
+  async function h3tpRunFinalize(draftId) {
+    if (_h3tpBusy) return;
+    const scale = parseFloat(vmGetEl("h3tpScale")?.value || "1.0") || 1.0;
+    const denoise = parseFloat(vmGetEl("h3tpDenoise")?.value || "0.45") || 0.45;
+    const stepsRaw = parseInt(vmGetEl("h3tpSteps")?.value || "0", 10);
+    const crf = parseInt(vmGetEl("h3tpCrf")?.value || "18", 10);
+    const keepDraftAudio = !!vmGetEl("h3tpKeepDraftAudio")?.checked;
+    const useQuickOverrides = !!vmGetEl("h3tpUseQuickPromptSeed")?.checked;
+    const bodyPayload = {
+      draft_id: draftId,
+      upscale_scale: scale,
+      denoise,
+      steps: stepsRaw > 0 ? stepsRaw : null,
+      crf: Number.isFinite(crf) ? crf : 18,
+      keep_draft_audio: keepDraftAudio,
+      use_latent_upscaler: true,
+    };
+    if (useQuickOverrides) {
+      const qPrompt = (vmGetEl("quickPrompt")?.value || "").trim();
+      if (qPrompt) bodyPayload.prompt = qPrompt;
+      if (typeof getEffectiveVideoSeed === "function") bodyPayload.seed = getEffectiveVideoSeed();
+    }
+    try {
+      const r = await fetch("/api/video/h3_twopass/finalize", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(bodyPayload),
+      });
+      const d = await r.json();
+      if (!r.ok || !d.ok) {
+        _h3tpSetStatusLine(d.error || "Finalize error", true);
+        return;
+      }
+      _h3tpStartJobPoll(`Two-Pass Finalize (${draftId})`);
+    } catch (ex) {
+      _h3tpSetStatusLine(String(ex.message || ex), true);
+    }
+  }
+
+  async function h3tpRunRedecode(draftId) {
+    if (_h3tpBusy) return;
+    const crf = parseInt(vmGetEl("h3tpCrf")?.value || "16", 10);
+    try {
+      const r = await fetch("/api/video/h3_twopass/redecode", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          draft_id: draftId,
+          crf: Number.isFinite(crf) ? crf : 16,
+        }),
+      });
+      const d = await r.json();
+      if (!r.ok || !d.ok) {
+        _h3tpSetStatusLine(d.error || "Redecode error", true);
+        return;
+      }
+      _h3tpStartJobPoll(`Two-Pass Redecode (${draftId})`);
+    } catch (ex) {
+      _h3tpSetStatusLine(String(ex.message || ex), true);
+    }
+  }
+
+  async function h3tpDeleteDraft(draftId) {
+    if (_h3tpBusy) return;
+    const deleteOutputs = !!vmGetEl("h3tpDeleteOutputs")?.checked;
+    const confirmed = typeof showConfirm === "function"
+      ? await showConfirm({
+          title: t("h3tpConfirmDeleteTitle"),
+          message: t("h3tpConfirmDeleteMsg", { id: draftId }),
+        })
+      : true;
+    if (!confirmed) return;
+    try {
+      const r = await fetch("/api/video/h3_twopass/delete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ draft_id: draftId, delete_outputs: deleteOutputs }),
+      });
+      const d = await r.json();
+      if (!r.ok || !d.ok) {
+        _h3tpSetStatusLine(d.error || "Delete error", true);
+        return;
+      }
+      _h3tpSetStatusLine(`Draft '${draftId}' removed.`);
+      refreshH3TwoPass();
+    } catch (ex) {
+      _h3tpSetStatusLine(String(ex.message || ex), true);
+    }
+  }
+
+  async function h3tpCleanupDrafts() {
+    if (_h3tpBusy) return;
+    const modeSel = vmGetEl("h3tpCleanupMode");
+    const mode = modeSel?.value || "keep_5";
+    const modeLabel = modeSel?.selectedOptions?.[0]?.textContent || mode;
+    const confirmed = typeof showConfirm === "function"
+      ? await showConfirm({
+          title: t("h3tpConfirmCleanupTitle"),
+          message: t("h3tpConfirmCleanupMsg", { mode: modeLabel }),
+        })
+      : true;
+    if (!confirmed) return;
+
+    let payload = { keep_latest: 5 };
+    if (mode === "age_7") payload = { max_age_days: 7 };
+    else if (mode === "age_30") payload = { max_age_days: 30 };
+    else if (mode === "all") payload = { delete_all: true };
+
+    try {
+      const r = await fetch("/api/video/h3_twopass/cleanup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const d = await r.json();
+      if (!r.ok || !d.ok) {
+        _h3tpSetStatusLine(d.error || "Cleanup error", true);
+        return;
+      }
+      _h3tpSetStatusLine(`${d.deleted_count || 0} draft(s) removed (${d.freed_mb || 0} MB freed).`);
+      refreshH3TwoPass();
+    } catch (ex) {
+      _h3tpSetStatusLine(String(ex.message || ex), true);
+    }
+  }
+
+  // Bind H3 Two-Pass buttons lazily when DOM is ready
+  const _bindH3tp = () => {
+    vmGetEl("btnH3tpDraft")?.addEventListener("click", h3tpRunDraft);
+    vmGetEl("btnH3tpRefresh")?.addEventListener("click", refreshH3TwoPass);
+    vmGetEl("btnH3tpCleanup")?.addEventListener("click", h3tpCleanupDrafts);
+    vmGetEl("h3tpScale")?.addEventListener("change", () => _h3tpUpdateScaleTargetLabel(true));
+    vmGetEl("h3tpFastDraft")?.addEventListener("change", () => _h3tpUpdateScaleTargetLabel(false));
+    vmGetEl("selResolution")?.addEventListener("change", () => _h3tpUpdateScaleTargetLabel(false));
+    _h3tpUpdateScaleTargetLabel(false);
+    vmGetEl("quickTwoPassDetails")?.addEventListener("toggle", (ev) => {
+      if (ev.target && ev.target.open) refreshH3TwoPass();
+    });
+    setTimeout(refreshH3TwoPass, 800);
+  };
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", _bindH3tp);
+  } else {
+    _bindH3tp();
+  }
+
   // Expose inline HTML onclick/onchange handlers from IIFE scope to window
   Object.assign(window, {
     deleteScene,
@@ -7516,5 +8174,11 @@ async function renderMorphClip() {
     restartComfyUI,
     cancelActiveRender,
     loadExtensions,
+    h3tpRunFinalize,
+    h3tpRunRedecode,
+    h3tpDeleteDraft,
+    h3tpOpenInPlayer: _h3tpOpenInPlayer,
+    mountH3TwoPassForTab,
+    refreshH3TwoPass,
   });
 })();

@@ -345,7 +345,7 @@ class GalleryIndexer:
                 with os.scandir(curr) as it:
                     for entry in it:
                         name = entry.name
-                        if name.startswith(".") or name == "__pycache__":
+                        if name.startswith(".") or name in ("__pycache__", "_obvpm", "tA_H3TwoPass"):
                             continue
                         if entry.is_dir(follow_symlinks=False):
                             sub = f"{prefix}/{name}" if prefix else name

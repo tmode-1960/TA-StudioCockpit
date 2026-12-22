@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>thomo.ART StudioCockpit v4.58 (FLEXMOD Edition)</title>
+  <title>thomo.ART StudioCockpit v4.59 (FLEXMOD Edition)</title>
   <link rel="icon" type="image/png" href="/logo.png?v=1.45">
   <link rel="icon" href="/favicon.ico?v=1.45">
   <script>
@@ -2048,18 +2048,104 @@
           </div>
         </div>
 
-        <!-- Optionale BExplains RefPacks (Charakter, Outfit, Style) -->
-        <details id="vm_quickRefPacksDetails" style="margin-top:8px; margin-bottom:12px; background:var(--panel2); border:1px solid var(--line); border-radius:8px; padding:8px 12px;">
-          <summary style="cursor:pointer; font-size:12px; font-weight:600; color:var(--accent); display:flex; align-items:center; justify-content:space-between; gap:8px;">
-            <span data-video-i18n="longRefPacksHeading">🧩 RefPacks (Optional — Charakter, Outfit, Style)</span>
-            <div style="display:flex; align-items:center; gap:8px;">
-              <span id="vm_quickRefPacksCountBadge" style="font-size:11px; color:var(--mute); font-weight:400;"></span>
-              <button type="button" class="card-help-btn" data-help-target="helpQuickRefPacks" onclick="event.preventDefault();" data-video-i18n-title="helpBtnTitle" title="Hilfe zu diesem Bereich ein-/ausblenden" aria-expanded="false" aria-controls="helpQuickRefPacks">?</button>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(460px, 1fr)); gap:10px; align-items:start; margin-top:8px; margin-bottom:12px;">
+          <div style="min-width:0;">
+            <!-- Optionale BExplains RefPacks (Charakter, Outfit, Style) -->
+            <details id="vm_quickRefPacksDetails" style="margin:0; background:var(--panel2); border:1px solid var(--line); border-radius:8px; padding:8px 12px;">
+              <summary style="cursor:pointer; font-size:12px; font-weight:600; color:var(--accent); display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                <span data-video-i18n="longRefPacksHeading">🧩 RefPacks (Optional — Charakter, Outfit, Style)</span>
+                <div style="display:flex; align-items:center; gap:8px;">
+                  <span id="vm_quickRefPacksCountBadge" style="font-size:11px; color:var(--mute); font-weight:400;"></span>
+                  <button type="button" class="card-help-btn" data-help-target="helpQuickRefPacks" onclick="event.preventDefault();" data-video-i18n-title="helpBtnTitle" title="Hilfe zu diesem Bereich ein-/ausblenden" aria-expanded="false" aria-controls="helpQuickRefPacks">?</button>
+                </div>
+              </summary>
+              <div id="vm_quickRefPacksBody" style="margin-top:10px; padding-top:8px; border-top:1px solid rgba(255,255,255,0.06);"></div>
+            </details>
+            <div class="card-help-box" id="helpQuickRefPacks" hidden data-video-i18n-html="longHelpRefPacksHtml" style="margin-top:6px;"></div>
+          </div>
+
+          <div id="vm_h3tpSlotQuick" style="min-width:0;">
+            <!-- Clean-Room MiniMax H3 Two-Pass (Draft -> Finalize / Redecode) -->
+            <details id="vm_quickTwoPassDetails" style="margin:0; background:var(--panel2); border:1px solid var(--line); border-radius:8px; padding:8px 12px;">
+          <summary style="cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:8px;">
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <span style="font-size:12px; font-weight:600; color:var(--accent);" data-video-i18n="h3tpHeading">🔁 H3 Two-Pass (Draft → Finalize / Redecode)</span>
+              <span id="vm_h3tpNodeBadge" style="font-size:10.5px; padding:2px 7px; border-radius:10px; background:rgba(148,163,184,0.16); color:var(--mute);" data-video-i18n="h3tpChecking">Prüfe...</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px; margin-left:auto;">
+              <span id="vm_h3tpStorageBadge" style="font-size:11px; color:var(--mute); font-family:Consolas, monospace;">0 Drafts · 0 MB</span>
+              <button type="button" class="card-help-btn" data-help-target="helpQuickTwoPass" onclick="event.preventDefault();" data-video-i18n-title="helpBtnTitle" title="Hilfe zu diesem Bereich ein-/ausblenden" aria-expanded="false" aria-controls="helpQuickTwoPass">?</button>
             </div>
           </summary>
-          <div id="vm_quickRefPacksBody" style="margin-top:10px; padding-top:8px; border-top:1px solid rgba(255,255,255,0.06);"></div>
+          <div style="margin-top:10px; padding-top:10px; border-top:1px solid rgba(255,255,255,0.06); display:flex; flex-direction:column; gap:10px;">
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(115px, 1fr)); gap:8px;">
+              <label style="display:flex; flex-direction:column; gap:3px; font-size:11px; color:var(--mute);">
+                <span style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+                  <span data-video-i18n="h3tpScaleLabel">Upscale (Pass 2)</span>
+                  <span id="vm_h3tpScaleTarget" style="color:#6ee7b7; font-weight:600; font-variant-numeric:tabular-nums; font-size:10.5px;"></span>
+                </span>
+                <select id="vm_h3tpScale" style="padding:4px 6px; font-size:11.5px;">
+                  <option value="1.0" selected data-video-i18n="h3tpScaleNone">1.0× (nur Refine)</option>
+                  <option value="1.25">1.25×</option>
+                  <option value="1.5">1.5×</option>
+                  <option value="2.0">2.0×</option>
+                </select>
+              </label>
+              <label style="display:flex; flex-direction:column; gap:3px; font-size:11px; color:var(--mute);">
+                <span data-video-i18n="h3tpDenoiseLabel">Denoise (Pass 2)</span>
+                <input type="number" id="vm_h3tpDenoise" min="0.05" max="1.0" step="0.05" value="0.45" style="padding:4px 6px; font-size:11.5px;">
+              </label>
+              <label style="display:flex; flex-direction:column; gap:3px; font-size:11px; color:var(--mute);">
+                <span data-video-i18n="h3tpStepsLabel">Steps (optional)</span>
+                <input type="number" id="vm_h3tpSteps" min="0" max="100" step="1" data-video-i18n-placeholder="h3tpStepsPlaceholder" placeholder="Auto" style="padding:4px 6px; font-size:11.5px;">
+              </label>
+              <label style="display:flex; flex-direction:column; gap:3px; font-size:11px; color:var(--mute);">
+                <span data-video-i18n="h3tpCrfLabel">Export-CRF</span>
+                <input type="number" id="vm_h3tpCrf" min="0" max="51" step="1" value="18" style="padding:4px 6px; font-size:11.5px;">
+              </label>
+            </div>
+            <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+              <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+                <label style="display:flex; align-items:center; gap:6px; font-size:11.5px; color:var(--mute); cursor:pointer;" data-video-i18n-title="h3tpFastDraftTip" title="Überschreibt nur für Draft (Pass 1) automatisch auf 480p (passendes Seitenverhältnis) + Turbo.">
+                  <input type="checkbox" id="vm_h3tpFastDraft">
+                  <span data-video-i18n="h3tpFastDraftLabel">⚡ Fast-Draft (480p + Turbo)</span>
+                </label>
+                <label style="display:flex; align-items:center; gap:6px; font-size:11.5px; color:var(--mute); cursor:pointer;">
+                  <input type="checkbox" id="vm_h3tpKeepDraftAudio">
+                  <span data-video-i18n="h3tpKeepDraftAudio">Draft-Audio bei Finalize behalten</span>
+                </label>
+                <label style="display:flex; align-items:center; gap:6px; font-size:11.5px; color:var(--mute); cursor:pointer;">
+                  <input type="checkbox" id="vm_h3tpUseQuickPromptSeed">
+                  <span data-video-i18n="h3tpUseQuickPromptSeed">Quick-Clip Prompt/Seed für Finalize nutzen</span>
+                </label>
+              </div>
+              <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                <button type="button" class="btn-mini" id="vm_btnH3tpDraft" style="font-weight:600; border-color:var(--accent); color:var(--accent);" data-video-i18n="h3tpBtnDraft">🧪 Draft (Pass 1)</button>
+                <button type="button" class="btn-mini" id="vm_btnH3tpRefresh" data-video-i18n-title="h3tpBtnRefreshTip" title="Draft-Liste aktualisieren">↻</button>
+              </div>
+            </div>
+            <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; padding-top:6px; border-top:1px dashed rgba(255,255,255,0.08);">
+              <label style="display:flex; align-items:center; gap:6px; font-size:11px; color:var(--mute); cursor:pointer;">
+                <input type="checkbox" id="vm_h3tpDeleteOutputs">
+                <span data-video-i18n="h3tpDeleteOutputs">Videos beim Löschen mitentfernen</span>
+              </label>
+              <div style="display:inline-flex; align-items:center; gap:6px; flex-wrap:nowrap;">
+                <select id="vm_h3tpCleanupMode" style="padding:3px 6px; font-size:11px;">
+                  <option value="keep_5" selected data-video-i18n="h3tpCleanupKeep5">Neueste 5 behalten</option>
+                  <option value="age_7" data-video-i18n="h3tpCleanupAge7">Älter als 7 Tage</option>
+                  <option value="age_30" data-video-i18n="h3tpCleanupAge30">Älter als 30 Tage</option>
+                  <option value="all" data-video-i18n="h3tpCleanupAll">Alle Drafts löschen</option>
+                </select>
+                <button type="button" class="btn-mini" id="vm_btnH3tpCleanup" style="color:var(--warn, #f59e0b); white-space:nowrap;" data-video-i18n="h3tpBtnCleanup" data-video-i18n-title="h3tpBtnCleanupTip" title="Gespeicherte Drafts aufräumen">🧹 Aufräumen</button>
+              </div>
+            </div>
+            <div id="vm_h3tpStatusLine" style="font-size:11px; color:var(--mute); display:none;"></div>
+            <div id="vm_h3tpDraftList" style="display:flex; flex-direction:column; gap:6px; max-height:240px; overflow-y:auto;"></div>
+          </div>
         </details>
-        <div class="card-help-box" id="helpQuickRefPacks" hidden data-video-i18n-html="longHelpRefPacksHtml" style="margin-top:-6px; margin-bottom:12px;"></div>
+        <div class="card-help-box" id="helpQuickTwoPass" hidden data-video-i18n-html="h3tpHelpHtml" style="margin-top:6px;"></div>
+          </div>
+        </div>
 
         <div class="generate-action-wrap" style="display:flex; flex-direction:column; gap:6px; margin-top:4px;">
           <button type="button" class="btn-generate" id="vm_btnRenderQuick">
@@ -2160,6 +2246,8 @@
           <input type="checkbox" id="vm_chkMorphAudio" checked>
           <span style="font-size:12px;" data-video-i18n="quickAudioCheckbox"></span>
         </label>
+
+        <div id="vm_h3tpSlotMorph"></div>
 
         <div class="generate-action-wrap" style="display:flex; flex-direction:column; gap:6px; margin-top:4px;">
           <button type="button" class="btn-generate" id="vm_btnRenderMorph">
@@ -2359,32 +2447,24 @@
           </div>
         </div>
 
-        <div style="margin-top:12px; margin-bottom:14px; background:rgba(255,255,255,0.02); border:1px solid var(--line); border-radius:8px; padding:8px 12px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-            <label class="check" style="margin:0; cursor:pointer; display:inline-flex; align-items:center; gap:8px;">
-              <input type="checkbox" id="vm_chkLongTurbo" checked>
-              <span style="font-size:12px; font-weight:600; color:var(--accent);" data-video-i18n="longTurboCheckbox">⚡ Turbo-Sampling aktivieren (Few-Step LoRA, ~90s Renderzeit)</span>
-            </label>
-            <div style="display:flex; align-items:center; gap:8px;">
-              <span style="font-size:11px; color:var(--mute);" data-video-i18n="longTurboHint">Reduziert Steps auf 8 für maximale Geschwindigkeit</span>
-              <button type="button" class="card-help-btn" data-help-target="helpLongTurbo" data-video-i18n-title="helpBtnTitle" title="Hilfe zu diesem Bereich ein-/ausblenden" aria-expanded="false" aria-controls="helpLongTurbo">?</button>
-            </div>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(460px, 1fr)); gap:10px; align-items:start; margin-top:8px; margin-bottom:12px;">
+          <div style="min-width:0;">
+            <!-- Optionale BExplains RefPacks (Charakter, Outfit, Style) -->
+            <details id="vm_longRefPacksDetails" style="margin:0; background:var(--panel2); border:1px solid var(--line); border-radius:8px; padding:8px 12px;">
+              <summary style="cursor:pointer; font-size:12px; font-weight:600; color:var(--accent); display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                <span data-video-i18n="longRefPacksHeading">🧩 RefPacks (Optional — Charakter, Outfit, Style)</span>
+                <div style="display:flex; align-items:center; gap:8px;">
+                  <span id="vm_longRefPacksCountBadge" style="font-size:11px; color:var(--mute); font-weight:400;"></span>
+                  <button type="button" class="card-help-btn" data-help-target="helpLongRefPacks" onclick="event.preventDefault();" data-video-i18n-title="helpBtnTitle" title="Hilfe zu diesem Bereich ein-/ausblenden" aria-expanded="false" aria-controls="helpLongRefPacks">?</button>
+                </div>
+              </summary>
+              <div id="vm_longRefPacksBody" style="margin-top:10px; padding-top:8px; border-top:1px solid rgba(255,255,255,0.06);"></div>
+            </details>
+            <div class="card-help-box" id="helpLongRefPacks" hidden data-video-i18n-html="longHelpRefPacksHtml" style="margin-top:6px;"></div>
           </div>
-          <div class="card-help-box" id="helpLongTurbo" hidden data-video-i18n-html="longHelpTurboHtml" style="margin-top:8px;"></div>
-        </div>
 
-        <!-- Optionale BExplains RefPacks (Charakter, Outfit, Style) -->
-        <details id="vm_longRefPacksDetails" style="margin-top:8px; margin-bottom:12px; background:var(--panel2); border:1px solid var(--line); border-radius:8px; padding:8px 12px;">
-          <summary style="cursor:pointer; font-size:12px; font-weight:600; color:var(--accent); display:flex; align-items:center; justify-content:space-between; gap:8px;">
-            <span data-video-i18n="longRefPacksHeading">🧩 RefPacks (Optional — Charakter, Outfit, Style)</span>
-            <div style="display:flex; align-items:center; gap:8px;">
-              <span id="vm_longRefPacksCountBadge" style="font-size:11px; color:var(--mute); font-weight:400;"></span>
-              <button type="button" class="card-help-btn" data-help-target="helpLongRefPacks" onclick="event.preventDefault();" data-video-i18n-title="helpBtnTitle" title="Hilfe zu diesem Bereich ein-/ausblenden" aria-expanded="false" aria-controls="helpLongRefPacks">?</button>
-            </div>
-          </summary>
-          <div id="vm_longRefPacksBody" style="margin-top:10px; padding-top:8px; border-top:1px solid rgba(255,255,255,0.06);"></div>
-        </details>
-        <div class="card-help-box" id="helpLongRefPacks" hidden data-video-i18n-html="longHelpRefPacksHtml" style="margin-top:-6px; margin-bottom:12px;"></div>
+          <div id="vm_h3tpSlotLong" style="min-width:0;"></div>
+        </div>
 
         <div class="generate-action-wrap" style="display:flex; flex-direction:column; gap:6px; margin-top:4px;">
           <button type="button" class="btn-generate" id="vm_btnRenderLong">
@@ -4737,7 +4817,7 @@
   <!-- Toast Notification Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="/app.js?v=4.58"></script>
+  <script src="/app.js?v=4.59"></script>
   <script src="/gif_module.js?v=0.79"></script>
   <script src="/gallery_module.js?v=6"></script>
   <script src="/video_module.js?v=1.00"></script>
