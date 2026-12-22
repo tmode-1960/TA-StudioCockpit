@@ -281,6 +281,7 @@ def load_all_styles() -> dict:
         e = _normalize_entry(raw, default_source="fooocus")
         if e and e["id"] not in seen_ids:
             e["is_favorite"] = e["id"] in fav_set
+            _attach_preview_meta(e)
             seen_ids.add(e["id"])
             _add_cat(e["category"])
             entries.append(e)
@@ -340,11 +341,15 @@ def handle_get(handler: Any, path: str, parsed: urllib.parse.ParseResult) -> boo
     if path == "/api/styles/export":
         store = _load_user_store()
         exported_styles = []
+        user_ids: set[str] = set()
         for raw in store.get("styles", []):
             if not isinstance(raw, dict):
                 continue
             item = dict(raw)
-            p = _preview_path(item.get("id", ""))
+            sid = str(item.get("id") or "")
+            if sid:
+                user_ids.add(sid)
+            p = _preview_path(sid)
             if p and os.path.exists(p):
                 try:
                     with open(p, "rb") as f:
@@ -353,7 +358,30 @@ def handle_get(handler: Any, path: str, parsed: urllib.parse.ParseResult) -> boo
                 except Exception:
                     pass
             exported_styles.append(item)
-        payload = {"version": 2, "styles": exported_styles}
+
+        # Include preview images attached to built-in / pack styles
+        extra_previews: dict[str, str] = {}
+        previews_dir = _previews_dir()
+        if os.path.isdir(previews_dir):
+            for fname in sorted(os.listdir(previews_dir)):
+                if not fname.lower().endswith(".webp"):
+                    continue
+                sid = _safe_preview_id(os.path.splitext(fname)[0])
+                if not sid or sid in user_ids:
+                    continue
+                fpath = os.path.join(previews_dir, fname)
+                if not os.path.isfile(fpath):
+                    continue
+                try:
+                    with open(fpath, "rb") as f:
+                        b64 = base64.b64encode(f.read()).decode("ascii")
+                    extra_previews[sid] = f"data:image/webp;base64,{b64}"
+                except Exception:
+                    pass
+
+        payload: dict[str, Any] = {"version": 2, "styles": exported_styles}
+        if extra_previews:
+            payload["style_previews"] = extra_previews
         body = json.dumps(payload, ensure_ascii=False, indent=2).encode("utf-8")
         handler.send_response(200)
         handler.send_header("Content-Type", "application/json; charset=utf-8")
@@ -487,9 +515,15 @@ def handle_post(handler: Any, path: str, parsed: urllib.parse.ParseResult, post_
                 fmt = "txt"
 
         parsed_rows: list[dict] = []
+        imported_extra_previews: dict[str, str] = {}
         if fmt == "json":
             try:
                 raw_json = json.loads(content)
+                if isinstance(raw_json, dict) and isinstance(raw_json.get("style_previews"), dict):
+                    imported_extra_previews = {
+                        str(k): str(v) for k, v in raw_json["style_previews"].items()
+                        if isinstance(k, str) and isinstance(v, str)
+                    }
                 items = raw_json.get("styles", []) if isinstance(raw_json, dict) else (raw_json if isinstance(raw_json, list) else [])
                 for item in items:
                     if isinstance(item, str):
@@ -553,9 +587,24 @@ def handle_post(handler: Any, path: str, parsed: urllib.parse.ParseResult, post_
             user_styles.insert(0, norm)
             added += 1
 
+        previews_restored = 0
+        for raw_id, b64_val in imported_extra_previews.items():
+            sid = _safe_preview_id(raw_id)
+            if not sid:
+                continue
+            raw_img = _decode_image_data(b64_val)
+            if raw_img and _save_preview_bytes(sid, raw_img):
+                previews_restored += 1
+
         store["styles"] = user_styles
         _save_user_store(store)
-        handler.send_json({"ok": True, "added": added, "skipped": skipped, "format": fmt})
+        handler.send_json({
+            "ok": True,
+            "added": added,
+            "skipped": skipped,
+            "previews_restored": previews_restored,
+            "format": fmt,
+        })
         return True
 
     if path == "/api/styles/recommend":

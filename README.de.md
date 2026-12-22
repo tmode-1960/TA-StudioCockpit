@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v4.61 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.62 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -200,6 +200,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v4.62:**
+  * **Image Studio — Optionale Vorschaubilder für alle Styles (`modules/style_library.py`, `web/style_library.js`, `web/index.html`):** Optionale WebP-Vorschaubilder auf **alle** Styles (Built-in Fooocus, Packs und Custom) ausgeweitet – ohne zugewiesenes Bild bleibt die App-/Release-Größe unverändert. `/api/styles/export` enthält nun zusätzlich eine `style_previews`-Map für Built-in-/Pack-Vorschaubilder, und `/api/styles/import` stellt sie wieder her (`previews_restored` im Toast). Die kompakte SVG-Pill (**Hochladen**, **Aktuelles Studio-Bild verwenden**, **Vorschau entfernen**) erscheint nun auf jeder Style-Karte, während **Bearbeiten** und **Löschen** bei Custom Styles bleiben.
+
 * **v4.61:**
   * **Image Studio — Vorschaubilder für Custom Styles & kompakte SVG-Icon-Leiste (`modules/style_library.py`, `web/index.html`, `web/style_library.js`, `web/style.css`):** Optionale WebP-Vorschaubilder (`data/style_previews/<id>.webp`, max. 512×512) für eigene Styles ergänzt — inkl. `GET /api/styles/preview/<id>`, `POST /api/styles/preview`, `POST /api/styles/preview/delete`, automatischem Löschen beim Entfernen eines Styles sowie vollständiger Einbindung in JSON-**Export** (`preview_base64`, v2) und **Import**. Karten mit Bild zeigen links ein lazy-geladenes `82×82 px`-Vorschaubild mit Klick-Lightbox (Built-in-Styles bleiben kompakt ohne Platzhalter). Neue kompakte Outline-SVG-Pill-Leiste auf eigenen Style-Karten und im Speichern/Bearbeiten-Dialog für **Hochladen**, **Aktuelles Studio-Bild verwenden**, **Vorschau entfernen**, **Bearbeiten** und **Löschen** (DE/EN).
 
@@ -214,12 +217,12 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v4.58:**
   * **VideoMaker — Live-Renderbalken für einzelne Storyboard-Szenen (`modules/video_maker.py`, `web/video_module.js`):** `POST /api/video/render_scene` in `active_job` samt `progress_callback` / `cancel_check` eingebunden (synchroner Antwortvertrag bleibt erhalten) und `renderSingleScene()` an `beginVmButtonProgress()` + `/api/video/jobs/active`-Polling angebunden, sodass auch beim Rendern einzelner Szenen im Storyboard Fortschrittsbalken, Prozentzahl, Laufzeit, Phase und **Aktion abbrechen**-Button angezeigt werden.
 
+<details>
+<summary>Ältere Releases (v1.21 – v4.57)</summary>
+
 * **v4.57:**
   * **MusicMaker — Song-Import per Drag & Drop in die History (`modules/music_maker/music_service.py`, `web/music/index.html`, `web/music/style.css`, `web/music/app.js`, `web/music/i18n.js`):** Neuer Endpunkt `POST /api/music/history/import` und kompakte Drag-&-Drop- / Dateiauswahl-Zone im **History**-Tab zum erneuten Importieren von `.flac`-, `.mp3`-, `.wav`-, `.ogg`-, `.opus`- und `.m4a`-Dateien (auch mehrere auf einmal). Bei Plenio-`.flac`-Dateien werden eingebettete `plenio.record/1`-Metadaten (`PLNO`-Block) automatisch ausgelesen (**Titel**, **Style**, **Lyrics**, **Artwork-Prompt** und **Score**), sodass **In Editor laden** alle Originalfelder sofort wiederherstellt.
   * **MusicMaker — ACE-Flash-Dateiname mit Song-Titel (`modules/music_maker/music_service.py`):** Verwendet für das `SaveAudioAdvanced`-`filename_prefix` nun den bereinigten Song-Titel statt fest `ace-song` (Fallback `ace-song`, falls kein Titel angegeben ist), sodass Audio- und `.srt`-Dateien den vergebenen Songnamen tragen.
-
-<details>
-<summary>Ältere Releases (v1.21 – v4.56)</summary>
 
 * **v4.56:**
   * **Modelle-Manager — MiniMax-Music-3-Downloads ergänzt (`server.py`):** Karte **MiniMax Music 3 (Plenio 2.0 / MusicMaker)** mit 1-Klick-Hugging-Face-Downloads und Zielordnern für `minimax_music3_dit_fp16.safetensors` (`diffusion_models`), `minimax_music3_text_encoder_pruned_int8_convrot.safetensors` (`text_encoders`) und `minimax_music3_dav.safetensors` (`vae`) in **Modelle → MusicMaker** ergänzt.

@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v4.61 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.62 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -200,6 +200,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v4.62:**
+  * **Image Studio — Optional Preview Images for All Styles (`modules/style_library.py`, `web/style_library.js`, `web/index.html`):** Extended optional WebP preview images to **all** styles (built-in Fooocus, packs, and custom) with zero extra app/release size when no image is attached. `/api/styles/export` now includes a `style_previews` map for built-in/pack previews and `/api/styles/import` restores them (`previews_restored` shown in the toast). The compact SVG pill (**Upload**, **Use current Studio image**, **Remove preview**) now appears on every style card, while **Edit** and **Delete** stay on custom styles.
+
 * **v4.61:**
   * **Image Studio — Custom Style Preview Images & Compact SVG Icon Toolbar (`modules/style_library.py`, `web/index.html`, `web/style_library.js`, `web/style.css`):** Added optional WebP preview images (`data/style_previews/<id>.webp`, max 512×512) for custom styles with `GET /api/styles/preview/<id>`, `POST /api/styles/preview`, `POST /api/styles/preview/delete`, automatic cleanup on delete, and full round-trip support in JSON **Export** (`preview_base64`, v2) and **Import**. Cards with a preview show a lazy-loaded `82×82 px` click-to-enlarge lightbox thumbnail (built-in styles stay compact with no placeholder). Added a compact outline-SVG pill toolbar on custom style cards and in the Save/Edit modal for **Upload**, **Use current Studio image**, **Remove preview**, **Edit**, and **Delete** (DE/EN).
 
@@ -214,12 +217,12 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v4.58:**
   * **VideoMaker — Live Progress Bar for Single-Scene Storyboard Renders (`modules/video_maker.py`, `web/video_module.js`):** Registered `POST /api/video/render_scene` in `active_job` with `progress_callback` / `cancel_check` (keeping its synchronous response) and wired `renderSingleScene()` to `beginVmButtonProgress()` + `/api/video/jobs/active` polling so rendering a single Storyboard scene now shows the live progress bar, percentage, elapsed timer, stage label, and **Cancel Action** button.
 
+<details>
+<summary>Older releases (v1.21 – v4.57)</summary>
+
 * **v4.57:**
   * **MusicMaker — Drag & Drop Song Import into History (`modules/music_maker/music_service.py`, `web/music/index.html`, `web/music/style.css`, `web/music/app.js`, `web/music/i18n.js`):** Added `POST /api/music/history/import` and a drag-and-drop / click-to-browse zone in the **History** tab to re-import `.flac`, `.mp3`, `.wav`, `.ogg`, `.opus`, and `.m4a` files (supporting multiple files at once). For Plenio `.flac` files, embedded `plenio.record/1` metadata (`PLNO` block) is automatically restored (**title**, **style**, **lyrics**, **artwork prompt**, and **score**) so **Load into editor** brings back all original fields immediately.
   * **MusicMaker — ACE Flash Song Title Filename Prefix (`modules/music_maker/music_service.py`):** Used the sanitized song title instead of hardcoded `ace-song` for the `SaveAudioAdvanced` `filename_prefix` (falling back to `ace-song` when empty), so ACE Flash audio and `.srt` files use the song's name.
-
-<details>
-<summary>Older releases (v1.21 – v4.56)</summary>
 
 * **v4.56:**
   * **Models Manager — Add MiniMax Music 3 Downloads (`server.py`):** Added the **MiniMax Music 3 (Plenio 2.0 / MusicMaker)** card to **Models → MusicMaker** with 1-click Hugging Face downloads and target folders for `minimax_music3_dit_fp16.safetensors` (`diffusion_models`), `minimax_music3_text_encoder_pruned_int8_convrot.safetensors` (`text_encoders`), and `minimax_music3_dav.safetensors` (`vae`).

@@ -2,6 +2,13 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.62] – 2026-12-22
+### Image Studio — Optional Preview Images for All Styles
+- **All-Styles Preview Support (`modules/style_library.py`, `web/style_library.js`, `web/index.html`):**
+  - Attached preview metadata (`has_preview`, `preview_url`) to built-in Fooocus styles as well (in addition to custom and pack styles), still storing **zero** image files unless a user explicitly assigns one.
+  - Extended `/api/styles/export` (v2) to include a `style_previews` base64 map for any non-user (built-in / pack) styles with preview images, and updated `/api/styles/import` to restore them cleanly (`previews_restored` count shown in the import toast).
+  - Rendered the compact outline-SVG preview icon pill (**Upload**, **Use current Studio image**, and **Remove preview** when present) on **all** style cards, while keeping **Edit** and **Delete** restricted to custom (`user`) styles.
+
 ## [v4.61] – 2026-12-22
 ### Image Studio — Custom Style Preview Images & Compact SVG Icon Toolbar
 - **Custom Style Preview Storage & API (`modules/style_library.py`):**

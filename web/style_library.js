@@ -93,6 +93,7 @@
       toast_import_empty: "Bitte zuerst eine Datei wählen oder Styles einfügen.",
       toast_import_err: "Import fehlgeschlagen.",
       toast_import_ok: "Import abgeschlossen: {added} neu, {skipped} übersprungen.",
+      toast_import_previews: " ({count} Vorschaubilder wiederhergestellt)",
       btn_ai_pick: "✨ AI Pick",
       btn_ai_pick_title: "KI schlägt 3 passende Styles zu deinem Motiv vor",
       ai_pick_title: "KI-Style-Empfehlung",
@@ -195,6 +196,7 @@
       toast_import_empty: "Please choose a file or paste styles first.",
       toast_import_err: "Import failed.",
       toast_import_ok: "Import complete: {added} added, {skipped} skipped.",
+      toast_import_previews: " ({count} preview images restored)",
       btn_ai_pick: "✨ AI Pick",
       btn_ai_pick_title: "Let AI suggest 3 matching styles for your prompt",
       ai_pick_title: "AI Style Recommendations",
@@ -835,32 +837,32 @@
       const actions = document.createElement("div");
       actions.className = "prompt-db-item-actions";
 
-      if (item.source === "user") {
-        const pill = document.createElement("div");
-        pill.className = "style-icon-pill";
+      const pill = document.createElement("div");
+      pill.className = "style-icon-pill";
 
-        const uploadBtn = makeIconBtn("upload", tr("btn_preview_upload"), "", () => {
-          pickPreviewFile((dataUrl) => uploadStylePreview(item.id, dataUrl));
-        });
+      const uploadBtn = makeIconBtn("upload", tr("btn_preview_upload"), "", () => {
+        pickPreviewFile((dataUrl) => uploadStylePreview(item.id, dataUrl));
+      });
 
-        const currentBtn = makeIconBtn("image", tr("btn_preview_current"), "", async () => {
-          const dataUrl = await grabCurrentStudioImageDataUrl();
-          if (!dataUrl) {
-            toast(tr("preview_no_current"), "info", 2800);
-            return;
-          }
-          await uploadStylePreview(item.id, dataUrl);
-        });
-
-        pill.append(uploadBtn, currentBtn);
-
-        if (item.has_preview) {
-          const remPrevBtn = makeIconBtn("img-off", tr("btn_preview_remove"), "is-danger", () => {
-            deleteStylePreview(item.id);
-          });
-          pill.appendChild(remPrevBtn);
+      const currentBtn = makeIconBtn("image", tr("btn_preview_current"), "", async () => {
+        const dataUrl = await grabCurrentStudioImageDataUrl();
+        if (!dataUrl) {
+          toast(tr("preview_no_current"), "info", 2800);
+          return;
         }
+        await uploadStylePreview(item.id, dataUrl);
+      });
 
+      pill.append(uploadBtn, currentBtn);
+
+      if (item.has_preview) {
+        const remPrevBtn = makeIconBtn("img-off", tr("btn_preview_remove"), "is-danger", () => {
+          deleteStylePreview(item.id);
+        });
+        pill.appendChild(remPrevBtn);
+      }
+
+      if (item.source === "user") {
         const editBtn = makeIconBtn("edit", tr("btn_edit_title"), "", () => openEditStyleModal(item));
 
         const delBtn = makeIconBtn("trash", tr("btn_del_title"), "is-danger", async () => {
@@ -882,8 +884,9 @@
         });
 
         pill.append(editBtn, delBtn);
-        actions.appendChild(pill);
       }
+
+      actions.appendChild(pill);
 
       const favBtn = document.createElement("button");
       favBtn.type = "button";
@@ -1227,7 +1230,11 @@
       if ($("styleImportPanel")) $("styleImportPanel").style.display = "none";
       await fetchStyleList();
       renderStyleList();
-      toast(tr("toast_import_ok", { added: data.added, skipped: data.skipped }), "success", 4000);
+      let msg = tr("toast_import_ok", { added: data.added, skipped: data.skipped });
+      if (data.previews_restored > 0) {
+        msg += tr("toast_import_previews", { count: data.previews_restored });
+      }
+      toast(msg, "success", 4200);
     } catch (err) {
       toast(err.message, "error");
     }
