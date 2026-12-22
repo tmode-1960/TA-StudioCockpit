@@ -560,12 +560,17 @@ def handle_post(handler: Any, path: str, parsed: urllib.parse.ParseResult, post_
                 parsed_rows.append({"additional": line, "category": default_cat})
 
         existing_all = load_all_styles()["styles"]
-        existing_texts = {s["additional"].strip().lower() for s in existing_all}
+        existing_by_text: dict[str, str] = {}
+        for s in existing_all:
+            k = s["additional"].strip().lower()
+            if k not in existing_by_text:
+                existing_by_text[k] = s["id"]
 
         store = _load_user_store()
         user_styles = list(store.get("styles") or [])
         added = 0
         skipped = 0
+        previews_restored = 0
         now_ts = int(time.time())
 
         for row in parsed_rows:
@@ -573,21 +578,25 @@ def handle_post(handler: Any, path: str, parsed: urllib.parse.ParseResult, post_
             if not norm:
                 continue
             key = norm["additional"].strip().lower()
-            if key in existing_texts:
+            preview_b64 = row.get("preview_base64") or row.get("preview") or ""
+            has_preview_b64 = isinstance(preview_b64, str) and bool(preview_b64.strip())
+            if key in existing_by_text:
+                if has_preview_b64:
+                    raw_img = _decode_image_data(preview_b64)
+                    if raw_img and _save_preview_bytes(existing_by_text[key], raw_img):
+                        previews_restored += 1
                 skipped += 1
                 continue
-            existing_texts.add(key)
             norm["id"] = f"user_style_{uuid.uuid4().hex[:10]}"
             norm["created_at"] = now_ts
-            preview_b64 = row.get("preview_base64") or row.get("preview") or ""
-            if isinstance(preview_b64, str) and preview_b64.strip():
+            existing_by_text[key] = norm["id"]
+            if has_preview_b64:
                 raw_img = _decode_image_data(preview_b64)
-                if raw_img:
-                    _save_preview_bytes(norm["id"], raw_img)
+                if raw_img and _save_preview_bytes(norm["id"], raw_img):
+                    previews_restored += 1
             user_styles.insert(0, norm)
             added += 1
 
-        previews_restored = 0
         for raw_id, b64_val in imported_extra_previews.items():
             sid = _safe_preview_id(raw_id)
             if not sid:

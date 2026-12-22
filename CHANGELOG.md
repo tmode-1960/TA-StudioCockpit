@@ -2,6 +2,11 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.63] – 2026-12-22
+### Image Studio — Fix Preview Image Restore for Existing Styles on Import
+- **Style Library Import (`modules/style_library.py`):**
+  - When importing a style export JSON that contains styles which already exist locally (matched by normalized `additional` prompt text), `POST /api/styles/import` still skips creating duplicates (`skipped += 1`) but now decodes and saves any embedded `preview_base64` image onto the existing style's ID (and counts it in `previews_restored`).
+
 ## [v4.62] – 2026-12-22
 ### Image Studio — Optional Preview Images for All Styles
 - **All-Styles Preview Support (`modules/style_library.py`, `web/style_library.js`, `web/index.html`):**
