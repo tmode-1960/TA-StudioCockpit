@@ -1601,6 +1601,9 @@ async function initVideoModuleOnce() {
   _vmReadyForPersist = true;
   updateLipsyncSegmentBadge();
   renderScenes(true);
+  if (typeof window._vmRefreshRefPacks === "function") {
+    window._vmRefreshRefPacks();
+  }
   pollStatus();
   setInterval(pollStatus, 3000);
 }
@@ -2013,12 +2016,12 @@ function restoreUiState(customUi = null) {
       if (vmGetEl("quickImageMode")) vmGetEl("quickImageMode").value = state.quickClip.image_mode;
       syncImageModeHints("quick");
       state.quickClip.refpacks = Array.isArray(qc.refpacks) ? qc.refpacks : [];
-      if (typeof renderRefPacksPanel === "function") renderRefPacksPanel("quick");
+      if (typeof window._vmRenderRefPacksPanel === "function") window._vmRenderRefPacksPanel("quick");
     }
 
     if (Array.isArray(ui.storyboardRefpacks)) {
       state.storyboardRefpacks = ui.storyboardRefpacks;
-      if (typeof renderRefPacksPanel === "function") renderRefPacksPanel("storyboard");
+      if (typeof window._vmRenderRefPacksPanel === "function") window._vmRenderRefPacksPanel("storyboard");
     }
 
     // 3b. Long Clip
@@ -2028,7 +2031,7 @@ function restoreUiState(customUi = null) {
       if (vmGetEl("longImageMode")) vmGetEl("longImageMode").value = state.longClip.image_mode;
       syncImageModeHints("long");
       state.longClip.refpacks = Array.isArray(lc.refpacks) ? lc.refpacks : [];
-      if (typeof renderRefPacksPanel === "function") renderRefPacksPanel("long");
+      if (typeof window._vmRenderRefPacksPanel === "function") window._vmRenderRefPacksPanel("long");
       if (lc.title !== undefined && vmGetEl("longTitleInput")) {
         vmGetEl("longTitleInput").value = lc.title;
       }
@@ -2801,8 +2804,8 @@ async function loadExtensions(manual = false) {
     if (!res.ok) throw new Error("Status failed");
     const data = await res.json();
     const exts = data.extensions || [];
-    if (typeof refreshRefPacksCatalog === "function") {
-      refreshRefPacksCatalog();
+    if (typeof window._vmRefreshRefPacks === "function") {
+      window._vmRefreshRefPacks();
     }
 
     if (exts.length === 0) {
@@ -6942,6 +6945,18 @@ async function renderMorphClip() {
   }
 
   window._vmRefreshRefPacks = refreshRefPacksCatalog;
+  window._vmRenderRefPacksPanel = renderRefPacksPanel;
+
+  ["quickRefPacksDetails", "longRefPacksDetails", "storyboardRefPacksDetails"].forEach((id) => {
+    const det = vmGetEl(id);
+    if (det) {
+      det.addEventListener("toggle", () => {
+        if (det.open && (!_refPacksCatalog.loaded || !_refPacksCatalog.installed || _refPacksCatalog.refpacks.length === 0)) {
+          refreshRefPacksCatalog();
+        }
+      });
+    }
+  });
 
   window._vmAddRefPack = function (target) {
     const sel = vmGetEl(_getRefPackElId(target, "RefPackSelect"));
