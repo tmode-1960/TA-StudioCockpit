@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v4.59 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.60 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -200,6 +200,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v4.60:**
+  * **VideoMaker — BExplains RefPacks `picture` Role & `<Reference n>` Tag Alignment (`modules/video_comfy.py`, `web/video_module.js`):** Added the `picture` role (`<Picture n>`) to `valid_roles`, `REFPACK_ROLES`, and `REFPACK_TAG_PREFIX` (requires `ComfyUI-RefPacks` ≥ v1.4.2 and `ComfyUI-MiniMax-H3-RefPacks` ≥ v1.4.1), and updated the `reference` role label and quick-chip prefix to `<Reference n>`.
+
 * **v4.59:**
   * **VideoMaker — MiniMax H3 Two-Pass Workflow (`modules/video_comfy.py`, `modules/video_maker.py`, `web/video_module.js`, `web/index.html`, `tests/test_h3_twopass.py`):** Merged the H3 Two-Pass workflow (`Draft → Finalize / Redecode`) with side-by-side RefPacks / Two-Pass layout across Quick Clip, Morph, and Long Clip, plus opt-in Fast Draft (480p + Turbo, default off). Properly splits/concats joint AV `NestedTensor` latents via `LTXVSeparateAVLatent` / `LTXVConcatAVLatent` around `SaveLatent` / `LoadLatent`.
   * **VideoMaker — Long Clip UI Cleanup (`web/index.html`, `web/video_module.js`):** Removed the redundant `Enable Turbo Sampling` checkbox (`vm_chkLongTurbo`) and its two-way sync; Long Clip now reads `isTurboMode()` / `getTurboMode()` directly from the global sidebar dropdown (preserving `Pika H3 Flex (6 Steps)`).
@@ -215,13 +218,13 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v4.56:**
   * **Models Manager — Add MiniMax Music 3 Downloads (`server.py`):** Added the **MiniMax Music 3 (Plenio 2.0 / MusicMaker)** card to **Models → MusicMaker** with 1-click Hugging Face downloads and target folders for `minimax_music3_dit_fp16.safetensors` (`diffusion_models`), `minimax_music3_text_encoder_pruned_int8_convrot.safetensors` (`text_encoders`), and `minimax_music3_dav.safetensors` (`vae`).
 
+<details>
+<summary>Older releases (v1.21 – v4.55)</summary>
+
 * **v4.55 (Summary since v4.52: v4.53 – v4.55):**
   * **Fix — MusicMaker UI Without Plenio (`web/music/app.js`):** Scoped `#tabs button` handlers and `showTab()` to `[data-tab]` (with `if (!name) return;`) so clicking the embedded **Settings (`⚙️`)** button no longer blanks out the **Song Sheet** panel; showed **Studio Tools** (`#plenio2Card`) whenever Plenio or `ACE Flash` is available (with an amber `Plenio missing` badge if Plenio is not installed); and prevented `refreshStatus()` from rebuilding `#briefForm` every 6 seconds on fallback options so **Template** and **Genre** dropdowns stay open.
   * **Models Manager — Add `Plenio-Music-Production-System` to Nodes Tab (`server.py`, `web/models_module.js`):** Registered `Plenio-Music-Production-System` (`PlenioLoudness`, `PlenioSongBrief`, `PlenioEngine`, `PlenioAudioModelLoader`) in `OPTIONAL_NODE_PACKS` for detection and 1-click install in the **Nodes** tab, and replaced the vague `Check ComfyUI / Plenio` badge in **MusicMaker Engines** with `Missing node: Plenio` and a direct **Install in Nodes tab →** button.
   * **Fix — ComfyUI Restart on Windows & Port Conflict Guard (`server.py`):** Updated `handle_restart_comfy()` to read `comfy_url` from config and try `POST` before `GET` on `/api/manager/reboot`, `/manager/reboot`, and `/manager/restart` (handling immediate disconnect on reboot). Hardened `_stop_comfy_on_port()` to check both IPv4 and IPv6 listeners, return whether the port is actually free, re-query Windows PIDs before `taskkill /T /F`, and add a PowerShell `Stop-Process -Force` fallback. Prevented opening a new terminal when the old port is still occupied (returns HTTP `409` `PORT_STILL_IN_USE`).
-
-<details>
-<summary>Older releases (v1.21 – v4.52)</summary>
 
 * **v4.52 (Summary since v4.44: v4.45 – v4.52):**
   * **VideoMaker — RefPacks Creation, Cache Bypass, Delete & Auto-Select (`modules/video_comfy.py`, `modules/video_maker.py`, `web/video_module.js`):** Fixed the `NameError` (`500`) on **Create from Start Frame**, verified `.safetensors` output on disk with automatic `overwrite` retry on stale ComfyUI cache hits after deletion, auto-selected newly created RefPacks, and added `POST /api/video/refpacks/delete` + `🗑️` delete button using the themed in-app `showConfirm()` modal (cleaning up active selections and refreshing the catalog).

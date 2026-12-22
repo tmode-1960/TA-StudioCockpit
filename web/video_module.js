@@ -6658,7 +6658,8 @@ async function renderMorphClip() {
     { id: "item", labelDe: "Item (<Item n>)", labelEn: "Item (<Item n>)" },
     { id: "subject", labelDe: "Subject (<Subject n>)", labelEn: "Subject (<Subject n>)" },
     { id: "motion", labelDe: "Motion (<Motion n>)", labelEn: "Motion (<Motion n>)" },
-    { id: "reference", labelDe: "Reference (<Picture n>)", labelEn: "Reference (<Picture n>)" },
+    { id: "picture", labelDe: "Picture (<Picture n>)", labelEn: "Picture (<Picture n>)" },
+    { id: "reference", labelDe: "Reference (<Reference n>)", labelEn: "Reference (<Reference n>)" },
     { id: "audio", labelDe: "Audio (<Audio n>)", labelEn: "Audio (<Audio n>)" },
   ];
   let _refPacksCatalog = { installed: false, refpacks: [], bundles: [], loaded: false };
@@ -6694,7 +6695,8 @@ async function renderMorphClip() {
     item: "Item",
     subject: "Subject",
     motion: "Motion",
-    reference: "Picture",
+    picture: "Picture",
+    reference: "Reference",
   };
 
   function insertRefPackTagAtCursor(target, tag) {

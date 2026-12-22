@@ -2,6 +2,12 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.60] – 2026-12-22
+### VideoMaker — BExplains RefPacks `picture` Role & `<Reference n>` Tag Alignment
+- **RefPacks Role & Prompt Tag Alignment (`modules/video_comfy.py`, `web/video_module.js`):**
+  - Added the new image-only `picture` role (`<Picture n>`) to both backend `valid_roles` and the frontend `REFPACK_ROLES` / `REFPACK_TAG_PREFIX` maps (matching `BExplains/ComfyUI-RefPacks` **v1.4.2+** and `ComfyUI-MiniMax-H3-RefPacks` **v1.4.1+**).
+  - Updated the `reference` role label and quick-chip prefix from `Picture` to `Reference` (`<Reference n>`) since `ComfyUI-MiniMax-H3-RefPacks` **v1.4.1+** now resolves `<Reference n>` to the actual Picture, Video, or Audio slots.
+
 ## [v4.59] – 2026-12-22
 ### VideoMaker — H3 Two-Pass Workflow, OBVPM Folder Grouping & Gallery Cleanup
 - **MiniMax H3 Two-Pass (`Draft → Finalize / Redecode`):**

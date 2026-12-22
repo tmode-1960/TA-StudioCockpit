@@ -3220,7 +3220,7 @@ class ComfyClient:
                 "sind in ComfyUI nicht installiert oder nicht neu gestartet."
             )
 
-        valid_roles = {"subject", "character", "item", "video", "motion", "outfit", "location", "reference", "audio", "style"}
+        valid_roles = {"subject", "character", "item", "video", "motion", "outfit", "location", "reference", "audio", "style", "picture"}
         prev_refs = None
         for idx, item in enumerate(refpacks):
             if isinstance(item, str):
