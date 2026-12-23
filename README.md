@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v4.71 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.73 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -200,6 +200,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v4.73:**
+  * **Fix — Native Clipboard Paste Without Browser Permission Prompt (`server.py`, `web/gif_module.js`, `web/music/app.js`):** Added `POST /api/clipboard/read` using native Win32 `CF_UNICODETEXT` clipboard reading via `ctypes` and updated the right-click **Paste** handlers in both Studio and MusicMaker to use it first, eliminating WebView2/Chromium's clipboard permission prompt.
+
 * **v4.71:**
   * **VideoMaker — Full Eclipse Lipsync Compatibility for `ComfyUI_Eclipse` v4.4.x+ (`modules/video_comfy.py`, `tests/test_lipsync_compat.py`):** Added `_patch_retired_eclipse_loaders()` to replace the 4 retired Eclipse loader/LoRA nodes (`Smart Model Loader`, `IO Checkpoint Loader`, `Lora Stack`, `Lora Stack apply`) with standard ComfyUI core nodes (`UNETLoader`, `LoraLoaderModelOnly`, `CLIPLoader`, `VAELoader`) when absent, keeping full Eclipse Lipsync and `PlatosKeyPatchCLIP` working on newer `tmode-1960/ComfyUI_Eclipse` releases without altering legacy setups. Covered by new unit tests in `tests/test_lipsync_compat.py`.
 
@@ -212,13 +215,13 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v4.68:**
   * **Fix — Accurate Custom Node Pack Hint on ComfyUI `missing_node_type` Errors (`modules/video_comfy.py`):** Mapped missing node class names in `_format_http_error()` to their actual repository (`[Eclipse]` → `ComfyUI_Eclipse`, `VHS_` → `ComfyUI-VideoHelperSuite`, `PlatosKey` → `ComfyUI-H3-Text-Encoders`, `BExplains`/`RefPack` → `ComfyUI-RefPacks`, `Plenio` → `Plenio-Music-Production-System`, `OBVPM`/`H3Timeline` → `comfyui-obvpm-timeline`, `NGH3`/`NGContext` → `ComfyUI-MiniMaxH3-Director`) with a generic fallback instead of always blaming `ComfyUI-MiniMaxH3-Director`.
 
+<details>
+<summary>Older releases (v1.21 – v4.67)</summary>
+
 * **v4.67 (Summary since v4.63: v4.64 – v4.67):**
   * **VideoMaker — Project-Wide BExplains RefPacks & `<Character n>` Chips in Storyboard Director (`web/index.html`, `web/video_module.js`, `modules/video_maker.py`, `modules/video_comfy.py`):** Added a collapsible project-wide **RefPacks** panel and clickable `<Character n>` / role chips directly under every scene prompt in the Storyboard Director (persisted in UI state & `.tav.json` project files). Active RefPacks now work in **Single Scene Render**, **Full Storyboard Render**, and **OBVPM Latent Chain** (with smart per-scene tag filtering so RefPacks are skipped when a scene prompt contains no RefPack tag).
   * **VideoMaker — Consolidated `Sampling / Steps` Dropdown (`web/index.html`, `web/video_module.js`, `modules/video_comfy.py`):** Moved `pdd_acc` (**8 Steps — PDD Acc**) and `turbo_4step` (**4 Steps — Fast**) directly into `#vm_selTurboMode` and removed the redundant OBVPM checkboxes.
   * **MusicMaker — Custom Template (`music_maker/plenio_templates.json`):** Added `custom/glass-and-wind-ballad` (*Glass and Wind — Cinematic Ballad*).
-
-<details>
-<summary>Older releases (v1.21 – v4.63)</summary>
 
 * **v4.63:**
   * **Image Studio — Fix Preview Image Restore for Existing Styles on Import (`modules/style_library.py`):** When importing a JSON export containing styles that already exist locally, `POST /api/styles/import` now restores their embedded `preview_base64` image onto the existing style ID (without creating duplicates) and includes it in `previews_restored`.

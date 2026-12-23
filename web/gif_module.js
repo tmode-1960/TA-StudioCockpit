@@ -1286,17 +1286,34 @@
           ctxTarget.dispatchEvent(new Event("input", { bubbles: true }));
         }
       } else if (act === "paste" && isEditableField(ctxTarget)) {
+        let clipText = null;
         try {
-          const clipText = await navigator.clipboard.readText();
+          const r = await fetch("/api/clipboard/read", { method: "POST" });
+          if (r.ok) {
+            const d = await r.json();
+            if (d && d.ok && typeof d.text === "string") clipText = d.text;
+          }
+        } catch (_) {}
+        if (clipText !== null) {
           if (typeof ctxTarget.selectionStart === "number") {
             const s = ctxTarget.selectionStart;
             const e = ctxTarget.selectionEnd;
             ctxTarget.setRangeText(clipText, s, e, "end");
             ctxTarget.dispatchEvent(new Event("input", { bubbles: true }));
           }
-        } catch (_) {
-          ctxTarget.focus();
-          document.execCommand("paste");
+        } else {
+          try {
+            const fallbackText = await navigator.clipboard.readText();
+            if (typeof ctxTarget.selectionStart === "number") {
+              const s = ctxTarget.selectionStart;
+              const e = ctxTarget.selectionEnd;
+              ctxTarget.setRangeText(fallbackText, s, e, "end");
+              ctxTarget.dispatchEvent(new Event("input", { bubbles: true }));
+            }
+          } catch (_) {
+            ctxTarget.focus();
+            document.execCommand("paste");
+          }
         }
       } else if (act === "selectAll" && isTextField(ctxTarget)) {
         ctxTarget.focus();

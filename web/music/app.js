@@ -4772,13 +4772,26 @@ async function init() {
         ctxTarget.dispatchEvent(new Event("input", { bubbles: true }));
       }
     } else if (act === "paste") {
+      let clip = null;
       try {
-        const clip = await navigator.clipboard.readText();
-        if (clip !== undefined) {
-          ctxTarget.setRangeText(clip, s, e, "end");
-          ctxTarget.dispatchEvent(new Event("input", { bubbles: true }));
+        const r = await fetch("/api/clipboard/read", { method: "POST" });
+        if (r.ok) {
+          const d = await r.json();
+          if (d && d.ok && typeof d.text === "string") clip = d.text;
         }
       } catch {}
+      if (clip !== null) {
+        ctxTarget.setRangeText(clip, s, e, "end");
+        ctxTarget.dispatchEvent(new Event("input", { bubbles: true }));
+      } else {
+        try {
+          const fallbackClip = await navigator.clipboard.readText();
+          if (fallbackClip !== undefined) {
+            ctxTarget.setRangeText(fallbackClip, s, e, "end");
+            ctxTarget.dispatchEvent(new Event("input", { bubbles: true }));
+          }
+        } catch {}
+      }
     } else if (act === "selectall") {
       ctxTarget.select();
     }
