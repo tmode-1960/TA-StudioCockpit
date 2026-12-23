@@ -43,7 +43,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "4.69"
+APP_VERSION = "4.70"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -748,9 +748,9 @@ OPTIONAL_NODE_PACKS = [
         "required_for_en": "Required for VideoMaker Lipsync & Avatar",
         "feature_de": "Video · Lipsync / Eclipse",
         "feature_en": "Video · Lipsync / Eclipse",
-        "description_de": "Fork für MiniMax H3 Lipsync, Audio Timeline Planner V2, Demucs-Isolation, Lyric-Captions & Lora Stack apply [Eclipse]",
-        "description_en": "Fork for MiniMax H3 Lipsync, Audio Timeline Planner V2, Demucs isolation, lyric captions & Lora Stack apply [Eclipse]",
-        "nodes": ["MiniMax H3 Audio Timeline Planner V2 [Eclipse]", "Lora Stack apply [Eclipse]"],
+        "description_de": "Fork für MiniMax H3 Lipsync, Audio Timeline Planner V2, Demucs-Isolation & Lyric-Captions",
+        "description_en": "Fork for MiniMax H3 Lipsync, Audio Timeline Planner V2, Demucs isolation & lyric captions",
+        "nodes": ["MiniMax H3 Audio Timeline Planner V2 [Eclipse]"],
     },
 ]
 

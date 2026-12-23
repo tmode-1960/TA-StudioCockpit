@@ -4661,9 +4661,16 @@ class ComfyClient:
         chosen_lora = resolved["lora"]
         chosen_audio_enc = resolved["audio_encoder"]
 
-        # Check if the Eclipse H3 Lipsync workflow template & nodes are available
+        # Check if the Eclipse H3 Lipsync workflow template & all required nodes (incl. legacy/retired loaders) are available
         wf_path = self._resolve_workflow_template_path("media/minimaxH3Lipsync_v41.json")
-        has_eclipse_h3 = self.check_node_exists("MiniMax H3 Audio Timeline Planner V2 [Eclipse]")
+        eclipse_required_nodes = (
+            "MiniMax H3 Audio Timeline Planner V2 [Eclipse]",
+            "Smart Model Loader [Eclipse]",
+            "IO Checkpoint Loader [Eclipse]",
+            "Lora Stack [Eclipse]",
+            "Lora Stack apply [Eclipse]",
+        )
+        has_eclipse_h3 = all(self.check_node_exists(n) for n in eclipse_required_nodes)
 
         if wf_path and has_eclipse_h3:
             try:

@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v4.69 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.70 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -200,6 +200,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v4.70:**
+  * **Fix — Lipsync-Fallback bei entfernten `ComfyUI_Eclipse`-Nodes (`modules/video_comfy.py`, `server.py`):** `build_lipsync_workflow()` prüft nun alle für `minimaxH3Lipsync_v41.json` benötigten Eclipse-Nodes (`Smart Model Loader [Eclipse]`, `IO Checkpoint Loader [Eclipse]`, `Lora Stack [Eclipse]`, `Lora Stack apply [Eclipse]`) und fällt bei neueren `tmode-1960/ComfyUI_Eclipse`-Versionen (v4.4.x+) automatisch auf den **MiniMax-H3-Director-Fallback** zurück; zudem wurde das entfernte `Lora Stack apply [Eclipse]` aus dem `OPTIONAL_NODE_PACKS`-Check im **Modelle → Nodes**-Tab entfernt.
+
 * **v4.69:**
   * **Modelle-Manager — `ComfyUI_Eclipse`-Fork im Nodes-Tab ergänzt (`server.py`):** `tmode-1960/ComfyUI_Eclipse` in `OPTIONAL_NODE_PACKS` eingetragen (prüft `MiniMax H3 Audio Timeline Planner V2 [Eclipse]` und `Lora Stack apply [Eclipse]`), sodass das Pack direkt unter **Modelle → Nodes** erkannt und per 1-Klick installiert/aktualisiert werden kann.
 
@@ -214,11 +217,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v4.63:**
   * **Image Studio — Fix: Vorschaubilder beim Import bereits vorhandener Styles wiederherstellen (`modules/style_library.py`):** Beim Import einer JSON-Exportdatei mit Styles, die lokal bereits existieren, überspringt `POST /api/styles/import` weiterhin das Duplikat, speichert ein mitgeliefertes `preview_base64`-Bild jetzt aber unter der vorhandenen Style-ID (inkl. Zähler in `previews_restored`).
 
+<details>
+<summary>Ältere Releases (v1.21 – v4.62)</summary>
+
 * **v4.62:**
   * **Image Studio — Optionale Vorschaubilder für alle Styles (`modules/style_library.py`, `web/style_library.js`, `web/index.html`):** Optionale WebP-Vorschaubilder auf **alle** Styles (Built-in Fooocus, Packs und Custom) ausgeweitet – ohne zugewiesenes Bild bleibt die App-/Release-Größe unverändert. `/api/styles/export` enthält nun zusätzlich eine `style_previews`-Map für Built-in-/Pack-Vorschaubilder, und `/api/styles/import` stellt sie wieder her (`previews_restored` im Toast). Die kompakte SVG-Pill (**Hochladen**, **Aktuelles Studio-Bild verwenden**, **Vorschau entfernen**) erscheint nun auf jeder Style-Karte, während **Bearbeiten** und **Löschen** bei Custom Styles bleiben.
-
-<details>
-<summary>Ältere Releases (v1.21 – v4.61)</summary>
 
 * **v4.61:**
   * **Image Studio — Vorschaubilder für Custom Styles & kompakte SVG-Icon-Leiste (`modules/style_library.py`, `web/index.html`, `web/style_library.js`, `web/style.css`):** Optionale WebP-Vorschaubilder (`data/style_previews/<id>.webp`, max. 512×512) für eigene Styles ergänzt — inkl. `GET /api/styles/preview/<id>`, `POST /api/styles/preview`, `POST /api/styles/preview/delete`, automatischem Löschen beim Entfernen eines Styles sowie vollständiger Einbindung in JSON-**Export** (`preview_base64`, v2) und **Import**. Karten mit Bild zeigen links ein lazy-geladenes `82×82 px`-Vorschaubild mit Klick-Lightbox (Built-in-Styles bleiben kompakt ohne Platzhalter). Neue kompakte Outline-SVG-Pill-Leiste auf eigenen Style-Karten und im Speichern/Bearbeiten-Dialog für **Hochladen**, **Aktuelles Studio-Bild verwenden**, **Vorschau entfernen**, **Bearbeiten** und **Löschen** (DE/EN).

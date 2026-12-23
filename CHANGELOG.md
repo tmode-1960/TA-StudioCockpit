@@ -2,6 +2,12 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.70] – 2026-12-23
+### Fix — Lipsync Fallback for Retired `ComfyUI_Eclipse` Nodes
+- **VideoMaker Lipsync (`modules/video_comfy.py`, `server.py`):**
+  - Updated `build_lipsync_workflow()` to verify all required nodes for `media/minimaxH3Lipsync_v41.json` (`MiniMax H3 Audio Timeline Planner V2 [Eclipse]`, `Smart Model Loader [Eclipse]`, `IO Checkpoint Loader [Eclipse]`, `Lora Stack [Eclipse]`, and `Lora Stack apply [Eclipse]`). If any retired node is absent in newer `tmode-1960/ComfyUI_Eclipse` releases (v4.4.x+), Lipsync now automatically falls back to the built-in **MiniMax H3 Director** workflow instead of failing with HTTP 400.
+  - Removed the retired `Lora Stack apply [Eclipse]` node from the `ComfyUI_Eclipse` check in `OPTIONAL_NODE_PACKS` (`server.py`) so **Models → Nodes** accurately shows the pack as installed.
+
 ## [v4.69] – 2026-12-23
 ### Models Manager — Add `ComfyUI_Eclipse` Fork to Nodes Tab
 - **Nodes Tab Integration (`server.py`):**
