@@ -319,6 +319,10 @@ const I18N = {
     lipsyncBgmLabel: "🎵 Optional Background Music (.mp3, .wav):",
     btnSelectBgm: "📂 Choose Music",
     bgmVolumePrefix: "🔊 Music Volume: {vol}%",
+    lipsyncBackendLabel: "Lipsync Backend:",
+    lipsyncBackendNative: "Native (MiniMax H3 – Recommended)",
+    lipsyncBackendEclipse: "ComfyUI_Eclipse (Legacy)",
+    lipsyncBackendOnlyEclipseHint: "Native MiniMaxH3ReferenceToVideo node not found – using legacy ComfyUI_Eclipse backend.",
     lipsyncAlignPausesLabel: "✂️ Smart Camera Cut at Speech Pauses (Activity Gap)",
     lipsyncDemucsLabel: "🎤 Isolate Vocals (Hybrid Demucs – recommended for songs with instruments)",
     lipsyncCaptionsLabel: "💬 Render Lyric / Speech Captions onto Video",
@@ -793,6 +797,10 @@ const I18N = {
     lipsyncBgmLabel: "🎵 Optionale Hintergrundmusik (.mp3, .wav):",
     btnSelectBgm: "📂 Musik wählen",
     bgmVolumePrefix: "🔊 Musik-Lautstärke: {vol}%",
+    lipsyncBackendLabel: "Lipsync-Backend:",
+    lipsyncBackendNative: "Nativ (MiniMax H3 – Empfohlen)",
+    lipsyncBackendEclipse: "ComfyUI_Eclipse (Legacy)",
+    lipsyncBackendOnlyEclipseHint: "Nativer Node MiniMaxH3ReferenceToVideo fehlt – nutze Legacy-Backend ComfyUI_Eclipse.",
     lipsyncAlignPausesLabel: "✂️ Intelligenter Schnitt bei Sprechpausen (Activity Gap)",
     lipsyncDemucsLabel: "🎤 Stimme isolieren (Hybrid Demucs – empfohlen bei Songs mit Hintergrundmusik)",
     lipsyncCaptionsLabel: "💬 Untertitel / Songtext ins Video einblenden",
@@ -2398,6 +2406,56 @@ function initModeSwitch() {
   });
 }
 
+function _syncLipsyncEclipseOptionVisibility() {
+  const sel = vmGetEl("selLipsyncBackend");
+  const isEclipse = sel ? sel.value === "eclipse" : false;
+  const lblAlign = vmGetEl("vm_lblLipsyncAlignPauses") || vmGetEl("lblLipsyncAlignPauses");
+  const lblDemucs = vmGetEl("vm_lblLipsyncDemucs") || vmGetEl("lblLipsyncDemucs");
+  if (lblAlign) lblAlign.style.display = isEclipse ? "" : "none";
+  if (lblDemucs) lblDemucs.style.display = isEclipse ? "" : "none";
+}
+
+function updateLipsyncBackendUi(hasNative, hasEclipse) {
+  const nativeOk = Boolean(hasNative);
+  const eclipseOk = Boolean(hasEclipse);
+  const row = vmGetEl("lipsyncBackendRow");
+  const sel = vmGetEl("selLipsyncBackend");
+  const hint = vmGetEl("lipsyncBackendHint");
+  if (!row || !sel) return;
+
+  const optNative = sel.querySelector('option[value="native"]');
+  const optEclipse = sel.querySelector('option[value="eclipse"]');
+
+  if (eclipseOk && nativeOk) {
+    // Both backends installed -> show clean switcher, default to native
+    row.style.display = "flex";
+    row.style.flexDirection = "column";
+    if (optNative) optNative.disabled = false;
+    if (optEclipse) optEclipse.disabled = false;
+    if (sel.value !== "eclipse" && sel.value !== "native") sel.value = "native";
+    if (hint) hint.style.display = "none";
+  } else if (eclipseOk && !nativeOk) {
+    // Legacy-only ComfyUI installation -> auto-select eclipse with subtle note
+    row.style.display = "flex";
+    row.style.flexDirection = "column";
+    if (optNative) optNative.disabled = true;
+    if (optEclipse) optEclipse.disabled = false;
+    sel.value = "eclipse";
+    if (hint) {
+      hint.textContent = t("lipsyncBackendOnlyEclipseHint");
+      hint.style.display = "block";
+    }
+  } else {
+    // Native only (or Eclipse not installed) -> hide switcher completely
+    row.style.display = "none";
+    if (optNative) optNative.disabled = false;
+    if (optEclipse) optEclipse.disabled = true;
+    sel.value = "native";
+    if (hint) hint.style.display = "none";
+  }
+  _syncLipsyncEclipseOptionVisibility();
+}
+
 // --- Status & Hardware Polling ---
 function updateH3TemporalDesmearUi(desmearReady) {
   const de = currentLang !== "en";
@@ -2486,6 +2544,9 @@ async function pollStatus() {
       }
       if (typeof data.has_temporal_upscaler === "boolean") {
         updateH3TemporalDesmearUi(data.has_temporal_upscaler);
+      }
+      if (typeof data.has_native_lipsync === "boolean" || typeof data.has_eclipse_lipsync === "boolean") {
+        updateLipsyncBackendUi(data.has_native_lipsync, data.has_eclipse_lipsync);
       }
 
       if (data.minimax_node_installed === false && !state.autoFixAttempted) {
@@ -3124,8 +3185,12 @@ function renderScenes(skipSave = false) {
       lastFrameContent = `<span style="font-size:11px; color:var(--mute);">${t("dropImagePrompt")}</span>`;
     }
 
+    const isObvpmUi = Boolean(vmGetEl("obvpmEnabled")?.checked);
     const playBtnHtml = sc.video_url
-      ? `<button class="secondary" style="padding:4px 10px; font-size:11px;" onclick="playClip('${sc.video_url}', true)">▶ Play</button>`
+      ? `<span class="scene-standalone-clip-ui" style="display:${isObvpmUi ? "none" : "inline-flex"}; align-items:center; gap:4px;">
+           <button class="secondary" style="padding:4px 10px; font-size:11px;" onclick="playClip('${sc.video_url}', true)">▶ Play</button>
+           <button class="btn-mini" style="padding:4px 6px; font-size:11px; color:var(--danger);" onclick="clearSceneVideo(${idx})" title="${currentLang === "en" ? "Clear linked clip preview from this scene" : "Verknüpfte Clip-Vorschau aus dieser Szene entfernen"}">✕</button>
+         </span>`
       : "";
 
     const scIsRef = (sc.image_mode === "reference");
@@ -3231,7 +3296,8 @@ function renderScenes(skipSave = false) {
           <span style="font-size:12px; color:var(--mute);">${t("sceneDuration")}:</span>
           <input type="number" min="2" max="60" step="0.5" value="${sc.duration}" style="width:65px; padding:3px 6px;" onchange="updateSceneDuration(${idx}, this.value)">
           <span id="sceneGrossHint_${idx}" class="scene-gross-hint" style="font-size:10.5px; color:var(--accent2); white-space:nowrap; display:${(idx > 0 && isObvpmNetDurationsActive()) ? "inline" : "none"};" title="${currentLang === "en" ? "Gross clip duration including OBVPM overlap" : "Brutto-Clipdauer inkl. OBVPM-Overlap"}">${idx > 0 ? formatSceneGrossHint(sc.duration) : ""}</span>
-          ${sc.video_url ? `<button class="secondary" id="btnRetakeScene_${idx}" style="padding:4px 8px; font-size:11px;" onclick="retakeSingleScene(${idx})" title="Segment mit neuem Seed neu rendern">🔄 Retake</button>` : ""}
+          ${sc.video_url ? `<button class="secondary scene-standalone-clip-ui" id="btnRetakeScene_${idx}" style="padding:4px 8px; font-size:11px; display:${isObvpmUi ? "none" : "inline-flex"};" onclick="retakeSingleScene(${idx})" title="Segment mit neuem Seed neu rendern">🔄 Retake</button>` : ""}
+          ${idx > 0 ? `<button class="secondary btn-obvpm-from-here" id="btnFromHere_${idx}" style="padding:4px 8px; font-size:11px; display:${vmGetEl("obvpmEnabled")?.checked ? "inline-flex" : "none"};" onclick="resumeObvpmFromScene(${idx})" title="${currentLang === "en" ? `Re-render OBVPM chain from scene ${idx + 1} onward (scenes 1–${idx} stay intact)` : `OBVPM-Kette ab Szene ${idx + 1} neu rendern (Szenen 1–${idx} bleiben erhalten)`}">${currentLang === "en" ? "🔁 From here" : "🔁 Ab hier"}</button>` : ""}
           <button class="primary" id="btnRenderScene_${idx}" style="padding:4px 10px; font-size:11px;" onclick="renderSingleScene(${idx})">${sc.status === 'rendering' ? '⏳ Rendering...' : t("renderScene")}</button>
         </div>
       </div>
@@ -3536,6 +3602,35 @@ function analyzeSceneStartImage(idx, btnEl) {
   });
 }
 
+function resumeObvpmFromScene(idx) {
+  const obvpmChk = vmGetEl("obvpmEnabled");
+  if (!obvpmChk || !obvpmChk.checked) {
+    showToast(
+      currentLang === "de"
+        ? "Bitte zuerst 'Seamless Latent Chain (OBVPM)' aktivieren."
+        : "Please enable 'Seamless Latent Chain (OBVPM)' first.",
+      "warn",
+      4000
+    );
+    return;
+  }
+  const startScene = Math.max(1, idx + 1);
+  const resumeChk = vmGetEl("obvpmResume");
+  const startInput = vmGetEl("obvpmStartSceneInput");
+  if (resumeChk) resumeChk.checked = startScene > 1;
+  if (startInput) startInput.value = String(startScene);
+  renderAllScenes("comfyui");
+}
+
+function clearSceneVideo(idx) {
+  const sc = state.scenes[idx];
+  if (!sc) return;
+  sc.video_url = null;
+  if (sc.status === "done") sc.status = "ready";
+  renderScenes();
+  saveUiState(true);
+}
+
 function retakeSingleScene(idx) {
   const sc = state.scenes[idx];
   if (!sc) return;
@@ -3741,28 +3836,43 @@ async function renderAllScenes(engine = "comfyui") {
     const netNoteEn = obvpmNetDurations ? `\n\n(Net durations enabled: overlap is automatically added from Scene 2 onward${autoAudioOffsetApplied ? `; audio starts at ${effectiveMasterAudioStart.toFixed(1)} s` : ""}.)` : "";
     const obvpmResumeDlg = useObvpm && Boolean(vmGetEl("obvpmResume")?.checked);
     const obvpmStartDlg = Math.max(1, parseInt(vmGetEl("obvpmStartSceneInput")?.value, 10) || 1);
+    const obvpmProjNameDlg = (vmGetEl("obvpmProjectInput")?.value || vmGetEl("storyboardTitleInput")?.value || "obvpm_film01").trim();
+    const obvpmProjSelDlg = vmGetEl("obvpmProjectSelect");
+    const obvpmExistingOpt = obvpmProjSelDlg
+      ? Array.from(obvpmProjSelDlg.options).find(o => o.value === obvpmProjNameDlg)
+      : null;
+    const obvpmExistingClips = obvpmExistingOpt
+      ? (parseInt(obvpmExistingOpt.getAttribute("data-done") || "0", 10) || 0)
+      : 0;
+    const willOverwriteObvpm = useObvpm && !obvpmResumeDlg && obvpmExistingClips > 0;
+    const overwriteWarnDe = willOverwriteObvpm
+      ? `\n\n⚠️ ACHTUNG: Das Projekt "${obvpmProjNameDlg}" enthält bereits ${obvpmExistingClips} Clip(s)! Ohne 'Resume' wird diese Kette ÜBERSCHRIEBEN. Für einen Testlauf besser einen neuen Projektnamen eintragen (z. B. "${obvpmProjNameDlg}_test").`
+      : "";
+    const overwriteWarnEn = willOverwriteObvpm
+      ? `\n\n⚠️ WARNING: Project "${obvpmProjNameDlg}" already has ${obvpmExistingClips} clip(s)! Rendering without 'Resume' will OVERWRITE this chain. Consider using a new project name (e.g. "${obvpmProjNameDlg}_test") for testing.`
+      : "";
     const isResumePartial = obvpmResumeDlg && obvpmStartDlg > 1 && obvpmStartDlg <= activeScenes.length;
     const msgDe = isResumePartial
       ? `Möchtest du die OBVPM-Kette ab Szene ${obvpmStartDlg} bis ${activeScenes.length} fortsetzen?\n\n(Bereits gerenderte Szenen 1–${obvpmStartDlg - 1} bleiben unverändert erhalten und werden beim Export wieder mit zusammengesetzt.)${netNoteDe}`
       : isPartial
-        ? `Möchtest du die ${activeScenes.length} von ${state.scenes.length} aktiven Szenen ${modeLabelDe} rendern?${useObvpm ? "\n\n(Hinweis: Deaktivierte Szenen werden für diesen Testlauf übersprungen.)" : ""}${refNoteDe}${netNoteDe}`
-        : `Möchtest du alle ${activeScenes.length} Szenen des Storyboards ${modeLabelDe} rendern?${netNoteDe}`;
+        ? `Möchtest du die ${activeScenes.length} von ${state.scenes.length} aktiven Szenen ${modeLabelDe} rendern?${useObvpm ? "\n\n(Hinweis: Deaktivierte Szenen werden für diesen Testlauf übersprungen.)" : ""}${refNoteDe}${netNoteDe}${overwriteWarnDe}`
+        : `Möchtest du alle ${activeScenes.length} Szenen des Storyboards ${modeLabelDe} rendern?${netNoteDe}${overwriteWarnDe}`;
     const msgEn = isResumePartial
       ? `Do you want to resume the OBVPM chain from scene ${obvpmStartDlg} through ${activeScenes.length}?\n\n(Existing scenes 1–${obvpmStartDlg - 1} stay untouched and will be included in the final export.)${netNoteEn}`
       : isPartial
-        ? `Do you want to render the ${activeScenes.length} of ${state.scenes.length} active scenes ${modeLabelEn}?${useObvpm ? "\n\n(Note: Disabled scenes are skipped for this test run.)" : ""}${refNoteEn}${netNoteEn}`
-        : `Do you want to render all ${activeScenes.length} storyboard scenes ${modeLabelEn}?${netNoteEn}`;
+        ? `Do you want to render the ${activeScenes.length} of ${state.scenes.length} active scenes ${modeLabelEn}?${useObvpm ? "\n\n(Note: Disabled scenes are skipped for this test run.)" : ""}${refNoteEn}${netNoteEn}${overwriteWarnEn}`
+        : `Do you want to render all ${activeScenes.length} storyboard scenes ${modeLabelEn}?${netNoteEn}${overwriteWarnEn}`;
     const isConfirmed = await showConfirm({
       title: currentLang === "de"
         ? (isResumePartial ? "OBVPM-Kette fortsetzen?" : (useObvpm ? "OBVPM-Kette rendern?" : "Storyboard rendern?"))
         : (isResumePartial ? "Resume OBVPM Chain?" : (useObvpm ? "Render OBVPM Chain?" : "Render Storyboard?")),
       message: currentLang === "de" ? msgDe : msgEn,
       confirmText: currentLang === "de"
-        ? (isResumePartial ? `🔗 Ja, ab Szene ${obvpmStartDlg} fortsetzen` : (useObvpm ? "🔗 Ja, OBVPM-Kette rendern" : "✨ Ja, Storyboard rendern"))
-        : (isResumePartial ? `🔗 Yes, Resume from Scene ${obvpmStartDlg}` : (useObvpm ? "🔗 Yes, Render OBVPM Chain" : "✨ Yes, Render Storyboard")),
+        ? (isResumePartial ? `🔗 Ja, ab Szene ${obvpmStartDlg} fortsetzen` : (willOverwriteObvpm ? "⚠️ Ja, Kette überschreiben" : (useObvpm ? "🔗 Ja, OBVPM-Kette rendern" : "✨ Ja, Storyboard rendern")))
+        : (isResumePartial ? `🔗 Yes, Resume from Scene ${obvpmStartDlg}` : (willOverwriteObvpm ? "⚠️ Yes, Overwrite Chain" : (useObvpm ? "🔗 Yes, Render OBVPM Chain" : "✨ Yes, Render Storyboard"))),
       cancelText: currentLang === "de" ? "Abbrechen" : "Cancel",
-      danger: false,
-      icon: useObvpm ? "🔗" : "🎬"
+      danger: willOverwriteObvpm,
+      icon: willOverwriteObvpm ? "⚠️" : (useObvpm ? "🔗" : "🎬")
     });
     if (!isConfirmed) return;
   }
@@ -3926,6 +4036,20 @@ async function renderAllScenes(engine = "comfyui") {
             ? `Film fertig in ${durationFormatted}!`
             : `Storyboard film finished in ${durationFormatted}!`;
           showToast(successToast, "success", 8000);
+          if (useObvpm && !obvpmResume && Array.isArray(state.scenes)) {
+            let clearedAny = false;
+            state.scenes.forEach(s => {
+              if (s && s.video_url) {
+                s.video_url = null;
+                if (s.status === "done") s.status = "ready";
+                clearedAny = true;
+              }
+            });
+            if (clearedAny) {
+              renderScenes();
+              saveUiState(true);
+            }
+          }
           if (useObvpm && typeof window._vmRefreshObvpmStatus === "function") window._vmRefreshObvpmStatus();
 
           setTimeout(() => {
@@ -3962,7 +4086,57 @@ async function renderAllScenes(engine = "comfyui") {
 
 // --- Stitch Scenes ---
 async function stitchAllScenes() {
+  const useObvpm = Boolean(vmGetEl("obvpmEnabled")?.checked);
+  const obvpmProj = (vmGetEl("obvpmProjectInput")?.value || vmGetEl("obvpmProjectSelect")?.value || "").trim();
   const clips = state.scenes.map(s => s.video_url).filter(Boolean);
+  const activeCount = state.scenes.filter(s => s.enabled !== false).length;
+
+  // When Seamless Latent Chain (OBVPM) is active, always export the OBVPM chain directly
+  // instead of falling back to standalone /api/video/stitch (which fails on missing segment files).
+  if (useObvpm) {
+    if (!obvpmProj) {
+      showToast(
+        currentLang === "de"
+          ? "Bitte zuerst einen OBVPM-Projektnamen angeben oder ein Projekt auswählen."
+          : "Please enter or select an OBVPM project name first.",
+        "warn",
+        5000
+      );
+      return;
+    }
+    const obvpmSel = vmGetEl("obvpmProjectSelect");
+    const obvpmOpt = obvpmSel ? Array.from(obvpmSel.options).find(o => o.value === obvpmProj) : null;
+    const obvpmClipCount = obvpmOpt ? (parseInt(obvpmOpt.getAttribute("data-done") || "0", 10) || 0) : 0;
+    try {
+      const res = await fetch("/api/video/obvpm/export", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          project: obvpmProj,
+          title: (vmGetEl("storyboardTitleInput")?.value || obvpmProj).trim(),
+          crf: getVideoCrf(),
+        }),
+      });
+      const data = await res.json();
+      if (data.ok && data.video_url) {
+        const countSuffix = obvpmClipCount > 0 ? ` (${obvpmClipCount} Clip(s))` : "";
+        showToast(
+          currentLang === "de"
+            ? `✅ OBVPM-Kette "${obvpmProj}" exportiert${countSuffix}.`
+            : `✅ OBVPM chain "${obvpmProj}" exported${countSuffix}.`,
+          "success",
+          5000
+        );
+        playClip(data.video_url, false);
+      } else {
+        showToast((currentLang === "de" ? "OBVPM Export fehlgeschlagen: " : "OBVPM export failed: ") + (data.error || ""), "error", 6000);
+      }
+    } catch (err) {
+      showToast(t("stitchNetworkError") + err, "error");
+    }
+    return;
+  }
+
   if (clips.length === 0) {
     showToast(
       currentLang === "de"
@@ -3994,7 +4168,17 @@ async function stitchAllScenes() {
       showToast(t("stitchSuccess"), "success");
       playClip(data.output_file, false);
     } else {
-      showToast(t("stitchFailed") + (data.error || ""), "error");
+      const errText = data.error || "";
+      const missingSeg = errText.includes("Keine der angegebenen Segment-Dateien");
+      if (missingSeg && currentLang === "de") {
+        showToast(
+          "Die verknüpften Einzelclips existieren nicht mehr auf der Festplatte (alte Vorschau-Links mit ✕ entfernen oder Szenen neu rendern).",
+          "error",
+          7000
+        );
+      } else {
+        showToast(t("stitchFailed") + errText, "error");
+      }
     }
   } catch (err) {
     showToast(t("stitchNetworkError") + err, "error");
@@ -5403,6 +5587,11 @@ async function renderLipsyncVideo(engine = "comfyui") {
   const useDemucs = !!vmGetEl("chkLipsyncDemucs")?.checked;
   const useCaptions = !!vmGetEl("chkLipsyncCaptions")?.checked;
   const captionsText = (vmGetEl("lipsyncCaptionsText")?.value || "").trim();
+  const backendRow = vmGetEl("lipsyncBackendRow");
+  const backendSel = vmGetEl("selLipsyncBackend");
+  const lipsyncBackend = (backendRow && backendRow.style.display !== "none" && backendSel)
+    ? (backendSel.value || "auto")
+    : "auto";
 
   const resVal = vmGetEl("selResolution").value;
   const fpsVal = parseInt(vmGetEl("selFps").value) || 24;
@@ -5438,6 +5627,7 @@ async function renderLipsyncVideo(engine = "comfyui") {
         bgm_volume: state.lipsync.bgm_volume ?? 0.25,
         turbo: isTurboMode(),
         engine: engine,
+        lipsync_backend: lipsyncBackend,
         plato_key: getH3PlatoKey(),
       })
     });
@@ -6261,6 +6451,14 @@ function initEventListeners() {
       if (bgmPlayer) bgmPlayer.volume = state.lipsync.bgm_volume;
     });
     bgmVol.addEventListener("change", () => saveUiState());
+  }
+
+  // Lipsync Backend switcher (native vs legacy Eclipse)
+  const selLsBackend = vmGetEl("selLipsyncBackend");
+  if (selLsBackend) {
+    selLsBackend.addEventListener("change", () => {
+      _syncLipsyncEclipseOptionVisibility();
+    });
   }
 
   // Lipsync Captions checkbox toggle
@@ -7406,7 +7604,16 @@ async function renderMorphClip() {
     });
   }
   if (obvpmEnabledEl) {
-    obvpmEnabledEl.addEventListener("change", () => updateAllSceneGrossHints());
+    obvpmEnabledEl.addEventListener("change", () => {
+      updateAllSceneGrossHints();
+      const show = Boolean(obvpmEnabledEl.checked);
+      document.querySelectorAll(".btn-obvpm-from-here").forEach(btn => {
+        btn.style.display = show ? "inline-flex" : "none";
+      });
+      document.querySelectorAll(".scene-standalone-clip-ui").forEach(el => {
+        el.style.display = show ? "none" : "inline-flex";
+      });
+    });
   }
   vmGetEl("btnObvpmRefresh")?.addEventListener("click", refreshObvpmStatus);
   vmGetEl("btnObvpmOpenNodes")?.addEventListener("click", () => {
@@ -8268,6 +8475,8 @@ async function renderMorphClip() {
   // Expose inline HTML onclick/onchange handlers from IIFE scope to window
   Object.assign(window, {
     deleteScene,
+    clearSceneVideo,
+    resumeObvpmFromScene,
     renderSingleScene,
     retakeSingleScene,
     updateScenePrompt,

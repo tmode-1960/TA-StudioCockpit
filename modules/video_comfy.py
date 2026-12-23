@@ -4694,6 +4694,286 @@ class ComfyClient:
 
         return list(clip_ref)
 
+    @staticmethod
+    def align_h3_frame_count(duration: float, fps: int = 24) -> int:
+        """Align requested clip duration (seconds) to the MiniMax H3 17k+5 frame grid."""
+        safe_fps = max(1, min(120, int(fps)))
+        safe_dur = max(0.5, float(duration))
+        raw_frames = max(17, int(math.ceil(safe_dur * safe_fps)))
+        k = max(1, int(math.ceil((raw_frames - 5) / 17.0)))
+        return min(3600, 17 * k + 5)
+
+    @staticmethod
+    def plan_lipsync_segments(duration: float, max_segment_sec: float = 10.0) -> List[Tuple[float, float]]:
+        """Split a total lipsync duration into balanced (offset_sec, seg_dur_sec) chunks."""
+        total = max(0.5, float(duration))
+        max_seg = max(2.0, float(max_segment_sec))
+        if total <= max_seg:
+            return [(0.0, total)]
+        count = int(math.ceil(total / max_seg))
+        base = total / count
+        segments: List[Tuple[float, float]] = []
+        offset = 0.0
+        for idx in range(count):
+            seg_dur = (total - offset) if idx == count - 1 else round(base, 3)
+            segments.append((round(offset, 3), round(seg_dur, 3)))
+            offset += seg_dur
+        return segments
+
+    def resolve_lipsync_backend(self, lipsync_backend: str = "auto") -> str:
+        """Resolve lipsync execution backend: 'native' (MiniMaxH3ReferenceToVideo) or 'eclipse' (legacy)."""
+        mode = (lipsync_backend or "auto").strip().lower()
+        if mode == "native":
+            return "native"
+        if mode == "eclipse":
+            return "eclipse"
+        if self.check_node_exists("MiniMaxH3ReferenceToVideo"):
+            return "native"
+        if self.check_node_exists("MiniMax H3 Audio Timeline Planner V2 [Eclipse]"):
+            return "eclipse"
+        return "native"
+
+    def build_native_lipsync_workflow(
+        self,
+        portrait_image_path: str,
+        audio_path: str,
+        prompt: str = "",
+        cut_instruction: str = "",
+        duration: float = 10.0,
+        width: int = 864,
+        height: int = 496,
+        fps: int = 24,
+        seed: int = 424242,
+        second_image_path: Optional[str] = None,
+        subject_name: str = "",
+        dialogue_text: str = "",
+        dialogue_lang: str = "German",
+        music_style: str = "",
+        camera_preset: str = "",
+        turbo: bool = True,
+        plato_key: str = "",
+    ) -> dict:
+        """Builds a ComfyUI_Eclipse-free native MiniMax H3 audio-driven lipsync workflow."""
+        if not os.path.isfile(portrait_image_path):
+            raise ComfyError(f"Porträtbild nicht gefunden: {portrait_image_path}")
+        if not os.path.isfile(audio_path):
+            raise ComfyError(f"Audiodatei nicht gefunden: {audio_path}")
+
+        comfy_img1 = self.upload_image(portrait_image_path)
+        comfy_img2 = None
+        if second_image_path and os.path.isfile(second_image_path):
+            comfy_img2 = self.upload_image(second_image_path)
+        comfy_audio = self.upload_audio(audio_path)
+
+        w = max(256, (int(width) // 32) * 32)
+        h = max(256, (int(height) // 32) * 32)
+        safe_fps = max(1, min(120, int(fps)))
+        length = self.align_h3_frame_count(duration, safe_fps)
+
+        preset_cam = H3_CAMERA_PRESETS.get((camera_preset or "").strip(), "")
+        effective_cam = (cut_instruction or "").strip() or preset_cam or "Medium close-up portrait shot, steady camera."
+        structured_prompt = format_h3_structured_prompt(
+            visual_prompt=prompt,
+            subject_name=subject_name,
+            has_first_image=True,
+            has_second_image=bool(comfy_img2),
+            dialogue_text=dialogue_text,
+            dialogue_lang=dialogue_lang,
+            camera_instruction=effective_cam,
+            music_style=music_style,
+        )
+        ref_prompt = _ensure_h3_ref_picture_tags(structured_prompt, True, bool(comfy_img2))
+
+        resolved = self.resolve_minimax_models(plato_key=plato_key)
+        chosen_unet = resolved["unet"]
+        chosen_clip = resolved["clip"]
+        chosen_vae = resolved["vae"]
+        chosen_audio_vae = resolved["audio_vae"]
+        use_turbo_lora, chosen_lora, steps = self._resolve_turbo_config(resolved, turbo=turbo)
+
+        wf: dict = {
+            "1": {
+                "class_type": "UNETLoader",
+                "inputs": {
+                    "unet_name": chosen_unet,
+                    "weight_dtype": "default",
+                },
+            },
+            "2": {
+                "class_type": "CLIPLoader",
+                "inputs": {
+                    "clip_name": chosen_clip,
+                    "type": "minimax",
+                },
+            },
+            "3": {
+                "class_type": "VAELoader",
+                "inputs": {"vae_name": chosen_vae},
+            },
+            "4": {
+                "class_type": "VAELoader",
+                "inputs": {"vae_name": chosen_audio_vae},
+            },
+        }
+
+        model_out = ["1", 0]
+        clip_out = ["2", 0]
+        if use_turbo_lora:
+            wf["1_lora"] = {
+                "class_type": "LoraLoaderModelOnly",
+                "inputs": {
+                    "model": model_out,
+                    "lora_name": chosen_lora,
+                    "strength_model": 1.0,
+                },
+            }
+            model_out = ["1_lora", 0]
+
+        clip_out = self._inject_h3_plato_key_patch(wf, clip_out, plato_key=plato_key)
+
+        wf["5"] = {
+            "class_type": "LoadImage",
+            "inputs": {"image": comfy_img1},
+        }
+        ref_inputs: dict = {
+            "clip": clip_out,
+            "vae": ["3", 0],
+            "audio_vae": ["4", 0],
+            "prompt": ref_prompt,
+            "width": w,
+            "height": h,
+            "length": length,
+            "ref_image_size": "match",
+            "ref_images.ref_image_0": ["5", 0],
+        }
+        if comfy_img2:
+            wf["6"] = {
+                "class_type": "LoadImage",
+                "inputs": {"image": comfy_img2},
+            }
+            ref_inputs["ref_images.ref_image_1"] = ["6", 0]
+
+        if self.check_node_exists("LoadAudio"):
+            wf["7_audio"] = {
+                "class_type": "LoadAudio",
+                "inputs": {"audio": comfy_audio},
+            }
+        elif self.check_node_exists("VHS_LoadAudio"):
+            wf["7_audio"] = {
+                "class_type": "VHS_LoadAudio",
+                "inputs": {"audio_file": comfy_audio},
+            }
+        else:
+            raise ComfyError(
+                "Kein Audio-Loader-Node ('LoadAudio' oder 'VHS_LoadAudio') in ComfyUI gefunden."
+            )
+        ref_inputs["ref_audios.ref_audio_0"] = ["7_audio", 0]
+
+        wf["7"] = {
+            "class_type": "MiniMaxH3ReferenceToVideo",
+            "inputs": ref_inputs,
+        }
+
+        sigma_node = None
+        if self.check_node_exists("MiniMaxH3SigmaShift"):
+            sigma_node = "MiniMaxH3SigmaShift"
+        elif self.check_node_exists("ModelSamplingMiniMaxH3"):
+            sigma_node = "ModelSamplingMiniMaxH3"
+
+        if sigma_node:
+            wf["8"] = {
+                "class_type": sigma_node,
+                "inputs": {
+                    "model": model_out,
+                    "shift_video": 12.0,
+                    "shift_audio": 3.0,
+                },
+            }
+            sampler_model = ["8", 0]
+        else:
+            sampler_model = model_out
+
+        wf["9"] = {
+            "class_type": "KSampler",
+            "inputs": {
+                "model": sampler_model,
+                "seed": int(seed),
+                "steps": int(steps),
+                "cfg": 1.0,
+                "sampler_name": "res_multistep",
+                "scheduler": "simple",
+                "positive": ["7", 0],
+                "negative": ["7", 0],
+                "latent_image": ["7", 1],
+                "denoise": 1.0,
+            },
+        }
+        wf["10"] = {
+            "class_type": "VAEDecode",
+            "inputs": {
+                "samples": ["9", 0],
+                "vae": ["3", 0],
+            },
+        }
+
+        has_audio_dec = self.check_node_exists("VAEDecodeAudio")
+        if has_audio_dec:
+            wf["11"] = {
+                "class_type": "VAEDecodeAudio",
+                "inputs": {
+                    "samples": ["9", 0],
+                    "vae": ["4", 0],
+                },
+            }
+
+        ls_prefix = f"tA_Lipsync_H3_{uuid.uuid4().hex[:8]}"
+        if self.check_node_exists("CreateVideo") and self.check_node_exists("SaveVideo"):
+            create_inputs: dict = {
+                "images": ["10", 0],
+                "fps": float(safe_fps),
+            }
+            if has_audio_dec:
+                create_inputs["audio"] = ["11", 0]
+            wf["12"] = {
+                "class_type": "CreateVideo",
+                "inputs": create_inputs,
+            }
+            wf["13"] = {
+                "class_type": "SaveVideo",
+                "inputs": {
+                    "video": ["12", 0],
+                    "filename_prefix": ls_prefix,
+                    "format": "auto",
+                },
+            }
+        elif self.check_node_exists("VHS_VideoCombine"):
+            vhs_inputs: dict = {
+                "images": ["10", 0],
+                "frame_rate": float(safe_fps),
+                "format": "video/h264-mp4",
+                "filename_prefix": ls_prefix,
+                "pix_fmt": "yuv420p",
+                "crf": 19,
+                "save_metadata": True,
+                "trim_to_audio": False,
+            }
+            if has_audio_dec:
+                vhs_inputs["audio"] = ["11", 0]
+            wf["12"] = {
+                "class_type": "VHS_VideoCombine",
+                "inputs": vhs_inputs,
+            }
+        else:
+            wf["12"] = {
+                "class_type": "SaveVideo",
+                "inputs": {
+                    "video": ["10", 0],
+                    "filename_prefix": ls_prefix,
+                },
+            }
+
+        return wf
+
     def build_lipsync_workflow(
         self,
         portrait_image_path: str,
@@ -4719,8 +4999,31 @@ class ComfyClient:
         align_to_activity_gap: bool = True,
         turbo: bool = True,
         plato_key: str = "",
+        lipsync_backend: str = "auto",
     ) -> dict:
-        """Builds the headless API prompt for MiniMax H3 Lipsync (via media/minimaxH3Lipsync_v41.json or fallback)."""
+        """Builds the headless API prompt for MiniMax H3 Lipsync (native Ref2V or legacy Eclipse)."""
+        backend = self.resolve_lipsync_backend(lipsync_backend)
+        if backend == "native":
+            return self.build_native_lipsync_workflow(
+                portrait_image_path=portrait_image_path,
+                audio_path=audio_path,
+                prompt=prompt,
+                cut_instruction=cut_instruction,
+                duration=duration,
+                width=width,
+                height=height,
+                fps=fps,
+                seed=seed,
+                second_image_path=second_image_path,
+                subject_name=subject_name,
+                dialogue_text=dialogue_text,
+                dialogue_lang=dialogue_lang,
+                music_style=music_style,
+                camera_preset=camera_preset,
+                turbo=turbo,
+                plato_key=plato_key,
+            )
+
         if not os.path.isfile(portrait_image_path):
             raise ComfyError(f"Porträtbild nicht gefunden: {portrait_image_path}")
         if not os.path.isfile(audio_path):
@@ -4953,127 +5256,18 @@ class ComfyClient:
             plato_key=plato_key,
         )
 
-    def render_lipsync_ai(
+    def _save_comfy_video_output(
         self,
-        portrait_image_path: str,
-        audio_path: str,
-        prompt: str,
-        cut_instruction: str,
-        start_time: float,
-        duration: float,
-        resolution: str,
-        fps: int,
-        seed: int,
-        visual_strength: float,
-        use_demucs: bool,
-        use_captions: bool,
-        captions_text: str,
+        outputs: Any,
+        run_start_time: float,
         dest_path: str,
-        second_image_path: Optional[str] = None,
-        subject_name: str = "",
-        dialogue_text: str = "",
-        dialogue_lang: str = "German",
-        music_style: str = "",
-        camera_preset: str = "",
-        align_to_activity_gap: bool = True,
-        turbo: bool = True,
-        plato_key: str = "",
-        progress_callback: Optional[Callable[[int, str], None]] = None,
-        cancel_check: Optional[Callable[[], bool]] = None,
     ) -> Tuple[bool, str]:
-        """Executes the MiniMax H3 Lipsync workflow headlessly in ComfyUI and downloads the finished MP4."""
-        if not self.is_alive():
-            return False, "ComfyUI ist nicht erreichbar unter http://127.0.0.1:8188."
-
-        is_ok, err_msg, _ = self.check_minimax_render_prerequisites(
-            progress_callback=progress_callback,
-            plato_key=plato_key,
-        )
-        if not is_ok:
-            return False, err_msg
-
-        if not self.check_node_exists("MiniMax H3 Audio Timeline Planner V2 [Eclipse]"):
-            return False, (
-                "Erforderliche ComfyUI-Erweiterung 'ComfyUI_Eclipse' fehlt. "
-                "Bitte installiere 'ComfyUI_Eclipse' (https://github.com/tmode-1960/ComfyUI_Eclipse.git) "
-                "in deinem ComfyUI 'custom_nodes'-Ordner und starte ComfyUI neu."
-            )
-
-        res_map = {
-            "480p": (864, 496),
-            "544p": (960, 544),
-            "512x512": (512, 512),
-            "720p": (1280, 720),
-            "1080p": (1920, 1088),
-            # Portrait (9:16)
-            "480p_portrait": (496, 864),
-            "544p_portrait": (544, 960),
-            "720p_portrait": (720, 1280),
-            "1080p_portrait": (1088, 1920),
-            "480x832": (480, 832),
-            "720x1280": (720, 1280),
-            "1080x1920": (1088, 1920),
-        }
-        w, h = res_map.get(resolution, (864, 496))
-
-        if progress_callback:
-            progress_callback(5, "Lade Porträtbild & Audio in ComfyUI hoch...")
-
-        try:
-            workflow = self.build_lipsync_workflow(
-                portrait_image_path=portrait_image_path,
-                audio_path=audio_path,
-                prompt=prompt,
-                cut_instruction=cut_instruction,
-                start_time=start_time,
-                duration=duration,
-                width=w,
-                height=h,
-                fps=fps,
-                seed=seed,
-                visual_strength=visual_strength,
-                use_demucs=use_demucs,
-                use_captions=use_captions,
-                turbo=turbo,
-                captions_text=captions_text,
-                second_image_path=second_image_path,
-                subject_name=subject_name,
-                dialogue_text=dialogue_text,
-                dialogue_lang=dialogue_lang,
-                music_style=music_style,
-                camera_preset=camera_preset,
-                align_to_activity_gap=align_to_activity_gap,
-                plato_key=plato_key,
-            )
-        except Exception as ex:
-            return False, f"Fehler beim Erstellen des Lipsync-Workflows: {ex}"
-
-        if progress_callback:
-            progress_callback(10, "Starte MiniMax H3 Lipsync-Pipeline in ComfyUI...")
-
-        run_start_time = time.time()
-        try:
-            prompt_id = self.queue_prompt(workflow)
-        except Exception as ex:
-            return False, f"ComfyUI Prompt-Validierung fehlgeschlagen: {ex}"
-
-        try:
-            outputs = self.wait_for_completion(
-                prompt_id=prompt_id,
-                timeout=3600,
-                progress_callback=progress_callback,
-                cancel_check=cancel_check,
-            )
-        except Exception as ex:
-            return False, f"ComfyUI Lipsync-Rendering fehlgeschlagen: {ex}"
-
+        """Copy or download the first video output from a completed ComfyUI prompt run."""
         video_outputs = [
             o for o in (outputs or [])
-            if str(o.get("filename", "")).lower().endswith((".mp4", ".webm", ".mkv", ".mov"))
+            if isinstance(o, dict) and str(o.get("filename", "")).lower().endswith((".mp4", ".webm", ".mkv", ".mov"))
         ]
-
         if not video_outputs:
-            # Fallback: search ComfyUI output directory recursively for newly created video files
             try:
                 win_out = self.get_comfy_output_dir()
                 if win_out and os.path.isdir(win_out):
@@ -5101,10 +5295,6 @@ class ComfyClient:
             return False, "ComfyUI hat das Lipsync-Rendering beendet, aber keine Videodatei zurückgegeben."
 
         target_file = video_outputs[0]
-
-        if progress_callback:
-            progress_callback(95, "Lade fertiges Lipsync-Video herunter...")
-
         try:
             c_dir = self.get_comfy_output_dir()
             fname = target_file.get("filename")
@@ -5136,6 +5326,370 @@ class ComfyClient:
             return True, dest_path
         except Exception as ex:
             return False, f"Download des fertigen Lipsync-Videos fehlgeschlagen: {ex}"
+
+    def _render_lipsync_native(
+        self,
+        portrait_image_path: str,
+        audio_path: str,
+        prompt: str,
+        cut_instruction: str,
+        start_time: float,
+        duration: float,
+        width: int,
+        height: int,
+        fps: int,
+        seed: int,
+        dest_path: str,
+        second_image_path: Optional[str] = None,
+        subject_name: str = "",
+        dialogue_text: str = "",
+        dialogue_lang: str = "German",
+        music_style: str = "",
+        camera_preset: str = "",
+        turbo: bool = True,
+        plato_key: str = "",
+        max_segment_sec: float = 10.0,
+        progress_callback: Optional[Callable[[int, str], None]] = None,
+        cancel_check: Optional[Callable[[], bool]] = None,
+    ) -> Tuple[bool, str]:
+        """Executes native MiniMaxH3ReferenceToVideo lipsync with Python segmentation, concat, and audio muxing."""
+        import tempfile
+        from modules.video_stitcher import concat_segments, extract_last_frame, is_ffmpeg_available
+
+        no_win = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
+        ffmpeg_ok = is_ffmpeg_available()
+        dur = max(0.5, float(duration))
+        start_sec = max(0.0, float(start_time))
+        safe_fps = max(1, min(120, int(fps)))
+
+        if not self.check_node_exists("MiniMaxH3ReferenceToVideo"):
+            return False, (
+                "Der native Node 'MiniMaxH3ReferenceToVideo' ist in deiner ComfyUI-Installation nicht verfügbar. "
+                "Bitte aktualisiere ComfyUI oder wähle explizit den Legacy-Pfad 'eclipse'."
+            )
+
+        segments = self.plan_lipsync_segments(dur, max_segment_sec=max_segment_sec)
+        if len(segments) > 1 and not ffmpeg_ok:
+            return False, "FFmpeg wird für lange native Lipsync-Clips (Segmentierung/Concat) benötigt."
+
+        os.makedirs(os.path.dirname(os.path.abspath(dest_path)), exist_ok=True)
+        temp_dir = tempfile.mkdtemp(prefix="ta_lipsync_native_")
+        try:
+            full_audio_wav = os.path.join(temp_dir, "full_audio.wav")
+            if ffmpeg_ok:
+                cmd_full = [
+                    "ffmpeg", "-y",
+                    "-ss", f"{start_sec:.3f}",
+                    "-t", f"{dur:.3f}",
+                    "-i", os.path.abspath(audio_path),
+                    "-vn", "-ac", "2", "-ar", "48000", "-c:a", "pcm_s16le",
+                    full_audio_wav,
+                ]
+                res = subprocess.run(cmd_full, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=60, creationflags=no_win)
+                if res.returncode != 0 or not os.path.isfile(full_audio_wav):
+                    full_audio_wav = audio_path
+            else:
+                full_audio_wav = audio_path
+
+            rendered_segments: List[str] = []
+            prev_last_frame: Optional[str] = None
+            total_segs = len(segments)
+
+            for idx, (seg_off, seg_dur) in enumerate(segments):
+                if cancel_check and cancel_check():
+                    return False, "Generierung wurde vom Benutzer abgebrochen."
+
+                seg_audio = full_audio_wav
+                if ffmpeg_ok and (total_segs > 1 or start_sec > 0.0):
+                    seg_audio = os.path.join(temp_dir, f"seg_{idx:03d}.wav")
+                    cmd_slice = [
+                        "ffmpeg", "-y",
+                        "-ss", f"{seg_off:.3f}",
+                        "-t", f"{seg_dur:.3f}",
+                        "-i", os.path.abspath(full_audio_wav if full_audio_wav != audio_path else audio_path),
+                        "-vn", "-ac", "2", "-ar", "48000", "-c:a", "pcm_s16le",
+                        seg_audio,
+                    ]
+                    if full_audio_wav == audio_path and start_sec > 0.0:
+                        cmd_slice[3] = f"{start_sec + seg_off:.3f}"
+                    res = subprocess.run(cmd_slice, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=60, creationflags=no_win)
+                    if res.returncode != 0 or not os.path.isfile(seg_audio):
+                        seg_audio = full_audio_wav
+
+                seg_img1 = prev_last_frame if (prev_last_frame and os.path.isfile(prev_last_frame)) else portrait_image_path
+                seg_img2 = second_image_path
+                if idx > 0 and prev_last_frame and not seg_img2:
+                    seg_img2 = portrait_image_path
+
+                pct_base = 5 + int((idx / total_segs) * 82)
+                pct_span = max(1, int(82 / total_segs))
+                if progress_callback:
+                    label = f"Segment {idx + 1}/{total_segs}" if total_segs > 1 else "Nativer Workflow"
+                    progress_callback(pct_base, f"Erstelle {label} (MiniMaxH3ReferenceToVideo)...")
+
+                try:
+                    workflow = self.build_native_lipsync_workflow(
+                        portrait_image_path=seg_img1,
+                        audio_path=seg_audio,
+                        prompt=prompt,
+                        cut_instruction=cut_instruction,
+                        duration=seg_dur,
+                        width=width,
+                        height=height,
+                        fps=safe_fps,
+                        seed=int(seed) + idx,
+                        second_image_path=seg_img2,
+                        subject_name=subject_name,
+                        dialogue_text=dialogue_text if total_segs == 1 else "",
+                        dialogue_lang=dialogue_lang,
+                        music_style=music_style,
+                        camera_preset=camera_preset,
+                        turbo=turbo,
+                        plato_key=plato_key,
+                    )
+                except Exception as ex:
+                    return False, f"Fehler beim Erstellen des nativen Lipsync-Workflows: {ex}"
+
+                if progress_callback:
+                    progress_callback(min(90, pct_base + 2), f"Rendere Segment {idx + 1}/{total_segs} in ComfyUI...")
+
+                run_start = time.time()
+                try:
+                    prompt_id = self.queue_prompt(workflow)
+                except Exception as ex:
+                    return False, f"ComfyUI Prompt-Validierung fehlgeschlagen: {ex}"
+
+                def _seg_progress(p: int, m: str, _b: int = pct_base, _s: int = pct_span, _i: int = idx, _t: int = total_segs) -> None:
+                    if progress_callback:
+                        scaled = _b + int((max(0, min(100, int(p))) / 100.0) * _s)
+                        prefix = f"[{_i + 1}/{_t}] " if _t > 1 else ""
+                        progress_callback(min(90, scaled), f"{prefix}{m}")
+
+                try:
+                    outputs = self.wait_for_completion(
+                        prompt_id=prompt_id,
+                        timeout=3600,
+                        progress_callback=_seg_progress,
+                        cancel_check=cancel_check,
+                    )
+                except Exception as ex:
+                    return False, f"ComfyUI Lipsync-Rendering fehlgeschlagen: {ex}"
+
+                raw_seg_path = os.path.join(temp_dir, f"seg_{idx:03d}_raw.mp4")
+                ok_dl, dl_res = self._save_comfy_video_output(outputs, run_start, raw_seg_path)
+                if not ok_dl:
+                    return False, dl_res
+
+                if total_segs > 1:
+                    norm_seg_path = os.path.join(temp_dir, f"seg_{idx:03d}_norm.mp4")
+                    cmd_norm = [
+                        "ffmpeg", "-y",
+                        "-i", raw_seg_path,
+                        "-t", f"{seg_dur:.3f}",
+                        "-r", str(safe_fps),
+                        "-an",
+                        "-c:v", "libx264", "-preset", "fast", "-crf", "18",
+                        "-pix_fmt", "yuv420p",
+                        norm_seg_path,
+                    ]
+                    res = subprocess.run(cmd_norm, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=300, creationflags=no_win)
+                    if res.returncode != 0 or not os.path.isfile(norm_seg_path):
+                        return False, f"FFmpeg Segment-Normalisierung fehlgeschlagen: {res.stderr[-300:]}"
+                    rendered_segments.append(norm_seg_path)
+
+                    if idx < total_segs - 1:
+                        last_png = os.path.join(temp_dir, f"seg_{idx:03d}_last.png")
+                        ok_last, _ = extract_last_frame(norm_seg_path, last_png)
+                        if ok_last and os.path.isfile(last_png):
+                            prev_last_frame = last_png
+                else:
+                    rendered_segments.append(raw_seg_path)
+
+            if progress_callback:
+                progress_callback(92, "Füge Video & Original-Audio zusammen...")
+
+            if total_segs > 1:
+                stitched_video = os.path.join(temp_dir, "stitched_video.mp4")
+                ok_cat, cat_msg = concat_segments(rendered_segments, stitched_video)
+                if not ok_cat or not os.path.isfile(stitched_video):
+                    return False, f"FFmpeg Concat fehlgeschlagen: {cat_msg}"
+                video_for_mux = stitched_video
+            else:
+                video_for_mux = rendered_segments[0]
+
+            if ffmpeg_ok and os.path.isfile(full_audio_wav):
+                cmd_mux = [
+                    "ffmpeg", "-y",
+                    "-i", video_for_mux,
+                    "-i", full_audio_wav,
+                    "-map", "0:v:0",
+                    "-map", "1:a:0",
+                    "-c:v", "copy",
+                    "-c:a", "aac",
+                    "-b:a", "192k",
+                    "-t", f"{dur:.3f}",
+                    "-shortest",
+                    "-movflags", "+faststart",
+                    os.path.abspath(dest_path),
+                ]
+                res_m = subprocess.run(cmd_mux, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=180, creationflags=no_win)
+                if res_m.returncode != 0 or not os.path.isfile(dest_path):
+                    shutil.copyfile(video_for_mux, dest_path)
+            else:
+                shutil.copyfile(video_for_mux, dest_path)
+
+            return True, dest_path
+        finally:
+            shutil.rmtree(temp_dir, ignore_errors=True)
+
+    def render_lipsync_ai(
+        self,
+        portrait_image_path: str,
+        audio_path: str,
+        prompt: str,
+        cut_instruction: str,
+        start_time: float,
+        duration: float,
+        resolution: str,
+        fps: int,
+        seed: int,
+        visual_strength: float,
+        use_demucs: bool,
+        use_captions: bool,
+        captions_text: str,
+        dest_path: str,
+        second_image_path: Optional[str] = None,
+        subject_name: str = "",
+        dialogue_text: str = "",
+        dialogue_lang: str = "German",
+        music_style: str = "",
+        camera_preset: str = "",
+        align_to_activity_gap: bool = True,
+        turbo: bool = True,
+        plato_key: str = "",
+        lipsync_backend: str = "auto",
+        max_segment_sec: float = 10.0,
+        progress_callback: Optional[Callable[[int, str], None]] = None,
+        cancel_check: Optional[Callable[[], bool]] = None,
+    ) -> Tuple[bool, str]:
+        """Executes MiniMax H3 Lipsync (native Ref2V by default, or legacy Eclipse) and saves the finished MP4."""
+        if not self.is_alive():
+            return False, "ComfyUI ist nicht erreichbar unter http://127.0.0.1:8188."
+
+        is_ok, err_msg, _ = self.check_minimax_render_prerequisites(
+            progress_callback=progress_callback,
+            plato_key=plato_key,
+        )
+        if not is_ok:
+            return False, err_msg
+
+        res_map = {
+            "480p": (864, 496),
+            "544p": (960, 544),
+            "512x512": (512, 512),
+            "720p": (1280, 720),
+            "1080p": (1920, 1088),
+            # Portrait (9:16)
+            "480p_portrait": (496, 864),
+            "544p_portrait": (544, 960),
+            "720p_portrait": (720, 1280),
+            "1080p_portrait": (1088, 1920),
+            "480x832": (480, 832),
+            "720x1280": (720, 1280),
+            "1080x1920": (1088, 1920),
+        }
+        w, h = res_map.get(resolution, (864, 496))
+
+        backend = self.resolve_lipsync_backend(lipsync_backend)
+        if backend == "native":
+            return self._render_lipsync_native(
+                portrait_image_path=portrait_image_path,
+                audio_path=audio_path,
+                prompt=prompt,
+                cut_instruction=cut_instruction,
+                start_time=start_time,
+                duration=duration,
+                width=w,
+                height=h,
+                fps=fps,
+                seed=seed,
+                dest_path=dest_path,
+                second_image_path=second_image_path,
+                subject_name=subject_name,
+                dialogue_text=dialogue_text,
+                dialogue_lang=dialogue_lang,
+                music_style=music_style,
+                camera_preset=camera_preset,
+                turbo=turbo,
+                plato_key=plato_key,
+                max_segment_sec=max_segment_sec,
+                progress_callback=progress_callback,
+                cancel_check=cancel_check,
+            )
+
+        if not self.check_node_exists("MiniMax H3 Audio Timeline Planner V2 [Eclipse]"):
+            return False, (
+                "Legacy-Backend 'ComfyUI_Eclipse' fehlt (Node 'MiniMax H3 Audio Timeline Planner V2 [Eclipse]'). "
+                "Empfohlen: natives Lipsync-Backend ('MiniMaxH3ReferenceToVideo') nutzen oder "
+                "'ComfyUI_Eclipse' im ComfyUI-'custom_nodes'-Ordner installieren."
+            )
+
+        if progress_callback:
+            progress_callback(5, "Lade Porträtbild & Audio in ComfyUI hoch...")
+
+        try:
+            workflow = self.build_lipsync_workflow(
+                portrait_image_path=portrait_image_path,
+                audio_path=audio_path,
+                prompt=prompt,
+                cut_instruction=cut_instruction,
+                start_time=start_time,
+                duration=duration,
+                width=w,
+                height=h,
+                fps=fps,
+                seed=seed,
+                visual_strength=visual_strength,
+                use_demucs=use_demucs,
+                use_captions=use_captions,
+                turbo=turbo,
+                captions_text=captions_text,
+                second_image_path=second_image_path,
+                subject_name=subject_name,
+                dialogue_text=dialogue_text,
+                dialogue_lang=dialogue_lang,
+                music_style=music_style,
+                camera_preset=camera_preset,
+                align_to_activity_gap=align_to_activity_gap,
+                plato_key=plato_key,
+                lipsync_backend="eclipse",
+            )
+        except Exception as ex:
+            return False, f"Fehler beim Erstellen des Lipsync-Workflows: {ex}"
+
+        if progress_callback:
+            progress_callback(10, "Starte MiniMax H3 Lipsync-Pipeline (Legacy Eclipse) in ComfyUI...")
+
+        run_start_time = time.time()
+        try:
+            prompt_id = self.queue_prompt(workflow)
+        except Exception as ex:
+            return False, f"ComfyUI Prompt-Validierung fehlgeschlagen: {ex}"
+
+        try:
+            outputs = self.wait_for_completion(
+                prompt_id=prompt_id,
+                timeout=3600,
+                progress_callback=progress_callback,
+                cancel_check=cancel_check,
+            )
+        except Exception as ex:
+            return False, f"ComfyUI Lipsync-Rendering fehlgeschlagen: {ex}"
+
+        if progress_callback:
+            progress_callback(95, "Lade fertiges Lipsync-Video herunter...")
+
+        return self._save_comfy_video_output(outputs, run_start_time, dest_path)
 
     def resolve_minimax_image_models(self, plato_key: str = "") -> dict:
         """Resolves UNet, CLIP, VAE, and optional Seedream style LoRA for MiniMax H3 Image."""

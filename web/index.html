@@ -2652,12 +2652,23 @@
           </div>
         </div>
 
+        <div id="vm_lipsyncBackendRow" class="field" style="display:none; margin-top:10px; background:var(--panel2); border:1px solid var(--line); border-radius:8px; padding:8px 12px;">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+            <span style="font-size:12px; font-weight:600;" data-video-i18n="lipsyncBackendLabel">Lipsync-Backend:</span>
+            <select id="vm_selLipsyncBackend" style="padding:4px 8px; font-size:12px; border-radius:6px; min-width:220px;">
+              <option value="native" data-video-i18n="lipsyncBackendNative">Native (MiniMax H3 – Standard)</option>
+              <option value="eclipse" data-video-i18n="lipsyncBackendEclipse">ComfyUI_Eclipse (Legacy)</option>
+            </select>
+          </div>
+          <span id="vm_lipsyncBackendHint" style="display:none; font-size:11px; color:var(--mute); margin-top:4px;"></span>
+        </div>
+
         <div class="lipsync-options-bar">
-          <label class="check">
+          <label class="check" id="vm_lblLipsyncAlignPauses" style="display:none;">
             <input type="checkbox" id="vm_chkLipsyncAlignPauses" checked>
             <span data-video-i18n="lipsyncAlignPausesLabel"></span>
           </label>
-          <label class="check">
+          <label class="check" id="vm_lblLipsyncDemucs" style="display:none;">
             <input type="checkbox" id="vm_chkLipsyncDemucs">
             <span data-video-i18n="lipsyncDemucsLabel"></span>
           </label>

@@ -33,6 +33,7 @@ from modules.video_models import (
     get_disk_free_gb,
 )
 from modules.video_stitcher import (
+    _escape_ffmpeg_filter_path,
     concat_segments,
     extract_last_frame,
     get_upscale_dimensions,
@@ -812,6 +813,8 @@ def handle_get(handler, path: str, parsed) -> bool:
         has_h3_chunk_ffn = comfy.check_node_exists("MiniMaxH3ChunkFeedForward") if alive else False
         has_h3_fused_mod = comfy.check_node_exists("MiniMaxH3FusedModulation") if alive else False
         has_temporal_upscaler = comfy.check_node_exists("MiniMaxH3TemporalUpscaler") if alive else False
+        has_native_lipsync = comfy.check_node_exists("MiniMaxH3ReferenceToVideo") if alive else False
+        has_eclipse_lipsync = comfy.check_node_exists("MiniMax H3 Audio Timeline Planner V2 [Eclipse]") if alive else False
         ffmpeg_ok = is_ffmpeg_available()
 
         _send_json(handler, {
@@ -822,6 +825,8 @@ def handle_get(handler, path: str, parsed) -> bool:
             "has_h3_chunk_ffn": has_h3_chunk_ffn,
             "has_h3_fused_mod": has_h3_fused_mod,
             "has_temporal_upscaler": has_temporal_upscaler,
+            "has_native_lipsync": has_native_lipsync,
+            "has_eclipse_lipsync": has_eclipse_lipsync,
             "ffmpeg_available": ffmpeg_ok,
         })
         return True
@@ -2424,6 +2429,7 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
         active_job["duration_formatted"] = ""
 
         plato_key = str(body.get("plato_key", "") or "").strip()
+        lipsync_backend = str(body.get("lipsync_backend", "auto") or "auto").strip().lower()
         t = threading.Thread(
             target=_render_lipsync_worker,
             args=(
@@ -2453,11 +2459,12 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
                 bgm_volume,
                 turbo,
                 plato_key,
+                lipsync_backend,
             ),
             daemon=True,
         )
         t.start()
-        _send_json(handler, {"ok": True, "message": "Lipsync-Rendering gestartet.", "engine": engine})
+        _send_json(handler, {"ok": True, "message": "Lipsync-Rendering gestartet.", "engine": engine, "lipsync_backend": lipsync_backend})
         return True
 
     elif path == "/api/video/transcribe_audio":
@@ -3573,6 +3580,83 @@ def transcribe_audio_local(
                 pass
 
 
+def build_srt_from_text(text: str, duration: float, max_chars_per_cue: int = 64) -> str:
+    """Return valid SRT content from either existing SRT text or plain transcript text."""
+    raw = (text or "").strip()
+    if not raw:
+        return ""
+    if "-->" in raw and re.search(r"\d{2}:\d{2}:\d{2}[,\.]\d{3}\s*-->\s*\d{2}:\d{2}:\d{2}[,\.]\d{3}", raw):
+        return raw if raw.endswith("\n") else (raw + "\n")
+
+    dur = max(0.5, float(duration))
+    words = raw.split()
+    chunks: List[str] = []
+    cur: List[str] = []
+    cur_len = 0
+    for w in words:
+        extra = len(w) + (1 if cur else 0)
+        if cur and cur_len + extra > max_chars_per_cue:
+            chunks.append(" ".join(cur))
+            cur = [w]
+            cur_len = len(w)
+        else:
+            cur.append(w)
+            cur_len += extra
+    if cur:
+        chunks.append(" ".join(cur))
+    if not chunks:
+        return ""
+
+    total_chars = sum(max(1, len(c)) for c in chunks)
+    segments: List[dict] = []
+    cursor = 0.0
+    for idx, chunk in enumerate(chunks):
+        span = (dur - cursor) if idx == len(chunks) - 1 else dur * (max(1, len(chunk)) / total_chars)
+        end_t = min(dur, cursor + max(0.3, span))
+        segments.append({"start": round(cursor, 2), "end": round(end_t, 2), "text": chunk})
+        cursor = end_t
+    return generate_srt_content(segments)
+
+
+def burn_subtitles_ffmpeg(
+    video_path: str,
+    srt_path: str,
+    output_path: str,
+    font_size: int = 20,
+) -> Tuple[bool, str]:
+    """Burn an SRT subtitle file into a video via FFmpeg subtitles= filter while copying audio."""
+    if not os.path.isfile(video_path):
+        return False, f"Videodatei nicht gefunden: {video_path}"
+    if not os.path.isfile(srt_path):
+        return False, f"Untertiteldatei nicht gefunden: {srt_path}"
+    if not is_ffmpeg_available():
+        return False, "FFmpeg ist nicht verfügbar."
+
+    os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
+    escaped_srt = _escape_ffmpeg_filter_path(srt_path)
+    safe_font = max(10, min(64, int(font_size)))
+    vf = f"subtitles='{escaped_srt}':force_style='FontSize={safe_font},Outline=2,Shadow=1,MarginV=24'"
+    cmd = [
+        "ffmpeg", "-y",
+        "-i", os.path.abspath(video_path),
+        "-vf", vf,
+        "-c:v", "libx264",
+        "-preset", "medium",
+        "-crf", "19",
+        "-pix_fmt", "yuv420p",
+        "-c:a", "copy",
+        "-movflags", "+faststart",
+        os.path.abspath(output_path),
+    ]
+    try:
+        res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=600, creationflags=NO_WINDOW_FLAG)
+        if res.returncode != 0:
+            return False, f"FFmpeg Untertitel-Fehler: {res.stderr[-400:]}"
+        return True, output_path
+    except Exception as ex:
+        return False, str(ex)
+
+
 def _render_lipsync_worker(
     portrait_path: str,
     second_path: Optional[str],
@@ -3600,6 +3684,7 @@ def _render_lipsync_worker(
     bgm_volume: float = 0.25,
     turbo: bool = True,
     plato_key: str = "",
+    lipsync_backend: str = "auto",
 ):
     global active_job
     t_start = time.time()
@@ -3618,10 +3703,14 @@ def _render_lipsync_worker(
     try:
         clip_name = sanitize_video_title(title, default_prefix="lipsync_h3")
         clip_path = os.path.join(get_output_dir(), clip_name)
+        used_backend = "animatic"
 
         if engine == "comfyui":
-            if not _get_comfy().is_alive():
+            comfy = _get_comfy()
+            if not comfy.is_alive():
                 raise Exception("ComfyUI ist nicht erreichbar unter http://127.0.0.1:8188.")
+
+            used_backend = comfy.resolve_lipsync_backend(lipsync_backend)
 
             def comfy_progress(pct, msg):
                 if active_job.get("cancel_requested"):
@@ -3630,7 +3719,7 @@ def _render_lipsync_worker(
                 active_job["elapsed_sec"] = round(time.time() - t_start, 1)
                 active_job["stage"] = f"MiniMax H3 Lipsync: {msg}"
 
-            ok, out_path = _get_comfy().render_lipsync_ai(
+            ok, out_path = comfy.render_lipsync_ai(
                 portrait_image_path=portrait_path,
                 audio_path=audio_path,
                 prompt=prompt,
@@ -3654,6 +3743,7 @@ def _render_lipsync_worker(
                 align_to_activity_gap=align_to_activity_gap,
                 turbo=turbo,
                 plato_key=plato_key,
+                lipsync_backend=lipsync_backend,
                 progress_callback=comfy_progress,
                 cancel_check=lambda: bool(active_job.get("cancel_requested")),
             )
@@ -3674,6 +3764,49 @@ def _render_lipsync_worker(
             )
             if not ok:
                 raise Exception(out_path)
+
+        # Optional caption burn-in via faster-whisper + FFmpeg subtitles= (native/animatic; Eclipse handles its own)
+        if use_captions and used_backend != "eclipse":
+            active_job["stage"] = "Erzeuge & brenne Untertitel ein..."
+            srt_content = ""
+            if (captions_text or "").strip():
+                srt_content = build_srt_from_text(captions_text, duration)
+            else:
+                ok_tr, tr_res = transcribe_audio_local(
+                    audio_path=audio_path,
+                    start_time=start_time,
+                    duration=duration,
+                    language=dialogue_lang,
+                )
+                if ok_tr and tr_res:
+                    try:
+                        parsed = json.loads(tr_res)
+                        if isinstance(parsed, dict) and parsed.get("srt"):
+                            srt_content = str(parsed["srt"])
+                        elif isinstance(parsed, dict) and parsed.get("text"):
+                            srt_content = build_srt_from_text(str(parsed["text"]), duration)
+                    except Exception:
+                        srt_content = build_srt_from_text(tr_res, duration)
+                if not srt_content and (dialogue_text or "").strip():
+                    srt_content = build_srt_from_text(dialogue_text, duration)
+
+            if srt_content:
+                temp_srt = os.path.join(tempfile.gettempdir(), f"ta_lipsync_cap_{int(time.time() * 1000)}.srt")
+                try:
+                    with open(temp_srt, "w", encoding="utf-8") as sf:
+                        sf.write(srt_content)
+                    sub_name = f"sub_{clip_name}"
+                    sub_path = os.path.join(get_output_dir(), sub_name)
+                    ok_sub, _ = burn_subtitles_ffmpeg(out_path, temp_srt, sub_path)
+                    if ok_sub and os.path.isfile(sub_path):
+                        clip_name = sub_name
+                        out_path = sub_path
+                finally:
+                    if os.path.isfile(temp_srt):
+                        try:
+                            os.remove(temp_srt)
+                        except Exception:
+                            pass
 
         if bgm_path and os.path.isfile(bgm_path):
             active_job["stage"] = "Mische Hintergrundmusik hinzu..."
