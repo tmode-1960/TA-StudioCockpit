@@ -2,6 +2,11 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.69] – 2026-12-23
+### Models Manager — Add `ComfyUI_Eclipse` Fork to Nodes Tab
+- **Nodes Tab Integration (`server.py`):**
+  - Registered the `tmode-1960/ComfyUI_Eclipse` fork (`https://github.com/tmode-1960/ComfyUI_Eclipse`) in `OPTIONAL_NODE_PACKS`, checking both `MiniMax H3 Audio Timeline Planner V2 [Eclipse]` and `Lora Stack apply [Eclipse]`, so users can detect and install/update it directly from **Models → Nodes**.
+
 ## [v4.68] – 2026-12-23
 ### Fix — Accurate Custom Node Pack Hint on ComfyUI `missing_node_type` Errors
 - **VideoMaker Error Formatting (`modules/video_comfy.py`):**

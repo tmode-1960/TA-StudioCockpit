@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v4.68 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.69 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -200,6 +200,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v4.69:**
+  * **Modelle-Manager — `ComfyUI_Eclipse`-Fork im Nodes-Tab ergänzt (`server.py`):** `tmode-1960/ComfyUI_Eclipse` in `OPTIONAL_NODE_PACKS` eingetragen (prüft `MiniMax H3 Audio Timeline Planner V2 [Eclipse]` und `Lora Stack apply [Eclipse]`), sodass das Pack direkt unter **Modelle → Nodes** erkannt und per 1-Klick installiert/aktualisiert werden kann.
+
 * **v4.68:**
   * **Fix — Passender Custom-Node-Pack-Hinweis bei ComfyUI-`missing_node_type`-Fehlern (`modules/video_comfy.py`):** `_format_http_error()` ordnet fehlende Nodes nun dem tatsächlichen Repository zu (`[Eclipse]` → `ComfyUI_Eclipse`, `VHS_` → `ComfyUI-VideoHelperSuite`, `PlatosKey` → `ComfyUI-H3-Text-Encoders`, `BExplains`/`RefPack` → `ComfyUI-RefPacks`, `Plenio` → `Plenio-Music-Production-System`, `OBVPM`/`H3Timeline` → `comfyui-obvpm-timeline`, `NGH3`/`NGContext` → `ComfyUI-MiniMaxH3-Director`) und nutzt sonst einen neutralen Hinweis statt pauschal `ComfyUI-MiniMaxH3-Director` zu nennen.
 
@@ -214,11 +217,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v4.62:**
   * **Image Studio — Optionale Vorschaubilder für alle Styles (`modules/style_library.py`, `web/style_library.js`, `web/index.html`):** Optionale WebP-Vorschaubilder auf **alle** Styles (Built-in Fooocus, Packs und Custom) ausgeweitet – ohne zugewiesenes Bild bleibt die App-/Release-Größe unverändert. `/api/styles/export` enthält nun zusätzlich eine `style_previews`-Map für Built-in-/Pack-Vorschaubilder, und `/api/styles/import` stellt sie wieder her (`previews_restored` im Toast). Die kompakte SVG-Pill (**Hochladen**, **Aktuelles Studio-Bild verwenden**, **Vorschau entfernen**) erscheint nun auf jeder Style-Karte, während **Bearbeiten** und **Löschen** bei Custom Styles bleiben.
 
+<details>
+<summary>Ältere Releases (v1.21 – v4.61)</summary>
+
 * **v4.61:**
   * **Image Studio — Vorschaubilder für Custom Styles & kompakte SVG-Icon-Leiste (`modules/style_library.py`, `web/index.html`, `web/style_library.js`, `web/style.css`):** Optionale WebP-Vorschaubilder (`data/style_previews/<id>.webp`, max. 512×512) für eigene Styles ergänzt — inkl. `GET /api/styles/preview/<id>`, `POST /api/styles/preview`, `POST /api/styles/preview/delete`, automatischem Löschen beim Entfernen eines Styles sowie vollständiger Einbindung in JSON-**Export** (`preview_base64`, v2) und **Import**. Karten mit Bild zeigen links ein lazy-geladenes `82×82 px`-Vorschaubild mit Klick-Lightbox (Built-in-Styles bleiben kompakt ohne Platzhalter). Neue kompakte Outline-SVG-Pill-Leiste auf eigenen Style-Karten und im Speichern/Bearbeiten-Dialog für **Hochladen**, **Aktuelles Studio-Bild verwenden**, **Vorschau entfernen**, **Bearbeiten** und **Löschen** (DE/EN).
-
-<details>
-<summary>Ältere Releases (v1.21 – v4.60)</summary>
 
 * **v4.60:**
   * **VideoMaker — BExplains RefPacks `picture`-Rolle & `<Reference n>`-Tags (`modules/video_comfy.py`, `web/video_module.js`):** Rolle `picture` (`<Picture n>`) in `valid_roles`, `REFPACK_ROLES` und `REFPACK_TAG_PREFIX` ergänzt und Label sowie Quick-Chip-Präfix von `reference` auf `<Reference n>` umgestellt. Prüft automatisch `/object_info/BExplainsAddRefPack`, sodass ältere `BExplains_RefPacks`-Versionen (≤ 1.4.1) `picture` ausblenden, `Reference (<Picture n>)`-Labels/Chips behalten und im Backend sicher auf `reference` zurückfallen.

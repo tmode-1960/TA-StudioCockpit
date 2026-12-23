@@ -43,7 +43,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "4.68"
+APP_VERSION = "4.69"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -738,6 +738,19 @@ OPTIONAL_NODE_PACKS = [
         "description_de": "Custom Nodes & API für MusicMaker (YuE2-Song, AI Cover, PlenioLoudness, Mastering & Stems)",
         "description_en": "Custom nodes & API for MusicMaker (YuE2-Song, AI Cover, PlenioLoudness, mastering & stems)",
         "nodes": ["PlenioLoudness", "PlenioSongBrief", "PlenioEngine", "PlenioAudioModelLoader"],
+    },
+    {
+        "id": "ComfyUI_Eclipse",
+        "name": "ComfyUI_Eclipse (tmode-1960 Fork · Lipsync)",
+        "repo": "https://github.com/tmode-1960/ComfyUI_Eclipse",
+        "required": False,
+        "required_for_de": "Pflicht für VideoMaker Lipsync & Avatar",
+        "required_for_en": "Required for VideoMaker Lipsync & Avatar",
+        "feature_de": "Video · Lipsync / Eclipse",
+        "feature_en": "Video · Lipsync / Eclipse",
+        "description_de": "Fork für MiniMax H3 Lipsync, Audio Timeline Planner V2, Demucs-Isolation, Lyric-Captions & Lora Stack apply [Eclipse]",
+        "description_en": "Fork for MiniMax H3 Lipsync, Audio Timeline Planner V2, Demucs isolation, lyric captions & Lora Stack apply [Eclipse]",
+        "nodes": ["MiniMax H3 Audio Timeline Planner V2 [Eclipse]", "Lora Stack apply [Eclipse]"],
     },
 ]
 
