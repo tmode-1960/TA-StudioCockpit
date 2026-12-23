@@ -14,9 +14,22 @@ if not exist "version.txt" (
     exit /b 1
 )
 
+set "IS_TEST_BUILD=0"
+set "GIT_BRANCH="
+for /f "delims=" %%B in ('git rev-parse --abbrev-ref HEAD 2^>nul') do set "GIT_BRANCH=%%B"
+if not "!GIT_BRANCH!"=="" (
+    if /i not "!GIT_BRANCH!"=="main" (
+        if /i not "!GIT_BRANCH!"=="master" set "IS_TEST_BUILD=1"
+    )
+)
+if /i "%~1"=="--test" set "IS_TEST_BUILD=1"
+if /i "%~2"=="--test" set "IS_TEST_BUILD=1"
+if /i "%~3"=="--test" set "IS_TEST_BUILD=1"
+
 echo [1/5] Erhoehe Version (+0.01) und pruefe Syntax...
 if /i "%~1"=="--nobump" goto :skip_bump
 if /i "%~2"=="--nobump" goto :skip_bump
+if /i "%~3"=="--nobump" goto :skip_bump
 python bump_version.py --bump
 if errorlevel 1 (
     echo [FEHLER] Versions-Bump fehlgeschlagen!
@@ -84,6 +97,12 @@ if exist ".agents\skills\music-maker" (
 if exist ".agents\skills\studio-cockpit" (
     xcopy /e /i /y ".agents\skills\studio-cockpit" "dist\tA-Studio-Cockpit\antigravity\skills\studio-cockpit" >nul
 )
+if "%IS_TEST_BUILD%"=="1" (
+    echo Test-Build ^(!GIT_BRANCH!^): Deaktiviere Auto-Update ^(.test_build^).
+    echo branch=!GIT_BRANCH!> "dist\tA-Studio-Cockpit\.test_build"
+) else (
+    if exist "dist\tA-Studio-Cockpit\.test_build" del /f /q "dist\tA-Studio-Cockpit\.test_build"
+)
 
 rem Sauberes ZIP fuer andere Nutzer ohne lokale config.json / webview-Cache
 set "ZIP_STAGE=build\zip_stage\tA-Studio-Cockpit"
@@ -98,6 +117,9 @@ if exist ".agents\skills\music-maker" (
 )
 if exist ".agents\skills\studio-cockpit" (
     xcopy /e /i /y ".agents\skills\studio-cockpit" "%ZIP_STAGE%\antigravity\skills\studio-cockpit" >nul
+)
+if "%IS_TEST_BUILD%"=="1" (
+    copy /y "dist\tA-Studio-Cockpit\.test_build" "%ZIP_STAGE%\.test_build" >nul
 )
 
 set "VERSIONED_EXE=dist\tA-Studio-Cockpit\StudioCockpit_v%APP_VER%.exe"
@@ -132,5 +154,6 @@ echo   Check:  RELEASE_CHECKLIST.md vor Veroeffentlichung durchgehen
 echo ============================================================
 if /i "%~1"=="--nopause" goto :end_build
 if /i "%~2"=="--nopause" goto :end_build
+if /i "%~3"=="--nopause" goto :end_build
 pause
 :end_build

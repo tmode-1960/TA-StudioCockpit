@@ -45,12 +45,46 @@ def _is_allowed_download_url(url: str) -> bool:
     return parsed.scheme == "https" and host in _ALLOWED_DOWNLOAD_HOSTS
 
 _CACHE_TTL_SEC = 1800  # 30 minutes
+_TEST_MARKER_FILES = (".test_build", "no_update.flag")
+_TEST_VERSION_RE = re.compile(r"-(?:test|dev|alpha|beta|rc\d*)\b", re.IGNORECASE)
 
 _STATE = {
     "app_version": "0.00",
     "data_root": "",
     "request_exit_cb": None,
 }
+
+
+def _app_base_dir() -> str:
+    if getattr(sys, "frozen", False):
+        return os.path.dirname(os.path.abspath(sys.executable))
+    return os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def is_test_build() -> bool:
+    """Return True when running a test/dev build where auto-updates must stay disabled."""
+    for env_key in ("TA_TEST_BUILD", "TA_DISABLE_UPDATE"):
+        val = str(os.environ.get(env_key, "")).strip().lower()
+        if val in ("1", "true", "yes", "on"):
+            return True
+
+    current_ver = str(_STATE.get("app_version") or "").strip()
+    if current_ver and _TEST_VERSION_RE.search(current_ver):
+        return True
+
+    base_dirs = [_app_base_dir()]
+    data_root = str(_STATE.get("data_root") or "").strip()
+    if data_root:
+        base_dirs.append(os.path.abspath(data_root))
+        parent = os.path.dirname(os.path.abspath(data_root))
+        if parent not in base_dirs:
+            base_dirs.append(parent)
+
+    for folder in base_dirs:
+        for marker in _TEST_MARKER_FILES:
+            if os.path.isfile(os.path.join(folder, marker)):
+                return True
+    return False
 
 _CACHE_LOCK = threading.Lock()
 _CHECK_CACHE: dict = {
@@ -115,6 +149,20 @@ def _pick_release_asset(assets: list[dict]) -> dict | None:
 def check_for_updates(force: bool = False) -> dict:
     current_ver = _STATE["app_version"]
     is_frozen = bool(getattr(sys, "frozen", False))
+
+    if is_test_build():
+        return {
+            "ok": True,
+            "current_version": current_ver,
+            "latest_version": current_ver,
+            "tag_name": f"v{current_ver}",
+            "update_available": False,
+            "test_build": True,
+            "is_frozen": is_frozen,
+            "can_auto_install": False,
+            "releases_url": GITHUB_RELEASES_URL,
+            "error": "",
+        }
 
     now = time.time()
     with _CACHE_LOCK:
@@ -651,6 +699,11 @@ def _run_install_worker(info: dict) -> None:
 
 
 def start_install() -> tuple[int, dict]:
+    if is_test_build():
+        return 400, {
+            "ok": False,
+            "error": "Auto-update is disabled in test builds.",
+        }
     if not getattr(sys, "frozen", False) or sys.platform != "win32":
         return 400, {
             "ok": False,

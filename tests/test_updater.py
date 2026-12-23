@@ -274,6 +274,36 @@ class UpdaterTests(unittest.TestCase):
             self.assertEqual(state["status"], "error")
             self.assertIn("SHA-256", state["error"])
 
+    def test_test_build_disables_updates_and_install(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            marker = os.path.join(tmp, ".test_build")
+            with open(marker, "w", encoding="utf-8") as fh:
+                fh.write("branch=feature/native-lipsync\n")
+
+            updater.init_module("4.71", os.path.join(tmp, "data"), None)
+            with mock.patch("urllib.request.urlopen") as m_open:
+                res = updater.check_for_updates(force=True)
+            self.assertEqual(m_open.call_count, 0)
+            self.assertTrue(res["ok"])
+            self.assertTrue(res["test_build"])
+            self.assertFalse(res["update_available"])
+            self.assertFalse(res["can_auto_install"])
+
+            with mock.patch.object(sys, "frozen", True, create=True), mock.patch.object(
+                sys, "platform", "win32"
+            ):
+                code, payload = updater.start_install()
+            self.assertEqual(code, 400)
+            self.assertFalse(payload["ok"])
+            self.assertIn("test builds", payload["error"].lower())
+
+        updater.init_module("4.73-test", "", None)
+        self.assertTrue(updater.is_test_build())
+
+        updater.init_module("4.73", "", None)
+        with mock.patch.dict(os.environ, {"TA_TEST_BUILD": "1"}):
+            self.assertTrue(updater.is_test_build())
+
 
 if __name__ == "__main__":
     unittest.main()
