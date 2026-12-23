@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v4.70 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.71 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -200,6 +200,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v4.71:**
+  * **VideoMaker — Volle Eclipse-Lipsync-Kompatibilität für `ComfyUI_Eclipse` v4.4.x+ (`modules/video_comfy.py`, `tests/test_lipsync_compat.py`):** `_patch_retired_eclipse_loaders()` ersetzt die 4 entfernten Eclipse-Loader-/LoRA-Nodes (`Smart Model Loader`, `IO Checkpoint Loader`, `Lora Stack`, `Lora Stack apply`) bei Bedarf automatisch durch ComfyUI-Core-Nodes (`UNETLoader`, `LoraLoaderModelOnly`, `CLIPLoader`, `VAELoader`). Dadurch laufen volles Eclipse-Lipsync und `PlatosKeyPatchCLIP` auch mit aktuellem `tmode-1960/ComfyUI_Eclipse`, ohne ältere Installationen anzutasten. Abgesichert durch neue Unit-Tests in `tests/test_lipsync_compat.py`.
+
 * **v4.70:**
   * **Fix — Lipsync-Fallback bei entfernten `ComfyUI_Eclipse`-Nodes (`modules/video_comfy.py`, `server.py`):** `build_lipsync_workflow()` prüft nun alle für `minimaxH3Lipsync_v41.json` benötigten Eclipse-Nodes (`Smart Model Loader [Eclipse]`, `IO Checkpoint Loader [Eclipse]`, `Lora Stack [Eclipse]`, `Lora Stack apply [Eclipse]`) und fällt bei neueren `tmode-1960/ComfyUI_Eclipse`-Versionen (v4.4.x+) automatisch auf den **MiniMax-H3-Director-Fallback** zurück; zudem wurde das entfernte `Lora Stack apply [Eclipse]` aus dem `OPTIONAL_NODE_PACKS`-Check im **Modelle → Nodes**-Tab entfernt.
 
@@ -214,11 +217,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
   * **VideoMaker — Vereinheitlichtes `Sampling / Steps`-Dropdown (`web/index.html`, `web/video_module.js`, `modules/video_comfy.py`):** `pdd_acc` (**8 Steps — PDD Acc**) und `turbo_4step` (**4 Steps — Schnell**) direkt in `#vm_selTurboMode` integriert und die doppelten OBVPM-Checkboxen entfernt.
   * **MusicMaker — Eigene Vorlage (`music_maker/plenio_templates.json`):** Vorlage `custom/glass-and-wind-ballad` (*Glass and Wind — Cinematic Ballad*) ergänzt.
 
+<details>
+<summary>Ältere Releases (v1.21 – v4.63)</summary>
+
 * **v4.63:**
   * **Image Studio — Fix: Vorschaubilder beim Import bereits vorhandener Styles wiederherstellen (`modules/style_library.py`):** Beim Import einer JSON-Exportdatei mit Styles, die lokal bereits existieren, überspringt `POST /api/styles/import` weiterhin das Duplikat, speichert ein mitgeliefertes `preview_base64`-Bild jetzt aber unter der vorhandenen Style-ID (inkl. Zähler in `previews_restored`).
-
-<details>
-<summary>Ältere Releases (v1.21 – v4.62)</summary>
 
 * **v4.62:**
   * **Image Studio — Optionale Vorschaubilder für alle Styles (`modules/style_library.py`, `web/style_library.js`, `web/index.html`):** Optionale WebP-Vorschaubilder auf **alle** Styles (Built-in Fooocus, Packs und Custom) ausgeweitet – ohne zugewiesenes Bild bleibt die App-/Release-Größe unverändert. `/api/styles/export` enthält nun zusätzlich eine `style_previews`-Map für Built-in-/Pack-Vorschaubilder, und `/api/styles/import` stellt sie wieder her (`previews_restored` im Toast). Die kompakte SVG-Pill (**Hochladen**, **Aktuelles Studio-Bild verwenden**, **Vorschau entfernen**) erscheint nun auf jeder Style-Karte, während **Bearbeiten** und **Löschen** bei Custom Styles bleiben.

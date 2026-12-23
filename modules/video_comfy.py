@@ -4595,6 +4595,105 @@ class ComfyClient:
                 return cand
         return None
 
+    _RETIRED_ECLIPSE_LOADER_NODES = (
+        "Smart Model Loader [Eclipse]",
+        "IO Checkpoint Loader [Eclipse]",
+        "Lora Stack [Eclipse]",
+        "Lora Stack apply [Eclipse]",
+    )
+
+    @staticmethod
+    def _patch_retired_eclipse_loaders(
+        api_prompt: dict,
+        chosen_unet: str,
+        chosen_clip: str,
+        chosen_vae: str,
+        chosen_audio_vae: str,
+        chosen_lora: str = "None",
+        turbo: bool = True,
+    ) -> list:
+        """Replace retired ComfyUI_Eclipse v4.4.x+ loader/LoRA nodes in an API prompt with stable ComfyUI core nodes.
+
+        Returns the [node_id, slot] reference pointing to the active CLIP output so downstream patches
+        (e.g. PlatosKeyPatchCLIP) chain cleanly regardless of whether legacy loaders were used.
+        """
+        retired = set(ComfyClient._RETIRED_ECLIPSE_LOADER_NODES)
+        present = {nid for nid, node in api_prompt.items() if isinstance(node, dict) and node.get("class_type") in retired}
+        if not present:
+            return ["1", 1]
+
+        model_ref = ["h3_core_unet", 0]
+        api_prompt["h3_core_unet"] = {
+            "class_type": "UNETLoader",
+            "inputs": {
+                "unet_name": chosen_unet,
+                "weight_dtype": "default",
+            },
+        }
+        use_lora = bool(turbo and chosen_lora and str(chosen_lora).lower() != "none")
+        if use_lora:
+            api_prompt["h3_core_lora"] = {
+                "class_type": "LoraLoaderModelOnly",
+                "inputs": {
+                    "model": model_ref,
+                    "lora_name": chosen_lora,
+                    "strength_model": 1.0,
+                },
+            }
+            lora_model_ref = ["h3_core_lora", 0]
+        else:
+            lora_model_ref = model_ref
+
+        api_prompt["h3_core_clip"] = {
+            "class_type": "CLIPLoader",
+            "inputs": {
+                "clip_name": chosen_clip,
+                "type": "minimax_h3",
+            },
+        }
+        api_prompt["h3_core_vae"] = {
+            "class_type": "VAELoader",
+            "inputs": {"vae_name": chosen_vae},
+        }
+        api_prompt["h3_core_audio_vae"] = {
+            "class_type": "VAELoader",
+            "inputs": {"vae_name": chosen_audio_vae},
+        }
+
+        clip_ref = ["h3_core_clip", 0]
+        steps_val = 8 if turbo else 20
+        sampler_val = "euler" if turbo else "res_multistep"
+        scheduler_val = "simple"
+
+        ref_map = {
+            ("1", 1): clip_ref,
+            ("3", 1): model_ref,
+            ("3", 2): clip_ref,
+            ("3", 3): ["h3_core_vae", 0],
+            ("3", 4): ["h3_core_audio_vae", 0],
+            ("3", 6): steps_val,
+            ("3", 8): sampler_val,
+            ("3", 9): scheduler_val,
+            ("4", 0): lora_model_ref,
+        }
+
+        for nid in list(api_prompt.keys()):
+            if nid in present:
+                del api_prompt[nid]
+
+        for node_obj in api_prompt.values():
+            inps = node_obj.get("inputs") if isinstance(node_obj, dict) else None
+            if not isinstance(inps, dict):
+                continue
+            for k, v in list(inps.items()):
+                if isinstance(v, list) and len(v) == 2:
+                    key = (str(v[0]), v[1])
+                    if key in ref_map:
+                        mapped = ref_map[key]
+                        inps[k] = list(mapped) if isinstance(mapped, list) else mapped
+
+        return list(clip_ref)
+
     def build_lipsync_workflow(
         self,
         portrait_image_path: str,
@@ -4661,16 +4760,14 @@ class ComfyClient:
         chosen_lora = resolved["lora"]
         chosen_audio_enc = resolved["audio_encoder"]
 
-        # Check if the Eclipse H3 Lipsync workflow template & all required nodes (incl. legacy/retired loaders) are available
+        # Check if the Eclipse H3 Lipsync workflow template is available.
+        # Newer tmode-1960/ComfyUI_Eclipse v4.4.x+ releases retired the 4 loader/LoRA nodes;
+        # when those are absent we still run the full Eclipse Lipsync graph by patching them to ComfyUI core nodes.
         wf_path = self._resolve_workflow_template_path("media/minimaxH3Lipsync_v41.json")
-        eclipse_required_nodes = (
-            "MiniMax H3 Audio Timeline Planner V2 [Eclipse]",
-            "Smart Model Loader [Eclipse]",
-            "IO Checkpoint Loader [Eclipse]",
-            "Lora Stack [Eclipse]",
-            "Lora Stack apply [Eclipse]",
+        has_eclipse_h3 = self.check_node_exists("MiniMax H3 Audio Timeline Planner V2 [Eclipse]")
+        has_legacy_eclipse_loaders = all(
+            self.check_node_exists(n) for n in self._RETIRED_ECLIPSE_LOADER_NODES
         )
-        has_eclipse_h3 = all(self.check_node_exists(n) for n in eclipse_required_nodes)
 
         if wf_path and has_eclipse_h3:
             try:
@@ -4800,6 +4897,19 @@ class ComfyClient:
                     "inputs": {"image": comfy_img1},
                 }
 
+            active_clip_ref = ["1", 1]
+            if not has_legacy_eclipse_loaders:
+                print("[Lipsync] Retired ComfyUI_Eclipse loader/LoRA nodes not found — patching to ComfyUI core nodes.")
+                active_clip_ref = self._patch_retired_eclipse_loaders(
+                    api_prompt=api_prompt,
+                    chosen_unet=chosen_unet,
+                    chosen_clip=chosen_clip,
+                    chosen_vae=chosen_vae,
+                    chosen_audio_vae=chosen_audio_vae,
+                    chosen_lora=chosen_lora,
+                    turbo=turbo,
+                )
+
             pk_file = self._normalize_h3_plato_key(plato_key)
             if pk_file:
                 for node_obj in api_prompt.values():
@@ -4807,12 +4917,12 @@ class ComfyClient:
                     if not isinstance(inps, dict):
                         continue
                     for k, v in list(inps.items()):
-                        if isinstance(v, list) and len(v) == 2 and str(v[0]) == "1" and v[1] == 1:
+                        if isinstance(v, list) and len(v) == 2 and str(v[0]) == str(active_clip_ref[0]) and v[1] == active_clip_ref[1]:
                             inps[k] = ["h3_plato_key", 0]
                 api_prompt["h3_plato_key"] = {
                     "class_type": "PlatosKeyPatchCLIP",
                     "inputs": {
-                        "clip": ["1", 1],
+                        "clip": list(active_clip_ref),
                         "key_file": pk_file,
                         "strength": 1.0,
                         "inject_token0_sink": True,

@@ -2,6 +2,14 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.71] – 2026-12-23
+### VideoMaker — Full Eclipse Lipsync Compatibility for `ComfyUI_Eclipse` v4.4.x+
+- **On-the-Fly Core-Node Loader Patcher (`modules/video_comfy.py`):**
+  - Added `ComfyClient._patch_retired_eclipse_loaders()` to replace the 4 retired `ComfyUI_Eclipse` v4.4.x+ nodes (`Smart Model Loader [Eclipse]`, `IO Checkpoint Loader [Eclipse]`, `Lora Stack [Eclipse]`, `Lora Stack apply [Eclipse]`) in the converted API prompt with stable ComfyUI core nodes (`UNETLoader`, `LoraLoaderModelOnly`, `CLIPLoader`, `VAELoader`) whenever those legacy nodes are missing.
+  - Preserved the untouched legacy code path for existing users on older `ComfyUI_Eclipse` versions, kept full Eclipse Lipsync features (`MiniMax H3 Audio Timeline Planner V2 [Eclipse]`, Demucs, lyric captions) working on newer `tmode-1960/ComfyUI_Eclipse` releases, and kept `PlatosKeyPatchCLIP` chaining cleanly on both paths (`active_clip_ref`).
+- **Automated Compatibility Tests (`tests/test_lipsync_compat.py`):**
+  - Added unit tests covering legacy `ComfyUI_Eclipse` (unchanged path), modern `ComfyUI_Eclipse` v4.4.x+ (zero retired nodes, zero dangling links), and non-turbo patching (skips `LoraLoaderModelOnly`).
+
 ## [v4.70] – 2026-12-23
 ### Fix — Lipsync Fallback for Retired `ComfyUI_Eclipse` Nodes
 - **VideoMaker Lipsync (`modules/video_comfy.py`, `server.py`):**
