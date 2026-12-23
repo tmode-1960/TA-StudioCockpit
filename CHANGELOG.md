@@ -2,6 +2,12 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.73] – 2026-12-23
+### Fix — Native Clipboard Paste Without Browser Permission Prompt
+- **Silent Win32 Clipboard Read (`server.py`, `web/gif_module.js`, `web/music/app.js`):**
+  - Added `POST /api/clipboard/read` in `server.py` reading plain UTF-16 text (`CF_UNICODETEXT`) directly from the local Windows clipboard via `ctypes` Win32 API (with retry handling when busy).
+  - Updated the right-click **Paste** handlers in both `web/gif_module.js` (global Studio text fields) and `web/music/app.js` (MusicMaker iframe) to call `POST /api/clipboard/read` first, avoiding WebView2/Chromium's *"wants to see text and images copied to the clipboard"* permission prompt and working reliably even if browser clipboard permission was blocked.
+
 ## [v4.71] – 2026-12-23
 ### VideoMaker — Full Eclipse Lipsync Compatibility for `ComfyUI_Eclipse` v4.4.x+
 - **On-the-Fly Core-Node Loader Patcher (`modules/video_comfy.py`):**

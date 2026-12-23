@@ -43,7 +43,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "4.71"
+APP_VERSION = "4.73"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -2430,6 +2430,9 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
         elif path == "/api/comfy/restart":
             self.handle_comfy_restart()
             return
+        elif path == "/api/clipboard/read":
+            self.handle_clipboard_read()
+            return
         elif path == "/api/install_nodes":
             self.handle_install_nodes(post_body)
             return
@@ -3129,6 +3132,56 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
     def handle_plato_key_download_status(self):
         with PLATO_DOWNLOAD_LOCK:
             self.send_json(dict(PLATO_DOWNLOAD_JOB))
+
+    def handle_clipboard_read(self):
+        """Reads plain UTF-16 text from the local Windows clipboard via Win32 API (avoids browser permission prompts)."""
+        if sys.platform != "win32":
+            self.send_json({"ok": False, "text": "", "error": "Clipboard API only supported on Windows"}, status=501)
+            return
+        try:
+            import ctypes
+            from ctypes import wintypes
+
+            CF_UNICODETEXT = 13
+            user32 = ctypes.windll.user32
+            kernel32 = ctypes.windll.kernel32
+            user32.OpenClipboard.argtypes = [wintypes.HWND]
+            user32.OpenClipboard.restype = wintypes.BOOL
+            user32.GetClipboardData.argtypes = [wintypes.UINT]
+            user32.GetClipboardData.restype = wintypes.HANDLE
+            user32.CloseClipboard.argtypes = []
+            user32.CloseClipboard.restype = wintypes.BOOL
+            kernel32.GlobalLock.argtypes = [wintypes.HGLOBAL]
+            kernel32.GlobalLock.restype = ctypes.c_void_p
+            kernel32.GlobalUnlock.argtypes = [wintypes.HGLOBAL]
+            kernel32.GlobalUnlock.restype = wintypes.BOOL
+
+            opened = False
+            for _ in range(5):
+                if user32.OpenClipboard(None):
+                    opened = True
+                    break
+                time.sleep(0.02)
+            if not opened:
+                self.send_json({"ok": False, "text": "", "error": "Clipboard busy"}, status=503)
+                return
+
+            text = ""
+            try:
+                handle = user32.GetClipboardData(CF_UNICODETEXT)
+                if handle:
+                    ptr = kernel32.GlobalLock(handle)
+                    if ptr:
+                        try:
+                            text = ctypes.wstring_at(ptr)
+                        finally:
+                            kernel32.GlobalUnlock(handle)
+            finally:
+                user32.CloseClipboard()
+
+            self.send_json({"ok": True, "text": text})
+        except Exception as e:
+            self.send_json({"ok": False, "text": "", "error": str(e)}, status=500)
 
     def handle_comfy_restart_status(self):
         with COMFY_RESTART_LOCK:
