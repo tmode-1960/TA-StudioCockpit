@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v4.67 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.68 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -200,6 +200,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v4.68:**
+  * **Fix — Passender Custom-Node-Pack-Hinweis bei ComfyUI-`missing_node_type`-Fehlern (`modules/video_comfy.py`):** `_format_http_error()` ordnet fehlende Nodes nun dem tatsächlichen Repository zu (`[Eclipse]` → `ComfyUI_Eclipse`, `VHS_` → `ComfyUI-VideoHelperSuite`, `PlatosKey` → `ComfyUI-H3-Text-Encoders`, `BExplains`/`RefPack` → `ComfyUI-RefPacks`, `Plenio` → `Plenio-Music-Production-System`, `OBVPM`/`H3Timeline` → `comfyui-obvpm-timeline`, `NGH3`/`NGContext` → `ComfyUI-MiniMaxH3-Director`) und nutzt sonst einen neutralen Hinweis statt pauschal `ComfyUI-MiniMaxH3-Director` zu nennen.
+
 * **v4.67 (Zusammenfassung seit v4.63: v4.64 – v4.67):**
   * **VideoMaker — Projektweite BExplains RefPacks & `<Character n>`-Chips im Storyboard Director (`web/index.html`, `web/video_module.js`, `modules/video_maker.py`, `modules/video_comfy.py`):** Einklappbares projektweites **RefPacks**-Panel und klickbare `<Character n>`- / Rollen-Chips direkt unter jedem Szenen-Prompt im Storyboard Director ergänzt (gespeichert im UI-State & in `.tav.json`-Projektdateien). Aktive RefPacks funktionieren nun im **Einzelszenen-Render**, im **kompletten Storyboard-Render** und in der **OBVPM-Latent-Kette** (inkl. automatischer Tag-Filterung pro Szene, sodass RefPacks ohne Tag im Prompt übersprungen werden).
   * **VideoMaker — Vereinheitlichtes `Sampling / Steps`-Dropdown (`web/index.html`, `web/video_module.js`, `modules/video_comfy.py`):** `pdd_acc` (**8 Steps — PDD Acc**) und `turbo_4step` (**4 Steps — Schnell**) direkt in `#vm_selTurboMode` integriert und die doppelten OBVPM-Checkboxen entfernt.
@@ -214,11 +217,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v4.61:**
   * **Image Studio — Vorschaubilder für Custom Styles & kompakte SVG-Icon-Leiste (`modules/style_library.py`, `web/index.html`, `web/style_library.js`, `web/style.css`):** Optionale WebP-Vorschaubilder (`data/style_previews/<id>.webp`, max. 512×512) für eigene Styles ergänzt — inkl. `GET /api/styles/preview/<id>`, `POST /api/styles/preview`, `POST /api/styles/preview/delete`, automatischem Löschen beim Entfernen eines Styles sowie vollständiger Einbindung in JSON-**Export** (`preview_base64`, v2) und **Import**. Karten mit Bild zeigen links ein lazy-geladenes `82×82 px`-Vorschaubild mit Klick-Lightbox (Built-in-Styles bleiben kompakt ohne Platzhalter). Neue kompakte Outline-SVG-Pill-Leiste auf eigenen Style-Karten und im Speichern/Bearbeiten-Dialog für **Hochladen**, **Aktuelles Studio-Bild verwenden**, **Vorschau entfernen**, **Bearbeiten** und **Löschen** (DE/EN).
 
+<details>
+<summary>Ältere Releases (v1.21 – v4.60)</summary>
+
 * **v4.60:**
   * **VideoMaker — BExplains RefPacks `picture`-Rolle & `<Reference n>`-Tags (`modules/video_comfy.py`, `web/video_module.js`):** Rolle `picture` (`<Picture n>`) in `valid_roles`, `REFPACK_ROLES` und `REFPACK_TAG_PREFIX` ergänzt und Label sowie Quick-Chip-Präfix von `reference` auf `<Reference n>` umgestellt. Prüft automatisch `/object_info/BExplainsAddRefPack`, sodass ältere `BExplains_RefPacks`-Versionen (≤ 1.4.1) `picture` ausblenden, `Reference (<Picture n>)`-Labels/Chips behalten und im Backend sicher auf `reference` zurückfallen.
-
-<details>
-<summary>Ältere Releases (v1.21 – v4.59)</summary>
 
 * **v4.59:**
   * **VideoMaker — MiniMax H3 Two-Pass Workflow (`modules/video_comfy.py`, `modules/video_maker.py`, `web/video_module.js`, `web/index.html`, `tests/test_h3_twopass.py`):** H3-Two-Pass-Workflow (`Draft → Finalize / Redecode`) mit nebeneinanderliegendem RefPacks-/Two-Pass-Layout in Quick Clip, Morph und Long Clip sowie optionalem Fast Draft (480p + Turbo, standardmäßig aus) gemerged. Trennt bzw. verkettet kombinierte AV-`NestedTensor`-Latents korrekt per `LTXVSeparateAVLatent` / `LTXVConcatAVLatent` um `SaveLatent` / `LoadLatent`.

@@ -574,19 +574,47 @@ def _format_http_error(code: int, detail: any, lang: str = "de") -> str:
         err_type = err_obj.get("type", "") if isinstance(err_obj, dict) else ""
         if err_type == "missing_node_type":
             extra = err_obj.get("extra_info", {}) if isinstance(err_obj, dict) else {}
-            node_name = extra.get("class_type") or (err_obj.get("message") if isinstance(err_obj, dict) else "Custom Node")
+            node_name = str(extra.get("class_type") or (err_obj.get("message") if isinstance(err_obj, dict) else "Custom Node"))
+            nn_low = node_name.lower()
+            pack_name = ""
+            pack_url = ""
+            if "[eclipse]" in nn_low or "eclipse" in nn_low:
+                pack_name, pack_url = "ComfyUI_Eclipse", "https://github.com/tmode-1960/ComfyUI_Eclipse"
+            elif nn_low.startswith("vhs_"):
+                pack_name, pack_url = "ComfyUI-VideoHelperSuite", "https://github.com/Kosinkadink/ComfyUI-VideoHelperSuite"
+            elif nn_low.startswith("ngh3") or nn_low.startswith("ngcontext") or nn_low.startswith("ngproject") or "minimaxh3director" in nn_low or "retakestitch" in nn_low:
+                pack_name, pack_url = "ComfyUI-MiniMaxH3-Director", "https://github.com/seesee75-commits/ComfyUI-MiniMaxH3-Director"
+            elif "platoskey" in nn_low:
+                pack_name, pack_url = "ComfyUI-H3-Text-Encoders", "https://github.com/alisson-anjos/ComfyUI-H3-Text-Encoders"
+            elif "bexplains" in nn_low or "refpack" in nn_low:
+                pack_name, pack_url = "ComfyUI-RefPacks", "https://github.com/BExplains/ComfyUI-RefPacks"
+            elif "plenio" in nn_low:
+                pack_name, pack_url = "Plenio-Music-Production-System", "https://github.com/jplenio/Plenio-Music-Production-System"
+            elif "obvpm" in nn_low or nn_low.startswith("h3timeline") or nn_low.startswith("h3mctx") or nn_low.startswith("h3trim"):
+                pack_name, pack_url = "comfyui-obvpm-timeline", "https://github.com/chanon/comfyui-obvpm-timeline"
+
+            if pack_name and pack_url:
+                if is_en:
+                    return (
+                        f"ComfyUI Custom Node missing: '{node_name}'. "
+                        f"This extension is not installed or outdated in your ComfyUI setup. "
+                        f"Please install or update '{pack_name}' ({pack_url}) "
+                        f"in ComfyUI/custom_nodes/ and restart ComfyUI."
+                    )
+                return (
+                    f"ComfyUI Custom Node fehlt: '{node_name}'. "
+                    f"Diese Erweiterung ist in deiner ComfyUI-Installation nicht vorhanden oder veraltet. "
+                    f"Bitte installiere bzw. aktualisiere '{pack_name}' ({pack_url}) "
+                    f"in ComfyUI/custom_nodes/ und starte ComfyUI neu."
+                )
             if is_en:
                 return (
                     f"ComfyUI Custom Node missing: '{node_name}'. "
-                    f"This extension is not installed in your ComfyUI setup. "
-                    f"Please install 'ComfyUI-MiniMaxH3-Director' (https://github.com/seesee75-commits/ComfyUI-MiniMaxH3-Director) "
-                    f"into ComfyUI/custom_nodes/ and restart ComfyUI."
+                    f"Please install or update the corresponding custom node pack in ComfyUI/custom_nodes/ (e.g. via ComfyUI-Manager) and restart ComfyUI."
                 )
             return (
                 f"ComfyUI Custom Node fehlt: '{node_name}'. "
-                f"Diese Erweiterung ist in deiner ComfyUI-Installation nicht vorhanden. "
-                f"Bitte installiere 'ComfyUI-MiniMaxH3-Director' (https://github.com/seesee75-commits/ComfyUI-MiniMaxH3-Director) "
-                f"in ComfyUI/custom_nodes/ und starte ComfyUI neu."
+                f"Bitte installiere bzw. aktualisiere das passende Custom-Node-Pack in ComfyUI/custom_nodes/ (z. B. über ComfyUI-Manager) und starte ComfyUI neu."
             )
         msg = err_obj.get("message") or err_obj.get("error") or str(err_obj) if isinstance(err_obj, dict) else str(err_obj)
     else:

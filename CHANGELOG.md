@@ -2,6 +2,12 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.68] – 2026-12-23
+### Fix — Accurate Custom Node Pack Hint on ComfyUI `missing_node_type` Errors
+- **VideoMaker Error Formatting (`modules/video_comfy.py`):**
+  - Updated `_format_http_error()` to map missing ComfyUI custom node class names to their actual repository instead of always blaming `ComfyUI-MiniMaxH3-Director` (e.g. `[Eclipse]` → `ComfyUI_Eclipse`, `VHS_` → `ComfyUI-VideoHelperSuite`, `NGH3`/`NGContext`/`NGProject`/`RetakeStitch` → `ComfyUI-MiniMaxH3-Director`, `PlatosKey` → `ComfyUI-H3-Text-Encoders`, `BExplains`/`RefPack` → `ComfyUI-RefPacks`, `Plenio` → `Plenio-Music-Production-System`, `OBVPM`/`H3Timeline`/`H3MCtx`/`H3Trim` → `comfyui-obvpm-timeline`).
+  - Returned a clean generic custom-node install/update message for unrecognized node classes.
+
 ## [v4.67] – 2026-12-22
 ### Summary of Changes (since v4.63: v4.64 – v4.67)
 
