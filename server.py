@@ -41,9 +41,9 @@ from PIL import Image, ImageDraw, ImageFont, ImageStat, PngImagePlugin
 
 import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
-from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
+from modules import discord_gif, gallery_indexer, image_edit_presets, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "4.73"
+APP_VERSION = "4.74"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -2314,6 +2314,8 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
             return
         elif style_library.handle_get(self, path, parsed):
             return
+        elif image_edit_presets.handle_get(self, path, parsed):
+            return
 
         super().do_GET()
 
@@ -2492,6 +2494,8 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
         elif prompt_library.handle_post(self, path, parsed, post_body):
             return
         elif style_library.handle_post(self, path, parsed, post_body):
+            return
+        elif image_edit_presets.handle_post(self, path, parsed, post_body):
             return
 
         self.send_response(404)
@@ -8600,6 +8604,7 @@ def main():
     music_maker.init_module(DATA_ROOT, BUNDLE_DIR, load_config)
     prompt_library.init_module(DATA_ROOT, BUNDLE_DIR, load_config, get_cloud_api_keys)
     style_library.init_module(DATA_ROOT, BUNDLE_DIR, prompt_library.call_configured_llm)
+    image_edit_presets.init_module(DATA_ROOT)
 
     socketserver.TCPServer.allow_reuse_address = sys.platform != "win32"
     try:

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>thomo.ART StudioCockpit v4.73 (FLEXMOD Edition)</title>
+  <title>thomo.ART StudioCockpit v4.74 (FLEXMOD Edition)</title>
   <link rel="icon" type="image/png" href="/logo.png?v=1.45">
   <link rel="icon" href="/favicon.ico?v=1.45">
   <script>
@@ -3935,6 +3935,17 @@
         <div class="card-header">
           <span class="card-title"><span class="icon">✏️</span> <span data-i18n="ie_card_prompt">Edit-Anweisung</span></span>
         </div>
+        <div class="prompt-hub-toolbar" id="iePresetToolbar" style="margin-bottom:8px;">
+          <div class="prompt-random-group" style="flex:1; min-width:0;">
+            <select id="iePresetSelect" class="prompt-mode-select" style="flex:1; min-width:120px; max-width:100%;" title="Gespeichertes Edit-Preset auswählen">
+              <option value="">— Preset wählen —</option>
+            </select>
+          </div>
+          <div class="prompt-db-actions">
+            <button type="button" class="btn-action prompt-tb-btn" id="btnOpenIePresetDb" title="Gespeicherte Edit-Presets mit Vorschau durchsuchen"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg> <span id="lblIePresetDbBtn">Library</span></button>
+            <button type="button" class="btn-action prompt-tb-btn" id="btnSaveIePreset" title="Aktuellen positiven &amp; negativen Edit-Prompt als Preset speichern"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg> <span id="lblIePresetSaveBtn">Save</span></button>
+          </div>
+        </div>
         <div class="field-group">
           <textarea id="iePrompt" rows="4" data-i18n-placeholder="ie_prompt_ph" placeholder="Beschreibe die gewünschte Bildbearbeitung (z. B. 'Change the background to a sunset beach')..."></textarea>
         </div>
@@ -4757,6 +4768,82 @@
     </div>
   </div>
 
+  <!-- Image Edit Preset Library Modal -->
+  <div class="modal-overlay" id="iePresetDbModal" style="display:none; z-index:1105;">
+    <div class="modal-card modal-large" style="width: 820px; max-width: 94vw;">
+      <div class="modal-header">
+        <h3 style="display:flex; align-items:center; gap:8px;">
+          <span>✏️</span>
+          <span id="iePresetDbModalTitle">Edit Preset Library</span>
+          <span class="value-badge" id="iePresetDbCountBadge" style="font-size:11px;">0 Presets</span>
+        </h3>
+        <button type="button" class="modal-close" id="btnIePresetDbClose">✕</button>
+      </div>
+      <div class="modal-body" style="display:flex; flex-direction:column; gap:10px; max-height:76vh;">
+        <div class="prompt-db-toolbar">
+          <input type="text" id="txtIePresetDbSearch" placeholder="Search by name, prompt or tag..." style="flex:1; min-width:180px;">
+          <select id="selIePresetDbFilter" style="min-width:150px;">
+            <option value="all">All Presets</option>
+            <option value="favorites">⭐ Favorites</option>
+          </select>
+          <button type="button" class="btn-action btn-accent" id="btnIePresetDbNew">＋ New</button>
+        </div>
+        <div id="iePresetDbList" class="prompt-db-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Save / Edit Image Edit Preset Modal -->
+  <div class="modal-overlay" id="iePresetSaveModal" style="display:none; z-index:1110;">
+    <div class="modal-card" style="width: 480px; max-width: 92vw;">
+      <div class="modal-header">
+        <h3 id="iePresetSaveModalTitle">💾 Save Edit Preset</h3>
+        <button type="button" class="modal-close" id="btnIePresetSaveClose">✕</button>
+      </div>
+      <div class="modal-body" style="display:flex; flex-direction:column; gap:10px;">
+        <div class="field-group">
+          <div class="field-label"><span id="lblSaveIePresetTitle">Preset Name</span></div>
+          <input type="text" id="txtSaveIePresetTitle" placeholder="e.g. Comic Split-Screen">
+        </div>
+        <div class="field-group">
+          <div class="field-label"><span id="lblSaveIePresetPrompt">Positive Edit Instruction</span></div>
+          <textarea id="txtSaveIePresetPrompt" rows="4" placeholder="Enter edit instruction..." style="resize:vertical; min-height:76px;"></textarea>
+        </div>
+        <div class="field-group">
+          <div class="field-label"><span id="lblSaveIePresetNegative">Negative Prompt (optional)</span></div>
+          <textarea id="txtSaveIePresetNegative" rows="2" placeholder="Optional negative prompt..." style="resize:vertical; min-height:48px;"></textarea>
+        </div>
+        <div class="field-group">
+          <div class="field-label"><span id="lblSaveIePresetTags">Tags (comma-separated, optional)</span></div>
+          <input type="text" id="txtSaveIePresetTags" placeholder="e.g. comic, split, retouch">
+        </div>
+        <div class="field-group">
+          <div class="field-label"><span id="lblSaveIePresetPreview">Preview image (optional)</span></div>
+          <div class="style-save-preview-row">
+            <img id="imgSaveIePresetPreview" class="style-save-preview-thumb" src="" alt="" style="display:none;">
+            <div class="style-icon-pill" role="group">
+              <button type="button" class="style-icon-btn" id="btnSaveIePresetPreviewUpload" title="Upload preview image" aria-label="Upload preview image">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              </button>
+              <button type="button" class="style-icon-btn" id="btnSaveIePresetPreviewCurrent" title="Use current Edit result image" aria-label="Use current Edit result image">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+              </button>
+              <button type="button" class="style-icon-btn is-danger" id="btnSaveIePresetPreviewRemove" title="Remove preview image" aria-label="Remove preview image" style="display:none;">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+              </button>
+            </div>
+            <span id="txtSaveIePresetPreviewStatus" class="style-save-preview-status"></span>
+            <input type="file" id="fileSaveIePresetPreview" accept="image/png,image/jpeg,image/webp,image/gif" style="display:none;">
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer" style="display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" class="btn-action" id="btnIePresetSaveCancel">Cancel</button>
+        <button type="button" class="btn-action btn-accent" id="btnIePresetSaveConfirm" style="font-weight:600;">💾 Save</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Prompt Builder Modal (Modular Categories & Tag Rules) -->
   <div class="modal-overlay" id="promptBuilderModal" style="display:none; z-index:1105;">
     <div class="modal-card modal-large" style="width: 960px; max-width: 95vw;">
@@ -4855,12 +4942,13 @@
   <!-- Toast Notification Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="/app.js?v=4.73"></script>
+  <script src="/app.js?v=4.74"></script>
   <script src="/gif_module.js?v=0.79"></script>
   <script src="/gallery_module.js?v=6"></script>
   <script src="/video_module.js?v=1.00"></script>
   <script src="/prompt_library.js?v=1.02"></script>
   <script src="/style_library.js?v=1.04"></script>
+  <script src="/ie_presets.js?v=1.00"></script>
   <script src="/models_module.js?v=1.00"></script>
   <!-- HuggingFace Model Downloader Modal -->
   <div id="modelDownloaderModal" style="display:none; position:fixed; inset:0; z-index:9999; background:rgba(0,0,0,0.72); backdrop-filter:blur(8px); align-items:center; justify-content:center; padding:20px;">

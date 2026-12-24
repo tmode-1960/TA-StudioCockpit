@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v4.73 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.74 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -33,7 +33,7 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
 
 ### ✏️ Image Edit
 * **Multi-Image Input (Up to 4 Images):** Upload or drag-and-drop 1 required base image plus up to 3 optional reference images (`PNG`, `JPG`, `WEBP`) for targeted edits and multi-image composition.
-* **Natural-Language Edit Instructions:** Describe the desired changes in plain text under **Edit Instruction** with an optional **Negative Prompt** to exclude unwanted elements.
+* **Natural-Language Edit Instructions & Presets:** Describe the desired changes in plain text under **Edit Instruction** with an optional **Negative Prompt** to exclude unwanted elements. Save and reload reusable positive + negative prompt pairs with optional preview images via the **Preset** dropdown, **Library**, and **Save** buttons (stored separately from Image Studio Styles).
 * **Result Viewer & Session Gallery:** Inspect generated edits in the main **Result** viewport with a collapsible bottom session gallery, **Reload**, **Clear Gallery**, and 1-click **Show in Folder**.
 
 ![Image Edit — Multi-Image Input, Edit Instructions & Result Viewer](assets/Modul-Image-Edit-1.jpg)
@@ -200,6 +200,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v4.74:**
+  * **Image Edit — Reusable Prompt Presets with Preview Images (`modules/image_edit_presets.py`, `server.py`, `web/index.html`, `web/ie_presets.js`):** Added a separate preset store (`data/image_edit_presets.json` + `data/image_edit_previews/` WebP thumbnails) with `/api/image_edit_presets/*` endpoints and a **Styles**-matching UI bar inside **Edit Instruction** (dropdown to load positive + negative prompts, **Library** modal with search/favorites/preview lightbox, and **Save/Edit** modal with image upload or grab from the current Edit result viewer).
+
 * **v4.73:**
   * **Fix — Native Clipboard Paste Without Browser Permission Prompt (`server.py`, `web/gif_module.js`, `web/music/app.js`):** Added `POST /api/clipboard/read` using native Win32 `CF_UNICODETEXT` clipboard reading via `ctypes` and updated the right-click **Paste** handlers in both Studio and MusicMaker to use it first, eliminating WebView2/Chromium's clipboard permission prompt.
 
@@ -212,11 +215,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v4.69:**
   * **Models Manager — Add `ComfyUI_Eclipse` Fork to Nodes Tab (`server.py`):** Registered `tmode-1960/ComfyUI_Eclipse` in `OPTIONAL_NODE_PACKS` (checking both `MiniMax H3 Audio Timeline Planner V2 [Eclipse]` and `Lora Stack apply [Eclipse]`) so it can be detected and installed/updated directly from **Models → Nodes**.
 
+<details>
+<summary>Older releases (v1.21 – v4.68)</summary>
+
 * **v4.68:**
   * **Fix — Accurate Custom Node Pack Hint on ComfyUI `missing_node_type` Errors (`modules/video_comfy.py`):** Mapped missing node class names in `_format_http_error()` to their actual repository (`[Eclipse]` → `ComfyUI_Eclipse`, `VHS_` → `ComfyUI-VideoHelperSuite`, `PlatosKey` → `ComfyUI-H3-Text-Encoders`, `BExplains`/`RefPack` → `ComfyUI-RefPacks`, `Plenio` → `Plenio-Music-Production-System`, `OBVPM`/`H3Timeline` → `comfyui-obvpm-timeline`, `NGH3`/`NGContext` → `ComfyUI-MiniMaxH3-Director`) with a generic fallback instead of always blaming `ComfyUI-MiniMaxH3-Director`.
-
-<details>
-<summary>Older releases (v1.21 – v4.67)</summary>
 
 * **v4.67 (Summary since v4.63: v4.64 – v4.67):**
   * **VideoMaker — Project-Wide BExplains RefPacks & `<Character n>` Chips in Storyboard Director (`web/index.html`, `web/video_module.js`, `modules/video_maker.py`, `modules/video_comfy.py`):** Added a collapsible project-wide **RefPacks** panel and clickable `<Character n>` / role chips directly under every scene prompt in the Storyboard Director (persisted in UI state & `.tav.json` project files). Active RefPacks now work in **Single Scene Render**, **Full Storyboard Render**, and **OBVPM Latent Chain** (with smart per-scene tag filtering so RefPacks are skipped when a scene prompt contains no RefPack tag).
