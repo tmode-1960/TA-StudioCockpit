@@ -6899,18 +6899,13 @@ header.is-nav-compact .studio-nav-dropdown-wrap {
 .ie-preset-toolbar {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 6px;
   margin-bottom: 8px;
   padding: 6px 8px;
   border-radius: 8px;
   background: var(--panel2, rgba(255, 255, 255, 0.03));
   border: 1px solid var(--line, rgba(255, 255, 255, 0.08));
-}
-.ie-preset-toolbar .prompt-mode-select {
-  flex: 1 1 auto;
-  min-width: 0;
-  width: auto;
-  height: 28px;
 }
 .ie-preset-toolbar .prompt-tb-btn {
   flex: 0 0 auto;

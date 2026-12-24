@@ -33,7 +33,7 @@ Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverw
 
 ### ✏️ Image Edit
 * **Multi-Image-Input (bis zu 4 Bilder):** Lade 1 erforderliches Basisbild sowie bis zu 3 optionale Referenzbilder (`PNG`, `JPG`, `WEBP`) per Klick oder Drag-and-Drop für gezielte Bearbeitungen und Multi-Image-Kompositionen.
-* **Natürliche Edit-Anweisungen & Presets:** Beschreibe gewünschte Änderungen im Klartext unter **Edit Instruction**, ergänzt durch einen optionalen **Negative Prompt** zum Ausschließen unerwünschter Elemente. Speichere und lade wiederkehrende Positiv-+Negativ-Prompt-Paare inkl. optionalem Vorschaubild über das **Preset**-Dropdown, **Library** und **Speichern** (sauber getrennt von den Image-Studio-Styles).
+* **Natürliche Edit-Anweisungen & Presets:** Beschreibe gewünschte Änderungen im Klartext unter **Edit Instruction**, ergänzt durch einen optionalen **Negative Prompt** zum Ausschließen unerwünschter Elemente. Speichere und lade wiederkehrende Positiv-+Negativ-Prompt-Paare inkl. optionalem Vorschaubild über **Library** und **Speichern** (sauber getrennt von den Image-Studio-Styles).
 * **Result-Viewer & Session-Galerie:** Prüfe Ergebnisse direkt im **Result**-Viewport inklusive einklappbarer Session-Galerie, **Reload**, **Clear Gallery** und 1-Klick **Show in Folder**.
 
 ![Image Edit — Multi-Image-Input, Edit-Anweisungen & Result-Viewer](assets/Modul-Image-Edit-1.jpg)
@@ -201,7 +201,7 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 ## 📝 Letzte Änderungen (Changelog)
 
 * **v4.74:**
-  * **Image Edit — Wiederverwendbare Prompt-Presets mit Vorschaubildern (`modules/image_edit_presets.py`, `server.py`, `web/index.html`, `web/ie_presets.js`):** Getrennte Preset-Ablage (`data/image_edit_presets.json` + WebP-Vorschaubilder in `data/image_edit_previews/`) mit `/api/image_edit_presets/*`-Endpoints und einer Leiste im **Styles**-Design direkt in **Edit-Anweisung** (Dropdown lädt Positiv- & Negativ-Prompt, **Library**-Modal mit Suche/Favoriten/Vorschau-Lightbox sowie **Speichern/Bearbeiten**-Modal mit Bildupload oder Übernahme aus dem aktuellen Edit-Ergebnisviewer).
+  * **Image Edit — Wiederverwendbare Prompt-Presets mit Vorschaubildern (`modules/image_edit_presets.py`, `server.py`, `web/index.html`, `web/ie_presets.js`, `web/style.css`, `StudioCockpit.spec`):** Getrennte Preset-Ablage (`data/image_edit_presets.json` + WebP-Vorschaubilder in `data/image_edit_previews/`) mit `/api/image_edit_presets/*`-Endpoints und kompakter **Library**- & **Speichern**-Leiste direkt in **Edit-Anweisung** (**Library**-Modal im Styles-Design ohne AI/Mix sowie **Speichern/Bearbeiten**-Modal mit Bildupload oder Übernahme aus dem aktuellen Edit-Ergebnisviewer).
 
 * **v4.73:**
   * **Fix — Natives Einfügen aus der Zwischenablage ohne Browser-Abfrage (`server.py`, `web/gif_module.js`, `web/music/app.js`):** `POST /api/clipboard/read` liest UTF-16-Text (`CF_UNICODETEXT`) unter Windows direkt per Win32-API (`ctypes`) aus; die Rechtsklick-**Einfügen**-Handler im Studio und MusicMaker nutzen ihn zuerst, sodass die WebView2-/Chromium-Berechtigungsabfrage entfällt.

@@ -670,16 +670,6 @@
     applyI18n();
     fetchPresetList();
 
-    const sel = $("iePresetSelect");
-    if (sel) {
-      sel.addEventListener("change", () => {
-        const id = sel.value;
-        if (!id) return;
-        const item = allPresets.find((p) => p.id === id);
-        if (item) applyPreset(item);
-      });
-    }
-
     $("btnOpenIePresetDb")?.addEventListener("click", openDbModal);
     $("btnSaveIePreset")?.addEventListener("click", () => openSaveModal(null));
     $("btnIePresetDbClose")?.addEventListener("click", closeDbModal);

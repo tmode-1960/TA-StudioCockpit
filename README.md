@@ -33,7 +33,7 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
 
 ### ✏️ Image Edit
 * **Multi-Image Input (Up to 4 Images):** Upload or drag-and-drop 1 required base image plus up to 3 optional reference images (`PNG`, `JPG`, `WEBP`) for targeted edits and multi-image composition.
-* **Natural-Language Edit Instructions & Presets:** Describe the desired changes in plain text under **Edit Instruction** with an optional **Negative Prompt** to exclude unwanted elements. Save and reload reusable positive + negative prompt pairs with optional preview images via the **Preset** dropdown, **Library**, and **Save** buttons (stored separately from Image Studio Styles).
+* **Natural-Language Edit Instructions & Presets:** Describe the desired changes in plain text under **Edit Instruction** with an optional **Negative Prompt** to exclude unwanted elements. Save and reload reusable positive + negative prompt pairs with optional preview images via **Library** and **Save** (stored separately from Image Studio Styles).
 * **Result Viewer & Session Gallery:** Inspect generated edits in the main **Result** viewport with a collapsible bottom session gallery, **Reload**, **Clear Gallery**, and 1-click **Show in Folder**.
 
 ![Image Edit — Multi-Image Input, Edit Instructions & Result Viewer](assets/Modul-Image-Edit-1.jpg)
@@ -201,7 +201,7 @@ Nothing is written into your media directories unless you explicitly trigger an 
 ## 📝 Recent Changes (Changelog)
 
 * **v4.74:**
-  * **Image Edit — Reusable Prompt Presets with Preview Images (`modules/image_edit_presets.py`, `server.py`, `web/index.html`, `web/ie_presets.js`):** Added a separate preset store (`data/image_edit_presets.json` + `data/image_edit_previews/` WebP thumbnails) with `/api/image_edit_presets/*` endpoints and a **Styles**-matching UI bar inside **Edit Instruction** (dropdown to load positive + negative prompts, **Library** modal with search/favorites/preview lightbox, and **Save/Edit** modal with image upload or grab from the current Edit result viewer).
+  * **Image Edit — Reusable Prompt Presets with Preview Images (`modules/image_edit_presets.py`, `server.py`, `web/index.html`, `web/ie_presets.js`, `web/style.css`, `StudioCockpit.spec`):** Added a separate preset store (`data/image_edit_presets.json` + `data/image_edit_previews/` WebP thumbnails) with `/api/image_edit_presets/*` endpoints and a compact **Library** + **Save** bar inside **Edit Instruction** (**Library** modal in the Styles layout without AI/Mix, plus **Save/Edit** modal with image upload or grab from the current Edit result viewer).
 
 * **v4.73:**
   * **Fix — Native Clipboard Paste Without Browser Permission Prompt (`server.py`, `web/gif_module.js`, `web/music/app.js`):** Added `POST /api/clipboard/read` using native Win32 `CF_UNICODETEXT` clipboard reading via `ctypes` and updated the right-click **Paste** handlers in both Studio and MusicMaker to use it first, eliminating WebView2/Chromium's clipboard permission prompt.
