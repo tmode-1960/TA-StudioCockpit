@@ -24,7 +24,7 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="/style.css?v=0.79">
+  <link rel="stylesheet" href="/style.css?v=0.80">
 </head>
 <body>
 
@@ -3935,16 +3935,12 @@
         <div class="card-header">
           <span class="card-title"><span class="icon">✏️</span> <span data-i18n="ie_card_prompt">Edit-Anweisung</span></span>
         </div>
-        <div class="prompt-hub-toolbar" id="iePresetToolbar" style="margin-bottom:8px;">
-          <div class="prompt-random-group" style="flex:1; min-width:0;">
-            <select id="iePresetSelect" class="prompt-mode-select" style="flex:1; min-width:120px; max-width:100%;" title="Gespeichertes Edit-Preset auswählen">
-              <option value="">— Preset wählen —</option>
-            </select>
-          </div>
-          <div class="prompt-db-actions">
-            <button type="button" class="btn-action prompt-tb-btn" id="btnOpenIePresetDb" title="Gespeicherte Edit-Presets mit Vorschau durchsuchen"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg> <span id="lblIePresetDbBtn">Library</span></button>
-            <button type="button" class="btn-action prompt-tb-btn" id="btnSaveIePreset" title="Aktuellen positiven &amp; negativen Edit-Prompt als Preset speichern"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg> <span id="lblIePresetSaveBtn">Save</span></button>
-          </div>
+        <div class="ie-preset-toolbar" id="iePresetToolbar">
+          <select id="iePresetSelect" class="prompt-mode-select" title="Gespeichertes Edit-Preset auswählen">
+            <option value="">— Preset wählen —</option>
+          </select>
+          <button type="button" class="btn-action prompt-tb-btn" id="btnOpenIePresetDb" title="Gespeicherte Edit-Presets mit Vorschau durchsuchen">📚 <span id="lblIePresetDbBtn">Library</span></button>
+          <button type="button" class="btn-action prompt-tb-btn" id="btnSaveIePreset" title="Aktuellen positiven &amp; negativen Edit-Prompt als Preset speichern">💾 <span id="lblIePresetSaveBtn">Save</span></button>
         </div>
         <div class="field-group">
           <textarea id="iePrompt" rows="4" data-i18n-placeholder="ie_prompt_ph" placeholder="Beschreibe die gewünschte Bildbearbeitung (z. B. 'Change the background to a sunset beach')..."></textarea>
@@ -4770,7 +4766,7 @@
 
   <!-- Image Edit Preset Library Modal -->
   <div class="modal-overlay" id="iePresetDbModal" style="display:none; z-index:1105;">
-    <div class="modal-card modal-large" style="width: 820px; max-width: 94vw;">
+    <div class="modal-card modal-large" style="width: 860px; max-width: 94vw;">
       <div class="modal-header">
         <h3 style="display:flex; align-items:center; gap:8px;">
           <span>✏️</span>
@@ -4948,7 +4944,7 @@
   <script src="/video_module.js?v=1.00"></script>
   <script src="/prompt_library.js?v=1.02"></script>
   <script src="/style_library.js?v=1.04"></script>
-  <script src="/ie_presets.js?v=1.00"></script>
+  <script src="/ie_presets.js?v=1.01"></script>
   <script src="/models_module.js?v=1.00"></script>
   <!-- HuggingFace Model Downloader Modal -->
   <div id="modelDownloaderModal" style="display:none; position:fixed; inset:0; z-index:9999; background:rgba(0,0,0,0.72); backdrop-filter:blur(8px); align-items:center; justify-content:center; padding:20px;">
