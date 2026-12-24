@@ -23,6 +23,16 @@
       filter_all: "Alle Presets",
       filter_fav: "⭐ Favoriten",
       btn_new: "＋ Neu",
+      btn_import: "📥 Import",
+      btn_import_title: "Presets als JSON importieren (inkl. Vorschaubilder)",
+      btn_export: "📤 Export",
+      btn_export_title: "Alle Presets als JSON exportieren (inkl. Vorschaubilder)",
+      import_run: "Importieren",
+      import_ph: "Oder exportiertes Edit-Presets-JSON hier einfügen...",
+      toast_import_empty: "Bitte zuerst eine JSON-Datei wählen oder JSON einfügen.",
+      toast_import_ok: "{imported} Preset(s) importiert ({skipped} übersprungen, {previews} Vorschaubild(er)).",
+      toast_import_err: "Import fehlgeschlagen.",
+      toast_export_ok: "Presets exportiert.",
       save_modal_title: "💾 Edit-Preset speichern",
       edit_modal_title: "✏️ Edit-Preset bearbeiten",
       lbl_title: "Preset-Name",
@@ -73,6 +83,16 @@
       filter_all: "All Presets",
       filter_fav: "⭐ Favorites",
       btn_new: "＋ New",
+      btn_import: "📥 Import",
+      btn_import_title: "Import presets from JSON (incl. previews)",
+      btn_export: "📤 Export",
+      btn_export_title: "Export all presets as JSON (incl. previews)",
+      import_run: "Import",
+      import_ph: "Or paste exported Edit Presets JSON here...",
+      toast_import_empty: "Please choose a JSON file or paste JSON first.",
+      toast_import_ok: "Imported {imported} preset(s) ({skipped} skipped, {previews} preview(s)).",
+      toast_import_err: "Import failed.",
+      toast_export_ok: "Presets exported.",
       save_modal_title: "💾 Save Edit Preset",
       edit_modal_title: "✏️ Edit Preset",
       lbl_title: "Preset Name",
@@ -252,6 +272,20 @@
     }
     const btnNew = $("btnIePresetDbNew");
     if (btnNew) btnNew.textContent = tr("btn_new");
+    const btnImp = $("btnToggleIePresetImport");
+    if (btnImp) {
+      btnImp.textContent = tr("btn_import");
+      btnImp.title = tr("btn_import_title");
+    }
+    const btnExp = $("btnExportIePresets");
+    if (btnExp) {
+      btnExp.textContent = tr("btn_export");
+      btnExp.title = tr("btn_export_title");
+    }
+    const btnRunImp = $("btnRunIePresetImport");
+    if (btnRunImp) btnRunImp.textContent = tr("import_run");
+    const txtImp = $("txtIePresetImportContent");
+    if (txtImp) txtImp.placeholder = tr("import_ph");
 
     const saveTitle = $("iePresetSaveModalTitle");
     if (saveTitle) saveTitle.textContent = editingPresetId ? tr("edit_modal_title") : tr("save_modal_title");
@@ -674,6 +708,64 @@
     $("btnSaveIePreset")?.addEventListener("click", () => openSaveModal(null));
     $("btnIePresetDbClose")?.addEventListener("click", closeDbModal);
     $("btnIePresetDbNew")?.addEventListener("click", () => openSaveModal(null));
+    $("btnToggleIePresetImport")?.addEventListener("click", () => {
+      const panel = $("iePresetImportPanel");
+      if (panel) panel.style.display = panel.style.display === "none" ? "flex" : "none";
+    });
+    $("btnExportIePresets")?.addEventListener("click", () => {
+      const a = document.createElement("a");
+      a.href = "/api/image_edit_presets/export";
+      a.download = "ta_image_edit_presets_export.json";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      toast(tr("toast_export_ok"), "success", 2200);
+    });
+    $("fileIePresetImport")?.addEventListener("change", async (ev) => {
+      const file = ev.target.files?.[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        if ($("txtIePresetImportContent")) $("txtIePresetImportContent").value = text;
+      } catch (_) {
+        toast(tr("toast_import_err"), "error");
+      }
+    });
+    $("btnRunIePresetImport")?.addEventListener("click", async () => {
+      const content = (($("txtIePresetImportContent") || {}).value || "").trim();
+      if (!content) {
+        toast(tr("toast_import_empty"), "info", 2400);
+        return;
+      }
+      try {
+        const res = await fetch("/api/image_edit_presets/import", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ content }),
+        });
+        const data = await res.json();
+        if (!data.ok) {
+          toast(data.error || tr("toast_import_err"), "error");
+          return;
+        }
+        if ($("txtIePresetImportContent")) $("txtIePresetImportContent").value = "";
+        if ($("fileIePresetImport")) $("fileIePresetImport").value = "";
+        if ($("iePresetImportPanel")) $("iePresetImportPanel").style.display = "none";
+        await fetchPresetList();
+        renderPresetList();
+        toast(
+          tr("toast_import_ok", {
+            imported: data.imported || 0,
+            skipped: data.skipped || 0,
+            previews: data.previews || 0,
+          }),
+          "success",
+          3200
+        );
+      } catch (_) {
+        toast(tr("toast_import_err"), "error");
+      }
+    });
     $("txtIePresetDbSearch")?.addEventListener("input", renderPresetList);
     $("selIePresetDbFilter")?.addEventListener("change", renderPresetList);
 

@@ -5,10 +5,10 @@ All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 ## [v4.74] – 2026-12-24
 ### Image Edit — Reusable Prompt Presets with Preview Images
 - **Separate Preset Store & API (`modules/image_edit_presets.py`, `server.py`):**
-  - Added `/api/image_edit_presets/*` endpoints (`list`, `save`, `delete`, `favorite`, `preview`, `preview/delete`) backed by separate persistent storage (`data/image_edit_presets.json` and WebP thumbnails under `data/image_edit_previews/`, max 512×512 px) so Image Edit presets remain cleanly separated from Image Studio Styles.
+  - Added `/api/image_edit_presets/*` endpoints (`list`, `save`, `delete`, `favorite`, `preview`, `preview/delete`, `export`, `import`) backed by separate persistent storage (`data/image_edit_presets.json` and WebP thumbnails under `data/image_edit_previews/`, max 512×512 px) so Image Edit presets remain cleanly separated from Image Studio Styles.
 - **Image Edit Preset Bar & Modals (`web/index.html`, `web/ie_presets.js`, `web/style.css`, `StudioCockpit.spec`):**
   - Added a compact **Library** and **Save** bar directly inside the **Edit Instruction** card (matching the Image Studio Styles layout).
-  - Added **Edit Preset Library** and **Save / Edit Preset** modals reusing the existing Styles UI/CSS and Lightbox (without AI Pick or Mix), supporting search, favorites, tags, editing/deleting, and optional preview images (file upload or grab directly from the current Image Edit result viewer).
+  - Added **Edit Preset Library** and **Save / Edit Preset** modals reusing the existing Styles UI/CSS and Lightbox (without AI Pick or Mix), supporting search, favorites, tags, editing/deleting, **JSON Import / Export** (including embedded WebP preview images as base64 with duplicate skipping), and optional preview images (file upload or grab directly from the current Image Edit result viewer).
   - Bundled `web/ie_presets.js` and `modules.image_edit_presets` in `StudioCockpit.spec`.
 
 ## [v4.73] – 2026-12-23

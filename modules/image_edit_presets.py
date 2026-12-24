@@ -241,6 +241,33 @@ def handle_get(handler: Any, path: str, parsed: urllib.parse.ParseResult) -> boo
             handler.send_json({"error": str(exc)}, status=500)
         return True
 
+    if path == "/api/image_edit_presets/export":
+        store = _load_store()
+        exported: list[dict[str, Any]] = []
+        for raw in store.get("presets") or []:
+            norm = _normalize_entry(raw)
+            if not norm:
+                continue
+            item = dict(norm)
+            p = _preview_path(item["id"])
+            if p and os.path.exists(p):
+                try:
+                    with open(p, "rb") as f:
+                        b64 = base64.b64encode(f.read()).decode("ascii")
+                    item["preview_base64"] = f"data:image/webp;base64,{b64}"
+                except Exception:
+                    pass
+            exported.append(item)
+        payload: dict[str, Any] = {"version": 1, "presets": exported}
+        body = json.dumps(payload, ensure_ascii=False, indent=2).encode("utf-8")
+        handler.send_response(200)
+        handler.send_header("Content-Type", "application/json; charset=utf-8")
+        handler.send_header("Content-Disposition", 'attachment; filename="ta_image_edit_presets_export.json"')
+        handler.send_header("Content-Length", str(len(body)))
+        handler.end_headers()
+        handler.wfile.write(body)
+        return True
+
     return False
 
 
@@ -370,6 +397,92 @@ def handle_post(handler: Any, path: str, parsed: urllib.parse.ParseResult, post_
             return True
         deleted = _delete_preview_file(entry_id)
         handler.send_json({"ok": True, "id": entry_id, "deleted": deleted})
+        return True
+
+    if path == "/api/image_edit_presets/import":
+        content = str(payload.get("content") or "").strip()
+        if not content:
+            handler.send_json({"error": "Kein Inhalt zum Importieren."}, status=400)
+            return True
+        try:
+            raw_json = json.loads(content)
+        except Exception as exc:
+            handler.send_json({"error": f"JSON-Parse-Fehler: {exc}"}, status=400)
+            return True
+
+        if isinstance(raw_json, dict):
+            items = raw_json.get("presets") if isinstance(raw_json.get("presets"), list) else []
+        elif isinstance(raw_json, list):
+            items = raw_json
+        else:
+            items = []
+
+        if not items:
+            handler.send_json({"error": "Keine gültigen Presets im JSON gefunden."}, status=400)
+            return True
+
+        imported = 0
+        skipped = 0
+        previews_saved = 0
+        pending_previews: list[tuple[str, bytes]] = []
+
+        with _FILE_LOCK:
+            store = _load_store()
+            presets = list(store.get("presets") or [])
+            existing_ids = {str(p.get("id") or "") for p in presets if isinstance(p, dict)}
+            existing_keys: dict[tuple[str, str], str] = {}
+            for p in presets:
+                if not isinstance(p, dict):
+                    continue
+                k = (str(p.get("title") or "").strip().lower(), str(p.get("prompt") or "").strip().lower())
+                existing_keys[k] = str(p.get("id") or "")
+
+            now = int(time.time())
+            for raw_item in items:
+                if not isinstance(raw_item, dict):
+                    skipped += 1
+                    continue
+                norm = _normalize_entry(raw_item)
+                if not norm:
+                    skipped += 1
+                    continue
+                key = (norm["title"].strip().lower(), norm["prompt"].strip().lower())
+                raw_preview = str(raw_item.get("preview_base64") or raw_item.get("image_data") or "").strip()
+                if key in existing_keys:
+                    skipped += 1
+                    ex_id = existing_keys[key]
+                    if raw_preview and ex_id and not os.path.exists(_preview_path(ex_id)):
+                        raw_bytes = _decode_image_data(raw_preview)
+                        if raw_bytes:
+                            pending_previews.append((ex_id, raw_bytes))
+                    continue
+
+                if norm["id"] in existing_ids:
+                    norm["id"] = f"ie_preset_{uuid.uuid4().hex[:10]}"
+                norm["created_at"] = int(raw_item.get("created_at") or now)
+                norm["updated_at"] = int(raw_item.get("updated_at") or now)
+                presets.insert(0, norm)
+                existing_ids.add(norm["id"])
+                existing_keys[key] = norm["id"]
+                imported += 1
+                if raw_preview:
+                    raw_bytes = _decode_image_data(raw_preview)
+                    if raw_bytes:
+                        pending_previews.append((norm["id"], raw_bytes))
+
+            store["presets"] = presets
+            _save_store(store)
+
+        for eid, raw_bytes in pending_previews:
+            if _save_preview_bytes(eid, raw_bytes):
+                previews_saved += 1
+
+        handler.send_json({
+            "ok": True,
+            "imported": imported,
+            "skipped": skipped,
+            "previews": previews_saved,
+        })
         return True
 
     return False
