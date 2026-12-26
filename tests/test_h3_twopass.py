@@ -190,6 +190,99 @@ class TestH3TwoPassWorkflows(unittest.TestCase):
         self.assertEqual(wf["tp_load_audio_latent"]["inputs"]["latent"], "tA_h3tp_draft_av_audio.latent")
         self.assertEqual(wf["11"]["inputs"]["samples"], ["tp_load_audio_latent", 0])
 
+    def test_finalize_pdd_acc_falls_back_to_turbo_lora_and_snaps_17k5(self):
+        class _TurboStub(_FakeTwoPassComfy):
+            def resolve_obvpm_pdd_acc(self, unet_name: str):
+                return {"param_name": "pdd_file", "file": "MiniMax-H3-FL2VA-Acc-8Step.safetensors", "model_idx": 0, "sigmas_idx": 1, "all_inputs": {}}
+
+            def _resolve_turbo_config(self, resolved: dict, turbo: bool = True, turbo_mode: str = ""):
+                if turbo_mode == "turbo" and turbo:
+                    return (True, "minimax_turbo_8step.safetensors", 8)
+                return (False, None, 20)
+
+        client = _TurboStub(
+            self.BASE_NODES
+            | {"LatentUpscaleModelLoader", "MiniMaxH3LatentUpscaleWithModel"}
+        )
+        for dur, expected_len in ((5.0, 124), (6.0, 158), (7.0, 175), (9.0, 226)):
+            wf = client.build_h3_twopass_finalize_workflow(
+                latent_filename="scene_001.t01.pass1.latent",
+                prompt="misty fjord",
+                duration=dur,
+                fps=24,
+                width=960,
+                height=544,
+                upscale_scale=1.5,
+                denoise=0.30,
+                turbo=True,
+                turbo_mode="pdd_acc",
+                draft_id="sc_01",
+            )
+            self.assertEqual(wf["7"]["inputs"]["length"], expected_len)
+            self.assertIn("1_lora", wf)
+            self.assertEqual(wf["1_lora"]["inputs"]["lora_name"], "minimax_turbo_8step.safetensors")
+            self.assertEqual(wf["tp_latent_up"]["class_type"], "MiniMaxH3LatentUpscaleWithModel")
+            self.assertNotIn("scale_by", wf["tp_latent_up"]["inputs"])
+            self.assertEqual(wf["tp_latent_up"]["inputs"]["width"], 1440)
+            self.assertEqual(wf["tp_latent_up"]["inputs"]["height"], 800)
+
+    def test_render_finalize_resolves_sibling_pass1_audio_latent(self):
+        from unittest.mock import patch
+
+        client = _FakeTwoPassComfy(self.BASE_NODES | {"LTXVSeparateAVLatent", "LTXVConcatAVLatent"})
+        with tempfile.TemporaryDirectory() as td:
+            vid_lat = os.path.join(td, "scene_001.t01.pass1.latent")
+            aud_lat = os.path.join(td, "scene_001.t01.pass1.audio.latent")
+            out_mp4 = os.path.join(td, "out.mp4")
+            with open(vid_lat, "wb") as f:
+                f.write(b"v")
+            with open(aud_lat, "wb") as f:
+                f.write(b"a")
+
+            staged = []
+
+            def _fake_stage(local_path, dest_name, configured_comfy_dir=""):
+                staged.append((os.path.basename(local_path), dest_name))
+                return True, dest_name
+
+            captured = {}
+
+            def _fake_build(**kwargs):
+                captured.update(kwargs)
+                return {"1": {"class_type": "Dummy"}}
+
+            def _fake_dl(item, dest):
+                with open(dest, "wb") as f:
+                    f.write(b"mp4")
+                return True
+
+            with (
+                patch.object(client, "is_alive", return_value=True),
+                patch.object(client, "stage_latent_to_comfy", side_effect=_fake_stage),
+                patch.object(client, "build_h3_twopass_finalize_workflow", side_effect=_fake_build),
+                patch.object(client, "queue_prompt", return_value="pid_1"),
+                patch.object(client, "wait_for_completion", return_value=[{"filename": "f.mp4", "subfolder": "", "type": "output"}]),
+                patch.object(client, "_download_comfy_artifact", side_effect=_fake_dl),
+            ):
+                ok, _res = client.render_h3_twopass_finalize(
+                    draft_id="proj_s001",
+                    latent_path=vid_lat,
+                    prompt="test",
+                    duration=5.0,
+                    fps=24,
+                    width=960,
+                    height=544,
+                    seed=1,
+                    dest_path=out_mp4,
+                    denoise=0.30,
+                    upscale_scale=1.5,
+                    overlap_frames=22,
+                )
+            self.assertTrue(ok)
+            self.assertIn(("scene_001.t01.pass1.audio.latent", "tA_h3tp_proj_s001_audio.latent"), staged)
+            self.assertEqual(captured["audio_latent_filename"], "tA_h3tp_proj_s001_audio.latent")
+            self.assertEqual(captured["overlap_frames"], 22)
+
 
 class TestH3TwoPassStorage(unittest.TestCase):
     def setUp(self):
@@ -248,6 +341,193 @@ class TestH3TwoPassStorage(unittest.TestCase):
         self.assertTrue(ok_del)
         self.assertGreater(freed, 0)
         self.assertEqual(video_maker._list_h3tp_drafts(), [])
+
+
+class TestH3SceneChainFinalizeRebuild(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self._orig_data_dir = video_maker.DATA_DIR
+        video_maker.DATA_DIR = self._tmp.name
+
+    def tearDown(self):
+        video_maker.DATA_DIR = self._orig_data_dir
+        self._tmp.cleanup()
+
+    def _setup_project(self, project_id: str, scene_count: int):
+        proj_dir = os.path.join(self._tmp.name, "proj")
+        paths = video_maker._h3sc_paths(project_id, project_dir=proj_dir, create=True)
+        for idx in range(1, scene_count + 1):
+            lat = os.path.join(paths["latents"], f"scene_{idx:03d}.t01.pass1.latent")
+            trimmed = os.path.join(paths["latents"], f"scene_{idx:03d}.final_trimmed.mp4")
+            fin_name = video_maker.sanitize_video_title(f"{project_id}_s{idx:03d}_final", default_prefix=f"h3sc_s{idx:03d}_final")
+            fin_path = os.path.join(paths["finals"], fin_name)
+            for fp, payload in ((lat, b"lat"), (trimmed, f"old_trim_{idx}".encode()), (fin_path, f"old_fin_{idx}".encode())):
+                with open(fp, "wb") as f:
+                    f.write(payload)
+            video_maker._save_h3sc_scene_meta(project_id, idx, {
+                "scene_index": idx,
+                "pass1_latent": lat,
+                "final_file": fin_name,
+                "duration": 4.0,
+                "fps": 24,
+                "width": 960,
+                "height": 544,
+                "seed": 100 + idx,
+                "status": "finalized",
+            })
+        return proj_dir, paths
+
+    def test_refinalizing_single_scene_rebuilds_full_final_chain(self):
+        from unittest.mock import patch
+
+        project_id = "frozen_v5"
+        proj_dir, paths = self._setup_project(project_id, scene_count=7)
+        target_meta = video_maker._load_h3sc_scene_meta(project_id, 3)
+
+        class _FakeComfy:
+            def render_h3_twopass_finalize(self, **kwargs):
+                with open(kwargs["dest_path"], "wb") as f:
+                    f.write(b"new_s003_final")
+                return True, kwargs["dest_path"]
+
+        concat_calls = []
+
+        def _fake_trim(src, dst, start_sec, dur_sec):
+            with open(src, "rb") as sf, open(dst, "wb") as df:
+                df.write(sf.read() + b"_trimmed")
+            return True
+
+        def _fake_concat(inputs, out_path, **kwargs):
+            concat_calls.append((list(inputs), out_path))
+            with open(out_path, "wb") as f:
+                f.write(b"rebuilt_chain")
+            return True, "ok"
+
+        with (
+            patch.object(video_maker, "_get_comfy", return_value=_FakeComfy()),
+            patch.object(video_maker, "_h3sc_trim_clip_exact", side_effect=_fake_trim),
+            patch.object(video_maker, "concat_segments", side_effect=_fake_concat),
+        ):
+            video_maker._h3sc_finalize_worker(
+                project_id=project_id,
+                targets=[target_meta],
+                upscale_scale=1.5,
+                denoise=0.4,
+                crf=14,
+                steps_override=None,
+                use_latent_upscaler=True,
+                keep_draft_audio=False,
+                plato_key="",
+                master_audio="",
+                master_audio_start=0.0,
+                project_dir=proj_dir,
+            )
+
+        self.assertEqual(len(concat_calls), 1)
+        inputs, out_path = concat_calls[0]
+        self.assertEqual(
+            [os.path.basename(p) for p in inputs],
+            [f"scene_{i:03d}.final_trimmed.mp4" for i in range(1, 8)],
+        )
+        self.assertTrue(out_path.endswith("frozen_v5_final_chain.mp4"))
+        with open(os.path.join(paths["latents"], "scene_003.final_trimmed.mp4"), "rb") as f:
+            self.assertEqual(f.read(), b"new_s003_final_trimmed")
+        self.assertIn("frozen_v5_final_chain.mp4", video_maker.active_job["output_file"])
+        self.assertIn("&v=", video_maker.active_job["output_file"])
+
+    def test_refinalizing_subset_preserves_all_scenes_and_uses_fallback_on_trim_failure(self):
+        from unittest.mock import patch
+
+        project_id = "subset_v5"
+        proj_dir, paths = self._setup_project(project_id, scene_count=4)
+        # Remove scene 4's trimmed clip to verify fallback to scene 4's final_file
+        os.remove(os.path.join(paths["latents"], "scene_004.final_trimmed.mp4"))
+        targets = [
+            video_maker._load_h3sc_scene_meta(project_id, 2),
+            video_maker._load_h3sc_scene_meta(project_id, 3),
+        ]
+
+        class _FakeComfy:
+            def render_h3_twopass_finalize(self, **kwargs):
+                with open(kwargs["dest_path"], "wb") as f:
+                    f.write(b"new_clip")
+                return True, kwargs["dest_path"]
+
+        concat_calls = []
+
+        def _fake_concat(inputs, out_path, **kwargs):
+            concat_calls.append(list(inputs))
+            with open(out_path, "wb") as f:
+                f.write(b"rebuilt_chain")
+            return True, "ok"
+
+        with (
+            patch.object(video_maker, "_get_comfy", return_value=_FakeComfy()),
+            patch.object(video_maker, "_h3sc_trim_clip_exact", return_value=False),
+            patch.object(video_maker, "concat_segments", side_effect=_fake_concat),
+        ):
+            video_maker._h3sc_finalize_worker(
+                project_id=project_id,
+                targets=targets,
+                upscale_scale=1.5,
+                denoise=0.4,
+                crf=14,
+                steps_override=None,
+                use_latent_upscaler=True,
+                keep_draft_audio=False,
+                plato_key="",
+                master_audio="",
+                master_audio_start=0.0,
+                project_dir=proj_dir,
+            )
+
+        self.assertEqual(len(concat_calls), 1)
+        basenames = [os.path.basename(p) for p in concat_calls[0]]
+        self.assertEqual(
+            basenames,
+            [
+                "scene_001.final_trimmed.mp4",
+                "subset_v5_s002_final.mp4",
+                "subset_v5_s003_final.mp4",
+                "subset_v5_s004_final.mp4",
+            ],
+        )
+
+    def test_single_scene_project_does_not_create_final_chain(self):
+        from unittest.mock import patch
+
+        project_id = "solo_v5"
+        proj_dir, _paths = self._setup_project(project_id, scene_count=1)
+        target_meta = video_maker._load_h3sc_scene_meta(project_id, 1)
+
+        class _FakeComfy:
+            def render_h3_twopass_finalize(self, **kwargs):
+                with open(kwargs["dest_path"], "wb") as f:
+                    f.write(b"solo_final")
+                return True, kwargs["dest_path"]
+
+        with (
+            patch.object(video_maker, "_get_comfy", return_value=_FakeComfy()),
+            patch.object(video_maker, "_h3sc_trim_clip_exact", return_value=False),
+            patch.object(video_maker, "concat_segments") as mock_concat,
+        ):
+            video_maker._h3sc_finalize_worker(
+                project_id=project_id,
+                targets=[target_meta],
+                upscale_scale=1.5,
+                denoise=0.4,
+                crf=14,
+                steps_override=None,
+                use_latent_upscaler=True,
+                keep_draft_audio=False,
+                plato_key="",
+                master_audio="",
+                master_audio_start=0.0,
+                project_dir=proj_dir,
+            )
+
+        mock_concat.assert_not_called()
+        self.assertIn("solo_v5_s001_final.mp4", video_maker.active_job["output_file"])
 
 
 if __name__ == "__main__":

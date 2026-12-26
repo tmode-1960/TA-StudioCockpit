@@ -8255,33 +8255,49 @@ class ComfyClient:
         h3_fused_mod: bool = False,
         plato_key: str = "",
         image_mode: str = "first_frame",
+        denoise: float = 1.0,
+        overlap_frames: int = 0,
+        snap_h3_grid: bool = False,
     ) -> Tuple[dict, list, list, list, list, list, list, int, int]:
         """Builds shared MiniMax H3 loader + conditioning + sampler model nodes.
 
         Returns (wf, sampler_model, pos_cond, neg_cond, lat_out, video_vae, audio_vae, steps, length).
         """
         resolved = self.resolve_minimax_models(plato_key=plato_key)
-        pdd_cfg = None
-        if (turbo_mode or "").strip().lower() == "pdd_acc" and turbo:
-            pdd_cfg = self.resolve_obvpm_pdd_acc(resolved["unet"])
-            if pdd_cfg:
-                use_turbo_lora, chosen_lora, steps = False, pdd_cfg["file"], 8
-            else:
-                print(
-                    f"[VideoMaker] WARN: PDD Acc 8-Step angefordert, aber Node/Datei für "
-                    f"unet='{os.path.basename(resolved.get('unet', ''))}' nicht verfügbar — "
-                    f"Fallback auf Standard-Turbo."
-                )
-                use_turbo_lora, chosen_lora, steps = self._resolve_turbo_config(
-                    resolved, turbo=turbo, turbo_mode="turbo"
-                )
+        raw_turbo_mode = (turbo_mode or "").strip().lower()
+        if raw_turbo_mode == "pdd_acc" and turbo:
+            # This Two-Pass graph samples with KSampler (no MiniMaxH3PDDAccApply /
+            # SamplerCustomAdvanced node), and Pass-2 partial-sigma tails (denoise < 1.0)
+            # are off-grid for PDD's 8-step head bank. Fall back cleanly to standard Turbo LoRA
+            # instead of dropping both PDD and Turbo LoRA on an undistilled UNet.
+            print(
+                f"[VideoMaker] Two-Pass ({'denoise=' + str(round(float(denoise), 2))}): "
+                f"PDD Acc wird in KSampler-Two-Pass nicht direkt angewendet — "
+                f"Fallback auf Standard-Turbo-LoRA für unet='{os.path.basename(resolved.get('unet', ''))}'."
+            )
+            use_turbo_lora, chosen_lora, steps = self._resolve_turbo_config(
+                resolved, turbo=turbo, turbo_mode="turbo"
+            )
         else:
             use_turbo_lora, chosen_lora, steps = self._resolve_turbo_config(
                 resolved, turbo=turbo, turbo_mode=turbo_mode
             )
         safe_fps = max(1, min(120, int(fps)))
         safe_dur = max(0.5, float(duration))
-        length = max(17, min(3600, int(round(safe_dur * safe_fps))))
+        if snap_h3_grid:
+            timing = self.compute_tail_padding_frames(
+                duration=safe_dur,
+                fps=safe_fps,
+                overlap_frames=max(0, int(overlap_frames or 0)),
+            )
+            raw_grid_frames = int(timing["aligned_frames"])
+            if raw_grid_frames <= 5:
+                length = 5
+            else:
+                length = ((raw_grid_frames - 5 + 16) // 17) * 17 + 5
+            length = max(17, min(3600, int(length)))
+        else:
+            length = max(17, min(3600, int(round(safe_dur * safe_fps))))
         w = max(64, (int(width) // 32) * 32)
         h = max(64, (int(height) // 32) * 32)
 
@@ -8599,12 +8615,14 @@ class ComfyClient:
         decode_audio: bool = True,
         audio_latent_filename: str = "",
         audio_ref_filename: str = "",
+        overlap_frames: int = 0,
     ) -> dict:
         """Pass 2 (finalize): Loads saved Pass-1 latent, optionally upscales it, refines via KSampler, and exports MP4."""
         safe_id = re.sub(r"[^A-Za-z0-9_-]", "_", draft_id or uuid.uuid4().hex[:10])
         scale = max(1.0, min(2.0, float(upscale_scale or 1.0)))
         eff_w = max(64, (int(round(width * scale)) // 32) * 32) if scale > 1.01 else max(64, (int(width) // 32) * 32)
         eff_h = max(64, (int(round(height * scale)) // 32) * 32) if scale > 1.01 else max(64, (int(height) // 32) * 32)
+        eff_denoise = max(0.05, min(1.0, float(denoise)))
 
         wf, sampler_model, pos_cond, neg_cond, empty_lat, video_vae, audio_vae, steps, _length = (
             self._build_h3_twopass_conditioning_graph(
@@ -8624,6 +8642,9 @@ class ComfyClient:
                 h3_fused_mod=h3_fused_mod,
                 plato_key=plato_key,
                 image_mode=image_mode,
+                denoise=eff_denoise,
+                overlap_frames=overlap_frames,
+                snap_h3_grid=True,
             )
         )
 
@@ -8650,7 +8671,6 @@ class ComfyClient:
                     "inputs": {
                         "model": ["tp_latent_up_loader", 0],
                         "samples": latent_in,
-                        "scale_by": scale,
                         "width": eff_w,
                         "height": eff_h,
                     },
@@ -8746,7 +8766,6 @@ class ComfyClient:
                 pos_cond = ["tp_add_guide_audio", 0]
 
         eff_steps = max(1, min(100, int(steps_override))) if steps_override else steps
-        eff_denoise = max(0.05, min(1.0, float(denoise)))
         wf["9"] = {
             "class_type": "KSampler",
             "inputs": {
@@ -9003,6 +9022,8 @@ class ComfyClient:
         crf: int = 19,
         decode_audio: bool = True,
         audio_path: Optional[str] = None,
+        audio_latent_path: str = "",
+        overlap_frames: int = 0,
         configured_comfy_dir: str = "",
         progress_callback: Optional[Callable[[int, str], None]] = None,
         cancel_check: Optional[Callable[[], bool]] = None,
@@ -9023,10 +9044,20 @@ class ComfyClient:
             return False, staged_name
 
         staged_audio_name = ""
-        audio_latent_path = os.path.join(os.path.dirname(latent_path), "pass1_audio.latent")
-        if os.path.isfile(audio_latent_path):
+        resolved_audio_lat = ""
+        audio_candidates = []
+        if audio_latent_path:
+            audio_candidates.append(audio_latent_path)
+        if latent_path.lower().endswith(".pass1.latent"):
+            audio_candidates.append(latent_path[: -len(".pass1.latent")] + ".pass1.audio.latent")
+        audio_candidates.append(os.path.join(os.path.dirname(latent_path), "pass1_audio.latent"))
+        for cand in audio_candidates:
+            if cand and os.path.isfile(cand):
+                resolved_audio_lat = cand
+                break
+        if resolved_audio_lat:
             ok_aud_stage, aud_name = self.stage_latent_to_comfy(
-                audio_latent_path, f"tA_h3tp_{draft_id}_audio.latent", configured_comfy_dir=configured_comfy_dir
+                resolved_audio_lat, f"tA_h3tp_{draft_id}_audio.latent", configured_comfy_dir=configured_comfy_dir
             )
             if ok_aud_stage:
                 staged_audio_name = aud_name
@@ -9068,6 +9099,7 @@ class ComfyClient:
                 decode_audio=decode_audio,
                 audio_latent_filename=staged_audio_name,
                 audio_ref_filename=uploaded_audio_name,
+                overlap_frames=overlap_frames,
             )
         except Exception as ex:
             return False, f"Fehler beim Erstellen des Finalize-Workflows: {ex}"

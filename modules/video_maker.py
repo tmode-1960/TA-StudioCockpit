@@ -2940,6 +2940,56 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
 
     elif path == "/api/video/h3_scenes/set_approved":
         project_id = _sanitize_h3sc_id(body.get("project") or "default")
+        bulk_mode = str(body.get("mode") or "").strip().lower()
+        scene_indices_in = body.get("scene_indices") if isinstance(body.get("scene_indices"), list) else None
+        if bulk_mode in ("all", "none", "range") or scene_indices_in is not None:
+            all_scenes = _list_h3sc_scenes(project_id)
+            if not all_scenes:
+                _send_json(handler, {"ok": False, "error": f"Keine Szenen für Projekt '{project_id}' gefunden."}, status=404)
+                return True
+            approved_count = 0
+            updated_count = 0
+            if bulk_mode == "range":
+                from_idx = max(1, int(body.get("from_scene") or 1))
+                to_idx = max(from_idx, int(body.get("to_scene") or from_idx))
+                for m in all_scenes:
+                    idx = max(1, int(m.get("scene_index") or 0))
+                    val = from_idx <= idx <= to_idx
+                    if val:
+                        approved_count += 1
+                    if bool(m.get("approved")) != val:
+                        _save_h3sc_scene_meta(project_id, idx, {"approved": val})
+                        updated_count += 1
+            elif bulk_mode in ("all", "none"):
+                val = bulk_mode == "all"
+                for m in all_scenes:
+                    idx = max(1, int(m.get("scene_index") or 0))
+                    if val:
+                        approved_count += 1
+                    if bool(m.get("approved")) != val:
+                        _save_h3sc_scene_meta(project_id, idx, {"approved": val})
+                        updated_count += 1
+            else:
+                wanted = {int(x) for x in scene_indices_in if str(x).strip().lstrip("-").isdigit()}
+                val = bool(body.get("approved", True))
+                for m in all_scenes:
+                    idx = max(1, int(m.get("scene_index") or 0))
+                    new_val = val if idx in wanted else bool(m.get("approved"))
+                    if new_val:
+                        approved_count += 1
+                    if idx in wanted and bool(m.get("approved")) != val:
+                        _save_h3sc_scene_meta(project_id, idx, {"approved": val})
+                        updated_count += 1
+            _send_json(handler, {
+                "ok": True,
+                "project": project_id,
+                "mode": bulk_mode or "indices",
+                "total": len(all_scenes),
+                "approved_count": approved_count,
+                "updated_count": updated_count,
+            })
+            return True
+
         scene_index = max(1, int(body.get("scene_index") or 1))
         approved = bool(body.get("approved", False))
         existing_meta = _load_h3sc_scene_meta(project_id, scene_index)
@@ -7746,6 +7796,46 @@ def _h3sc_render_draft_worker(
         active_job["is_running"] = False
 
 
+def _h3sc_collect_final_chain_inputs(
+    project_id: str,
+    paths: dict,
+    current_run_by_idx: Optional[Dict[int, str]] = None,
+) -> List[str]:
+    """Collect ordered final clip paths for all finalized scenes of a project."""
+    chain_map: Dict[int, str] = {}
+    lat_dir = str(paths.get("latents") or "")
+    fin_dir = str(paths.get("finals") or "")
+
+    if lat_dir and os.path.isdir(lat_dir):
+        for fn in sorted(os.listdir(lat_dir)):
+            m = re.match(r"^scene_(\d{3})\.final_trimmed\.mp4$", fn)
+            if not m:
+                continue
+            full_path = os.path.join(lat_dir, fn)
+            if os.path.isfile(full_path):
+                chain_map[int(m.group(1))] = full_path
+
+    # Fallback for finalized scenes without a trimmed clip in latents/
+    for meta in _list_h3sc_scenes(project_id):
+        idx = int(meta.get("scene_index") or 0)
+        if idx <= 0 or idx in chain_map:
+            continue
+        fin_file = str(meta.get("final_file") or "").strip()
+        if not fin_file:
+            continue
+        fin_path = os.path.join(fin_dir, os.path.basename(fin_file))
+        if os.path.isfile(fin_path):
+            chain_map[idx] = fin_path
+
+    # Always prefer freshly rendered outputs from the current finalize run
+    if current_run_by_idx:
+        for idx, clip_path in current_run_by_idx.items():
+            if idx > 0 and clip_path and os.path.isfile(clip_path):
+                chain_map[int(idx)] = clip_path
+
+    return [chain_map[k] for k in sorted(chain_map)]
+
+
 def _h3sc_finalize_worker(
     project_id: str,
     targets: List[dict],
@@ -7772,6 +7862,7 @@ def _h3sc_finalize_worker(
         use_custom_url = bool(paths["custom"])
         total = max(1, len(targets))
         final_paths: List[str] = []
+        final_by_idx: Dict[int, str] = {}
 
         for pos, meta in enumerate(targets):
             if active_job.get("cancel_requested"):
@@ -7817,6 +7908,8 @@ def _h3sc_finalize_worker(
                 crf=crf,
                 decode_audio=(not keep_draft_audio),
                 audio_path=(str(meta.get("audio_slice_path") or "") or None),
+                audio_latent_path=str(meta.get("pass1_audio_latent") or ""),
+                overlap_frames=int(meta.get("overlap_frames") or 0),
                 configured_comfy_dir=str(cfg_now.get("comfy_dir") or ""),
                 progress_callback=_prog,
                 cancel_check=lambda: bool(active_job.get("cancel_requested")),
@@ -7831,10 +7924,11 @@ def _h3sc_finalize_worker(
             if keep_draft_audio and preview_path and os.path.isfile(preview_path):
                 _remux_audio_from_source(out_path, preview_path)
 
+            fin_mt = int(os.path.getmtime(out_path)) if os.path.isfile(out_path) else int(time.time())
             fin_url = (
-                f"/api/video/h3_scenes/file?project={urllib.parse.quote(_sanitize_h3sc_id(project_id))}&kind=final&name={urllib.parse.quote(out_name)}"
+                f"/api/video/h3_scenes/file?project={urllib.parse.quote(_sanitize_h3sc_id(project_id))}&kind=final&name={urllib.parse.quote(out_name)}&v={fin_mt}"
                 if use_custom_url
-                else f"/api/video/output/{out_name}"
+                else f"/api/video/output/{out_name}?v={fin_mt}"
             )
             _save_h3sc_scene_meta(project_id, idx, {
                 "final_file": out_name,
@@ -7845,7 +7939,7 @@ def _h3sc_finalize_worker(
                 "status": "finalized",
             })
             if os.path.isfile(out_path):
-                trimmed_fin = os.path.join(_h3sc_paths(project_id, project_dir=project_dir, create=True)["latents"], f"scene_{idx:03d}.final_trimmed.mp4")
+                trimmed_fin = os.path.join(paths["latents"], f"scene_{idx:03d}.final_trimmed.mp4")
                 trim_start_fin = max(0.0, float(meta.get("trim_prefix_frames") or 0) / float(max(1, int(meta.get("fps") or 24))))
                 if _h3sc_trim_clip_exact(out_path, trimmed_fin, trim_start_fin, float(meta.get("duration") or 4.0)):
                     fin_aud_slice = str(meta.get("audio_slice_path") or "").strip()
@@ -7861,16 +7955,25 @@ def _h3sc_finalize_worker(
                         except Exception as ex_fmix:
                             print(f"[H3SC] Trimmed final audio mux warning scene #{idx}: {ex_fmix}")
                     final_paths.append(trimmed_fin)
+                    final_by_idx[idx] = trimmed_fin
                 else:
                     final_paths.append(out_path)
+                    final_by_idx[idx] = out_path
 
         final_out_url = ""
-        if len(final_paths) > 1:
+        stitch_inputs: List[str] = list(final_paths)
+        try:
+            collected_inputs = _h3sc_collect_final_chain_inputs(project_id, paths, final_by_idx)
+            if collected_inputs:
+                stitch_inputs = collected_inputs
+        except Exception as ex_scan:
+            print(f"[H3SC] Final scan warning: {ex_scan}")
+        if len(stitch_inputs) > 1:
             stitch_name = sanitize_video_title(f"{project_id}_final_chain", default_prefix="h3sc_final_chain")
             stitch_path = os.path.join(out_dir, stitch_name)
             try:
                 ok_st, st_msg = concat_segments(
-                    final_paths,
+                    stitch_inputs,
                     stitch_path,
                     upscale_1080p=bool(final_upscale_1080p),
                     upscale_target=("1080p" if final_upscale_1080p else "off"),
@@ -7886,10 +7989,11 @@ def _h3sc_finalize_worker(
                                 start_time=master_audio_start,
                                 volume=1.0,
                             )
+                    st_mt = int(os.path.getmtime(stitch_path))
                     final_out_url = (
-                        f"/api/video/h3_scenes/file?project={urllib.parse.quote(_sanitize_h3sc_id(project_id))}&kind=final&name={urllib.parse.quote(stitch_name)}"
+                        f"/api/video/h3_scenes/file?project={urllib.parse.quote(_sanitize_h3sc_id(project_id))}&kind=final&name={urllib.parse.quote(stitch_name)}&v={st_mt}"
                         if use_custom_url
-                        else f"/api/video/output/{stitch_name}"
+                        else f"/api/video/output/{stitch_name}?v={st_mt}"
                     )
                 else:
                     print(f"[H3SC] Final concat warning: {st_msg}")

@@ -8933,6 +8933,7 @@ async function renderMorphClip() {
     setTxt("btnH3ScRenderDraft", en ? "🧪 Pass 1: Render Draft Chain" : "🧪 Pass 1: Draft-Kette rendern");
     setTxt("h3ScUpscaleLabel", en ? "Upscale:" : "Upscale:");
     setTxt("h3ScFinalExportLabel", en ? "Final Export:" : "Final-Export:");
+    setTxt("h3ScFinalizeScopeLabel", en ? "Scenes:" : "Szenen:");
     setTxt("btnH3ScFinalize", en ? "✨ Pass 2: Finalize (Latent Upscale)" : "✨ Pass 2: Finalize (Latent Upscale)");
     setTxt("h3TlHeading", en ? "🎵 Lyrics → Storyboard Timeline (3.5–10 s)" : "🎵 Lyrics → Storyboard-Timeline (3,5–10 s)");
     setTxt("h3TlMinLabel", en ? "Min (s):" : "Min (s):");
@@ -8956,6 +8957,7 @@ async function renderMorphClip() {
       feSel.options[0].textContent = en ? "Original (Pass 2 res)" : "Original (Pass-2-Auflösung)";
       feSel.options[1].textContent = "1080p (1920×1080) FFmpeg";
     }
+    if (typeof _updateH3ScFinalizeScopeLabels === "function") _updateH3ScFinalizeScopeLabels();
     updateH3ScUpscaleLabels();
 
     setTxt("btnScBulkAll", en ? "All" : "Alle");
@@ -8964,11 +8966,35 @@ async function renderMorphClip() {
     setTxt("scRangeFromLabel", en ? "From" : "Von");
     setTxt("scRangeToLabel", en ? "to" : "bis");
     setTxt("btnScRangeApply", en ? "Apply" : "Übernehmen");
+    setTxt("h3ScApproveBarLabel", en ? "Approve:" : "Freigabe:");
+    setTxt("btnH3ScApproveAll", en ? "All" : "Alle");
+    setTxt("btnH3ScApproveNone", en ? "None" : "Keine");
+    setTxt("h3ScApproveFromLabel", en ? "From" : "Von");
+    setTxt("h3ScApproveToLabel", en ? "to" : "bis");
+    setTxt("btnH3ScApproveApply", en ? "Apply" : "Übernehmen");
     if (typeof syncRenderAllButtonState === "function") syncRenderAllButtonState();
     if (typeof renderSceneCompactOverview === "function") renderSceneCompactOverview();
   }
 
   let _h3ScProjectsCache = [];
+  let _h3ScScenesCache = [];
+
+  function _updateH3ScFinalizeScopeLabels() {
+    const sel = vmGetEl("h3ScFinalizeScope");
+    if (!sel || sel.options.length < 3) return;
+    const en = _h3ScIsEn();
+    const list = Array.isArray(_h3ScScenesCache) ? _h3ScScenesCache : [];
+    const draftList = list.filter((m) => !!m.pass1_latent);
+    const appCnt = draftList.filter((m) => !!m.approved).length;
+    const allCnt = draftList.length;
+    const actIdx = Number(_h3ScActivePreviewScene || 0);
+    const hasAct = actIdx > 0 && draftList.some((m) => Number(m.scene_index || 0) === actIdx);
+    sel.options[0].textContent = en ? `Approved (${appCnt} ✅)` : `Freigegebene (${appCnt} ✅)`;
+    sel.options[1].textContent = en
+      ? (hasAct ? `Active scene (#${actIdx})` : "Active scene")
+      : (hasAct ? `Aktive Szene (#${actIdx})` : "Aktive Szene");
+    sel.options[2].textContent = en ? `All drafts (${allCnt})` : `Alle Drafts (${allCnt})`;
+  }
 
   async function refreshH3ScProjectsDropdown(preferredProject = "") {
     const sel = vmGetEl("h3ScProjectSelect");
@@ -9327,28 +9353,65 @@ async function renderMorphClip() {
     const denoise = parseFloat(vmGetEl("h3ScDenoise")?.value || "0.45") || 0.45;
     const crf = parseInt(vmGetEl("h3ScFinalCrf")?.value || "14", 10) || 14;
     const finalExport = String(vmGetEl("h3ScFinalExport")?.value || "original");
+    const scope = String(vmGetEl("h3ScFinalizeScope")?.value || "approved").trim().toLowerCase();
+    const en = _h3ScIsEn();
     const platoKey = getH3PlatoKey();
     const masterAudio = state.obvpmAudio?.replaceFinal ? String(state.obvpmAudio?.file || "") : "";
     const masterAudioStart = parseFloat(state.obvpmAudio?.startSec || "0") || 0;
 
+    const draftScenes = (Array.isArray(_h3ScScenesCache) ? _h3ScScenesCache : []).filter((m) => !!m.pass1_latent);
+    let sceneIndices = [];
+    if (scope === "approved") {
+      sceneIndices = draftScenes
+        .filter((m) => !!m.approved)
+        .map((m) => Number(m.scene_index || 0))
+        .filter((n) => n > 0);
+      if (!sceneIndices.length) {
+        showToast(
+          en
+            ? "No approved (✅) scenes with a Pass-1 latent found. Approve scenes first or switch the Scenes selector."
+            : "Keine freigegebenen (✅) Szenen mit Pass-1-Latent gefunden. Erst Szenen freigeben oder die Szenen-Auswahl umstellen.",
+          "warning"
+        );
+        return;
+      }
+    } else if (scope === "selected") {
+      const actIdx = Number(_h3ScActivePreviewScene || 0);
+      const exists = actIdx > 0 && draftScenes.some((m) => Number(m.scene_index || 0) === actIdx);
+      if (!exists) {
+        showToast(
+          en
+            ? "Click a scene card first to select the active scene for Pass 2."
+            : "Klicke zuerst eine Szenen-Karte an, um die aktive Szene für Pass 2 auszuwählen.",
+          "warning"
+        );
+        return;
+      }
+      sceneIndices = [actIdx];
+    }
+
     try {
+      const payload = {
+        project: projectId,
+        upscale_scale: upscaleScale,
+        denoise,
+        crf,
+        final_export: finalExport,
+        use_latent_upscaler: true,
+        keep_draft_audio: true,
+        plato_key: platoKey,
+        refpacks: Array.isArray(state.storyboardRefpacks) ? state.storyboardRefpacks : [],
+        master_audio: masterAudio,
+        master_audio_start: masterAudioStart,
+        project_dir: _getH3ScProjectDir(),
+      };
+      if (sceneIndices.length) {
+        payload.scene_indices = sceneIndices;
+      }
       const resp = await fetch("/api/video/h3_scenes/finalize", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          project: projectId,
-          upscale_scale: upscaleScale,
-          denoise,
-          crf,
-          final_export: finalExport,
-          use_latent_upscaler: true,
-          keep_draft_audio: true,
-          plato_key: platoKey,
-          refpacks: Array.isArray(state.storyboardRefpacks) ? state.storyboardRefpacks : [],
-          master_audio: masterAudio,
-          master_audio_start: masterAudioStart,
-          project_dir: _getH3ScProjectDir(),
-        }),
+        body: JSON.stringify(payload),
       });
       const res = await resp.json();
       if (!res?.ok) {
@@ -9423,6 +9486,7 @@ async function renderMorphClip() {
     if (!wrap || !vid || !url) return;
     const en = _h3ScIsEn();
     _h3ScActivePreviewScene = Number(sceneIndex || 0);
+    _updateH3ScFinalizeScopeLabels();
     wrap.style.display = "block";
     if (lbl) lbl.textContent = label || `${en ? "Scene" : "Szene"} #${_h3ScActivePreviewScene}`;
     if (openTab) openTab.dataset.url = String(url);
@@ -9465,6 +9529,70 @@ async function renderMorphClip() {
         nextApproved
           ? (en ? `Scene #${sceneIndex} approved & locked.` : `Szene #${sceneIndex} freigegeben & gesperrt.`)
           : (en ? `Scene #${sceneIndex} unlocked.` : `Szene #${sceneIndex} wieder entsperrt.`),
+        "success"
+      );
+      await refreshH3SceneChainPanel(false);
+    } catch (err) {
+      showToast((en ? "Approve error: " : "Freigabe-Fehler: ") + String(err), "error");
+    }
+  }
+
+  async function setH3ScenesApprovedBulk(mode) {
+    const projectId = _getH3ScProjectId();
+    const en = _h3ScIsEn();
+    const normMode = String(mode || "").trim().toLowerCase();
+    if (normMode !== "all" && normMode !== "none") return;
+    try {
+      const resp = await fetch("/api/video/h3_scenes/set_approved", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          project: projectId,
+          mode: normMode,
+        }),
+      });
+      const res = await resp.json();
+      if (!res?.ok) {
+        showToast((en ? "Approve update failed: " : "Freigabe fehlgeschlagen: ") + (res?.error || ""), "error");
+        return;
+      }
+      showToast(
+        normMode === "all"
+          ? (en ? `All ${res.total} scenes approved & locked.` : `Alle ${res.total} Szenen freigegeben & gesperrt.`)
+          : (en ? `All ${res.total} scenes unlocked.` : `Alle ${res.total} Szenen entsperrt.`),
+        "success"
+      );
+      await refreshH3SceneChainPanel(false);
+    } catch (err) {
+      showToast((en ? "Approve error: " : "Freigabe-Fehler: ") + String(err), "error");
+    }
+  }
+
+  async function applyH3SceneApproveRange() {
+    const projectId = _getH3ScProjectId();
+    const en = _h3ScIsEn();
+    const fromVal = Math.max(1, parseInt(vmGetEl("h3ScApproveFrom")?.value || "1", 10) || 1);
+    const toVal = Math.max(fromVal, parseInt(vmGetEl("h3ScApproveTo")?.value || String(fromVal), 10) || fromVal);
+    try {
+      const resp = await fetch("/api/video/h3_scenes/set_approved", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          project: projectId,
+          mode: "range",
+          from_scene: fromVal,
+          to_scene: toVal,
+        }),
+      });
+      const res = await resp.json();
+      if (!res?.ok) {
+        showToast((en ? "Approve range failed: " : "Freigabe-Bereich fehlgeschlagen: ") + (res?.error || ""), "error");
+        return;
+      }
+      showToast(
+        en
+          ? `Approved scenes set to #${fromVal}–#${toVal} (${res.approved_count} ✅).`
+          : `Freigabe auf Szenen #${fromVal}–#${toVal} gesetzt (${res.approved_count} ✅).`,
         "success"
       );
       await refreshH3SceneChainPanel(false);
@@ -9685,6 +9813,12 @@ async function renderMorphClip() {
         }
       }
       const list = Array.isArray(res.scenes) ? res.scenes : [];
+      _h3ScScenesCache = list;
+      _updateH3ScFinalizeScopeLabels();
+      const approveBar = vmGetEl("h3ScApproveBar");
+      if (approveBar) {
+        approveBar.style.display = list.length ? "flex" : "none";
+      }
       const nodeNotice = vmGetEl("h3ScNodeNotice");
       if (nodeNotice) {
         const missing = res.tail_guide_ready === false;
@@ -10217,6 +10351,8 @@ async function renderMorphClip() {
     deleteH3SceneTake,
     rerollH3SceneTake,
     toggleH3SceneApproved,
+    setH3ScenesApprovedBulk,
+    applyH3SceneApproveRange,
     previewH3SceneSeam,
     buildH3LyricsTimelinePreview,
     applyH3LyricsTimelineToStoryboard,
