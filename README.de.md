@@ -220,11 +220,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v4.69:**
   * **Modelle-Manager — `ComfyUI_Eclipse`-Fork im Nodes-Tab ergänzt (`server.py`):** `tmode-1960/ComfyUI_Eclipse` in `OPTIONAL_NODE_PACKS` eingetragen (prüft `MiniMax H3 Audio Timeline Planner V2 [Eclipse]` und `Lora Stack apply [Eclipse]`), sodass das Pack direkt unter **Modelle → Nodes** erkannt und per 1-Klick installiert/aktualisiert werden kann.
 
+<details>
+<summary>Ältere Releases (v1.21 – v4.68)</summary>
+
 * **v4.68:**
   * **Fix — Passender Custom-Node-Pack-Hinweis bei ComfyUI-`missing_node_type`-Fehlern (`modules/video_comfy.py`):** `_format_http_error()` ordnet fehlende Nodes nun dem tatsächlichen Repository zu (`[Eclipse]` → `ComfyUI_Eclipse`, `VHS_` → `ComfyUI-VideoHelperSuite`, `PlatosKey` → `ComfyUI-H3-Text-Encoders`, `BExplains`/`RefPack` → `ComfyUI-RefPacks`, `Plenio` → `Plenio-Music-Production-System`, `OBVPM`/`H3Timeline` → `comfyui-obvpm-timeline`, `NGH3`/`NGContext` → `ComfyUI-MiniMaxH3-Director`) und nutzt sonst einen neutralen Hinweis statt pauschal `ComfyUI-MiniMaxH3-Director` zu nennen.
-
-<details>
-<summary>Ältere Releases (v1.21 – v4.67)</summary>
 
 * **v4.67 (Zusammenfassung seit v4.63: v4.64 – v4.67):**
   * **VideoMaker — Projektweite BExplains RefPacks & `<Character n>`-Chips im Storyboard Director (`web/index.html`, `web/video_module.js`, `modules/video_maker.py`, `modules/video_comfy.py`):** Einklappbares projektweites **RefPacks**-Panel und klickbare `<Character n>`- / Rollen-Chips direkt unter jedem Szenen-Prompt im Storyboard Director ergänzt (gespeichert im UI-State & in `.tav.json`-Projektdateien). Aktive RefPacks funktionieren nun im **Einzelszenen-Render**, im **kompletten Storyboard-Render** und in der **OBVPM-Latent-Kette** (inkl. automatischer Tag-Filterung pro Szene, sodass RefPacks ohne Tag im Prompt übersprungen werden).
