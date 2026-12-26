@@ -2,6 +2,20 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.77] – 2026-12-26
+### VideoMaker — Clearer Master Audio Label, Dedicated Help Box & Full DE/EN Parity
+- **Clearer Master Audio Final-Track Label & Tooltips (`web/index.html`, `web/video_module.js`):**
+  - Renamed `Original-Audio am Ende unter das Video legen` / `Mux original audio onto final video` to **„Nach dem Rendern Original-Audio als Filmton setzen (ersetzt Szenen-Ton)“** / **„Set original audio as final track after rendering (replaces scene audio)“** to avoid confusion about audio being appended to the end of a film.
+  - Added clear bilingual tooltips clarifying that enabling the option replaces generated per-scene audio across the entire film length after rendering, and should be unchecked to keep per-scene spoken dialogue.
+  - Updated the audio-override hint text in `updateObvpmAudioUi()` to accurately note that final master audio replacement is skipped automatically in OBVPM mode.
+- **Dedicated Master Audio Help & Updated Storyboard Help (`web/index.html`, `web/video_module.js`):**
+  - Added a `?` help button and collapsible **`helpSbMasterAudio`** (`sbHelpMasterAudioHtml`, DE/EN) inside the Master Audio card covering auto-slicing, start offset, final track replacement vs. per-scene dialogue, scene audio overrides, and vocal isolation.
+  - Updated `sbHelpMusicStyleHtml` (clarifying the difference from Master Audio), `sbHelpObvpmHtml` (matching current OBVPM checkboxes instead of the removed 4-Step Turbo checkbox), `sbHelpScenesHtml` (adding per-scene audio lipsync bullet), and localized remaining English terms in German `longHelpRefPacksHtml`.
+- **Complete VideoMaker DE/EN I18N Parity (`web/index.html`, `web/video_module.js`):**
+  - Added missing `resFormatHelpTitle` and `resFormatHelpHtml` entries in both DE and EN.
+  - Replaced hardcoded tooltips/labels across the VideoMaker sidebar (CRF, sol-attn patches, Plato's Key dropdown/buttons, column resizer), Master Audio card, H3 Scene Manager (`Overlap`, `+ New`), and OBVPM bar (`Overlap`, `Reuse Scene 1 image`, `Net durations`, `Refresh`) with synchronized DE/EN strings.
+  - Wired `window._vmApplyObvpmI18n` and Plato's Key label updates into `applyI18n()` so every language switch updates all panels consistently.
+
 ## [v4.76] – 2026-12-26
 ### VideoMaker — Portable H3 Scene Manager Metadata Mirroring & Auto-Discovery
 - **Project Folder Metadata Sync (`modules/video_maker.py`):**

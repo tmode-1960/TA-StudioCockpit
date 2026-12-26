@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>thomo.ART StudioCockpit v4.76 (FLEXMOD Edition)</title>
+  <title>thomo.ART StudioCockpit v4.77 (FLEXMOD Edition)</title>
   <link rel="icon" type="image/png" href="/logo.png?v=1.45">
   <link rel="icon" href="/favicon.ico?v=1.45">
   <script>
@@ -1641,17 +1641,17 @@
       </div>
       <div class="field" style="margin-top:6px;">
         <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
-          <span style="font-size:11px; color:var(--mute);" data-video-i18n="videoCrfLabel" title="H.264-Kompression: kleiner = schärfer &amp; größere Datei, größer = stärker komprimiert">Video-Qualität (CRF)</span>
+          <span style="font-size:11px; color:var(--mute);" data-video-i18n="videoCrfLabel" data-video-i18n-title="videoCrfLabelTip" title="H.264-Kompression: kleiner = schärfer &amp; größere Datei, größer = stärker komprimiert">Video-Qualität (CRF)</span>
           <span class="value-badge" id="vm_videoCrfVal" style="font-size:10px;">16</span>
         </div>
-        <input type="range" id="vm_videoCrf" min="12" max="24" step="1" value="16" style="width:100%;" title="12–15: sehr scharf (hohe Bitrate) · 16: empfohlen · 19+: kleiner, weicher">
+        <input type="range" id="vm_videoCrf" min="12" max="24" step="1" value="16" style="width:100%;" data-video-i18n-title="videoCrfSliderTip" title="12–15: sehr scharf (hohe Bitrate) · 16: empfohlen · 19+: kleiner, weicher">
       </div>
       <div id="vm_h3MemPatchesBox" style="margin-top:8px; padding-top:8px; border-top:1px dashed var(--line); display:flex; flex-direction:column; gap:4px;">
-        <label class="check" title="ComfyUI-sol-attn: Chunked MLP activations (saves peak VRAM, works without Triton)">
+        <label class="check" data-video-i18n-title="h3ChunkFfnTip" title="ComfyUI-sol-attn: Chunked MLP activations (saves peak VRAM, works without Triton)">
           <input type="checkbox" id="vm_chkH3ChunkFfn">
           <span style="font-size:11px;" data-video-i18n="h3ChunkFfnLabel">H3 Chunk FeedForward (Peak-VRAM ↓)</span>
         </label>
-        <label class="check" title="ComfyUI-sol-attn: Fused AdaLN modulation (requires Triton runtime)">
+        <label class="check" data-video-i18n-title="h3FusedModTip" title="ComfyUI-sol-attn: Fused AdaLN modulation (requires Triton runtime)">
           <input type="checkbox" id="vm_chkH3FusedMod">
           <span style="font-size:11px;" data-video-i18n="h3FusedModLabel">H3 Fused Modulation (Triton)</span>
         </label>
@@ -1665,12 +1665,12 @@
             <span style="font-size:11px; opacity:0.9;">🔑 Plato's Key (H3 Opt-in)</span>
             <span class="value-badge" id="vm_platoKeyBadge" style="font-size:10px;">Aus</span>
           </div>
-          <select id="vm_selPlatoKey" title="Optional: Kleineren Text-Encoder (Qwen 3.5 / Gemma 4) per Plato's Key auf MiniMax H3 projizieren">
+          <select id="vm_selPlatoKey" data-video-i18n-title="platoKeySelectTip" title="Optional: Kleineren Text-Encoder (Qwen 3.5 / Gemma 4) per Plato's Key auf MiniMax H3 projizieren">
             <option value="">Aus (Standard 32B-Encoder)</option>
           </select>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
-            <button type="button" class="btn-action" id="vm_btnInstallPlatoH3" style="display:none; font-size:11px; padding:3px 8px;" title="Optionale Node ComfyUI-H3-Text-Encoders installieren">📥 Nodes installieren</button>
-            <button type="button" class="btn-action" id="vm_btnPlatoKeySettings" style="font-size:11px; padding:3px 8px;" title="Plato's Key .safetensors von Hugging Face herunterladen">⬇️ Keys laden</button>
+            <button type="button" class="btn-action" id="vm_btnInstallPlatoH3" style="display:none; font-size:11px; padding:3px 8px;" data-video-i18n="platoKeyInstallNodes" data-video-i18n-title="platoKeyInstallNodesTip" title="Optionale Node ComfyUI-H3-Text-Encoders installieren">📥 Nodes installieren</button>
+            <button type="button" class="btn-action" id="vm_btnPlatoKeySettings" style="font-size:11px; padding:3px 8px;" data-video-i18n="platoKeyDownloadBtn" data-video-i18n-title="platoKeyDownloadTip" title="Plato's Key .safetensors von Hugging Face herunterladen">⬇️ Keys laden</button>
           </div>
         </div>
       </div>
@@ -1696,7 +1696,7 @@
     </div>
   </section>
 
-  <div class="col-resizer vm-col-resizer" id="vm_colResizer" title="Drag to resize · Double-click to reset" aria-label="Resize column"></div>
+  <div class="col-resizer vm-col-resizer" id="vm_colResizer" data-video-i18n-title="colResizerTip" title="Ziehen zum Ändern der Breite · Doppelklick zum Zurücksetzen" aria-label="Resize column"></div>
 
   <!-- Right Content Column -->
   <section class="col right">
@@ -1793,26 +1793,28 @@
           <div style="display:flex; align-items:center; gap:6px;">
             <button type="button" class="btn-mini" id="vm_btnSelectObvpmAudio" style="padding:3px 9px; font-size:11px;">📂 Audio wählen</button>
             <button type="button" class="btn-mini" id="vm_btnClearObvpmAudio" style="display:none; color:var(--danger); padding:3px 7px; font-size:11px;" title="Master-Audio entfernen">✕</button>
+            <button type="button" class="card-help-btn" data-help-target="helpSbMasterAudio" data-video-i18n-title="helpBtnTitle" title="Hilfe zu diesem Bereich ein-/ausblenden" aria-expanded="false" aria-controls="helpSbMasterAudio">?</button>
           </div>
         </div>
         <input type="file" id="vm_obvpmMasterAudioInput" accept="audio/*,.mp3,.wav,.flac,.ogg,.m4a" style="display:none;">
         <div id="vm_obvpmMasterAudioControls" style="display:none; align-items:center; gap:10px; flex-wrap:wrap;">
           <audio id="vm_obvpmMasterAudioPreview" controls style="flex:1; min-width:180px; height:30px;"></audio>
-          <label style="display:flex; align-items:center; gap:5px; font-size:11px; color:var(--mute);">
+          <label id="vm_obvpmAudioStartWrap" style="display:flex; align-items:center; gap:5px; font-size:11px; color:var(--mute);" title="Startzeit (in Sekunden) innerhalb der Master-Audiodatei.">
             <span id="vm_obvpmAudioStartLabel">Start (s):</span>
             <input type="number" id="vm_obvpmAudioStartInput" value="0" min="0" max="3600" step="0.5" style="width:62px; padding:3px 6px; font-size:11px; border-radius:6px; background:var(--bg); border:1px solid var(--line); color:var(--text);">
           </label>
-          <label style="display:flex; align-items:center; gap:5px; font-size:11px; color:var(--mute); cursor:pointer;">
+          <label id="vm_obvpmAudioReplaceFinalWrap" style="display:flex; align-items:center; gap:5px; font-size:11px; color:var(--mute); cursor:pointer;" title="Hängt nichts hinten an! Legt nach dem Rendern die originale Master-Audiospur über die gesamte Filmlänge und ersetzt dabei den generierten Ton der Einzelszenen.">
             <input type="checkbox" id="vm_obvpmAudioReplaceFinal" checked style="accent-color:var(--accent);">
-            <span id="vm_obvpmAudioReplaceFinalLabel">Original-Audio am Ende unter das Video legen</span>
+            <span id="vm_obvpmAudioReplaceFinalLabel">Nach dem Rendern Original-Audio als Filmton setzen (ersetzt Szenen-Ton)</span>
           </label>
-          <label style="display:flex; align-items:center; gap:5px; font-size:11px; color:var(--mute); cursor:pointer;" title="Isoliert Vocals via ComfyUI (MelBandRoFormer / Demucs) für klareres Lipsync; im finalen Video bleibt der volle Master-Track.">
+          <label id="vm_obvpmAudioIsolateVocalsWrap" style="display:flex; align-items:center; gap:5px; font-size:11px; color:var(--mute); cursor:pointer;" title="Isoliert Vocals via ComfyUI (MelBandRoFormer / Demucs) für klareres Lipsync; im finalen Video bleibt der volle Master-Track.">
             <input type="checkbox" id="vm_obvpmAudioIsolateVocals" style="accent-color:var(--accent);">
             <span id="vm_obvpmAudioIsolateVocalsLabel">🎤 Vocals isolieren (Lipsync-Guide)</span>
           </label>
         </div>
         <div id="vm_obvpmMasterAudioHint" style="display:none; font-size:10.5px; color:var(--mute);"></div>
       </div>
+      <div class="card-help-box" id="helpSbMasterAudio" hidden data-video-i18n-html="sbHelpMasterAudioHtml" style="margin:0 0 8px 0;"></div>
 
       <!-- 2. Projektweite BExplains RefPacks (Charakter, Outfit, Style) -->
       <details id="vm_storyboardRefPacksDetails" style="margin:6px 0 8px 0; background:var(--panel2); border:1px solid var(--line); border-radius:8px; padding:8px 12px;">
@@ -1870,7 +1872,7 @@
                 <option value="quality">Quality (20 Steps)</option>
               </select>
             </label>
-            <label style="display:flex; align-items:center; gap:4px; font-size:11px; color:var(--mute);" title="17k+5 Raster für ComfyUI-Minimax-H3-Continuation: 5, 22, 39, 56">
+            <label id="vm_h3ScOverlapWrap" style="display:flex; align-items:center; gap:4px; font-size:11px; color:var(--mute);" title="17k+5 Raster für ComfyUI-Minimax-H3-Continuation: 5, 22, 39, 56">
               <span id="vm_h3ScOverlapLabel">Overlap (fr):</span>
               <input type="number" id="vm_h3ScOverlap" value="22" min="0" max="73" step="1" style="width:48px; padding:2px 5px; font-size:11px; border-radius:5px; background:var(--bg); border:1px solid var(--line); color:var(--text);">
             </label>
@@ -1976,7 +1978,7 @@
               <span id="vm_obvpmProjectLabel">Projekt:</span>
               <input type="text" id="vm_obvpmProjectInput" placeholder="obvpm_film01" style="width:140px; padding:4px 8px; font-size:11.5px; border-radius:6px; background:var(--bg); border:1px solid var(--line); color:var(--text);">
             </label>
-            <label style="display:flex; align-items:center; gap:5px; font-size:11.5px; color:var(--mute);" title="39 Frames ≈ 1,6 s Overlap → 8 s ergeben ~6,4 s neues Material">
+            <label id="vm_obvpmOverlapWrap" style="display:flex; align-items:center; gap:5px; font-size:11.5px; color:var(--mute);" title="39 Frames ≈ 1,6 s Overlap → 8 s ergeben ~6,4 s neues Material">
               <span>Overlap:</span>
               <input type="number" id="vm_obvpmOverlapInput" value="39" min="5" max="97" step="1" style="width:58px; padding:4px 6px; font-size:11.5px; border-radius:6px; background:var(--bg); border:1px solid var(--line); color:var(--text);">
               <span id="vm_obvpmOverlapHint" style="font-size:11px; color:var(--mute);">fr (~1,6 s)</span>
@@ -1985,11 +1987,11 @@
               <input type="checkbox" id="vm_obvpmRandomSeed" style="accent-color:var(--accent);">
               <span id="vm_obvpmRandomSeedLabel">Zufalls-Seed pro Szene</span>
             </label>
-            <label style="display:flex; align-items:center; gap:5px; font-size:11.5px; color:var(--mute); cursor:pointer;" title="Wenn aus, laufen Extend-Szenen ohne eigenes Bild rein über das .mctx-Latent weiter (verhindert Rücksprünge zum Szene-1-Bild).">
+            <label id="vm_obvpmReuseScene1RefWrap" style="display:flex; align-items:center; gap:5px; font-size:11.5px; color:var(--mute); cursor:pointer;" title="Wenn aus, laufen Extend-Szenen ohne eigenes Bild rein über das .mctx-Latent weiter (verhindert Rücksprünge zum Szene-1-Bild).">
               <input type="checkbox" id="vm_obvpmReuseScene1Ref" style="accent-color:var(--accent);">
               <span id="vm_obvpmReuseScene1RefLabel">Szene-1-Bild in Extends wiederverwenden</span>
             </label>
-            <label style="display:flex; align-items:center; gap:5px; font-size:11.5px; color:var(--mute); cursor:pointer;" title="Szenen-Dauern als Netto-Dauer behandeln: ab Szene 2 wird der Overlap automatisch addiert (z. B. 5 × 6 s → 30 s Film).">
+            <label id="vm_obvpmNetDurationsWrap" style="display:flex; align-items:center; gap:5px; font-size:11.5px; color:var(--mute); cursor:pointer;" title="Szenen-Dauern als Netto-Dauer behandeln: ab Szene 2 wird der Overlap automatisch addiert (z. B. 5 × 6 s → 30 s Film).">
               <input type="checkbox" id="vm_obvpmNetDurations" style="accent-color:var(--accent);">
               <span id="vm_obvpmNetDurationsLabel">Netto-Dauer (Auto-Overlap)</span>
             </label>
@@ -5109,7 +5111,7 @@
   <!-- Toast Notification Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="/app.js?v=4.76"></script>
+  <script src="/app.js?v=4.77"></script>
   <script src="/gif_module.js?v=0.79"></script>
   <script src="/gallery_module.js?v=6"></script>
   <script src="/video_module.js?v=4.97"></script>

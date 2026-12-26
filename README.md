@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v4.76 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.77 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -200,6 +200,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v4.77:**
+  * **VideoMaker — Clearer Master Audio Label, Help & DE/EN Parity (`web/index.html`, `web/video_module.js`):** Renamed the Master Audio checkbox to **„Set original audio as final track after rendering (replaces scene audio)“** / **„Nach dem Rendern Original-Audio als Filmton setzen (ersetzt Szenen-Ton)“** with clear tooltips, added a collapsible **`?` Master Audio help box** (`sbHelpMasterAudioHtml`), refreshed Storyboard/OBVPM/RefPacks help texts, added the missing `resFormatHelpTitle` / `resFormatHelpHtml` keys, localized all remaining hardcoded tooltips/labels in the sidebar, Master Audio card, H3 Scene Manager, and OBVPM bar, and synced `applyObvpmI18n()` + Plato's Key defaults into `applyI18n()`.
+
 * **v4.76:**
   * **VideoMaker — Portable H3 Scene Manager Metadata & Auto-Discovery (`modules/video_maker.py`, `web/video_module.js`):** Mirrored `project_config.json` to `<Project Folder>\` and `scene_XXX.meta.json` to `<Project Folder>\latents\` (with automatic backfill for existing projects and path relocation if a folder is moved). `GET /api/video/h3_scenes/list` and `POST /api/video/h3_scenes/pick_folder` now automatically discover and import H3 scene chain projects from a selected `Project Folder` or loaded `.tav.json` file, and switching projects keeps `Project Folder` in sync.
 
@@ -214,11 +217,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v4.73:**
   * **Fix — Native Clipboard Paste Without Browser Permission Prompt (`server.py`, `web/gif_module.js`, `web/music/app.js`):** Added `POST /api/clipboard/read` using native Win32 `CF_UNICODETEXT` clipboard reading via `ctypes` and updated the right-click **Paste** handlers in both Studio and MusicMaker to use it first, eliminating WebView2/Chromium's clipboard permission prompt.
 
+<details>
+<summary>Older releases (v1.21 – v4.71)</summary>
+
 * **v4.71:**
   * **VideoMaker — Full Eclipse Lipsync Compatibility for `ComfyUI_Eclipse` v4.4.x+ (`modules/video_comfy.py`, `tests/test_lipsync_compat.py`):** Added `_patch_retired_eclipse_loaders()` to replace the 4 retired Eclipse loader/LoRA nodes (`Smart Model Loader`, `IO Checkpoint Loader`, `Lora Stack`, `Lora Stack apply`) with standard ComfyUI core nodes (`UNETLoader`, `LoraLoaderModelOnly`, `CLIPLoader`, `VAELoader`) when absent, keeping full Eclipse Lipsync and `PlatosKeyPatchCLIP` working on newer `tmode-1960/ComfyUI_Eclipse` releases without altering legacy setups. Covered by new unit tests in `tests/test_lipsync_compat.py`.
-
-<details>
-<summary>Older releases (v1.21 – v4.70)</summary>
 
 * **v4.70:**
   * **Fix — Lipsync Fallback for Retired `ComfyUI_Eclipse` Nodes (`modules/video_comfy.py`, `server.py`):** Checked all required Eclipse template nodes (`Smart Model Loader [Eclipse]`, `IO Checkpoint Loader [Eclipse]`, `Lora Stack [Eclipse]`, `Lora Stack apply [Eclipse]`) before using `minimaxH3Lipsync_v41.json`, falling back automatically to the **MiniMax H3 Director** Lipsync workflow on newer `tmode-1960/ComfyUI_Eclipse` versions (v4.4.x+), and removed the retired `Lora Stack apply [Eclipse]` from the `OPTIONAL_NODE_PACKS` check in **Models → Nodes**.

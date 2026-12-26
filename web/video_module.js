@@ -201,9 +201,10 @@ const I18N = {
     sbScenesSectionLabel: "Scene Cards & Controls",
     sbHelpAssistantHtml: "<p><strong>AI Storyboard Assistant</strong></p><ul><li>Enter a short story or video idea (in English or German) and choose how many scenes to draft (<code>3</code>, <code>5</code>, <code>8</code>, or <code>12</code>).</li><li><strong>Draft Storyboard Scenes:</strong> Uses your configured LLM engine (e.g. local Ollama / OpenRouter) to automatically generate scene titles, visual prompts, camera presets, and continuity.</li><li>You can edit, reorder, expand, or delete any drafted scene afterwards.</li></ul>",
     sbHelpControlsHtml: "<p><strong>Timeline &amp; Storyboard Controls</strong></p><ul><li><strong>Video Title:</strong> File name used for the exported full film.</li><li><strong>Save / Load Project:</strong> Exports or restores your entire storyboard (scenes, prompts, music style, frames) as a <code>.json</code> / <code>.tav</code> file.</li><li><strong>+ Add Scene / Reset Defaults / Clear All:</strong> Add blank scenes, reload demo scenes, or empty the timeline.</li><li><strong>Animatic Preview:</strong> Quickly stitches a rough preview from existing images/clips (works even while ComfyUI is offline).</li><li><strong>Stitch All:</strong> Combines all already-rendered scene clips into one final film via FFmpeg without re-rendering.</li><li><strong>Render Full Storyboard:</strong> Renders every scene in sequence via ComfyUI (MiniMax H3) and stitches the final film.</li></ul>",
-    sbHelpMusicStyleHtml: "<p><strong>Film Music Style / Atmosphere (H3)</strong></p><ul><li>Global soundtrack brief passed to MiniMax H3 so background music and ambience stay consistent across scenes.</li><li>Describe instruments, tempo (e.g. <code>80 bpm</code>), and mood (e.g. <em>slow acoustic guitar, warm ambient strings, cinematic</em>).</li><li>Keep this purely instrumental — put spoken lines into each scene's <strong>Dialogue</strong> field instead.</li></ul>",
-    sbHelpObvpmHtml: "<p><strong>Seamless Latent Chain (OBVPM Timeline)</strong></p><ul><li>Optional mode for smooth, continuous transitions between storyboard scenes by carrying latent context (<code>.mctx</code>) forward.</li><li><strong>Project:</strong> Folder/name used inside ComfyUI's output directory to store source clips and latent context for Resume/Export.</li><li><strong>Overlap (Frames):</strong> Frames shared with the previous scene (e.g. <code>39 fr ≈ 1.6 s</code> overlap → an <code>8 s</code> render yields <code>~6.4 s</code> of new footage).</li><li><strong>4-Step Turbo preferred / Random Seed per scene:</strong> Speed up generation or vary sampling seeds between shots.</li><li><strong>Resume &amp; Start Scene:</strong> Continue rendering an existing OBVPM chain from a specific scene number instead of starting from scratch.</li><li><strong>Export / Refresh:</strong> Stitch the finished chain or reload project status. Requires the optional OBVPM ComfyUI custom nodes.</li></ul>",
-    sbHelpScenesHtml: "<p><strong>Scene Cards &amp; Per-Scene Options</strong></p><ul><li><strong>Prompt:</strong> Visual action, environment, lighting, and motion for this shot.</li><li><strong>Subject / Character:</strong> Optional name or identifier to keep the main subject consistent (pairs with <code>&lt;Subject 1&gt;</code>).</li><li><strong>Dialogue:</strong> Optional spoken lines — automatically wrapped in protected H3 dialogue tags.</li><li><strong>Camera Preset:</strong> Quick camera movement (e.g. Slow Push-In, Subtle Orbit, Over-the-Shoulder, or Custom).</li><li><strong>Image Mode (I2V / Ref2V):</strong> Use start/end images literally as first/last frames (<code>I2V</code>) or uncropped as character/subject references (<code>Ref2V</code>).</li><li><strong>Frame Slots (✨ / 🎨 H3):</strong> Drag &amp; drop or browse images, analyze the start frame to generate a prompt (✨), or generate a fresh start image with H3 (🎨).</li><li><strong>Continue from previous scene:</strong> Automatically links the previous scene's final frame as this scene's start frame.</li><li><strong>Duration / Render / Retake:</strong> Set scene length (2–60s), render a single scene individually, or re-render an existing clip with a new seed (<strong>Retake</strong>).</li></ul>",
+    sbHelpMusicStyleHtml: "<p><strong>Film Music Style / Atmosphere (H3)</strong></p><ul><li>Global soundtrack brief passed to MiniMax H3 so background music and ambience stay consistent across scenes.</li><li>Describe instruments, tempo (e.g. <code>80 bpm</code>), and mood (e.g. <em>slow acoustic guitar, warm ambient strings, cinematic</em>).</li><li>Keep this purely instrumental — put spoken lines into each scene's <strong>Dialogue</strong> field instead.</li><li><strong>Difference from Master Audio:</strong> This text only guides H3's generated sound. To sync to an existing MP3/WAV song, use the <strong>Master audio</strong> card below.</li></ul>",
+    sbHelpMasterAudioHtml: "<p><strong>Master Audio (Multi-scene Lipsync / Music Video)</strong></p><ul><li>Upload a single continuous song or speech track (MP3, WAV, FLAC, OGG, M4A) that should run across multiple scenes.</li><li><strong>Auto-slicing:</strong> During rendering, the track is automatically sliced per scene via FFmpeg (including overlap offset) so characters lip-sync to the matching segment.</li><li><strong>Start (s):</strong> Offset in seconds where playback/slicing begins inside the master audio file.</li><li><strong>Set original audio as final track after rendering (replaces scene audio):</strong> Does <strong>NOT</strong> append audio to the end of the film! After all scenes finish rendering, FFmpeg places the clean original master audio track across the entire film length and <strong>replaces</strong> the generated scene audio. Keep this <strong>checked</strong> for music videos / continuous lipsync. <strong>Uncheck it</strong> (or leave Master Audio empty) if you want to keep spoken dialogue generated inside individual scenes.</li><li><strong>Scene audio override:</strong> In OBVPM mode, if at least one scene has its own per-scene audio file, final master audio replacement is skipped automatically so individual takes stay intact.</li><li><strong>Isolate vocals (lipsync guide):</strong> Separates vocals via ComfyUI (MelBandRoFormer / Demucs) for cleaner lipsync during generation while keeping the full master track as the final audio.</li></ul>",
+    sbHelpObvpmHtml: "<p><strong>Seamless Latent Chain (OBVPM Timeline)</strong></p><ul><li>Optional mode for smooth, continuous transitions between storyboard scenes by carrying latent context (<code>.mctx</code>) forward.</li><li><strong>Project:</strong> Folder/name used inside ComfyUI's output directory to store source clips and latent context for Resume/Export.</li><li><strong>Overlap (Frames):</strong> Frames shared with the previous scene (e.g. <code>39 fr ≈ 1.6 s</code> overlap → an <code>8 s</code> render yields <code>~6.4 s</code> of new footage).</li><li><strong>Random seed per scene:</strong> Vary sampling seeds between shots.</li><li><strong>Reuse Scene 1 image on extends:</strong> When off, extend scenes without their own image continue purely via the <code>.mctx</code> latent (prevents snapping back to Scene 1's image).</li><li><strong>Net durations (auto overlap):</strong> Treats scene durations as net new footage and automatically adds the overlap from Scene 2 onward (e.g. <code>5 × 6 s → 30 s</code> film).</li><li><strong>Resume &amp; Start Scene:</strong> Continue rendering an existing OBVPM chain from a specific scene number instead of starting from scratch.</li><li><strong>Export / Refresh:</strong> Stitch the finished chain or reload project status. Requires the optional OBVPM ComfyUI custom nodes.</li></ul>",
+    sbHelpScenesHtml: "<p><strong>Scene Cards &amp; Per-Scene Options</strong></p><ul><li><strong>Prompt:</strong> Visual action, environment, lighting, and motion for this shot.</li><li><strong>Subject / Character:</strong> Optional name or identifier to keep the main subject consistent (pairs with <code>&lt;Subject 1&gt;</code>).</li><li><strong>Dialogue:</strong> Optional spoken lines — automatically wrapped in protected H3 dialogue tags.</li><li><strong>Scene Audio (Lipsync):</strong> Optional audio file for just this scene (overrides Master Audio for this shot).</li><li><strong>Camera Preset:</strong> Quick camera movement (e.g. Slow Push-In, Subtle Orbit, Over-the-Shoulder, or Custom).</li><li><strong>Image Mode (I2V / Ref2V):</strong> Use start/end images literally as first/last frames (<code>I2V</code>) or uncropped as character/subject references (<code>Ref2V</code>).</li><li><strong>Frame Slots (✨ / 🎨 H3):</strong> Drag &amp; drop or browse images, analyze the start frame to generate a prompt (✨), or generate a fresh start image with H3 (🎨).</li><li><strong>Continue from previous scene:</strong> Automatically links the previous scene's final frame as this scene's start frame.</li><li><strong>Duration / Render / Retake:</strong> Set scene length (2–60s), render a single scene individually, or re-render an existing clip with a new seed (<strong>Retake</strong>).</li></ul>",
     btnSelectLongAudio: "📁 Choose Audio Track",
     turboModeLabel: "Sampling / Steps",
     turboMode8Steps: "⚡ Turbo (8 Steps — LoRA)",
@@ -259,6 +260,18 @@ const I18N = {
     btnRunRetake: "🎬 Re-render Range (Retake)",
     turboMode20Steps: "🎬 Standard (20 Steps — Quality)",
     videoCrfLabel: "Video Quality (CRF)",
+    videoCrfLabelTip: "H.264 compression: lower = sharper & larger file, higher = stronger compression",
+    videoCrfSliderTip: "12–15: very sharp (high bitrate) · 16: recommended · 19+: smaller, softer",
+    h3ChunkFfnTip: "ComfyUI-sol-attn: Chunked MLP activations (saves peak VRAM, works without Triton)",
+    h3FusedModTip: "ComfyUI-sol-attn: Fused AdaLN modulation (requires Triton runtime)",
+    platoKeySelectTip: "Optional: Project a smaller text encoder (Qwen 3.5 / Gemma 4) onto MiniMax H3 via Plato's Key",
+    platoKeyInstallNodes: "📥 Install nodes",
+    platoKeyInstallNodesTip: "Install optional ComfyUI-H3-Text-Encoders custom node",
+    platoKeyDownloadBtn: "⬇️ Download keys",
+    platoKeyDownloadTip: "Download Plato's Key .safetensors files from Hugging Face",
+    colResizerTip: "Drag to resize · Double-click to reset",
+    resFormatHelpTitle: "Resolution & Format Settings",
+    resFormatHelpHtml: "<p><strong>Resolution &amp; Format</strong></p><ul><li><strong>Profile / VRAM:</strong> Presets tuned for your GPU memory (Eco, Balanced, Ultra).</li><li><strong>Resolution:</strong> Native render resolution in 16:9 landscape, 9:16 portrait, or 1:1 square.</li><li><strong>Auto-Upscale:</strong> Optional post-render upscale to 1080p, 2K, or 4K via FFmpeg, RelayVSR, or SeedVR2.</li><li><strong>Film LUT:</strong> Optional color grading look applied during export.</li><li><strong>Sampling / Steps:</strong> Switch between fast Turbo modes (4–8 steps) and 20-step Quality mode.</li><li><strong>CRF:</strong> Lower = sharper &amp; larger file (16 recommended).</li></ul>",
     modeMorph: "🌀 Morph & Transform",
     tabMorph: "🌀 Morph & Transform",
     morphTitle: "🌀 Morph & Transformation",
@@ -669,7 +682,7 @@ const I18N = {
     longRefPacksHeading: "🧩 RefPacks (Optional — Charakter, Outfit, Style)",
     sbRefPacksHeading: "🧩 RefPacks (Projektweit — Charakter, Outfit, Style)",
     sbHelpRefPacksHtml: "<p><strong>Projektweite RefPacks (Storyboard Director)</strong></p><ul><li>Lade gespeicherte <code>.safetensors</code>-Referenzen (z. B. mehrere Charaktere, Outfits, Styles) einmal zentral für das gesamte Storyboard.</li><li>Klicke direkt unter dem Prompt einer Szene auf einen <code>&lt;Character n&gt;</code>-Chip, um das Tag an der Cursorposition einzufügen.</li><li>Wenn aktiv, werden die RefPacks beim <strong>Einzelszenen-Render</strong>, beim <strong>kompletten Storyboard-Render</strong> (rendert jede Szene einzeln mit RefPacks und fügt sie zusammen) sowie in der <strong>OBVPM-Latent-Kette</strong> übergeben.</li><li>Solange <em>inaktiv</em>, läuft unverändert der Standard-<code>NGH3Director</code>-Storyboard-Workflow.</li></ul>",
-    longHelpRefPacksHtml: "<p><strong>RefPacks (Optionale wiederverwendbare Referenzen)</strong></p><ul><li>Gespeicherte <code>.safetensors</code>-Referenzen, um denselben <strong>Charakter</strong>, dasselbe <strong>Outfit</strong> oder einen <strong>Style</strong> über mehrere Clips hinweg ohne erneuten Bild-Upload wiederzuverwenden.</li><li><strong>Create from Start Frame:</strong> Namen eingeben und das aktuelle Startbild als neues RefPack speichern.</li><li><strong>+ Add:</strong> Gespeichertes Pack wählen und Rolle zuweisen (z. B. <code>Character</code>, <code>Outfit</code>, <code>Style</code>).</li><li>Komplett optional — solange <em>inactive</em> steht, läuft der Standard-Workflow. Benötigt die optionalen ComfyUI-Custom-Nodes <code>BExplains_RefPacks</code> und <code>BExplains_H3_RefPacks</code>.</li></ul>",
+    longHelpRefPacksHtml: "<p><strong>RefPacks (Optionale wiederverwendbare Referenzen)</strong></p><ul><li>Gespeicherte <code>.safetensors</code>-Referenzen, um denselben <strong>Charakter</strong>, dasselbe <strong>Outfit</strong> oder einen <strong>Style</strong> über mehrere Clips hinweg ohne erneuten Bild-Upload wiederzuverwenden.</li><li><strong>Aus Startbild erstellen:</strong> Namen eingeben und das aktuelle Startbild als neues RefPack speichern.</li><li><strong>+ Hinzufügen:</strong> Gespeichertes Pack wählen und Rolle zuweisen (z. B. <code>Character</code>, <code>Outfit</code>, <code>Style</code>).</li><li>Komplett optional — solange <em>inaktiv</em>, läuft der Standard-Workflow. Benötigt die optionalen ComfyUI-Custom-Nodes <code>BExplains_RefPacks</code> und <code>BExplains_H3_RefPacks</code>.</li></ul>",
     quickAudioModeAuto: "✨ Auto Sound (Soundscape)",
     quickAudioModeHintAuto: "Wählt vollautomatisch eine passende Klangatmosphäre anhand deines Prompts und mischt sie per FFmpeg unter.",
     quickAudioModeHintBgm: "Lade einen Track (MP3, WAV, FLAC) hoch. Er wird nach dem Render per FFmpeg mit Startzeit &amp; Lautstärke untergelegt.",
@@ -680,9 +693,10 @@ const I18N = {
     sbScenesSectionLabel: "Szenen-Karten & Optionen",
     sbHelpAssistantHtml: "<p><strong>KI-Storyboard-Assistent</strong></p><ul><li>Gib eine kurze Film- oder Videoidee ein und wähle die gewünschte Szenenanzahl (<code>3</code>, <code>5</code>, <code>8</code> oder <code>12</code>).</li><li><strong>Szenen automatisch entwerfen:</strong> Nutzt deine konfigurierte LLM-Engine (z. B. lokales Ollama / OpenRouter), um Szenentitel, visuelle Prompts, Kamera-Presets und Anschlüsse automatisch zu erstellen.</li><li>Alle entworfenen Szenen lassen sich anschließend frei bearbeiten, ergänzen oder löschen.</li></ul>",
     sbHelpControlsHtml: "<p><strong>Szenen-Ablauf &amp; Steuerleiste</strong></p><ul><li><strong>Videotitel:</strong> Dateiname für den exportierten Gesamtfilm.</li><li><strong>Projekt speichern / laden:</strong> Exportiert oder lädt das komplette Storyboard (Szenen, Prompts, Musikstil, Bilder) als <code>.json</code> / <code>.tav</code>-Datei.</li><li><strong>+ Neue Szene / Standard / Alle leeren:</strong> Leere Szene anfügen, Demo-Szenen wiederherstellen oder das Storyboard komplett leeren.</li><li><strong>Animatic-Vorschau:</strong> Baut schnell eine grobe Vorschau aus vorhandenen Bildern/Clips (funktioniert auch wenn ComfyUI offline ist).</li><li><strong>Alle zusammenfügen (Stitch):</strong> Fügt alle bereits gerenderten Szenen per FFmpeg zu einem Gesamtfilm zusammen — ohne Neu-Rendering.</li><li><strong>Storyboard KI-Rendern:</strong> Rendert alle Szenen nacheinander über ComfyUI (MiniMax H3) und schneidet den fertigen Film zusammen.</li></ul>",
-    sbHelpMusicStyleHtml: "<p><strong>Filmmusik-Stil / Atmosphäre (H3)</strong></p><ul><li>Globaler Soundtrack-Hinweis für MiniMax H3, damit Musik und Klangatmosphäre über alle Szenen hinweg zusammenpassen.</li><li>Beschreibe Instrumente, Tempo (z. B. <code>80 bpm</code>) und Stimmung (z. B. <em>sanfte Akustikgitarre, warme Streicher, filmisch-emotional</em>).</li><li>Am besten rein instrumental halten — gesprochener Text gehört in das <strong>Dialog</strong>-Feld der jeweiligen Szene.</li></ul>",
-    sbHelpObvpmHtml: "<p><strong>Nahtlose Latent-Kette (OBVPM Timeline)</strong></p><ul><li>Optionaler Modus für flüssige, nahtlose Übergänge zwischen Storyboard-Szenen, indem der Latent-Kontext (<code>.mctx</code>) weitergegeben wird.</li><li><strong>Projekt:</strong> Ordner-/Projektname im ComfyUI-Output, in dem Quell-Clips und Latent-Kontext für Resume/Export gespeichert werden.</li><li><strong>Overlap (Frames):</strong> Überlappung zur vorherigen Szene (z. B. <code>39 fr ≈ 1,6 s</code> Overlap → <code>8 s</code> Render ergeben <code>~6,4 s</code> neues Material).</li><li><strong>4-Step Turbo bevorzugt / Zufalls-Seed:</strong> Renderzeit beschleunigen oder zwischen den Szenen variierende Seeds verwenden.</li><li><strong>Fortsetzen (Resume) &amp; ab Szene:</strong> Setzt eine bestehende OBVPM-Kette ab einer bestimmten Szene fort, statt von vorn zu starten.</li><li><strong>Export / ↻:</strong> Exportiert die fertige Kette oder aktualisiert Status &amp; Projekte. Benötigt die optionalen OBVPM-ComfyUI-Custom-Nodes.</li></ul>",
-    sbHelpScenesHtml: "<p><strong>Szenen-Karten &amp; Einzeloptionen</strong></p><ul><li><strong>Prompt:</strong> Bildinhalt, Handlung, Licht und Bewegung für genau diese Szene.</li><li><strong>Subjekt / Charakter:</strong> Optionaler Name zur Wiedererkennung der Hauptfigur (passend zu <code>&lt;Subject 1&gt;</code>).</li><li><strong>Dialog:</strong> Optionaler gesprochener Text — wird automatisch in geschützte H3-Dialog-Tags verpackt.</li><li><strong>Kamera-Preset:</strong> Vordefinierte Kamerafahrt (z. B. Slow Push-In, Subtle Orbit, Over-the-Shoulder oder Custom).</li><li><strong>Bildmodus (I2V / Ref2V):</strong> Start-/Endbilder direkt als erstes/letztes Einzelbild nutzen (<code>I2V</code>) oder unbeschnitten als Charakter-/Motiv-Referenz (<code>Ref2V</code>).</li><li><strong>Bild-Slots (✨ / 🎨 H3):</strong> Bilder per Drag &amp; Drop oder Datei-Dialog wählen, Startbild per KI analysieren (✨) oder ein neues Startbild per H3 generieren (🎨).</li><li><strong>Nahtlos an vorherige Szene anknüpfen:</strong> Übernimmt automatisch das letzte Bild der vorherigen Szene als Startbild.</li><li><strong>Dauer / Rendern / Retake:</strong> Szenenlänge (2–60s) festlegen, eine einzelne Szene separat rendern oder einen vorhandenen Clip mit neuem Seed neu erzeugen (<strong>Retake</strong>).</li></ul>",
+    sbHelpMusicStyleHtml: "<p><strong>Filmmusik-Stil / Atmosphäre (H3)</strong></p><ul><li>Globaler Soundtrack-Hinweis für MiniMax H3, damit Musik und Klangatmosphäre über alle Szenen hinweg zusammenpassen.</li><li>Beschreibe Instrumente, Tempo (z. B. <code>80 bpm</code>) und Stimmung (z. B. <em>sanfte Akustikgitarre, warme Streicher, filmisch-emotional</em>).</li><li>Am besten rein instrumental halten — gesprochener Text gehört in das <strong>Dialog</strong>-Feld der jeweiligen Szene.</li><li><strong>Unterschied zu Master-Audio:</strong> Dieses Feld beschreibt nur den von H3 erzeugten Klang. Für eine vorhandene MP3/WAV-Datei nutze die Karte <strong>Master-Audio</strong> darunter.</li></ul>",
+    sbHelpMasterAudioHtml: "<p><strong>Master-Audio (Multi-Szene-Lipsync / Musikvideo)</strong></p><ul><li>Lade einen durchgehenden Song oder eine Sprachaufnahme (MP3, WAV, FLAC, OGG, M4A) hoch, die über mehrere Szenen hinweg laufen soll.</li><li><strong>Auto-Slicing:</strong> Beim Rendern wird die Datei automatisch per FFmpeg pro Szene passend zugeschnitten (inkl. Overlap-Offset), damit die Lippenbewegung exakt zur jeweiligen Stelle passt.</li><li><strong>Start (s):</strong> Startpunkt in Sekunden innerhalb der Master-Audiodatei.</li><li><strong>Nach dem Rendern Original-Audio als Filmton setzen (ersetzt Szenen-Ton):</strong> Hängt <strong>NICHTS</strong> hinten an den Film an! Nach dem Rendern aller Szenen legt FFmpeg die saubere Original-Audiodatei über die gesamte Filmlänge und <strong>ersetzt</strong> den generierten Ton der Einzelszenen. Für Musikvideos / durchgängiges Lipsync <strong>aktiv lassen</strong>. Wenn du hingegen gesprochenen Dialog pro Szene behalten willst, den Haken <strong>entfernen</strong> (oder Master-Audio leer lassen).</li><li><strong>Szenen-Audio-Override:</strong> Im OBVPM-Modus wird die Ersetzung nach dem Rendern automatisch übersprungen, sobald mindestens eine Szene ein eigenes Szenen-Audio hat, damit einzelne Takes erhalten bleiben.</li><li><strong>Vocals isolieren (Lipsync-Guide):</strong> Isoliert den Gesang/die Stimme via ComfyUI (MelBandRoFormer / Demucs) für klareres Lipsync während der Generierung; im fertigen Video bleibt der volle Master-Track.</li></ul>",
+    sbHelpObvpmHtml: "<p><strong>Nahtlose Latent-Kette (OBVPM Timeline)</strong></p><ul><li>Optionaler Modus für flüssige, nahtlose Übergänge zwischen Storyboard-Szenen, indem der Latent-Kontext (<code>.mctx</code>) weitergegeben wird.</li><li><strong>Projekt:</strong> Ordner-/Projektname im ComfyUI-Output, in dem Quell-Clips und Latent-Kontext für Resume/Export gespeichert werden.</li><li><strong>Overlap (Frames):</strong> Überlappung zur vorherigen Szene (z. B. <code>39 fr ≈ 1,6 s</code> Overlap → <code>8 s</code> Render ergeben <code>~6,4 s</code> neues Material).</li><li><strong>Zufalls-Seed pro Szene:</strong> Variierende Seeds zwischen den Szenen verwenden.</li><li><strong>Szene-1-Bild in Extends wiederverwenden:</strong> Wenn deaktiviert, laufen Extend-Szenen ohne eigenes Bild rein über das <code>.mctx</code>-Latent weiter (verhindert Rücksprünge zum Szene-1-Bild).</li><li><strong>Netto-Dauer (Auto-Overlap):</strong> Behandelt Szenen-Dauern als netto neues Material und addiert den Overlap ab Szene 2 automatisch (z. B. <code>5 × 6 s → 30 s</code> Film).</li><li><strong>Fortsetzen (Resume) &amp; ab Szene:</strong> Setzt eine bestehende OBVPM-Kette ab einer bestimmten Szene fort, statt von vorn zu starten.</li><li><strong>Export / ↻:</strong> Exportiert die fertige Kette oder aktualisiert Status &amp; Projekte. Benötigt die optionalen OBVPM-ComfyUI-Custom-Nodes.</li></ul>",
+    sbHelpScenesHtml: "<p><strong>Szenen-Karten &amp; Einzeloptionen</strong></p><ul><li><strong>Prompt:</strong> Bildinhalt, Handlung, Licht und Bewegung für genau diese Szene.</li><li><strong>Subjekt / Charakter:</strong> Optionaler Name zur Wiedererkennung der Hauptfigur (passend zu <code>&lt;Subject 1&gt;</code>).</li><li><strong>Dialog:</strong> Optionaler gesprochener Text — wird automatisch in geschützte H3-Dialog-Tags verpackt.</li><li><strong>Szenen-Audio (Lipsync):</strong> Optionale Audiodatei nur für diese Szene (überschreibt Master-Audio für diesen Shot).</li><li><strong>Kamera-Preset:</strong> Vordefinierte Kamerafahrt (z. B. Slow Push-In, Subtle Orbit, Over-the-Shoulder oder Custom).</li><li><strong>Bildmodus (I2V / Ref2V):</strong> Start-/Endbilder direkt als erstes/letztes Einzelbild nutzen (<code>I2V</code>) oder unbeschnitten als Charakter-/Motiv-Referenz (<code>Ref2V</code>).</li><li><strong>Bild-Slots (✨ / 🎨 H3):</strong> Bilder per Drag &amp; Drop oder Datei-Dialog wählen, Startbild per KI analysieren (✨) oder ein neues Startbild per H3 generieren (🎨).</li><li><strong>Nahtlos an vorherige Szene anknüpfen:</strong> Übernimmt automatisch das letzte Bild der vorherigen Szene als Startbild.</li><li><strong>Dauer / Rendern / Retake:</strong> Szenenlänge (2–60s) festlegen, eine einzelne Szene separat rendern oder einen vorhandenen Clip mit neuem Seed neu erzeugen (<strong>Retake</strong>).</li></ul>",
     btnSelectLongAudio: "📁 Audio-Track wählen",
     turboModeLabel: "Sampling / Steps",
     turboMode8Steps: "⚡ Turbo (8 Steps — LoRA)",
@@ -738,6 +752,18 @@ const I18N = {
     btnRunRetake: "🎬 Bereich neu rendern (Retake)",
     turboMode20Steps: "🎬 Standard (20 Steps — Qualität)",
     videoCrfLabel: "Video-Qualität (CRF)",
+    videoCrfLabelTip: "H.264-Kompression: kleiner = schärfer & größere Datei, größer = stärker komprimiert",
+    videoCrfSliderTip: "12–15: sehr scharf (hohe Bitrate) · 16: empfohlen · 19+: kleiner, weicher",
+    h3ChunkFfnTip: "ComfyUI-sol-attn: Chunked MLP-Aktivierungen (spart Peak-VRAM, läuft ohne Triton)",
+    h3FusedModTip: "ComfyUI-sol-attn: Fused AdaLN-Modulation (benötigt Triton-Runtime)",
+    platoKeySelectTip: "Optional: Kleineren Text-Encoder (Qwen 3.5 / Gemma 4) per Plato's Key auf MiniMax H3 projizieren",
+    platoKeyInstallNodes: "📥 Nodes installieren",
+    platoKeyInstallNodesTip: "Optionale Node ComfyUI-H3-Text-Encoders installieren",
+    platoKeyDownloadBtn: "⬇️ Keys laden",
+    platoKeyDownloadTip: "Plato's Key .safetensors von Hugging Face herunterladen",
+    colResizerTip: "Ziehen zum Ändern der Breite · Doppelklick zum Zurücksetzen",
+    resFormatHelpTitle: "Auflösung & Format-Einstellungen",
+    resFormatHelpHtml: "<p><strong>Auflösung &amp; Format</strong></p><ul><li><strong>Profil / VRAM:</strong> Presets passend zu deinem Grafikspeicher (Eco, Balanced, Ultra).</li><li><strong>Auflösung:</strong> Native Render-Auflösung in 16:9 Querformat, 9:16 Hochformat oder 1:1 Quadrat.</li><li><strong>Auto-Upscale:</strong> Optionales Post-Render-Upscale auf 1080p, 2K oder 4K per FFmpeg, RelayVSR oder SeedVR2.</li><li><strong>Film-LUT:</strong> Optionaler Farblook beim Export.</li><li><strong>Sampling / Steps:</strong> Wechsel zwischen schnellen Turbo-Modi (4–8 Steps) und 20-Step-Qualität.</li><li><strong>CRF:</strong> Kleiner = schärfer &amp; größere Datei (16 empfohlen).</li></ul>",
     modeMorph: "🌀 Morph & Transform",
     tabMorph: "🌀 Morph & Transform",
     morphTitle: "🌀 Morph & Transformation",
@@ -1036,6 +1062,15 @@ function applyI18n() {
   if (typeof syncQuickAudioModeUI === "function") {
     syncQuickAudioModeUI();
   }
+  if (typeof window._vmApplyObvpmI18n === "function") {
+    window._vmApplyObvpmI18n();
+  }
+  if (typeof updateVmPlatoKeyBadge === "function") {
+    const pkSel = vmGetEl("selPlatoKey");
+    const pkFirst = pkSel?.querySelector('option[value=""]');
+    if (pkFirst) pkFirst.textContent = currentLang === "en" ? "Off (default 32B encoder)" : "Aus (Standard 32B-Encoder)";
+    updateVmPlatoKeyBadge();
+  }
 }
 
 
@@ -1086,7 +1121,8 @@ function applyVmPlatoKeysData(data) {
   if (!sel) return;
   const target = sel.dataset.pendingValue ?? sel.value ?? "";
   const h3Keys = Array.isArray(data.h3_keys) ? data.h3_keys : [];
-  sel.innerHTML = '<option value="">Aus (Standard 32B-Encoder)</option>';
+  const offLabel = currentLang === "en" ? "Off (default 32B encoder)" : "Aus (Standard 32B-Encoder)";
+  sel.innerHTML = `<option value="">${offLabel}</option>`;
   if (h3Keys.length > 0) {
     const grp = document.createElement("optgroup");
     grp.label = "MiniMax H3 (ComfyUI-H3-Text-Encoders)";
@@ -1102,7 +1138,7 @@ function applyVmPlatoKeysData(data) {
   if (target && !Array.from(sel.options).some((o) => o.value === target)) {
     const opt = document.createElement("option");
     opt.value = target;
-    opt.textContent = `${target} (nicht gefunden)`;
+    opt.textContent = currentLang === "en" ? `${target} (not found)` : `${target} (nicht gefunden)`;
     opt.selected = true;
     sel.appendChild(opt);
   }
@@ -7816,6 +7852,7 @@ async function renderMorphClip() {
   function applyObvpmI18n() {
     const de = currentLang !== "en";
     const setTxt = (id, text) => { const el = vmGetEl(id); if (el) el.textContent = text; };
+    const setTitle = (id, text) => { const el = vmGetEl(id); if (el) el.title = text; };
     setTxt("obvpmToggleLabel", de ? "🔗 Nahtlose Latent-Kette (OBVPM Timeline)" : "🔗 Seamless Latent Chain (OBVPM Timeline)");
     setTxt("obvpmProjectLabel", de ? "Projekt:" : "Project:");
     setTxt("obvpmRandomSeedLabel", de ? "Zufalls-Seed pro Szene" : "Random seed per scene");
@@ -7826,9 +7863,31 @@ async function renderMorphClip() {
     setTxt("obvpmMasterAudioLabel", de ? "🎵 Master-Audio (Multi-Szene-Lipsync / Musikvideo):" : "🎵 Master audio (Multi-scene Lipsync / Music Video):");
     setTxt("vm_btnSelectObvpmAudio", de ? "📂 Audio wählen" : "📂 Choose audio");
     setTxt("btnSelectObvpmAudio", de ? "📂 Audio wählen" : "📂 Choose audio");
+    setTitle("btnClearObvpmAudio", de ? "Master-Audio entfernen" : "Remove master audio");
     setTxt("obvpmAudioStartLabel", de ? "Start (s):" : "Start (s):");
-    setTxt("obvpmAudioReplaceFinalLabel", de ? "Original-Audio am Ende unter das Video legen" : "Mux original audio onto final video");
+    setTitle("obvpmAudioStartWrap", de
+      ? "Startzeit (in Sekunden) innerhalb der Master-Audiodatei."
+      : "Start offset (in seconds) inside the master audio file.");
+    setTxt("obvpmAudioReplaceFinalLabel", de
+      ? "Nach dem Rendern Original-Audio als Filmton setzen (ersetzt Szenen-Ton)"
+      : "Set original audio as final track after rendering (replaces scene audio)");
+    setTitle("obvpmAudioReplaceFinalWrap", de
+      ? "Hängt nichts hinten an! Legt nach dem Rendern die originale Master-Audiospur über die gesamte Filmlänge und ersetzt dabei den generierten Ton der Einzelszenen. Nur für Musikvideos / durchgängiges Lipsync aktiv lassen — bei gesprochenem Dialog pro Szene den Haken entfernen."
+      : "Does NOT append audio to the end! After rendering, places the original master audio track across the full film length and replaces the generated scene audio. Keep enabled only for music videos / continuous lipsync — uncheck to preserve per-scene dialogue.");
     setTxt("obvpmAudioIsolateVocalsLabel", de ? "🎤 Vocals isolieren (Lipsync-Guide)" : "🎤 Isolate vocals (lipsync guide)");
+    setTitle("obvpmAudioIsolateVocalsWrap", de
+      ? "Isoliert Vocals via ComfyUI (MelBandRoFormer / Demucs) für klareres Lipsync; im finalen Video bleibt der volle Master-Track."
+      : "Isolates vocals via ComfyUI (MelBandRoFormer / Demucs) for cleaner lipsync; the full master track is kept in the final video.");
+    setTitle("obvpmOverlapWrap", de
+      ? "39 Frames ≈ 1,6 s Overlap → 8 s ergeben ~6,4 s neues Material"
+      : "39 frames ≈ 1.6 s overlap → 8 s yields ~6.4 s of new footage");
+    setTitle("obvpmReuseScene1RefWrap", de
+      ? "Wenn aus, laufen Extend-Szenen ohne eigenes Bild rein über das .mctx-Latent weiter (verhindert Rücksprünge zum Szene-1-Bild)."
+      : "When off, extend scenes without their own image continue purely via the .mctx latent (prevents snapping back to Scene 1's image).");
+    setTitle("obvpmNetDurationsWrap", de
+      ? "Szenen-Dauern als Netto-Dauer behandeln: ab Szene 2 wird der Overlap automatisch addiert (z. B. 5 × 6 s → 30 s Film)."
+      : "Treat scene durations as net footage: from Scene 2 onward the overlap is added automatically (e.g. 5 × 6 s → 30 s film).");
+    setTitle("btnObvpmRefresh", de ? "Status & Projekte neu laden" : "Reload status & projects");
     if (typeof updateObvpmAudioUi === "function") updateObvpmAudioUi();
     if (typeof loadSavedLastRenderPill === "function") loadSavedLastRenderPill();
     if (typeof applyH3ScAndCompactI18n === "function") {
@@ -7838,6 +7897,7 @@ async function renderMorphClip() {
       ? "💡 Tipp: 8 s Extend liefert ~6,4 s neues Material (ideal für 11–16 Wörter Dialog). Für Multi-Szene-Lipsync / Gesang einfach hier Master-Audio oder pro Szene ‚Szenen-Audio (Lipsync)‘ nutzen — kein Wechsel ins Lipsync-Tab nötig. Quell-Clips & .mctx bleiben für Resume/Export im ComfyUI-Output erhalten."
       : "💡 Tip: An 8 s extend keeps ~6.4 s of new footage (fits 11–16 spoken words). For multi-scene lipsync / singing, just use Master audio or per-scene 'Scene audio (Lipsync)' right here — no need to switch to the Lipsync tab. Source clips & .mctx stay in ComfyUI output for resume/export.");
   }
+  window._vmApplyObvpmI18n = applyObvpmI18n;
 
   const obvpmEnabledEl = vmGetEl("obvpmEnabled");
   const obvpmOptsEl = vmGetEl("obvpmOptions");
@@ -8061,8 +8121,8 @@ async function renderMorphClip() {
         if (hasOverride) {
           hint.style.color = "#f59e0b";
           hint.textContent = de
-            ? "ℹ️ Mindestens eine Szene hat ein eigenes Audio-Override — Original-Audio-Mux am Ende wird automatisch übersprungen, damit einzelne Takes erhalten bleiben."
-            : "ℹ️ At least one scene has a custom audio override — final master audio mux will be skipped automatically to preserve per-scene takes.";
+            ? "ℹ️ Mindestens eine Szene hat ein eigenes Audio-Override — im OBVPM-Modus wird die Original-Audio-Ersetzung nach dem Rendern automatisch übersprungen, damit einzelne Takes erhalten bleiben."
+            : "ℹ️ At least one scene has a custom audio override — in OBVPM mode, final master audio replacement after rendering is skipped automatically to preserve per-scene takes.";
         } else {
           hint.style.color = "var(--mute)";
           hint.textContent = de
@@ -8900,11 +8960,17 @@ async function renderMorphClip() {
       : "🔗 H3 Scene Manager — Two-Pass (Pass 1 Draft → Pass 2 Latent Upscale)");
     setTxt("h3ScProjectLabel", en ? "Chain Project:" : "Ketten-Projekt:");
     setTxt("btnH3ScNewProject", en ? "+ New" : "+ Neu");
+    const newBtn = vmGetEl("btnH3ScNewProject");
+    if (newBtn) newBtn.title = en ? "Create new chain project" : "Neues Ketten-Projekt anlegen";
     const delBtn = vmGetEl("btnH3ScDeleteProject");
     if (delBtn) delBtn.title = en ? "Delete selected chain project" : "Ausgewähltes Ketten-Projekt löschen";
     setTxt("h3ScDraftResLabel", en ? "Draft Res:" : "Draft-Res:");
     setTxt("h3ScDraftTurboLabel", en ? "Steps:" : "Steps:");
     setTxt("h3ScOverlapLabel", en ? "Overlap (fr):" : "Overlap (fr):");
+    const scOvWrap = vmGetEl("h3ScOverlapWrap");
+    if (scOvWrap) scOvWrap.title = en
+      ? "17k+5 grid for ComfyUI-Minimax-H3-Continuation: 5, 22, 39, 56"
+      : "17k+5 Raster für ComfyUI-Minimax-H3-Continuation: 5, 22, 39, 56";
     setTxt("btnH3ScRefresh", en ? "🔄 Status" : "🔄 Status");
     const noticeTxt = vmGetEl("h3ScNodeNoticeText");
     if (noticeTxt) {
