@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>thomo.ART StudioCockpit v4.73 (FLEXMOD Edition)</title>
+  <title>thomo.ART StudioCockpit v4.75 (FLEXMOD Edition)</title>
   <link rel="icon" type="image/png" href="/logo.png?v=1.45">
   <link rel="icon" href="/favicon.ico?v=1.45">
   <script>
@@ -24,7 +24,7 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="/style.css?v=0.79">
+  <link rel="stylesheet" href="/style.css?v=0.81">
 </head>
 <body>
 
@@ -1217,16 +1217,15 @@
       </section>
 
       <!-- Generate & Cancel Action Buttons -->
-      <div class="generate-action-wrap" style="display: flex; flex-direction: column; gap: 6px; margin: 2px 0;">
+      <div class="generate-action-wrap render-action-wrap" style="margin: 2px 0;">
         <button class="btn-generate" id="btnGenerate">
           <div class="generate-progress-fill" id="btnProgressFill"></div>
           <span class="icon" id="btnGenerateIcon">🚀</span>
           <span id="btnGenerateText" data-i18n="btn_generate">BILD GENERIEREN</span>
         </button>
 
-        <button type="button" class="btn-cancel-gen" id="btnCancelGenerate" style="display: none;" title="Laufende Generierung in ComfyUI sofort abbrechen" data-i18n-title="btn_cancel_generate_title">
-          <span class="icon">🛑</span>
-          <span data-i18n="btn_cancel_generate">Aktion abbrechen</span>
+        <button type="button" class="btn-cancel-compact" id="btnCancelGenerate" disabled title="Laufende Generierung in ComfyUI sofort abbrechen" data-i18n-title="btn_cancel_generate_title" aria-label="Abbrechen">
+          <svg class="vm-cancel-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
         </button>
       </div>
 
@@ -1733,9 +1732,10 @@
       </div>
 
       <div class="storyboard-header" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:10px; flex-wrap:wrap;">
-        <div style="display:flex; align-items:center; gap:8px;">
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
           <h2 style="margin:0; white-space:nowrap;" data-video-i18n="storyboardTitle"></h2>
           <button type="button" class="card-help-btn" data-help-target="helpSbControls" data-video-i18n-title="helpBtnTitle" title="Hilfe zu diesem Bereich ein-/ausblenden" aria-expanded="false" aria-controls="helpSbControls">?</button>
+          <span id="vm_obvpmLastRenderBadge" style="display:none; font-size:11px; padding:2px 9px; border-radius:999px; border:1px solid rgba(167,139,250,0.35); background:rgba(167,139,250,0.10); color:var(--text); white-space:nowrap;"></span>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button class="secondary" id="vm_btnSaveProject" data-video-i18n="saveProject" data-video-i18n-title="saveProjectTip" title="Projekt als Datei speichern">💾 Projekt speichern</button>
@@ -1755,24 +1755,206 @@
         <input type="text" id="vm_storyboardTitleInput" data-video-i18n-placeholder="videoTitlePlaceholder" style="flex:1; padding:6px 10px; font-size:12px; border-radius:6px; background:var(--bg); border:1px solid var(--line); color:var(--text);" data-video-i18n-title="videoTitleTip" title="Videotitel / Name für die Filmdatei">
       </div>
 
-      <div class="generate-action-wrap vm-storyboard-action-wrap">
+      <div class="h3-storyboard-meta-bar" style="margin-bottom:8px; gap:6px;">
+        <span id="vm_h3ScProjectDirLabel" style="font-size:12px; color:var(--accent2); font-weight:600; white-space:nowrap;">📁 Project Folder:</span>
+        <input type="text" id="vm_h3ScProjectDir" oninput="state.h3ScProjectDir=this.value;" onchange="state.h3ScProjectDir=this.value;if(typeof saveUiState==='function')saveUiState();" placeholder="Optional — stores scenes/, drafts/, finals/ & latents/ here" style="flex:1; min-width:180px; padding:5px 10px; font-size:11.5px; border-radius:6px; background:var(--bg); border:1px solid var(--line); color:var(--text);">
+        <button type="button" class="btn-mini" id="vm_btnH3ScBrowseDir" onclick="browseH3ScProjectDir()" style="padding:4px 10px; font-size:11.5px; white-space:nowrap;">📂 Browse…</button>
+        <button type="button" class="btn-mini" id="vm_btnH3ScClearDir" onclick="clearH3ScProjectDir()" style="padding:4px 8px; font-size:11.5px; color:var(--danger); white-space:nowrap;" title="Reset to global output folder">✕</button>
+      </div>
+
+      <div class="generate-action-wrap vm-storyboard-action-wrap vm-render-action-wrap">
         <button type="button" class="btn-generate" id="vm_btnRenderAll">
           <div class="generate-progress-fill" id="vm_btnRenderAllFill"></div>
           <span id="vm_btnRenderAllText" data-video-i18n="renderAll"></span>
         </button>
-        <button type="button" class="btn-cancel-gen vm-btn-cancel-gen" id="vm_btnCancelStoryboard" style="display:none;" onclick="cancelActiveRender()" data-video-i18n-title="btnCancelRenderTip" title="Abbrechen">
-          <span class="icon">🛑</span>
-          <span data-video-i18n="btnCancelRender">✕ Abbrechen</span>
+        <button type="button" class="vm-btn-cancel-gen" id="vm_btnCancelStoryboard" disabled onclick="cancelActiveRender()" data-video-i18n-title="btnCancelRenderTip" title="Abbrechen" aria-label="Abbrechen">
+          <svg class="vm-cancel-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
         </button>
       </div>
 
       <div class="h3-storyboard-meta-bar">
         <span style="font-size:12px; color:var(--accent); font-weight:600; white-space:nowrap;" data-video-i18n="storyboardMusicStyleLabel"></span>
+        <select id="vm_storyboardAudioMode" style="padding:5px 8px; font-size:12px; border-radius:6px; background:var(--bg); border:1px solid var(--line); color:var(--text); max-width:190px;" data-video-i18n-title="storyboardAudioModeTip" title="Audio-Modus für das Storyboard">
+          <option value="native" data-video-i18n="longAudioModeNative">🎙️ Nativer H3-Ton</option>
+          <option value="mute" data-video-i18n="longAudioModeMute">🔇 Stumm / ohne Audio</option>
+        </select>
         <input type="text" id="vm_storyboardMusicStyleInput" data-video-i18n-placeholder="storyboardMusicStylePlaceholder" style="flex:1; padding:5px 10px; font-size:12px; border-radius:6px; background:var(--bg); border:1px solid var(--line); color:var(--text);">
         <button type="button" class="card-help-btn" data-help-target="helpSbMusicStyle" data-video-i18n-title="helpBtnTitle" title="Hilfe zu diesem Bereich ein-/ausblenden" aria-expanded="false" aria-controls="helpSbMusicStyle">?</button>
       </div>
       <div class="card-help-box" id="helpSbMusicStyle" hidden data-video-i18n-html="sbHelpMusicStyleHtml" style="margin:6px 0 0 0;"></div>
 
+      <!-- 1. Eigenständige Master-Audio-Karte (für H3 Scene Manager & OBVPM) -->
+      <div id="vm_masterAudioCard" style="margin:6px 0 8px 0; display:flex; flex-direction:column; gap:6px; padding:8px 12px; border-radius:8px; background:var(--panel2); border:1px solid var(--line);">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span id="vm_obvpmMasterAudioLabel" style="font-size:12px; font-weight:600; color:var(--accent);">🎵 Master-Audio (Multi-Szene-Lipsync / Musikvideo):</span>
+            <span id="vm_obvpmMasterAudioBadge" style="display:none; font-size:11px; padding:2px 8px; border-radius:12px; background:rgba(34,197,94,0.15); color:#4ade80; font-weight:600;"></span>
+          </div>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <button type="button" class="btn-mini" id="vm_btnSelectObvpmAudio" style="padding:3px 9px; font-size:11px;">📂 Audio wählen</button>
+            <button type="button" class="btn-mini" id="vm_btnClearObvpmAudio" style="display:none; color:var(--danger); padding:3px 7px; font-size:11px;" title="Master-Audio entfernen">✕</button>
+          </div>
+        </div>
+        <input type="file" id="vm_obvpmMasterAudioInput" accept="audio/*,.mp3,.wav,.flac,.ogg,.m4a" style="display:none;">
+        <div id="vm_obvpmMasterAudioControls" style="display:none; align-items:center; gap:10px; flex-wrap:wrap;">
+          <audio id="vm_obvpmMasterAudioPreview" controls style="flex:1; min-width:180px; height:30px;"></audio>
+          <label style="display:flex; align-items:center; gap:5px; font-size:11px; color:var(--mute);">
+            <span id="vm_obvpmAudioStartLabel">Start (s):</span>
+            <input type="number" id="vm_obvpmAudioStartInput" value="0" min="0" max="3600" step="0.5" style="width:62px; padding:3px 6px; font-size:11px; border-radius:6px; background:var(--bg); border:1px solid var(--line); color:var(--text);">
+          </label>
+          <label style="display:flex; align-items:center; gap:5px; font-size:11px; color:var(--mute); cursor:pointer;">
+            <input type="checkbox" id="vm_obvpmAudioReplaceFinal" checked style="accent-color:var(--accent);">
+            <span id="vm_obvpmAudioReplaceFinalLabel">Original-Audio am Ende unter das Video legen</span>
+          </label>
+          <label style="display:flex; align-items:center; gap:5px; font-size:11px; color:var(--mute); cursor:pointer;" title="Isoliert Vocals via ComfyUI (MelBandRoFormer / Demucs) für klareres Lipsync; im finalen Video bleibt der volle Master-Track.">
+            <input type="checkbox" id="vm_obvpmAudioIsolateVocals" style="accent-color:var(--accent);">
+            <span id="vm_obvpmAudioIsolateVocalsLabel">🎤 Vocals isolieren (Lipsync-Guide)</span>
+          </label>
+        </div>
+        <div id="vm_obvpmMasterAudioHint" style="display:none; font-size:10.5px; color:var(--mute);"></div>
+      </div>
+
+      <!-- 2. Projektweite BExplains RefPacks (Charakter, Outfit, Style) -->
+      <details id="vm_storyboardRefPacksDetails" style="margin:6px 0 8px 0; background:var(--panel2); border:1px solid var(--line); border-radius:8px; padding:8px 12px;">
+        <summary style="cursor:pointer; font-size:12px; font-weight:600; color:var(--accent); display:flex; align-items:center; justify-content:space-between; gap:8px;">
+          <span data-video-i18n="sbRefPacksHeading">🧩 RefPacks (Projektweit — Charakter, Outfit, Style)</span>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span id="vm_storyboardRefPacksCountBadge" style="font-size:11px; color:var(--mute); font-weight:400;"></span>
+            <button type="button" class="card-help-btn" data-help-target="helpStoryboardRefPacks" onclick="event.preventDefault();" data-video-i18n-title="helpBtnTitle" title="Hilfe zu diesem Bereich ein-/ausblenden" aria-expanded="false" aria-controls="helpStoryboardRefPacks">?</button>
+          </div>
+        </summary>
+        <div id="vm_storyboardRefPacksBody" style="margin-top:10px; padding-top:8px; border-top:1px solid rgba(255,255,255,0.06);"></div>
+        <div class="h3-chip-row" style="margin-top:8px; margin-bottom:0;">
+          <span id="vm_storyboardRefPackChips" class="h3-refpack-chips"></span>
+        </div>
+      </details>
+      <div class="card-help-box" id="helpStoryboardRefPacks" hidden data-video-i18n-html="sbHelpRefPacksHtml" style="margin:0 0 8px 0;"></div>
+
+      <!-- 3. H3 Per-Scene AV-Latent Two-Pass Chain (Draft -> Latent Upscale Finalize) & Lyrics-Timeline -->
+      <details id="vm_h3ContinuityPanel" ontoggle="if(this.open){if(typeof applyH3ScAndCompactI18n==='function')applyH3ScAndCompactI18n();if(typeof refreshH3ScProjectsDropdown==='function')refreshH3ScProjectsDropdown();}" style="margin:6px 0 8px 0; background:var(--panel2); border:1px solid var(--accent2); border-radius:8px; padding:8px 12px;">
+        <summary style="cursor:pointer; font-size:12px; font-weight:600; color:var(--accent2); display:flex; align-items:center; justify-content:space-between; gap:8px;">
+          <span style="display:flex; align-items:center; gap:7px;">
+            <input type="checkbox" id="vm_h3ScEnabled" onclick="event.stopPropagation();" onchange="if(typeof onH3ScEnabledChange==='function')onH3ScEnabledChange(this.checked);" style="accent-color:var(--accent2); cursor:pointer;">
+            <span id="vm_h3ScHeading">🔗 H3 Scene Manager — Two-Pass (Pass 1 Draft → Pass 2 Latent Upscale)</span>
+          </span>
+          <span id="vm_h3ScStatusBadge" style="font-size:11px; color:var(--mute); font-weight:400;"></span>
+        </summary>
+        <div style="margin-top:10px; padding-top:8px; border-top:1px solid rgba(255,255,255,0.06); display:flex; flex-direction:column; gap:10px;">
+          <div id="vm_h3ScNodeNotice" style="display:none; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; padding:6px 10px; border-radius:6px; background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.45); font-size:11px; color:#fcd34d;">
+            <span id="vm_h3ScNodeNoticeText">ℹ️ Nahtlose AV-Latent-Continuation verfügbar: <b>ComfyUI-Minimax-H3-Continuation</b> (MIT) ist nicht installiert — aktuell wird der Anchor-Fallback genutzt.</span>
+            <button type="button" class="btn-mini" id="vm_btnH3ScInstallNode" onclick="if(typeof window.openModelsManager==='function'){window.openModelsManager('nodes');}else{document.querySelector('.studio-nav-btn[data-module=&quot;models&quot;]')?.click();setTimeout(()=>document.querySelector('.mm-subtab-btn[data-mm-tab=&quot;nodes&quot;]')?.click(),60);}" style="padding:3px 9px; font-size:11px; background:rgba(245,158,11,0.22); border:1px solid rgba(245,158,11,0.55); color:#fef3c7; white-space:nowrap;">📦 In Modelle / Nodes installieren</button>
+          </div>
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <div style="display:flex; align-items:center; gap:5px; font-size:11.5px; color:var(--mute); flex-wrap:nowrap; white-space:nowrap;">
+              <span id="vm_h3ScProjectLabel" style="white-space:nowrap;">Chain Project:</span>
+              <select id="vm_h3ScProjectSelect" onchange="onH3ScProjectSelectChange()" style="width:185px; padding:3px 7px; font-size:11.5px; border-radius:6px; background:var(--bg); border:1px solid var(--line); color:var(--text);">
+                <option value="default">default</option>
+              </select>
+              <input type="text" id="vm_h3ScProjectInput" placeholder="the_frozen_ground" onkeydown="if(event.key==='Enter'){event.preventDefault();toggleH3ScNewProjectInput();}else if(event.key==='Escape'){this.value='';toggleH3ScNewProjectInput();}" style="display:none; width:185px; padding:3px 7px; font-size:11.5px; border-radius:6px; background:var(--bg); border:1px solid var(--accent); color:var(--text);">
+              <button type="button" class="btn-mini" id="vm_btnH3ScNewProject" onclick="toggleH3ScNewProjectInput()" style="padding:3px 8px; font-size:11px; white-space:nowrap;" title="Create new chain project">+ New</button>
+              <button type="button" class="btn-mini" id="vm_btnH3ScDeleteProject" onclick="deleteH3ScProject()" style="padding:3px 7px; font-size:11px; color:var(--danger); white-space:nowrap;" title="Delete selected chain project">🗑️</button>
+            </div>
+            <label style="display:flex; align-items:center; gap:4px; font-size:11px; color:var(--mute); white-space:nowrap;">
+              <span id="vm_h3ScDraftResLabel" style="white-space:nowrap;">Draft Res:</span>
+              <select id="vm_h3ScDraftRes" onchange="updateH3ScUpscaleLabels()" style="padding:3px 6px; font-size:11px; border-radius:5px; background:var(--bg); border:1px solid var(--line); color:var(--text);">
+                <option value="480p" selected>480p (832×480)</option>
+                <option value="544p">544p (960×544)</option>
+                <option value="720p">720p (1280×704)</option>
+              </select>
+            </label>
+            <label style="display:flex; align-items:center; gap:4px; font-size:11px; color:var(--mute); white-space:nowrap;">
+              <span id="vm_h3ScDraftTurboLabel" style="white-space:nowrap;">Steps:</span>
+              <select id="vm_h3ScDraftTurboMode" style="padding:3px 6px; font-size:11px; border-radius:5px; background:var(--bg); border:1px solid var(--line); color:var(--text);">
+                <option value="pdd_acc" selected>PDD Acc (8 Steps)</option>
+                <option value="turbo">Turbo (8 Steps LoRA)</option>
+                <option value="quality">Quality (20 Steps)</option>
+              </select>
+            </label>
+            <label style="display:flex; align-items:center; gap:4px; font-size:11px; color:var(--mute);" title="17k+5 Raster für ComfyUI-Minimax-H3-Continuation: 5, 22, 39, 56">
+              <span id="vm_h3ScOverlapLabel">Overlap (fr):</span>
+              <input type="number" id="vm_h3ScOverlap" value="22" min="0" max="73" step="1" style="width:48px; padding:2px 5px; font-size:11px; border-radius:5px; background:var(--bg); border:1px solid var(--line); color:var(--text);">
+            </label>
+            <button type="button" class="secondary" id="vm_btnH3ScRefresh" onclick="refreshH3SceneChainPanel(true)" style="padding:4px 9px; font-size:11px;">🔄 Status</button>
+          </div>
+
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:6px 8px; background:rgba(0,0,0,0.2); border-radius:6px;">
+            <button type="button" class="primary" id="vm_btnH3ScRenderDraft" onclick="startH3SceneChainDraft()" style="padding:5px 12px; font-size:11.5px; background:var(--accent); color:#fff;">🧪 Pass 1: Draft-Kette rendern</button>
+            <span style="color:var(--mute); font-size:11px;">→</span>
+            <label style="display:flex; align-items:center; gap:4px; font-size:11px; color:var(--mute);">
+              <span id="vm_h3ScUpscaleLabel">Upscale:</span>
+              <select id="vm_h3ScUpscaleScale" style="padding:3px 6px; font-size:11px; border-radius:5px; background:var(--bg); border:1px solid var(--line); color:var(--text);">
+                <option value="1.0">1.0× (Refine — 832×480)</option>
+                <option value="1.5" selected>1.5× (HD — 1248×704)</option>
+                <option value="2.0">2.0× (HD+ — 1664×960)</option>
+              </select>
+            </label>
+            <label style="display:flex; align-items:center; gap:4px; font-size:11px; color:var(--mute);">
+              <span>Denoise:</span>
+              <input type="number" id="vm_h3ScDenoise" value="0.30" min="0.1" max="1.0" step="0.05" style="width:52px; padding:2px 5px; font-size:11px; border-radius:5px; background:var(--bg); border:1px solid var(--line); color:var(--text);">
+            </label>
+            <label style="display:flex; align-items:center; gap:4px; font-size:11px; color:var(--mute);">
+              <span>CRF:</span>
+              <input type="number" id="vm_h3ScFinalCrf" value="14" min="12" max="26" step="1" style="width:46px; padding:2px 5px; font-size:11px; border-radius:5px; background:var(--bg); border:1px solid var(--line); color:var(--text);">
+            </label>
+            <label style="display:flex; align-items:center; gap:4px; font-size:11px; color:var(--mute); white-space:nowrap;">
+              <span id="vm_h3ScFinalExportLabel" style="white-space:nowrap;">Final Export:</span>
+              <select id="vm_h3ScFinalExport" style="padding:3px 6px; font-size:11px; border-radius:5px; background:var(--bg); border:1px solid var(--line); color:var(--text);">
+                <option value="original" selected>Original</option>
+                <option value="1080p">1080p (1920×1080) FFmpeg</option>
+              </select>
+            </label>
+            <button type="button" class="primary" id="vm_btnH3ScFinalize" onclick="startH3SceneChainFinalize()" style="padding:5px 12px; font-size:11.5px; background:var(--accent2); color:#111;">✨ Pass 2: Finalize (Latent Upscale)</button>
+          </div>
+
+          <div id="vm_h3ScRunStatus" style="font-size:11px; color:var(--accent2); display:none;"></div>
+          <div id="vm_h3ScStage" style="display:flex; gap:10px; align-items:flex-start; flex-wrap:wrap;">
+            <div id="vm_h3ScInlinePlayerWrap" style="display:none; flex:0 0 360px; max-width:100%; background:#070a10; border:1px solid var(--line); border-radius:8px; overflow:hidden;">
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; padding:4px 8px; background:rgba(255,255,255,0.03); border-bottom:1px solid rgba(255,255,255,0.06); font-size:11px;">
+                <span id="vm_h3ScInlineLabel" style="color:var(--text); font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Preview</span>
+                <span style="display:flex; align-items:center; gap:8px; flex:0 0 auto;">
+                  <a id="vm_h3ScInlineEnlargeBtn" href="#" onclick="openH3SceneLightbox(); return false;" style="color:#4ade80; text-decoration:none; white-space:nowrap; font-size:10px;" title="In der App vergrößern (ohne Vollbild-Falle)">⛶ Vergrößern</a>
+                  <a id="vm_h3ScInlineOpenTab" href="#" onclick="if(this.dataset.url){playClip(this.dataset.url, true);} return false;" style="color:var(--accent2); text-decoration:none; white-space:nowrap; font-size:10px;" title="Im großen Player-Tab öffnen">⤢ Player-Tab</a>
+                </span>
+              </div>
+              <video id="vm_h3ScInlineVideo" controls controlsList="nofullscreen" loop playsinline preload="metadata" style="display:block; width:100%; aspect-ratio:16/9; max-height:220px; background:#000;"></video>
+            </div>
+            <div id="vm_h3ScListBox" style="flex:1 1 380px; min-width:0; font-size:11px; color:var(--mute); height:256px; min-height:110px; max-height:900px; overflow-y:auto; resize:vertical; padding-bottom:10px;"></div>
+          </div>
+
+          <div id="vm_h3ScLightbox" onclick="if(event.target===this){closeH3SceneLightbox();}" style="display:none; position:fixed; inset:0; z-index:9999; background:rgba(0,0,0,0.88); backdrop-filter:blur(6px); align-items:center; justify-content:center; padding:24px;">
+            <div style="width:min(1180px, 94vw); max-height:90vh; background:#0b0f17; border:1px solid rgba(255,255,255,0.16); border-radius:12px; overflow:hidden; display:flex; flex-direction:column; box-shadow:0 24px 60px rgba(0,0,0,0.65);">
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 14px; background:rgba(255,255,255,0.04); border-bottom:1px solid rgba(255,255,255,0.1);">
+                <span id="vm_h3ScLightboxLabel" style="font-size:13px; font-weight:600; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Preview</span>
+                <div style="display:flex; align-items:center; gap:8px; flex:0 0 auto;">
+                  <button id="vm_h3ScLightboxMinimizeBtn" type="button" onclick="closeH3SceneLightbox()" style="padding:5px 12px; font-size:12px; border-radius:6px; border:1px solid rgba(255,255,255,0.22); background:rgba(255,255,255,0.08); color:var(--text); cursor:pointer;">🗗 Verkleinern</button>
+                  <button id="vm_h3ScLightboxCloseBtn" type="button" onclick="closeH3SceneLightbox()" style="padding:5px 12px; font-size:12px; border-radius:6px; border:1px solid rgba(248,113,113,0.45); background:rgba(239,68,68,0.2); color:#fecaca; cursor:pointer;">✕ Schließen</button>
+                </div>
+              </div>
+              <video id="vm_h3ScLightboxVideo" controls controlsList="nofullscreen" loop playsinline style="display:block; width:100%; max-height:calc(90vh - 56px); background:#000;"></video>
+            </div>
+          </div>
+
+          <div style="border-top:1px dashed var(--line); padding-top:8px; display:flex; flex-direction:column; gap:6px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+              <span id="vm_h3TlHeading" style="font-size:11.5px; font-weight:600; color:var(--text);">🎵 Lyrics → Storyboard-Timeline (3,5–10 s)</span>
+              <div style="display:flex; align-items:center; gap:8px; font-size:11px; color:var(--mute);">
+                <label style="display:flex; align-items:center; gap:4px;"><span id="vm_h3TlMinLabel">Min (s):</span> <input type="number" id="vm_h3TlMinDur" value="4.0" min="1" max="10" step="0.5" style="width:52px; padding:2px 5px; font-size:11px; border-radius:5px; background:var(--bg); border:1px solid var(--line); color:var(--text);"></label>
+                <label style="display:flex; align-items:center; gap:4px;"><span id="vm_h3TlMaxLabel">Max (s):</span> <input type="number" id="vm_h3TlMaxDur" value="9.0" min="2" max="10" step="0.5" style="width:52px; padding:2px 5px; font-size:11px; border-radius:5px; background:var(--bg); border:1px solid var(--line); color:var(--text);"></label>
+                <label style="display:flex; align-items:center; gap:4px; cursor:pointer;"><input type="checkbox" id="vm_h3TlUseAudio" checked style="accent-color:var(--accent);"> <span id="vm_h3TlUseAudioLabel">Audio-Länge nutzen</span></label>
+              </div>
+            </div>
+            <textarea id="vm_h3TlLinesInput" rows="2" placeholder="Nur für neue Songs: Eine Gesangszeile pro Zeile einfügen..." style="width:100%; font-size:11.5px; padding:6px 8px; border-radius:6px; background:var(--bg); border:1px solid var(--line); color:var(--text); resize:vertical;"></textarea>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="secondary" id="vm_btnH3TlBuild" onclick="buildH3LyricsTimelinePreview()" style="padding:4px 10px; font-size:11px;">⏱ Timeline berechnen</button>
+              <button type="button" class="primary" id="vm_btnH3TlApply" onclick="applyH3LyricsTimelineToStoryboard()" style="padding:4px 10px; font-size:11px; display:none;">➕ Als Szenen übernehmen</button>
+              <span id="vm_h3TlStatus" style="font-size:11px; color:var(--mute);"></span>
+            </div>
+            <div id="vm_h3TlPreview" style="font-size:11px; color:var(--mute); max-height:130px; overflow-y:auto;"></div>
+          </div>
+        </div>
+      </details>
+
+      <!-- 4. Seamless Latent Chain (OBVPM Timeline) -->
       <div id="vm_obvpmBar" class="h3-storyboard-meta-bar" style="flex-direction:column; align-items:stretch; gap:8px; margin-top:6px;">
         <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
           <label style="display:flex; align-items:center; gap:7px; font-size:12px; font-weight:600; color:var(--text); cursor:pointer;">
@@ -1780,7 +1962,6 @@
             <span id="vm_obvpmToggleLabel">🔗 Nahtlose Latent-Kette (OBVPM Timeline)</span>
           </label>
           <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-            <span id="vm_obvpmLastRenderBadge" style="display:none; font-size:11px; padding:2px 8px; border-radius:999px; border:1px solid rgba(167,139,250,0.35); background:rgba(167,139,250,0.10); color:var(--text); white-space:nowrap;"></span>
             <span id="vm_obvpmStatusBadge" style="font-size:11px; color:var(--mute);"></span>
             <button type="button" class="secondary" id="vm_btnObvpmOpenNodes" style="display:none; padding:3px 9px; font-size:11px;">🧩 Models → Nodes</button>
             <button type="button" class="card-help-btn" data-help-target="helpSbObvpm" data-video-i18n-title="helpBtnTitle" title="Hilfe zu diesem Bereich ein-/ausblenden" aria-expanded="false" aria-controls="helpSbObvpm">?</button>
@@ -1826,50 +2007,9 @@
             <button type="button" class="secondary" id="vm_btnObvpmExport" style="padding:4px 10px; font-size:11.5px;">📤 Export</button>
             <button type="button" class="secondary" id="vm_btnObvpmRefresh" style="padding:4px 8px; font-size:11.5px;" title="Status & Projekte neu laden">↻</button>
           </div>
-          <div style="display:flex; flex-direction:column; gap:6px; padding:7px 10px; border-radius:7px; background:var(--panel2); border:1px solid var(--line);">
-            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
-              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                <span id="vm_obvpmMasterAudioLabel" style="font-size:11.5px; font-weight:600; color:var(--accent);">🎵 Master-Audio (Lipsync):</span>
-                <span id="vm_obvpmMasterAudioBadge" style="display:none; font-size:11px; padding:2px 8px; border-radius:12px; background:rgba(34,197,94,0.15); color:#4ade80; font-weight:600;"></span>
-              </div>
-              <div style="display:flex; align-items:center; gap:6px;">
-                <button type="button" class="btn-mini" id="vm_btnSelectObvpmAudio" style="padding:3px 9px; font-size:11px;">📂 Audio wählen</button>
-                <button type="button" class="btn-mini" id="vm_btnClearObvpmAudio" style="display:none; color:var(--danger); padding:3px 7px; font-size:11px;" title="Master-Audio entfernen">✕</button>
-              </div>
-            </div>
-            <input type="file" id="vm_obvpmMasterAudioInput" accept="audio/*,.mp3,.wav,.flac,.ogg,.m4a" style="display:none;">
-            <div id="vm_obvpmMasterAudioControls" style="display:none; align-items:center; gap:10px; flex-wrap:wrap;">
-              <audio id="vm_obvpmMasterAudioPreview" controls style="flex:1; min-width:180px; height:30px;"></audio>
-              <label style="display:flex; align-items:center; gap:5px; font-size:11px; color:var(--mute);">
-                <span id="vm_obvpmAudioStartLabel">Start (s):</span>
-                <input type="number" id="vm_obvpmAudioStartInput" value="0" min="0" max="3600" step="0.5" style="width:62px; padding:3px 6px; font-size:11px; border-radius:6px; background:var(--bg); border:1px solid var(--line); color:var(--text);">
-              </label>
-              <label style="display:flex; align-items:center; gap:5px; font-size:11px; color:var(--mute); cursor:pointer;">
-                <input type="checkbox" id="vm_obvpmAudioReplaceFinal" checked style="accent-color:var(--accent);">
-                <span id="vm_obvpmAudioReplaceFinalLabel">Original-Audio am Ende unter das Video legen</span>
-              </label>
-            </div>
-            <div id="vm_obvpmMasterAudioHint" style="display:none; font-size:10.5px; color:var(--mute);"></div>
-          </div>
           <div id="vm_obvpmTipLine">💡 Tipp: 8 s Extend liefert ~6,4 s neues Material (ideal für 11–16 Wörter Dialog). Quell-Clips &amp; .mctx bleiben für Resume/Export im ComfyUI-Output erhalten.</div>
         </div>
       </div>
-
-      <!-- Projektweite BExplains RefPacks (Charakter, Outfit, Style) -->
-      <details id="vm_storyboardRefPacksDetails" style="margin:6px 0 8px 0; background:var(--panel2); border:1px solid var(--line); border-radius:8px; padding:8px 12px;">
-        <summary style="cursor:pointer; font-size:12px; font-weight:600; color:var(--accent); display:flex; align-items:center; justify-content:space-between; gap:8px;">
-          <span data-video-i18n="sbRefPacksHeading">🧩 RefPacks (Projektweit — Charakter, Outfit, Style)</span>
-          <div style="display:flex; align-items:center; gap:8px;">
-            <span id="vm_storyboardRefPacksCountBadge" style="font-size:11px; color:var(--mute); font-weight:400;"></span>
-            <button type="button" class="card-help-btn" data-help-target="helpStoryboardRefPacks" onclick="event.preventDefault();" data-video-i18n-title="helpBtnTitle" title="Hilfe zu diesem Bereich ein-/ausblenden" aria-expanded="false" aria-controls="helpStoryboardRefPacks">?</button>
-          </div>
-        </summary>
-        <div id="vm_storyboardRefPacksBody" style="margin-top:10px; padding-top:8px; border-top:1px solid rgba(255,255,255,0.06);"></div>
-        <div class="h3-chip-row" style="margin-top:8px; margin-bottom:0;">
-          <span id="vm_storyboardRefPackChips" class="h3-refpack-chips"></span>
-        </div>
-      </details>
-      <div class="card-help-box" id="helpStoryboardRefPacks" hidden data-video-i18n-html="sbHelpRefPacksHtml" style="margin:0 0 8px 0;"></div>
 
       <!-- Storyboard Render Progress Bar (legacy hidden container) -->
       <div id="vm_storyboardProgressBox" style="display:none;">
@@ -1885,6 +2025,24 @@
         <button type="button" class="card-help-btn" data-help-target="helpSbScenes" data-video-i18n-title="helpBtnTitle" title="Hilfe zu diesem Bereich ein-/ausblenden" aria-expanded="false" aria-controls="helpSbScenes">?</button>
       </div>
       <div class="card-help-box" id="helpSbScenes" hidden data-video-i18n-html="sbHelpScenesHtml" style="margin-bottom:8px;"></div>
+
+      <!-- Kompakte Szenen-Auswahl / Schnell-Toggle für Render-Häkchen -->
+      <details id="vm_sceneCompactOverview" style="margin:0 0 8px 0; background:var(--panel2); border:1px solid var(--line); border-radius:8px; padding:7px 12px;">
+        <summary style="cursor:pointer; font-size:12px; font-weight:600; color:var(--text); display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+          <span id="vm_sceneCompactSummary">📋 Szenen-Auswahl (Kompakt)</span>
+          <span style="display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap;" onclick="event.preventDefault(); event.stopPropagation();">
+            <button type="button" class="btn-mini" id="vm_btnScBulkAll" style="padding:2px 8px; font-size:10.5px;" onclick="setScenesEnabledBulk('all')">Alle</button>
+            <button type="button" class="btn-mini" id="vm_btnScBulkNone" style="padding:2px 8px; font-size:10.5px;" onclick="setScenesEnabledBulk('none')">Keine</button>
+            <button type="button" class="btn-mini" id="vm_btnScBulkOpen" style="padding:2px 8px; font-size:10.5px;" onclick="setScenesEnabledBulk('open')">Nur offene</button>
+            <span style="font-size:10.5px; color:var(--mute); display:inline-flex; align-items:center; gap:4px; margin-left:4px;">
+              <span id="vm_scRangeFromLabel">Von</span> <input type="number" id="vm_scRangeFrom" value="1" min="1" step="1" style="width:44px; padding:2px 4px; font-size:10.5px; border-radius:4px; background:var(--bg); border:1px solid var(--line); color:var(--text);">
+              <span id="vm_scRangeToLabel">bis</span> <input type="number" id="vm_scRangeTo" value="3" min="1" step="1" style="width:44px; padding:2px 4px; font-size:10.5px; border-radius:4px; background:var(--bg); border:1px solid var(--line); color:var(--text);">
+              <button type="button" class="btn-mini" id="vm_btnScRangeApply" style="padding:2px 8px; font-size:10.5px; border-color:var(--accent); color:var(--accent);" onclick="applySceneRangeSelection()">Übernehmen</button>
+            </span>
+          </span>
+        </summary>
+        <div id="vm_sceneCompactGrid" style="margin-top:8px; padding-top:8px; border-top:1px solid rgba(255,255,255,0.06); display:grid; grid-template-columns:repeat(auto-fill, minmax(225px, 1fr)); gap:5px; max-height:240px; overflow-y:auto;"></div>
+      </details>
 
       <div class="scene-list" id="vm_sceneList">
         <!-- Rendered via app.js -->
@@ -2157,14 +2315,13 @@
           </div>
         </div>
 
-        <div class="generate-action-wrap" style="display:flex; flex-direction:column; gap:6px; margin-top:4px;">
+        <div class="generate-action-wrap vm-render-action-wrap" style="margin-top:4px;">
           <button type="button" class="btn-generate" id="vm_btnRenderQuick">
             <div class="generate-progress-fill" id="vm_btnRenderQuickFill"></div>
             <span id="vm_btnRenderQuickText" data-video-i18n="btnRenderQuick"></span>
           </button>
-          <button type="button" class="btn-cancel-gen vm-btn-cancel-gen" id="vm_btnCancelQuick" style="display:none;" onclick="cancelActiveRender()" data-video-i18n-title="btnCancelRenderTip" title="Abbrechen">
-            <span class="icon">🛑</span>
-            <span data-video-i18n="btnCancelRender">✕ Abbrechen</span>
+          <button type="button" class="vm-btn-cancel-gen" id="vm_btnCancelQuick" disabled onclick="cancelActiveRender()" data-video-i18n-title="btnCancelRenderTip" title="Abbrechen" aria-label="Abbrechen">
+            <svg class="vm-cancel-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
           </button>
         </div>
         <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:8px;">
@@ -2259,14 +2416,13 @@
 
         <div id="vm_h3tpSlotMorph"></div>
 
-        <div class="generate-action-wrap" style="display:flex; flex-direction:column; gap:6px; margin-top:4px;">
+        <div class="generate-action-wrap vm-render-action-wrap" style="margin-top:4px;">
           <button type="button" class="btn-generate" id="vm_btnRenderMorph">
             <div class="generate-progress-fill" id="vm_btnRenderMorphFill"></div>
             <span id="vm_btnRenderMorphText" data-video-i18n="btnRenderMorph">🌀 Morph-Clip generieren</span>
           </button>
-          <button type="button" class="btn-cancel-gen vm-btn-cancel-gen" id="vm_btnCancelMorph" style="display:none;" onclick="cancelActiveRender()" data-video-i18n-title="btnCancelRenderTip" title="Abbrechen">
-            <span class="icon">🛑</span>
-            <span data-video-i18n="btnCancelRender">✕ Abbrechen</span>
+          <button type="button" class="vm-btn-cancel-gen" id="vm_btnCancelMorph" disabled onclick="cancelActiveRender()" data-video-i18n-title="btnCancelRenderTip" title="Abbrechen" aria-label="Abbrechen">
+            <svg class="vm-cancel-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
           </button>
         </div>
 
@@ -2476,14 +2632,13 @@
           <div id="vm_h3tpSlotLong" style="min-width:0;"></div>
         </div>
 
-        <div class="generate-action-wrap" style="display:flex; flex-direction:column; gap:6px; margin-top:4px;">
+        <div class="generate-action-wrap vm-render-action-wrap" style="margin-top:4px;">
           <button type="button" class="btn-generate" id="vm_btnRenderLong">
             <div class="generate-progress-fill" id="vm_btnRenderLongFill"></div>
             <span id="vm_btnRenderLongText" data-video-i18n="btnRenderLong">🎵 Long Clip generieren</span>
           </button>
-          <button type="button" class="btn-cancel-gen vm-btn-cancel-gen" id="vm_btnCancelLong" style="display:none;" onclick="cancelActiveRender()" data-video-i18n-title="btnCancelRenderTip" title="Abbrechen">
-            <span class="icon">🛑</span>
-            <span data-video-i18n="btnCancelRender">✕ Abbrechen</span>
+          <button type="button" class="vm-btn-cancel-gen" id="vm_btnCancelLong" disabled onclick="cancelActiveRender()" data-video-i18n-title="btnCancelRenderTip" title="Abbrechen" aria-label="Abbrechen">
+            <svg class="vm-cancel-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
           </button>
         </div>
         <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:8px;">
@@ -2683,14 +2838,13 @@
           <textarea id="vm_lipsyncCaptionsText" rows="3" data-video-i18n-placeholder="lipsyncLyricsPlaceholder"></textarea>
         </div>
 
-        <div class="generate-action-wrap" style="display:flex; flex-direction:column; gap:6px; margin-top:12px;">
+        <div class="generate-action-wrap vm-render-action-wrap" style="margin-top:12px;">
           <button type="button" class="btn-generate" id="vm_btnRenderLipsyncAi">
             <div class="generate-progress-fill" id="vm_btnRenderLipsyncAiFill"></div>
             <span id="vm_btnRenderLipsyncAiText" data-video-i18n="btnRenderLipsyncAi"></span>
           </button>
-          <button type="button" class="btn-cancel-gen vm-btn-cancel-gen" id="vm_btnCancelLipsync" style="display:none;" onclick="cancelActiveRender()" data-video-i18n-title="btnCancelRenderTip" title="Abbrechen">
-            <span class="icon">🛑</span>
-            <span data-video-i18n="btnCancelRender">✕ Abbrechen</span>
+          <button type="button" class="vm-btn-cancel-gen" id="vm_btnCancelLipsync" disabled onclick="cancelActiveRender()" data-video-i18n-title="btnCancelRenderTip" title="Abbrechen" aria-label="Abbrechen">
+            <svg class="vm-cancel-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
           </button>
         </div>
         <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:8px;">
@@ -3880,14 +4034,13 @@
             <button type="button" class="btn-action ie-browse" style="font-size:11px; padding:3px 8px;" data-i18n="ie_browse">📁 Durchsuchen…</button>
           </div>
         </div>
-        <div class="generate-action-wrap" style="display: flex; flex-direction: column; gap: 6px; margin: 10px 0;">
-          <button type="button" class="btn-generate" id="ieBtnGenerate" style="width:100%;">
+        <div class="generate-action-wrap render-action-wrap" style="margin: 10px 0;">
+          <button type="button" class="btn-generate" id="ieBtnGenerate">
             <div class="generate-progress-fill" id="ieBtnProgressFill"></div>
             <span id="ieBtnGenerateText" data-i18n="ie_btn_generate">✨ Image Edit starten</span>
           </button>
-          <button type="button" class="btn-cancel-gen" id="ieBtnCancelGenerate" style="display: none;" title="Laufende Generierung in ComfyUI sofort abbrechen" data-i18n-title="btn_cancel_generate_title">
-            <span class="icon">🛑</span>
-            <span data-i18n="btn_cancel_generate">Aktion abbrechen</span>
+          <button type="button" class="btn-cancel-compact" id="ieBtnCancelGenerate" disabled title="Laufende Generierung in ComfyUI sofort abbrechen" data-i18n-title="btn_cancel_generate_title" aria-label="Abbrechen">
+            <svg class="vm-cancel-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
           </button>
         </div>
         <div class="field-group ie-slot ie-slot-21" data-slot="3" style="margin-top:8px;">
@@ -3945,6 +4098,10 @@
       <section class="card">
         <div class="card-header">
           <span class="card-title"><span class="icon">✏️</span> <span data-i18n="ie_card_prompt">Edit-Anweisung</span></span>
+        </div>
+        <div class="ie-preset-toolbar" id="iePresetToolbar">
+          <button type="button" class="btn-action prompt-tb-btn" id="btnOpenIePresetDb" title="Gespeicherte Edit-Presets mit Vorschau durchsuchen">📚 <span id="lblIePresetDbBtn">Library</span></button>
+          <button type="button" class="btn-action prompt-tb-btn" id="btnSaveIePreset" title="Aktuellen positiven &amp; negativen Edit-Prompt als Preset speichern">💾 <span id="lblIePresetSaveBtn">Save</span></button>
         </div>
         <div class="field-group">
           <textarea id="iePrompt" rows="4" data-i18n-placeholder="ie_prompt_ph" placeholder="Beschreibe die gewünschte Bildbearbeitung (z. B. 'Change the background to a sunset beach')..."></textarea>
@@ -4768,6 +4925,92 @@
     </div>
   </div>
 
+  <!-- Image Edit Preset Library Modal -->
+  <div class="modal-overlay" id="iePresetDbModal" style="display:none; z-index:1105;">
+    <div class="modal-card modal-large" style="width: 860px; max-width: 94vw;">
+      <div class="modal-header">
+        <h3 style="display:flex; align-items:center; gap:8px;">
+          <span>✏️</span>
+          <span id="iePresetDbModalTitle">Edit Preset Library</span>
+          <span class="value-badge" id="iePresetDbCountBadge" style="font-size:11px;">0 Presets</span>
+        </h3>
+        <button type="button" class="modal-close" id="btnIePresetDbClose">✕</button>
+      </div>
+      <div class="modal-body" style="display:flex; flex-direction:column; gap:10px; max-height:76vh;">
+        <div class="prompt-db-toolbar">
+          <input type="text" id="txtIePresetDbSearch" placeholder="Search by name, prompt or tag..." style="flex:1; min-width:180px;">
+          <select id="selIePresetDbFilter" style="min-width:150px;">
+            <option value="all">All Presets</option>
+            <option value="favorites">⭐ Favorites</option>
+          </select>
+          <button type="button" class="btn-action btn-accent" id="btnIePresetDbNew">＋ New</button>
+          <button type="button" class="btn-action" id="btnToggleIePresetImport" title="Import presets from JSON (incl. previews)">📥 Import</button>
+          <button type="button" class="btn-action" id="btnExportIePresets" title="Export all presets as JSON (incl. previews)">📤 Export</button>
+        </div>
+
+        <div id="iePresetImportPanel" class="prompt-import-panel" style="display:none;">
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <input type="file" id="fileIePresetImport" accept=".json" style="font-size:12px;">
+            <button type="button" class="btn-action btn-accent" id="btnRunIePresetImport">Import</button>
+          </div>
+          <textarea id="txtIePresetImportContent" placeholder="Or paste exported Edit Presets JSON here..." style="min-height:74px; font-size:12px;"></textarea>
+        </div>
+        <div id="iePresetDbList" class="prompt-db-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Save / Edit Image Edit Preset Modal -->
+  <div class="modal-overlay" id="iePresetSaveModal" style="display:none; z-index:1110;">
+    <div class="modal-card" style="width: 480px; max-width: 92vw;">
+      <div class="modal-header">
+        <h3 id="iePresetSaveModalTitle">💾 Save Edit Preset</h3>
+        <button type="button" class="modal-close" id="btnIePresetSaveClose">✕</button>
+      </div>
+      <div class="modal-body" style="display:flex; flex-direction:column; gap:10px;">
+        <div class="field-group">
+          <div class="field-label"><span id="lblSaveIePresetTitle">Preset Name</span></div>
+          <input type="text" id="txtSaveIePresetTitle" placeholder="e.g. Comic Split-Screen">
+        </div>
+        <div class="field-group">
+          <div class="field-label"><span id="lblSaveIePresetPrompt">Positive Edit Instruction</span></div>
+          <textarea id="txtSaveIePresetPrompt" rows="4" placeholder="Enter edit instruction..." style="resize:vertical; min-height:76px;"></textarea>
+        </div>
+        <div class="field-group">
+          <div class="field-label"><span id="lblSaveIePresetNegative">Negative Prompt (optional)</span></div>
+          <textarea id="txtSaveIePresetNegative" rows="2" placeholder="Optional negative prompt..." style="resize:vertical; min-height:48px;"></textarea>
+        </div>
+        <div class="field-group">
+          <div class="field-label"><span id="lblSaveIePresetTags">Tags (comma-separated, optional)</span></div>
+          <input type="text" id="txtSaveIePresetTags" placeholder="e.g. comic, split, retouch">
+        </div>
+        <div class="field-group">
+          <div class="field-label"><span id="lblSaveIePresetPreview">Preview image (optional)</span></div>
+          <div class="style-save-preview-row">
+            <img id="imgSaveIePresetPreview" class="style-save-preview-thumb" src="" alt="" style="display:none;">
+            <div class="style-icon-pill" role="group">
+              <button type="button" class="style-icon-btn" id="btnSaveIePresetPreviewUpload" title="Upload preview image" aria-label="Upload preview image">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              </button>
+              <button type="button" class="style-icon-btn" id="btnSaveIePresetPreviewCurrent" title="Use current Edit result image" aria-label="Use current Edit result image">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+              </button>
+              <button type="button" class="style-icon-btn is-danger" id="btnSaveIePresetPreviewRemove" title="Remove preview image" aria-label="Remove preview image" style="display:none;">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+              </button>
+            </div>
+            <span id="txtSaveIePresetPreviewStatus" class="style-save-preview-status"></span>
+            <input type="file" id="fileSaveIePresetPreview" accept="image/png,image/jpeg,image/webp,image/gif" style="display:none;">
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer" style="display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" class="btn-action" id="btnIePresetSaveCancel">Cancel</button>
+        <button type="button" class="btn-action btn-accent" id="btnIePresetSaveConfirm" style="font-weight:600;">💾 Save</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Prompt Builder Modal (Modular Categories & Tag Rules) -->
   <div class="modal-overlay" id="promptBuilderModal" style="display:none; z-index:1105;">
     <div class="modal-card modal-large" style="width: 960px; max-width: 95vw;">
@@ -4866,12 +5109,13 @@
   <!-- Toast Notification Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="/app.js?v=4.73"></script>
+  <script src="/app.js?v=4.75"></script>
   <script src="/gif_module.js?v=0.79"></script>
   <script src="/gallery_module.js?v=6"></script>
-  <script src="/video_module.js?v=1.00"></script>
+  <script src="/video_module.js?v=4.97"></script>
   <script src="/prompt_library.js?v=1.02"></script>
   <script src="/style_library.js?v=1.04"></script>
+  <script src="/ie_presets.js?v=1.03"></script>
   <script src="/models_module.js?v=1.00"></script>
   <!-- HuggingFace Model Downloader Modal -->
   <div id="modelDownloaderModal" style="display:none; position:fixed; inset:0; z-index:9999; background:rgba(0,0,0,0.72); backdrop-filter:blur(8px); align-items:center; justify-content:center; padding:20px;">

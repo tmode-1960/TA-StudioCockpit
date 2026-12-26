@@ -6246,15 +6246,21 @@
     startGeneration();
   });
 
+  const CANCEL_ICON_SVG = '<svg class="vm-cancel-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>';
+
   if (btnCancelGenerate) {
     btnCancelGenerate.addEventListener("click", async () => {
       multiPromptCancelRequested = true;
       btnCancelGenerate.disabled = true;
-      btnCancelGenerate.innerHTML = `<span class="icon">⏳</span><span data-i18n="btn_cancel_cancelling">${t("btn_cancel_cancelling", "Breche ab...")}</span>`;
+      btnCancelGenerate.classList.add("is-cancelling");
+      btnCancelGenerate.innerHTML = `<span style="font-size:14px; line-height:1;">⏳</span>`;
       try {
         await fetch("/api/cancel_generation", { method: "POST" });
         showToast(t("toast_cancel_request", "Generierung wird abgebrochen..."), "info", 2000);
       } catch (e) {
+        btnCancelGenerate.disabled = false;
+        btnCancelGenerate.classList.remove("is-cancelling");
+        btnCancelGenerate.innerHTML = CANCEL_ICON_SVG;
         showToast(t("toast_cancel_error", "Fehler beim Abbrechen: ") + e.message, "error", 3000);
       }
     });
@@ -6517,9 +6523,9 @@
     saveState();
 
     if (btnCancelGenerate) {
-      btnCancelGenerate.style.display = "flex";
       btnCancelGenerate.disabled = false;
-      btnCancelGenerate.innerHTML = `<span class="icon">🛑</span><span data-i18n="btn_cancel_generate">${t("btn_cancel_generate", "Aktion abbrechen")}</span>`;
+      btnCancelGenerate.classList.remove("is-cancelling");
+      btnCancelGenerate.innerHTML = CANCEL_ICON_SVG;
     }
 
     if (multiPromptEnabled && multiPrompts && multiPrompts.length > 0) {
@@ -6565,8 +6571,9 @@
     updateMultiPromptUI();
     btnProgressFill.style.width = "0%";
     if (btnCancelGenerate) {
-      btnCancelGenerate.style.display = "none";
-      btnCancelGenerate.disabled = false;
+      btnCancelGenerate.disabled = true;
+      btnCancelGenerate.classList.remove("is-cancelling");
+      btnCancelGenerate.innerHTML = CANCEL_ICON_SVG;
     }
     if ("vibrate" in navigator) navigator.vibrate(50);
     if (txtLLMGeneratedPrompt && txtLLMGeneratedPrompt.value.startsWith("⏳")) {
@@ -6722,9 +6729,9 @@
       if (btnGenerateText) btnGenerateText.textContent = t("btn_generate_removing_bg", "Hintergrund wird entfernt...");
       if (btnProgressFill) btnProgressFill.style.width = "10%";
       if (btnCancelGenerate) {
-        btnCancelGenerate.style.display = "flex";
         btnCancelGenerate.disabled = false;
-        btnCancelGenerate.innerHTML = `<span class="icon">🛑</span><span data-i18n="btn_cancel_generate">${t("btn_cancel_generate", "Aktion abbrechen")}</span>`;
+        btnCancelGenerate.classList.remove("is-cancelling");
+        btnCancelGenerate.innerHTML = CANCEL_ICON_SVG;
       }
 
       const resetBgRemoveUi = () => {
@@ -11722,16 +11729,22 @@ const initImageEditModule = () => {
     return overlays;
   };
 
+  const IE_CANCEL_ICON_SVG = '<svg class="vm-cancel-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>';
+
   if (ieBtnCancel) {
     ieBtnCancel.addEventListener("click", async () => {
       ieBtnCancel.disabled = true;
-      ieBtnCancel.innerHTML = `<span class="icon">⏳</span><span>${ieT("btn_cancel_cancelling", "Breche ab...")}</span>`;
+      ieBtnCancel.classList.add("is-cancelling");
+      ieBtnCancel.innerHTML = `<span style="font-size:14px; line-height:1;">⏳</span>`;
       try {
         await fetch("/api/cancel_generation", { method: "POST" });
         if (typeof window.showToast === "function") {
           window.showToast(ieT("toast_cancel_request", "Generierung wird abgebrochen..."), "info", 2000);
         }
       } catch (e) {
+        ieBtnCancel.disabled = false;
+        ieBtnCancel.classList.remove("is-cancelling");
+        ieBtnCancel.innerHTML = IE_CANCEL_ICON_SVG;
         if (typeof window.showToast === "function") {
           window.showToast(ieT("toast_cancel_error", "Fehler beim Abbrechen: ") + e.message, "error", 3000);
         }
@@ -11747,9 +11760,9 @@ const initImageEditModule = () => {
       btnGen.classList.remove("generating");
     }
     if (ieBtnCancel) {
-      ieBtnCancel.style.display = "none";
-      ieBtnCancel.disabled = false;
-      ieBtnCancel.innerHTML = `<span class="icon">🛑</span><span>${ieT("btn_cancel_generate", "Aktion abbrechen")}</span>`;
+      ieBtnCancel.disabled = true;
+      ieBtnCancel.classList.remove("is-cancelling");
+      ieBtnCancel.innerHTML = IE_CANCEL_ICON_SVG;
     }
   };
 
@@ -11802,9 +11815,9 @@ const initImageEditModule = () => {
       btnGen.disabled = true;
       btnGen.classList.add("generating");
       if (ieBtnCancel) {
-        ieBtnCancel.style.display = "flex";
         ieBtnCancel.disabled = false;
-        ieBtnCancel.innerHTML = `<span class="icon">🛑</span><span>${ieT("btn_cancel_generate", "Aktion abbrechen")}</span>`;
+        ieBtnCancel.classList.remove("is-cancelling");
+        ieBtnCancel.innerHTML = IE_CANCEL_ICON_SVG;
       }
       const runMsg = ieT("ie_status_running", "Läuft…");
       setStatus(runMsg, "var(--accent2)");

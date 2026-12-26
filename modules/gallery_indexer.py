@@ -340,12 +340,23 @@ class GalleryIndexer:
         found: List[Tuple[str, str, str, float, int]] = []
         dirs_seen: Set[str] = set()
 
+        excluded_names = {
+            "__pycache__",
+            "_obvpm",
+            "ta_h3twopass",
+            "ta_h3scenes",
+            "ta_videomaker",
+            "ta_lipsync",
+            "h3-director-resume",
+            "vrgdg_temp",
+        }
+
         def _walk(curr: str, prefix: str) -> None:
             try:
                 with os.scandir(curr) as it:
                     for entry in it:
                         name = entry.name
-                        if name.startswith(".") or name in ("__pycache__", "_obvpm", "tA_H3TwoPass"):
+                        if name.startswith(".") or name.lower() in excluded_names:
                             continue
                         if entry.is_dir(follow_symlinks=False):
                             sub = f"{prefix}/{name}" if prefix else name

@@ -740,12 +740,16 @@ class ComfyClient:
             errMsg = f"ComfyUI is not reachable ({self.base_url}): {err}" if is_en else f"ComfyUI ist nicht erreichbar ({self.base_url}): {err}"
             raise ComfyError(errMsg) from err
 
-    def is_alive(self) -> bool:
-        try:
-            self._request("/system_stats", timeout=3)
-            return True
-        except Exception:
-            return False
+    def is_alive(self, timeout: float = 3.0, retries: int = 1, retry_delay: float = 1.0) -> bool:
+        attempts = max(1, int(retries or 1))
+        for attempt in range(attempts):
+            try:
+                self._request("/system_stats", timeout=timeout)
+                return True
+            except Exception:
+                if attempt + 1 < attempts:
+                    time.sleep(retry_delay)
+        return False
 
     def system_stats(self) -> dict:
         return self._request("/system_stats", timeout=5)
@@ -1272,6 +1276,16 @@ class ComfyClient:
                 "required": False,
             },
             {
+                "id": "comfyui_minimax_h3_continuation",
+                "folder": "ComfyUI-Minimax-H3-Continuation",
+                "folder_aliases": ["ComfyUI-Minimax-H3-Continuation", "comfyui-minimax-h3-continuation"],
+                "title": "MiniMax H3 Continuation (MIT • Seamless AV Latent Tail Guide)",
+                "repo_url": "https://github.com/ttulttul/ComfyUI-Minimax-H3-Continuation.git",
+                "description": "Optional (MIT License): Rolling-overlap AV latent tail continuation for H3 Scene Manager without VAE round-trip" if is_en else "Optional (MIT-Lizenz): Nahtlose AV-Latent-Tail-Continuation für den H3 Scene Manager ohne VAE-Roundtrip",
+                "check_node": "MiniMaxH3LatentTailGuide",
+                "required": False,
+            },
+            {
                 "id": "minimax_h3_latent_upscaler",
                 "folder": "Comfyui_Minimax_h3_latent_Upscaler",
                 "folder_aliases": ["Comfyui_Minimax_h3_latent_Upscaler", "comfyui_minimax_h3_latent_upscaler"],
@@ -1289,6 +1303,16 @@ class ComfyClient:
                 "repo_url": "https://github.com/HyRo34/Minimax-H3-Temporal-Latent-Upscaler.git",
                 "description": "Optional: Latent-space temporal upscaler v2 for reducing motion blur & ghosting on fast motion" if is_en else "Optional: Temporaler Latent-Upscaler v2 gegen Motion Blur & Ghosting bei schnellen Bewegungen",
                 "check_node": "MiniMaxH3TemporalUpscaler",
+                "required": False,
+            },
+            {
+                "id": "comfyui_melbandroformer",
+                "folder": "ComfyUI-MelBandRoFormer",
+                "folder_aliases": ["ComfyUI-MelBandRoFormer", "comfyui-melbandroformer"],
+                "title": "ComfyUI-MelBandRoFormer (Vocal-Isolation • Optional)",
+                "repo_url": "https://github.com/kijai/ComfyUI-MelBandRoFormer.git",
+                "description": "Optional: Isolates clean vocals from music tracks for sharper MiniMax H3 lipsync (requires MelBandRoformer_fp16.safetensors in models/diffusion_models/)" if is_en else "Optional: Isoliert saubere Vocals aus Musik-Tracks für präziseres MiniMax-H3-Lipsync (benötigt MelBandRoformer_fp16.safetensors in models/diffusion_models/)",
+                "check_node": "MelBandRoFormerModelLoader",
                 "required": False,
             },
             {
@@ -2326,6 +2350,12 @@ class ComfyClient:
         if resolved.get("is_8step_unet"):
             return False, "None", 8
         use_turbo_lora = bool(chosen_lora and chosen_lora != "None")
+        if not use_turbo_lora:
+            print(
+                f"[VideoMaker] WARN: Turbo/8-Step angefordert (turbo_mode='{mode or 'turbo'}'), "
+                f"aber keine Turbo-LoRA und kein 8-Step/FastH3-UNet gefunden "
+                f"(unet='{resolved.get('unet', '')}') — Fallback auf 20 Steps."
+            )
         steps = 8 if use_turbo_lora else 20
         return use_turbo_lora, chosen_lora, steps
 
@@ -3126,7 +3156,7 @@ class ComfyClient:
         use_image_vae: bool = False,
     ) -> Tuple[bool, str]:
         """Encodes one or more images into a reusable .safetensors RefPack using existing H3 VAEs."""
-        if not self.is_alive():
+        if not self.is_alive(timeout=6.0, retries=3, retry_delay=1.5):
             return False, "ComfyUI ist nicht erreichbar."
         if not (self.check_node_exists("BExplainsH3EncodeImages") and self.check_node_exists("BExplainsSaveRefPack")):
             return False, "Die optionalen RefPacks-Extensions (ComfyUI-RefPacks & ComfyUI-MiniMax-H3-RefPacks) sind in ComfyUI nicht aktiv."
@@ -6318,7 +6348,7 @@ class ComfyClient:
         cancel_check: Optional[Callable[[], bool]] = None,
     ) -> Tuple[bool, str]:
         """Upscales an existing MP4 video using ComfyUI's RelayVSR 2x AI super-resolution."""
-        if not self.is_alive():
+        if not self.is_alive(timeout=6.0, retries=3, retry_delay=1.5):
             return False, "ComfyUI ist nicht erreichbar."
         if not self.check_node_exists("RelayVSRConditioning") or not self.check_node_exists("VSRDecode"):
             return False, "RelayVSR Nodes (RelayVSRConditioning / VSRDecode) fehlen in ComfyUI."
@@ -6519,7 +6549,7 @@ class ComfyClient:
         cancel_check: Optional[Callable[[], bool]] = None,
     ) -> Tuple[bool, str]:
         """Upscales an existing MP4 video to 1080p, 2K (1440p), or 4K (2160p) using ComfyUI SeedVR2."""
-        if not self.is_alive():
+        if not self.is_alive(timeout=6.0, retries=3, retry_delay=1.5):
             return False, "ComfyUI ist nicht erreichbar."
         for req_node in ("SeedVR2LoadDiTModel", "SeedVR2LoadVAEModel", "SeedVR2VideoUpscaler"):
             if not self.check_node_exists(req_node):
@@ -8123,6 +8153,7 @@ class ComfyClient:
         audio_ref: Optional[list] = None,
         crf: int = 19,
         prefix_id: str = "tp_out",
+        save_output: bool = True,
     ) -> str:
         """Appends a CRF-aware video export node and returns the terminal node id."""
         safe_crf = max(0, min(51, int(crf)))
@@ -8140,7 +8171,7 @@ class ComfyClient:
                 "save_metadata": True,
                 "trim_to_audio": False,
                 "pingpong": False,
-                "save_output": True,
+                "save_output": bool(save_output),
             }
             if audio_ref is not None:
                 vhs_inputs["audio"] = audio_ref
@@ -8230,9 +8261,24 @@ class ComfyClient:
         Returns (wf, sampler_model, pos_cond, neg_cond, lat_out, video_vae, audio_vae, steps, length).
         """
         resolved = self.resolve_minimax_models(plato_key=plato_key)
-        use_turbo_lora, chosen_lora, steps = self._resolve_turbo_config(
-            resolved, turbo=turbo, turbo_mode=turbo_mode
-        )
+        pdd_cfg = None
+        if (turbo_mode or "").strip().lower() == "pdd_acc" and turbo:
+            pdd_cfg = self.resolve_obvpm_pdd_acc(resolved["unet"])
+            if pdd_cfg:
+                use_turbo_lora, chosen_lora, steps = False, pdd_cfg["file"], 8
+            else:
+                print(
+                    f"[VideoMaker] WARN: PDD Acc 8-Step angefordert, aber Node/Datei für "
+                    f"unet='{os.path.basename(resolved.get('unet', ''))}' nicht verfügbar — "
+                    f"Fallback auf Standard-Turbo."
+                )
+                use_turbo_lora, chosen_lora, steps = self._resolve_turbo_config(
+                    resolved, turbo=turbo, turbo_mode="turbo"
+                )
+        else:
+            use_turbo_lora, chosen_lora, steps = self._resolve_turbo_config(
+                resolved, turbo=turbo, turbo_mode=turbo_mode
+            )
         safe_fps = max(1, min(120, int(fps)))
         safe_dur = max(0.5, float(duration))
         length = max(17, min(3600, int(round(safe_dur * safe_fps))))
@@ -8552,6 +8598,7 @@ class ComfyClient:
         crf: int = 19,
         decode_audio: bool = True,
         audio_latent_filename: str = "",
+        audio_ref_filename: str = "",
     ) -> dict:
         """Pass 2 (finalize): Loads saved Pass-1 latent, optionally upscales it, refines via KSampler, and exports MP4."""
         safe_id = re.sub(r"[^A-Za-z0-9_-]", "_", draft_id or uuid.uuid4().hex[:10])
@@ -8587,7 +8634,29 @@ class ComfyClient:
         latent_in: list = ["tp_load_latent", 0]
 
         if scale > 1.01 and use_latent_upscaler:
-            if self.check_node_exists("MinimaxH3LatentUpscaler3D"):
+            if (
+                self.check_node_exists("LatentUpscaleModelLoader")
+                and self.check_node_exists("MiniMaxH3LatentUpscaleWithModel")
+            ):
+                native_model = self._resolve_latent_upscale_model("LatentUpscaleModelLoader")
+                wf["tp_latent_up_loader"] = {
+                    "class_type": "LatentUpscaleModelLoader",
+                    "inputs": {
+                        "model_name": native_model,
+                    },
+                }
+                wf["tp_latent_up"] = {
+                    "class_type": "MiniMaxH3LatentUpscaleWithModel",
+                    "inputs": {
+                        "model": ["tp_latent_up_loader", 0],
+                        "samples": latent_in,
+                        "scale_by": scale,
+                        "width": eff_w,
+                        "height": eff_h,
+                    },
+                }
+                latent_in = ["tp_latent_up", 0]
+            elif self.check_node_exists("MinimaxH3LatentUpscaler3D"):
                 upscaler_model = "minimax_h3/minimax_h3_latent_upscaler_3d_conv_v1_fp16.safetensors"
                 try:
                     info = self._request("/object_info/MinimaxH3LatentUpscaler3D", timeout=3)
@@ -8657,6 +8726,24 @@ class ComfyClient:
                     },
                 }
                 latent_in = ["tp_concat_av", 0]
+
+        if audio_ref_filename and self.check_node_exists("MiniMaxH3AddGuide") and (self.check_node_exists("LoadAudio") or self.check_node_exists("VHS_LoadAudio")):
+            if self.check_node_exists("LoadAudio"):
+                wf["tp_ref_audio"] = {"class_type": "LoadAudio", "inputs": {"audio": audio_ref_filename}}
+            elif self.check_node_exists("VHS_LoadAudio"):
+                wf["tp_ref_audio"] = {"class_type": "VHS_LoadAudio", "inputs": {"audio_file": audio_ref_filename}}
+            if "tp_ref_audio" in wf:
+                wf["tp_add_guide_audio"] = {
+                    "class_type": "MiniMaxH3AddGuide",
+                    "inputs": {
+                        "positive": pos_cond,
+                        "audio_vae": audio_vae,
+                        "latent": latent_in,
+                        "audio": ["tp_ref_audio", 0],
+                        "frame_idx": 0,
+                    },
+                }
+                pos_cond = ["tp_add_guide_audio", 0]
 
         eff_steps = max(1, min(100, int(steps_override))) if steps_override else steps
         eff_denoise = max(0.05, min(1.0, float(denoise)))
@@ -8799,7 +8886,7 @@ class ComfyClient:
         cancel_check: Optional[Callable[[], bool]] = None,
     ) -> Tuple[bool, str]:
         """Executes Pass 1 draft render and saves both preview MP4 and Pass-1 .latent file."""
-        if not self.is_alive():
+        if not self.is_alive(timeout=6.0, retries=3, retry_delay=1.5):
             return False, "ComfyUI ist nicht erreichbar."
         prereq = self.check_h3_twopass_prerequisites()
         if not prereq["ok"]:
@@ -8915,12 +9002,13 @@ class ComfyClient:
         image_mode: str = "first_frame",
         crf: int = 19,
         decode_audio: bool = True,
+        audio_path: Optional[str] = None,
         configured_comfy_dir: str = "",
         progress_callback: Optional[Callable[[int, str], None]] = None,
         cancel_check: Optional[Callable[[], bool]] = None,
     ) -> Tuple[bool, str]:
         """Executes Pass 2 finalize/upscale starting from a saved Pass-1 .latent file."""
-        if not self.is_alive():
+        if not self.is_alive(timeout=6.0, retries=3, retry_delay=1.5):
             return False, "ComfyUI ist nicht erreichbar."
         prereq = self.check_h3_twopass_prerequisites()
         if not prereq["ok"]:
@@ -8942,6 +9030,14 @@ class ComfyClient:
             )
             if ok_aud_stage:
                 staged_audio_name = aud_name
+
+        uploaded_audio_name = ""
+        if audio_path and os.path.isfile(audio_path):
+            try:
+                uploaded_audio_name = self.upload_audio(audio_path)
+            except Exception as ex_aud:
+                if progress_callback:
+                    progress_callback(8, f"Audio-Guide Upload übersprungen ({ex_aud})")
 
         try:
             wf = self.build_h3_twopass_finalize_workflow(
@@ -8971,6 +9067,7 @@ class ComfyClient:
                 crf=crf,
                 decode_audio=decode_audio,
                 audio_latent_filename=staged_audio_name,
+                audio_ref_filename=uploaded_audio_name,
             )
         except Exception as ex:
             return False, f"Fehler beim Erstellen des Finalize-Workflows: {ex}"
@@ -9014,12 +9111,13 @@ class ComfyClient:
         crf: int = 16,
         plato_key: str = "",
         decode_audio: bool = True,
+        audio_path: Optional[str] = None,
         configured_comfy_dir: str = "",
         progress_callback: Optional[Callable[[int, str], None]] = None,
         cancel_check: Optional[Callable[[], bool]] = None,
     ) -> Tuple[bool, str]:
         """Executes VAE-only redecode + export without any diffusion sampling."""
-        if not self.is_alive():
+        if not self.is_alive(timeout=6.0, retries=3, retry_delay=1.5):
             return False, "ComfyUI ist nicht erreichbar."
         prereq = self.check_h3_twopass_prerequisites()
         if not prereq["ok"]:
@@ -9051,6 +9149,7 @@ class ComfyClient:
                 plato_key=plato_key,
                 decode_audio=decode_audio,
                 audio_latent_filename=staged_audio_name,
+                audio_ref_filename=uploaded_audio_name,
             )
         except Exception as ex:
             return False, f"Fehler beim Erstellen des Redecode-Workflows: {ex}"
@@ -9084,6 +9183,1043 @@ class ComfyClient:
         except Exception as ex:
             return False, f"Fehler beim Speichern des Redecode-Videos: {ex}"
         return True, dest_path
+
+    # =========================================================================
+    # Clean-Room Per-Scene AV-Latent Continuation (Native ComfyUI Core Nodes)
+    # =========================================================================
+
+    def _resolve_latent_upscale_model(self, loader_node: str = "LatentUpscaleModelLoader") -> str:
+        """Selects the first available H3 latent upscale model exposed by ComfyUI."""
+        default_model = "minimax_h3/minimax_h3_latent_upscaler_3d_conv_v1_fp16.safetensors"
+        try:
+            info = self._request(f"/object_info/{loader_node}", timeout=3)
+            node_info = info.get(loader_node, {}) if isinstance(info, dict) else {}
+            model_opts = (
+                node_info.get("input", {})
+                .get("required", {})
+                .get("model_name", [None, {}])
+            )
+            opts_list = []
+            if isinstance(model_opts, list) and len(model_opts) >= 2 and isinstance(model_opts[1], dict):
+                opts_list = model_opts[1].get("options") or []
+            elif isinstance(model_opts, list) and len(model_opts) >= 1 and isinstance(model_opts[0], list):
+                opts_list = model_opts[0]
+            valid_opts = [m for m in opts_list if isinstance(m, str) and m and not m.startswith("(")]
+            if valid_opts:
+                h3_opts = [m for m in valid_opts if "h3" in m.lower() or "minimax" in m.lower()]
+                return h3_opts[0] if h3_opts else valid_opts[0]
+        except Exception:
+            pass
+        return default_model
+
+    @staticmethod
+    def compute_tail_padding_frames(
+        duration: float,
+        fps: int = 24,
+        overlap_frames: int = 13,
+        temporal_stride: int = 4,
+    ) -> dict:
+        """Computes H3-grid-aligned frame count and exact tail padding for scene continuation.
+
+        Ensures the continuation clip lands cleanly on the predecessor's last visible frame
+        without estimating overlaps from pixel duration alone.
+        """
+        safe_fps = max(1, int(fps or 24))
+        safe_stride = max(1, int(temporal_stride or 4))
+        safe_overlap = max(0, int(overlap_frames or 0))
+        raw_frames = max(1, int(round(max(0.5, float(duration or 4.0)) * safe_fps)))
+        total_requested = raw_frames + safe_overlap
+        # Align to H3 temporal grid (k * stride + 1)
+        remainder = (total_requested - 1) % safe_stride
+        aligned_frames = total_requested if remainder == 0 else total_requested + (safe_stride - remainder)
+        tail_padding_frames = max(0, aligned_frames - total_requested)
+        return {
+            "fps": safe_fps,
+            "requested_frames": raw_frames,
+            "overlap_frames": safe_overlap,
+            "aligned_frames": aligned_frames,
+            "tail_padding_frames": tail_padding_frames,
+            "trim_prefix_frames": safe_overlap,
+            "effective_duration": round(aligned_frames / float(safe_fps), 4),
+        }
+
+    def _get_node_spec(self, node_name: str) -> Optional[dict]:
+        """Fetches a ComfyUI node's object_info schema entry, or None if unavailable."""
+        try:
+            encoded_name = urllib.parse.quote(node_name, safe="")
+            res = self._request(f"/object_info/{encoded_name}", timeout=3)
+            if res and isinstance(res, dict) and node_name in res:
+                return res[node_name]
+        except Exception:
+            pass
+        return None
+
+    def has_h3_tail_guide_nodes(self) -> bool:
+        """Returns True if ComfyUI-Minimax-H3-Continuation (MIT) tail-guide nodes are installed."""
+        return (
+            self.check_node_exists("MiniMaxH3GuidedContinuationWindow")
+            and self.check_node_exists("MiniMaxH3LatentTailGuide")
+        )
+
+    @staticmethod
+    def snap_h3_guided_overlap_frames(overlap_frames: int) -> int:
+        """Snaps overlap_frames to the ComfyUI-Minimax-H3-Continuation 17k + 5 grid (5, 22, 39, 56, ...)."""
+        import math
+        ov = max(5, int(overlap_frames or 5))
+        if (ov - 5) % 17 == 0:
+            return ov
+        k = math.ceil((ov - 5) / 17.0)
+        return 5 + 17 * k
+
+    @staticmethod
+    def snap_h3_guided_extension_frames(extension_frames: int) -> int:
+        """Snaps extension_frames to the ComfyUI-Minimax-H3-Continuation multiple-of-17 grid (17, 34, 51, ...)."""
+        import math
+        ext = max(17, int(extension_frames or 17))
+        if ext % 17 == 0:
+            return ext
+        return 17 * math.ceil(ext / 17.0)
+
+    def _build_h3_tail_guide_graph(
+        self,
+        wf: dict,
+        prev_av_latent_ref: list,
+        pos_cond: list,
+        requested_frames: int,
+        overlap_frames: int,
+        fps: int,
+        width: int,
+        height: int,
+    ) -> Tuple[list, list]:
+        """Wires MiniMaxH3GuidedContinuationWindow + MiniMaxH3LatentTailGuide using live schemas."""
+        win_spec = self._get_node_spec("MiniMaxH3GuidedContinuationWindow") or {}
+        guide_spec = self._get_node_spec("MiniMaxH3LatentTailGuide") or {}
+        safe_overlap = self.snap_h3_guided_overlap_frames(overlap_frames)
+        safe_ext = self.snap_h3_guided_extension_frames(requested_frames)
+        if safe_overlap != int(overlap_frames or 0):
+            print(
+                f"[H3SC] Snapped overlap_frames {overlap_frames} -> {safe_overlap} "
+                "(ComfyUI-Minimax-H3-Continuation requires 17k + 5)"
+            )
+        if safe_ext != int(requested_frames or 0):
+            print(
+                f"[H3SC] Snapped extension_frames {requested_frames} -> {safe_ext} "
+                "(ComfyUI-Minimax-H3-Continuation requires multiple of 17)"
+            )
+
+        def _all_input_keys(spec: dict) -> set:
+            inp = spec.get("input") or {}
+            keys = set()
+            if isinstance(inp.get("required"), dict):
+                keys.update(inp["required"].keys())
+            if isinstance(inp.get("optional"), dict):
+                keys.update(inp["optional"].keys())
+            return keys
+
+        def _output_index(spec: dict, name_candidates: tuple, fallback: int) -> int:
+            names = [str(n).lower() for n in (spec.get("output_name") or [])]
+            for cand in name_candidates:
+                c_low = cand.lower()
+                if c_low in names:
+                    return names.index(c_low)
+            for idx_out, nm in enumerate(names):
+                for cand in name_candidates:
+                    if cand.lower() in nm:
+                        return idx_out
+            return fallback
+
+        win_keys = _all_input_keys(win_spec)
+        win_inputs: dict = {}
+        if win_keys:
+            for k in ("previous_av_latent", "prev_av_latent", "av_latent", "previous_latent", "latent"):
+                if k in win_keys:
+                    win_inputs[k] = prev_av_latent_ref
+                    break
+            for k in ("extension_frames", "new_frames", "visible_frames", "frames", "length"):
+                if k in win_keys:
+                    win_inputs[k] = safe_ext
+                    break
+            for k in ("overlap_frames", "hidden_overlap_frames", "overlap"):
+                if k in win_keys:
+                    win_inputs[k] = safe_overlap
+                    break
+            if "fps" in win_keys:
+                win_inputs["fps"] = float(fps)
+            if "width" in win_keys:
+                win_inputs["width"] = int(width)
+            if "height" in win_keys:
+                win_inputs["height"] = int(height)
+        else:
+            win_inputs = {
+                "previous_av_latent": prev_av_latent_ref,
+                "extension_frames": safe_ext,
+                "overlap_frames": safe_overlap,
+            }
+
+        wf["sc_cont_window"] = {
+            "class_type": "MiniMaxH3GuidedContinuationWindow",
+            "inputs": win_inputs,
+        }
+        target_lat_idx = _output_index(win_spec, ("target_av_latent", "target_latent", "latent"), 0)
+        ov_vid_idx = _output_index(win_spec, ("overlap_video_tokens", "video_tokens", "overlap_video"), 1)
+        ov_aud_idx = _output_index(win_spec, ("overlap_audio_tokens", "audio_tokens", "overlap_audio"), 2)
+        target_lat_ref = ["sc_cont_window", target_lat_idx]
+
+        guide_keys = _all_input_keys(guide_spec)
+        guide_inputs: dict = {}
+        if guide_keys:
+            if "positive" in guide_keys:
+                guide_inputs["positive"] = pos_cond
+            for k in ("previous_av_latent", "prev_av_latent", "av_latent"):
+                if k in guide_keys:
+                    guide_inputs[k] = prev_av_latent_ref
+                    break
+            for k in ("target_av_latent", "target_latent"):
+                if k in guide_keys:
+                    guide_inputs[k] = target_lat_ref
+                    break
+            for k in ("overlap_video_tokens", "video_overlap_tokens"):
+                if k in guide_keys:
+                    guide_inputs[k] = ["sc_cont_window", ov_vid_idx]
+                    break
+            for k in ("overlap_audio_tokens", "audio_overlap_tokens"):
+                if k in guide_keys:
+                    guide_inputs[k] = ["sc_cont_window", ov_aud_idx]
+                    break
+        else:
+            guide_inputs = {
+                "positive": pos_cond,
+                "previous_av_latent": prev_av_latent_ref,
+                "target_av_latent": target_lat_ref,
+                "overlap_video_tokens": ["sc_cont_window", ov_vid_idx],
+                "overlap_audio_tokens": ["sc_cont_window", ov_aud_idx],
+            }
+
+        wf["sc_tail_guide"] = {
+            "class_type": "MiniMaxH3LatentTailGuide",
+            "inputs": guide_inputs,
+        }
+        return target_lat_ref, ["sc_tail_guide", 0]
+
+    def build_h3_scene_continuation_workflow(
+        self,
+        prompt: str,
+        predecessor_latent_filename: str = "",
+        predecessor_audio_latent_filename: str = "",
+        scene_index: int = 1,
+        project_id: str = "scene_chain",
+        duration: float = 4.0,
+        fps: int = 24,
+        width: int = 832,
+        height: int = 480,
+        seed: int = 424242,
+        overlap_frames: int = 13,
+        noise_mask_filename: str = "",
+        first_frame_path: Optional[str] = None,
+        last_frame_path: Optional[str] = None,
+        turbo: bool = True,
+        turbo_mode: str = "",
+        extra_lora: Optional[str] = None,
+        extra_lora_strength: float = 0.85,
+        refpacks: Optional[List[dict]] = None,
+        h3_chunk_ffn: bool = False,
+        h3_fused_mod: bool = False,
+        plato_key: str = "",
+        image_mode: str = "first_frame",
+        preview_crf: int = 26,
+        steps_override: Optional[int] = None,
+        denoise: float = 1.0,
+        audio_ref_filename: str = "",
+        use_target_duration_latent: bool = False,
+    ) -> dict:
+        """Clean-Room per-scene AV-latent continuation workflow using ComfyUI core nodes.
+
+        Scene 1 behaves like a standard Pass-1 draft and saves scene_001.pass1.latent.
+        Scene N > 1 loads scene_{N-1}.pass1.latent (+ optional audio latent), packs via
+        LTXVConcatAVLatent when available, applies optional noise mask node, samples,
+        splits back via LTXVSeparateAVLatent, and saves scene_{N}.pass1.latent.
+        """
+        safe_proj = re.sub(r"[^A-Za-z0-9_-]", "_", str(project_id or "scene_chain")).strip("_") or "scene_chain"
+        idx = max(1, int(scene_index or 1))
+        scene_tag = f"scene_{idx:03d}"
+        timing = self.compute_tail_padding_frames(
+            duration=duration,
+            fps=fps,
+            overlap_frames=overlap_frames if idx > 1 else 0,
+        )
+        # Snap effective length to MiniMax H3's trained 17k + 5 frame grid (e.g. 124, 141, 158, 175, 226)
+        raw_grid_frames = int(timing["aligned_frames"])
+        if raw_grid_frames <= 5:
+            h3_grid_frames = 5
+        else:
+            h3_grid_frames = ((raw_grid_frames - 5 + 16) // 17) * 17 + 5
+        if h3_grid_frames != raw_grid_frames:
+            timing = {
+                **timing,
+                "aligned_frames": h3_grid_frames,
+                "tail_padding_frames": max(0, h3_grid_frames - (timing["requested_frames"] + timing["overlap_frames"])),
+                "effective_duration": round(h3_grid_frames / float(timing["fps"]), 4),
+            }
+
+        wf, sampler_model, pos_cond, neg_cond, empty_lat, video_vae, audio_vae, steps, _length = (
+            self._build_h3_twopass_conditioning_graph(
+                prompt=prompt,
+                duration=timing["effective_duration"],
+                fps=timing["fps"],
+                width=width,
+                height=height,
+                first_frame_path=first_frame_path,
+                last_frame_path=last_frame_path,
+                turbo=turbo,
+                turbo_mode=turbo_mode,
+                extra_lora=extra_lora,
+                extra_lora_strength=extra_lora_strength,
+                refpacks=refpacks,
+                h3_chunk_ffn=h3_chunk_ffn,
+                h3_fused_mod=h3_fused_mod,
+                plato_key=plato_key,
+                image_mode=image_mode,
+            )
+        )
+
+        latent_in: list = empty_lat
+        continuation_mode = "fresh" if (idx <= 1 or not predecessor_latent_filename) else "anchor_guide"
+        if idx > 1 and predecessor_latent_filename and not use_target_duration_latent:
+            wf["sc_load_prev_latent"] = {
+                "class_type": "LoadLatent",
+                "inputs": {"latent": predecessor_latent_filename},
+            }
+            video_lat_ref: list = ["sc_load_prev_latent", 0]
+
+            if noise_mask_filename and self.check_node_exists("SetLatentNoiseMask") and self.check_node_exists("LoadImageMask"):
+                wf["sc_load_mask"] = {
+                    "class_type": "LoadImageMask",
+                    "inputs": {"image": noise_mask_filename, "channel": "red"},
+                }
+                wf["sc_apply_mask"] = {
+                    "class_type": "SetLatentNoiseMask",
+                    "inputs": {"samples": video_lat_ref, "mask": ["sc_load_mask", 0]},
+                }
+                video_lat_ref = ["sc_apply_mask", 0]
+
+            if self.check_node_exists("LTXVConcatAVLatent"):
+                audio_lat_ref: Optional[list] = None
+                if predecessor_audio_latent_filename:
+                    wf["sc_load_prev_audio"] = {
+                        "class_type": "LoadLatent",
+                        "inputs": {"latent": predecessor_audio_latent_filename},
+                    }
+                    audio_lat_ref = ["sc_load_prev_audio", 0]
+                elif self.check_node_exists("LTXVSeparateAVLatent") and empty_lat:
+                    wf["sc_sep_empty_av"] = {
+                        "class_type": "LTXVSeparateAVLatent",
+                        "inputs": {"av_latent": empty_lat},
+                    }
+                    audio_lat_ref = ["sc_sep_empty_av", 1]
+                if audio_lat_ref:
+                    wf["sc_concat_av"] = {
+                        "class_type": "LTXVConcatAVLatent",
+                        "inputs": {"video_latent": video_lat_ref, "audio_latent": audio_lat_ref},
+                    }
+                    latent_in = ["sc_concat_av", 0]
+                else:
+                    latent_in = video_lat_ref
+            else:
+                latent_in = video_lat_ref
+
+            if self.has_h3_tail_guide_nodes() and not noise_mask_filename and overlap_frames > 0:
+                latent_in, pos_cond = self._build_h3_tail_guide_graph(
+                    wf=wf,
+                    prev_av_latent_ref=latent_in,
+                    pos_cond=pos_cond,
+                    requested_frames=timing["requested_frames"],
+                    overlap_frames=timing["overlap_frames"],
+                    fps=timing["fps"],
+                    width=width,
+                    height=height,
+                )
+                continuation_mode = "latent_tail_guide"
+                print(
+                    f"[H3SC] {safe_proj}/{scene_tag}: continuation=latent_tail_guide "
+                    f"(overlap={timing['overlap_frames']}fr, ext={timing['requested_frames']}fr)"
+                )
+            else:
+                continuation_mode = "masked_latent" if noise_mask_filename else "raw_latent"
+
+        has_add_guide = self.check_node_exists("MiniMaxH3AddGuide")
+        guide_inputs: dict = {}
+
+        # BExplainsRefPackToH3 does not accept first_frame_path directly; anchor the
+        # continuation start frame via MiniMaxH3AddGuide at frame_idx=0 so Scene N
+        # actually continues from Scene N-1's last frame even when RefPacks are active.
+        if refpacks and first_frame_path and os.path.isfile(first_frame_path) and has_add_guide:
+            try:
+                ff_guide_name = self.upload_image(first_frame_path)
+                wf["sc_ff_guide_img"] = {"class_type": "LoadImage", "inputs": {"image": ff_guide_name}}
+                wf["sc_ff_guide_scale"] = {
+                    "class_type": "ImageScale",
+                    "inputs": {
+                        "image": ["sc_ff_guide_img", 0],
+                        "upscale_method": "lanczos",
+                        "width": max(64, (int(width) // 32) * 32),
+                        "height": max(64, (int(height) // 32) * 32),
+                        "crop": "center",
+                    },
+                }
+                guide_inputs["vae"] = video_vae
+                guide_inputs["image"] = ["sc_ff_guide_scale", 0]
+                print(f"[H3SC] {safe_proj}/{scene_tag}: first_frame_guide=ON ({os.path.basename(first_frame_path)})")
+            except Exception as ex_ff:
+                print(f"[H3SC] WARN {safe_proj}/{scene_tag}: first_frame_guide failed: {ex_ff}")
+
+        if audio_ref_filename:
+            has_load_aud = self.check_node_exists("LoadAudio")
+            has_vhs_aud = self.check_node_exists("VHS_LoadAudio")
+            if has_add_guide and (has_load_aud or has_vhs_aud):
+                if has_load_aud:
+                    wf["sc_ref_audio"] = {"class_type": "LoadAudio", "inputs": {"audio": audio_ref_filename}}
+                elif has_vhs_aud:
+                    wf["sc_ref_audio"] = {"class_type": "VHS_LoadAudio", "inputs": {"audio_file": audio_ref_filename}}
+                if "sc_ref_audio" in wf:
+                    guide_inputs["audio_vae"] = audio_vae
+                    guide_inputs["audio"] = ["sc_ref_audio", 0]
+                    print(f"[H3SC] {safe_proj}/{scene_tag}: audio_guide=ON ({audio_ref_filename})")
+            else:
+                print(
+                    f"[H3SC] WARN {safe_proj}/{scene_tag}: audio_guide=SKIPPED "
+                    f"(MiniMaxH3AddGuide={has_add_guide}, LoadAudio={has_load_aud}, VHS_LoadAudio={has_vhs_aud})"
+                )
+
+        if guide_inputs:
+            wf["sc_add_guide_av"] = {
+                "class_type": "MiniMaxH3AddGuide",
+                "inputs": {
+                    "positive": pos_cond,
+                    "latent": latent_in,
+                    "frame_idx": 0,
+                    **guide_inputs,
+                },
+            }
+            pos_cond = ["sc_add_guide_av", 0]
+
+        # Exact audio-latent lock for lipsync: encode the guide vocal audio into the H3
+        # audio latent and freeze it with noise_mask=0.0 so the sampler cannot drift away
+        # from the actual song timing while denoising video frames.
+        if (
+            "sc_ref_audio" in wf
+            and not noise_mask_filename
+            and continuation_mode != "latent_tail_guide"
+            and self.check_node_exists("VAEEncodeAudio")
+            and self.check_node_exists("LTXVSeparateAVLatent")
+            and self.check_node_exists("LTXVConcatAVLatent")
+            and self.check_node_exists("SetLatentNoiseMask")
+            and self.check_node_exists("SolidMask")
+        ):
+            wf["sc_sep_init_av"] = {
+                "class_type": "LTXVSeparateAVLatent",
+                "inputs": {"av_latent": latent_in},
+            }
+            wf["sc_enc_guide_audio"] = {
+                "class_type": "VAEEncodeAudio",
+                "inputs": {"audio": ["sc_ref_audio", 0], "vae": audio_vae},
+            }
+            wf["sc_aud_lock_mask"] = {
+                "class_type": "SolidMask",
+                "inputs": {"value": 0.0, "width": 64, "height": 64},
+            }
+            wf["sc_lock_guide_audio"] = {
+                "class_type": "SetLatentNoiseMask",
+                "inputs": {"samples": ["sc_enc_guide_audio", 0], "mask": ["sc_aud_lock_mask", 0]},
+            }
+            wf["sc_concat_locked_av"] = {
+                "class_type": "LTXVConcatAVLatent",
+                "inputs": {
+                    "video_latent": ["sc_sep_init_av", 0],
+                    "audio_latent": ["sc_lock_guide_audio", 0],
+                },
+            }
+            latent_in = ["sc_concat_locked_av", 0]
+            print(f"[H3SC] {safe_proj}/{scene_tag}: audio_latent_lock=ON ({audio_ref_filename})")
+
+        eff_steps = max(1, min(100, int(steps_override))) if steps_override else steps
+        eff_denoise = max(0.05, min(1.0, float(denoise)))
+        pdd_cfg = None
+        if (turbo_mode or "").strip().lower() == "pdd_acc" and turbo and eff_denoise >= 0.999:
+            resolved_pdd = self.resolve_minimax_models(plato_key=plato_key)
+            pdd_cfg = self.resolve_obvpm_pdd_acc(resolved_pdd["unet"])
+
+        if pdd_cfg:
+            pdd_inputs = {
+                "model": sampler_model,
+                pdd_cfg["param_name"]: pdd_cfg["file"],
+            }
+            ai = pdd_cfg.get("all_inputs") or {}
+            if "nfe" in ai:
+                spec_nfe = ai["nfe"]
+                if isinstance(spec_nfe, (list, tuple)) and spec_nfe and isinstance(spec_nfe[0], list):
+                    opts = spec_nfe[0]
+                    if "8" in opts:
+                        pdd_inputs["nfe"] = "8"
+                    elif 8 in opts:
+                        pdd_inputs["nfe"] = 8
+                    elif opts:
+                        pdd_inputs["nfe"] = opts[0]
+                else:
+                    pdd_inputs["nfe"] = "8"
+            if "partition" in ai:
+                pdd_inputs["partition"] = ""
+            if "lora_strength" in ai:
+                pdd_inputs["lora_strength"] = 1.0
+            if "head_strength" in ai:
+                pdd_inputs["head_strength"] = 1.0
+            if "on_off_grid" in ai:
+                spec = ai["on_off_grid"]
+                if isinstance(spec, (list, tuple)) and spec and isinstance(spec[0], list) and spec[0]:
+                    pdd_inputs["on_off_grid"] = "clamp" if "clamp" in spec[0] else spec[0][0]
+            if "enabled" in ai:
+                pdd_inputs["enabled"] = True
+            wf["pdd_acc"] = {
+                "class_type": "MiniMaxH3PDDAccApply",
+                "inputs": pdd_inputs,
+            }
+            pdd_model_ref = ["pdd_acc", pdd_cfg["model_idx"]]
+            pdd_sigmas_ref = ["pdd_acc", pdd_cfg["sigmas_idx"]]
+            wf["sc_noise"] = {"class_type": "RandomNoise", "inputs": {"noise_seed": int(seed)}}
+            wf["sc_guider"] = {
+                "class_type": "BasicGuider",
+                "inputs": {"model": pdd_model_ref, "conditioning": pos_cond},
+            }
+            wf["sc_sampler_select"] = {
+                "class_type": "KSamplerSelect",
+                "inputs": {"sampler_name": "euler"},
+            }
+            wf["9"] = {
+                "class_type": "SamplerCustomAdvanced",
+                "inputs": {
+                    "noise": ["sc_noise", 0],
+                    "guider": ["sc_guider", 0],
+                    "sampler": ["sc_sampler_select", 0],
+                    "sigmas": pdd_sigmas_ref,
+                    "latent_image": latent_in,
+                },
+            }
+            print(
+                f"[H3SC] {safe_proj}/{scene_tag}: "
+                f"pdd_acc={os.path.basename(pdd_cfg['file'])} steps=8 sampler=euler"
+            )
+        else:
+            wf["9"] = {
+                "class_type": "KSampler",
+                "inputs": {
+                    "model": sampler_model,
+                    "seed": int(seed),
+                    "steps": eff_steps,
+                    "cfg": 1.0,
+                    "sampler_name": "res_multistep",
+                    "scheduler": "simple",
+                    "positive": pos_cond,
+                    "negative": neg_cond,
+                    "latent_image": latent_in,
+                    "denoise": eff_denoise,
+                },
+            }
+            print(
+                f"[H3SC] {safe_proj}/{scene_tag}: "
+                f"turbo_mode={turbo_mode or 'turbo'} steps={eff_steps} sampler=res_multistep"
+            )
+
+        save_video_ref: list = ["9", 0]
+        if self.check_node_exists("LTXVSeparateAVLatent"):
+            wf["sc_sep_av"] = {
+                "class_type": "LTXVSeparateAVLatent",
+                "inputs": {"av_latent": ["9", 0]},
+            }
+            save_video_ref = ["sc_sep_av", 0]
+            wf["sc_save_audio_latent"] = {
+                "class_type": "SaveLatent",
+                "inputs": {
+                    "samples": ["sc_sep_av", 1],
+                    "filename_prefix": f"tA_H3Scenes/{safe_proj}/{scene_tag}.pass1.audio",
+                },
+            }
+
+        wf["sc_save_latent"] = {
+            "class_type": "SaveLatent",
+            "inputs": {
+                "samples": save_video_ref,
+                "filename_prefix": f"tA_H3Scenes/{safe_proj}/{scene_tag}.pass1",
+            },
+        }
+
+        wf["10"] = {
+            "class_type": "VAEDecode",
+            "inputs": {"samples": ["9", 0], "vae": video_vae},
+        }
+        audio_ref: Optional[list] = None
+        if self.check_node_exists("VAEDecodeAudio"):
+            wf["11"] = {
+                "class_type": "VAEDecodeAudio",
+                "inputs": {"samples": ["9", 0], "vae": audio_vae},
+            }
+            audio_ref = ["11", 0]
+
+        self._append_h3_twopass_video_export(
+            wf=wf,
+            images_ref=["10", 0],
+            fps=float(timing["fps"]),
+            filename_prefix=f"tA_H3Scenes/{safe_proj}/{scene_tag}_preview_{uuid.uuid4().hex[:6]}",
+            audio_ref=audio_ref,
+            crf=preview_crf,
+            prefix_id="sc_preview",
+            save_output=False,
+        )
+        return wf
+
+    def render_h3_scene_draft(
+        self,
+        project_id: str,
+        scene_index: int,
+        prompt: str,
+        duration: float,
+        fps: int,
+        width: int,
+        height: int,
+        seed: int,
+        preview_dest_path: str,
+        latent_dest_path: str,
+        audio_latent_dest_path: str = "",
+        predecessor_latent_path: str = "",
+        predecessor_audio_latent_path: str = "",
+        overlap_frames: int = 13,
+        first_frame_path: Optional[str] = None,
+        last_frame_path: Optional[str] = None,
+        turbo: bool = True,
+        turbo_mode: str = "",
+        extra_lora: Optional[str] = None,
+        extra_lora_strength: float = 0.85,
+        refpacks: Optional[List[dict]] = None,
+        h3_chunk_ffn: bool = False,
+        h3_fused_mod: bool = False,
+        plato_key: str = "",
+        image_mode: str = "first_frame",
+        preview_crf: int = 24,
+        steps_override: Optional[int] = None,
+        denoise: float = 1.0,
+        audio_path: Optional[str] = None,
+        configured_comfy_dir: str = "",
+        progress_callback: Optional[Callable[[int, str], None]] = None,
+        cancel_check: Optional[Callable[[], bool]] = None,
+    ) -> Tuple[bool, dict | str]:
+        """Executes a single scene Pass-1 draft inside an H3 AV-latent continuation chain."""
+        if not self.is_alive(timeout=6.0, retries=3, retry_delay=1.5):
+            return False, "ComfyUI ist nicht erreichbar."
+        prereq = self.check_h3_twopass_prerequisites()
+        if not prereq["ok"]:
+            return False, f"Fehlende ComfyUI-Nodes für H3 Scene Manager: {', '.join(prereq['missing_nodes'])}"
+
+        idx = max(1, int(scene_index or 1))
+        safe_proj = re.sub(r"[^A-Za-z0-9_-]", "_", str(project_id or "scene_chain")).strip("_") or "scene_chain"
+        timing = self.compute_tail_padding_frames(
+            duration=duration,
+            fps=fps,
+            overlap_frames=overlap_frames if idx > 1 else 0,
+        )
+        # Snap effective length to MiniMax H3's trained 17k + 5 frame grid (e.g. 124, 141, 158, 175, 226)
+        raw_grid_frames = int(timing["aligned_frames"])
+        if raw_grid_frames <= 5:
+            h3_grid_frames = 5
+        else:
+            h3_grid_frames = ((raw_grid_frames - 5 + 16) // 17) * 17 + 5
+        if h3_grid_frames != raw_grid_frames:
+            timing = {
+                **timing,
+                "aligned_frames": h3_grid_frames,
+                "tail_padding_frames": max(0, h3_grid_frames - (timing["requested_frames"] + timing["overlap_frames"])),
+                "effective_duration": round(h3_grid_frames / float(timing["fps"]), 4),
+            }
+
+        wants_continuation = bool(idx > 1 and (overlap_frames > 0 or bool(predecessor_latent_path)))
+        staged_prev_lat = ""
+        staged_prev_aud = ""
+        if wants_continuation:
+            if not predecessor_latent_path or not os.path.isfile(predecessor_latent_path):
+                return False, f"PREDECESSOR_MISSING: Szene {idx - 1} hat noch keinen gespeicherten pass1.latent."
+            if progress_callback:
+                progress_callback(4, f"Szene #{idx}: Lade Vorgänger-Latent...")
+            ok_st, st_name = self.stage_latent_to_comfy(
+                predecessor_latent_path,
+                f"tA_h3sc_{safe_proj}_s{idx - 1:03d}.latent",
+                configured_comfy_dir=configured_comfy_dir,
+            )
+            if not ok_st:
+                return False, st_name
+            staged_prev_lat = st_name
+
+            if predecessor_audio_latent_path and os.path.isfile(predecessor_audio_latent_path):
+                ok_aud, aud_name = self.stage_latent_to_comfy(
+                    predecessor_audio_latent_path,
+                    f"tA_h3sc_{safe_proj}_s{idx - 1:03d}.audio.latent",
+                    configured_comfy_dir=configured_comfy_dir,
+                )
+                if ok_aud:
+                    staged_prev_aud = aud_name
+
+        if progress_callback:
+            progress_callback(8, f"Szene #{idx}: Erstelle AV-Latent-Draft-Workflow...")
+
+        uploaded_audio_name = ""
+        if audio_path and os.path.isfile(audio_path):
+            try:
+                uploaded_audio_name = self.upload_audio(audio_path)
+            except Exception as ex_aud:
+                if progress_callback:
+                    progress_callback(9, f"Szene #{idx}: Audio-Upload übersprungen ({ex_aud})")
+
+        use_tail_guide = bool(
+            wants_continuation
+            and staged_prev_lat
+            and overlap_frames > 0
+            and self.has_h3_tail_guide_nodes()
+        )
+        continuation_mode = (
+            "fresh" if not wants_continuation else ("latent_tail_guide" if use_tail_guide else "anchor_guide")
+        )
+        if progress_callback:
+            if not wants_continuation and idx > 1:
+                progress_callback(9, f"Szene #{idx}: Eigenständiger Schnitt (kein Vorgänger-Latent).")
+            elif idx > 1 and use_tail_guide:
+                progress_callback(9, f"Szene #{idx}: Nutze nahtlosen AV-Latent Tail Guide ({overlap_frames}fr Overlap)...")
+            elif idx > 1:
+                progress_callback(9, f"Szene #{idx}: Anchor-Fallback (MiniMaxH3LatentTailGuide nicht installiert).")
+
+        try:
+            wf = self.build_h3_scene_continuation_workflow(
+                prompt=prompt,
+                predecessor_latent_filename=staged_prev_lat,
+                predecessor_audio_latent_filename=staged_prev_aud,
+                scene_index=idx,
+                project_id=safe_proj,
+                duration=duration,
+                fps=fps,
+                width=width,
+                height=height,
+                seed=seed,
+                overlap_frames=overlap_frames,
+                first_frame_path=first_frame_path,
+                last_frame_path=last_frame_path,
+                turbo=turbo,
+                turbo_mode=turbo_mode,
+                extra_lora=extra_lora,
+                extra_lora_strength=extra_lora_strength,
+                refpacks=refpacks,
+                h3_chunk_ffn=h3_chunk_ffn,
+                h3_fused_mod=h3_fused_mod,
+                plato_key=plato_key,
+                image_mode=image_mode,
+                preview_crf=preview_crf,
+                steps_override=steps_override,
+                denoise=denoise,
+                audio_ref_filename=uploaded_audio_name,
+                use_target_duration_latent=(not use_tail_guide),
+            )
+        except Exception as ex:
+            return False, f"Fehler beim Erstellen des H3 Scene Manager-Workflows: {ex}"
+
+        if progress_callback:
+            progress_callback(12, f"Szene #{idx}: Rendere Pass-1-Draft in ComfyUI...")
+        try:
+            prompt_id = self.queue_prompt(wf)
+            outputs = self.wait_for_completion(
+                prompt_id=prompt_id,
+                timeout=2400,
+                progress_callback=progress_callback,
+                cancel_check=cancel_check,
+            )
+        except Exception as ex:
+            return False, f"ComfyUI H3 Scene Manager Draft fehlgeschlagen: {ex}"
+
+        video_item = None
+        latent_item = None
+        audio_latent_item = None
+        for item in outputs or []:
+            fn = str(item.get("filename") or "").lower()
+            if not video_item and fn.endswith((".mp4", ".webm", ".mkv", ".mov")):
+                video_item = item
+            elif fn.endswith(".latent"):
+                if ".audio" in fn or "_audio" in fn:
+                    if not audio_latent_item:
+                        audio_latent_item = item
+                elif not latent_item:
+                    latent_item = item
+
+        if not video_item:
+            return False, f"Szene #{idx}: Draft beendet, aber kein Vorschau-Video erzeugt."
+        if not latent_item:
+            return False, f"Szene #{idx}: Draft beendet, aber keine pass1.latent erzeugt."
+
+        try:
+            if not self._download_comfy_artifact(video_item, preview_dest_path):
+                return False, f"Szene #{idx}: Vorschau-Video konnte nicht gespeichert werden."
+            if not self._download_comfy_artifact(latent_item, latent_dest_path):
+                return False, f"Szene #{idx}: pass1.latent konnte nicht gespeichert werden."
+            saved_audio_lat = ""
+            if audio_latent_item and audio_latent_dest_path:
+                if self._download_comfy_artifact(audio_latent_item, audio_latent_dest_path):
+                    saved_audio_lat = audio_latent_dest_path
+        except Exception as ex:
+            return False, f"Szene #{idx}: Fehler beim Speichern der Artefakte: {ex}"
+
+        return True, {
+            "preview_path": preview_dest_path,
+            "latent_path": latent_dest_path,
+            "audio_latent_path": saved_audio_lat,
+            "continuation_mode": continuation_mode,
+            "timing": timing,
+        }
+
+    def check_vocal_isolation_status(self) -> Dict[str, Any]:
+        """Inspect ComfyUI availability of vocal isolation nodes and models."""
+        if not self.is_alive():
+            return {
+                "ok": True,
+                "ready": False,
+                "comfy_alive": False,
+                "backend": "",
+                "has_melband_node": False,
+                "melband_model": "",
+                "has_audio_sep": False,
+                "has_save_audio": False,
+                "message": "ComfyUI ist nicht erreichbar.",
+            }
+        has_load_aud = self.check_node_exists("LoadAudio") or self.check_node_exists("VHS_LoadAudio")
+        has_save_aud = self.check_node_exists("SaveAudio") or self.check_node_exists("SaveAudioFLAC")
+        has_melband = (
+            self.check_node_exists("MelBandRoFormerModelLoader")
+            and self.check_node_exists("MelBandRoFormerSampler")
+        )
+        has_audio_sep = self.check_node_exists("AudioSeparation")
+        melband_model = ""
+        if has_melband:
+            try:
+                oi = self._request("/object_info/MelBandRoFormerModelLoader", timeout=15) or {}
+                spec = (((oi.get("MelBandRoFormerModelLoader") or {}).get("input") or {}).get("required") or {}).get("model_name")
+                models: List[str] = []
+                if isinstance(spec, list) and spec and isinstance(spec[0], list):
+                    models = [str(m) for m in spec[0] if m]
+                if models:
+                    preferred = [m for m in models if "vocal" in m.lower() or "roformer" in m.lower()]
+                    melband_model = preferred[0] if preferred else models[0]
+            except Exception as ex_oi:
+                print(f"[H3SC] MelBandRoFormer model probe warning: {ex_oi}")
+
+        if has_load_aud and has_save_aud and has_melband and melband_model:
+            return {
+                "ok": True,
+                "ready": True,
+                "comfy_alive": True,
+                "backend": "melbandroformer",
+                "has_melband_node": True,
+                "melband_model": melband_model,
+                "has_audio_sep": has_audio_sep,
+                "has_save_audio": True,
+                "message": f"MelBandRoFormer bereit ({melband_model}).",
+            }
+        if has_load_aud and has_save_aud and has_audio_sep:
+            return {
+                "ok": True,
+                "ready": True,
+                "comfy_alive": True,
+                "backend": "audio_separation",
+                "has_melband_node": has_melband,
+                "melband_model": melband_model,
+                "has_audio_sep": True,
+                "has_save_audio": True,
+                "message": "AudioSeparation (Demucs) bereit.",
+            }
+        if has_melband and not melband_model:
+            msg = "ComfyUI-MelBandRoFormer ist installiert, aber das Modell 'MelBandRoformer_fp16.safetensors' fehlt (bitte unter Models herunterladen)."
+        elif not has_melband and not has_audio_sep:
+            msg = "Node 'ComfyUI-MelBandRoFormer' fehlt (und kein AudioSeparation/Demucs gefunden). Bitte im Nodes-/Models-Tab installieren."
+        else:
+            msg = "LoadAudio/SaveAudio-Nodes fehlen in ComfyUI."
+        return {
+            "ok": True,
+            "ready": False,
+            "comfy_alive": True,
+            "backend": "",
+            "has_melband_node": has_melband,
+            "melband_model": melband_model,
+            "has_audio_sep": has_audio_sep,
+            "has_save_audio": has_save_aud,
+            "message": msg,
+        }
+
+    def isolate_vocals_audio(
+        self,
+        audio_path: str,
+        dest_wav_path: str,
+        progress_callback=None,
+        cancel_check=None,
+        timeout: int = 600,
+    ) -> Tuple[bool, str]:
+        """Isolate clean vocals from a mixed music track via ComfyUI for sharper lipsync guidance.
+
+        Supports MelBandRoFormer (preferred, best vocal clarity) and Demucs/AudioSeparation nodes.
+        Returns (True, dest_wav_path) on success or (False, error_message) if unavailable/failed.
+        """
+        if not audio_path or not os.path.isfile(audio_path):
+            return False, "Audio-Datei für Vocal-Isolation nicht gefunden."
+        if not self.is_alive(timeout=6.0, retries=3, retry_delay=1.5):
+            return False, "ComfyUI ist nicht erreichbar."
+
+        has_load_aud = self.check_node_exists("LoadAudio")
+        has_vhs_aud = self.check_node_exists("VHS_LoadAudio")
+        has_save_aud = self.check_node_exists("SaveAudio")
+        has_save_flac = self.check_node_exists("SaveAudioFLAC")
+        if not (has_load_aud or has_vhs_aud) or not (has_save_aud or has_save_flac):
+            return False, "ComfyUI hat keine LoadAudio/SaveAudio-Nodes für Vocal-Isolation."
+
+        has_melband = (
+            self.check_node_exists("MelBandRoFormerModelLoader")
+            and self.check_node_exists("MelBandRoFormerSampler")
+        )
+        has_audio_sep = self.check_node_exists("AudioSeparation")
+        if not has_melband and not has_audio_sep:
+            return (
+                False,
+                "Kein Vocal-Isolation-Node in ComfyUI gefunden "
+                "(benötigt MelBandRoFormerModelLoader/Sampler oder AudioSeparation/Demucs).",
+            )
+
+        melband_model = ""
+        if has_melband:
+            try:
+                oi = self._request("/object_info/MelBandRoFormerModelLoader", timeout=15) or {}
+                spec = (((oi.get("MelBandRoFormerModelLoader") or {}).get("input") or {}).get("required") or {}).get("model_name")
+                models: List[str] = []
+                if isinstance(spec, list) and spec and isinstance(spec[0], list):
+                    models = [str(m) for m in spec[0] if m]
+                if models:
+                    preferred = [m for m in models if "vocal" in m.lower() or "roformer" in m.lower()]
+                    melband_model = preferred[0] if preferred else models[0]
+            except Exception as ex_oi:
+                print(f"[H3SC] MelBandRoFormer model probe warning: {ex_oi}")
+            if not melband_model:
+                has_melband = False
+
+        if not has_melband and not has_audio_sep:
+            return (
+                False,
+                "Kein MelBandRoFormer-Modell installiert und kein AudioSeparation-Node verfügbar.",
+            )
+
+        if progress_callback:
+            label = "MelBandRoFormer" if has_melband else "AudioSeparation (Demucs)"
+            progress_callback(10, f"Isoliere Vocals für Lipsync via {label}...")
+
+        try:
+            uploaded_name = self.upload_audio(audio_path, overwrite=True)
+        except Exception as ex_up:
+            return False, f"Vocal-Isolation Audio-Upload fehlgeschlagen: {ex_up}"
+
+        uid = uuid.uuid4().hex[:8]
+        wf: Dict[str, Any] = {}
+        if has_load_aud:
+            wf["va_load"] = {"class_type": "LoadAudio", "inputs": {"audio": uploaded_name}}
+        else:
+            wf["va_load"] = {"class_type": "VHS_LoadAudio", "inputs": {"audio_file": uploaded_name}}
+
+        if has_melband:
+            wf["va_model"] = {
+                "class_type": "MelBandRoFormerModelLoader",
+                "inputs": {"model_name": melband_model},
+            }
+            wf["va_sep"] = {
+                "class_type": "MelBandRoFormerSampler",
+                "inputs": {"model": ["va_model", 0], "audio": ["va_load", 0]},
+            }
+            vocals_ref = ["va_sep", 0]
+        else:
+            wf["va_sep"] = {
+                "class_type": "AudioSeparation",
+                "inputs": {"audio": ["va_load", 0]},
+            }
+            # AudioSeparation returns (bass, drums, other, vocals)
+            vocals_ref = ["va_sep", 3]
+
+        save_prefix = f"tA_Vocals_{uid}"
+        if has_save_flac:
+            wf["va_save"] = {
+                "class_type": "SaveAudioFLAC",
+                "inputs": {"audio": vocals_ref, "filename_prefix": save_prefix},
+            }
+        else:
+            wf["va_save"] = {
+                "class_type": "SaveAudio",
+                "inputs": {"audio": vocals_ref, "filename_prefix": save_prefix},
+            }
+
+        try:
+            prompt_id = self.queue_prompt(wf)
+            self.wait_for_completion(
+                prompt_id=prompt_id,
+                timeout=timeout,
+                progress_callback=progress_callback,
+                cancel_check=cancel_check,
+            )
+            hist = self.get_history(prompt_id, timeout=25)
+        except Exception as ex_run:
+            return False, f"ComfyUI Vocal-Isolation fehlgeschlagen: {ex_run}"
+
+        audio_item = None
+        entry = hist.get(prompt_id) or {}
+        for _nid, node_out in (entry.get("outputs") or {}).items():
+            if not isinstance(node_out, dict):
+                continue
+            for key in ("audio", "audios"):
+                items = node_out.get(key)
+                if isinstance(items, list):
+                    for it in items:
+                        if isinstance(it, dict) and str(it.get("filename") or "").strip():
+                            audio_item = it
+                            break
+                if audio_item:
+                    break
+            if audio_item:
+                break
+
+        if not audio_item:
+            return False, "Vocal-Isolation beendet, aber keine Audio-Ausgabe erhalten."
+
+        dest_dir = os.path.dirname(os.path.abspath(dest_wav_path))
+        os.makedirs(dest_dir, exist_ok=True)
+        raw_ext = os.path.splitext(str(audio_item.get("filename") or ""))[1].lower() or ".flac"
+        tmp_dl = os.path.join(dest_dir, f".vocals_tmp_{uid}{raw_ext}")
+        try:
+            if not self._download_comfy_artifact(audio_item, tmp_dl):
+                return False, "Download der isolierten Vocal-Spur fehlgeschlagen."
+            if tmp_dl.lower().endswith(".wav") and dest_wav_path.lower().endswith(".wav"):
+                shutil.move(tmp_dl, dest_wav_path)
+            else:
+                cmd = [
+                    "ffmpeg", "-y", "-i", tmp_dl,
+                    "-ar", "32000", "-ac", "1", "-c:a", "pcm_s16le",
+                    dest_wav_path,
+                ]
+                no_win = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
+                proc = subprocess.run(cmd, capture_output=True, text=True, timeout=180, creationflags=no_win)
+                if proc.returncode != 0 or not os.path.isfile(dest_wav_path):
+                    return False, f"FFmpeg-Konvertierung der Vocal-Spur fehlgeschlagen: {(proc.stderr or '')[:240]}"
+            return True, dest_wav_path
+        except Exception as ex_dl:
+            return False, f"Fehler beim Speichern der Vocal-Spur: {ex_dl}"
+        finally:
+            try:
+                if os.path.isfile(tmp_dl):
+                    os.remove(tmp_dl)
+            except Exception:
+                pass
+
 
 
 

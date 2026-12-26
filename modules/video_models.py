@@ -706,6 +706,25 @@ KNOWN_VIDEO_MODELS: Dict[str, dict] = {
         "optional": False,
         "recommended_for": ["8gb", "12gb", "16gb", "24gb"],
     },
+    "MelBandRoformer_fp16.safetensors": {
+        "name": "MelBandRoformer_fp16.safetensors",
+        "title": "MelBandRoFormer Vocals (FP16 • Lipsync Vocal-Isolation)",
+        "description": "Isoliert saubere Vocals aus Musik-Tracks für präziseres H3-Scene-Continuation-Lipsync (benötigt Node ComfyUI-MelBandRoFormer)",
+        "description_en": "Isolates clean vocals from music tracks for sharper H3 Scene Continuation lipsync (requires ComfyUI-MelBandRoFormer node)",
+        "directory": "diffusion_models",
+        "alt_directories": ["diffusion_models", "unet", "melbandroformer"],
+        "comfy_category": "unets",
+        "size_gb": 0.46,
+        "url": "https://huggingface.co/Kijai/MelBandRoFormer_comfy/resolve/main/MelBandRoformer_fp16.safetensors",
+        "tier": "minimax_h3",
+        "optional": True,
+        "recommended_for": ["8gb", "12gb", "16gb", "24gb"],
+        "alternatives": [
+            "MelBandRoformer_fp16.safetensors",
+            "MelBandRoformer_fp32.safetensors",
+            "mel_band_roformer_vocals_fp16.safetensors",
+        ],
+    },
 }
 
 

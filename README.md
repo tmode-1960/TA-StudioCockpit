@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v4.73 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.75 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -33,7 +33,7 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
 
 ### ✏️ Image Edit
 * **Multi-Image Input (Up to 4 Images):** Upload or drag-and-drop 1 required base image plus up to 3 optional reference images (`PNG`, `JPG`, `WEBP`) for targeted edits and multi-image composition.
-* **Natural-Language Edit Instructions:** Describe the desired changes in plain text under **Edit Instruction** with an optional **Negative Prompt** to exclude unwanted elements.
+* **Natural-Language Edit Instructions & Presets:** Describe the desired changes in plain text under **Edit Instruction** with an optional **Negative Prompt** to exclude unwanted elements. Save, reload, **Import & Export** (JSON incl. preview images) reusable positive + negative prompt pairs via **Library** and **Save** (stored separately from Image Studio Styles).
 * **Result Viewer & Session Gallery:** Inspect generated edits in the main **Result** viewport with a collapsible bottom session gallery, **Reload**, **Clear Gallery**, and 1-click **Show in Folder**.
 
 ![Image Edit — Multi-Image Input, Edit Instructions & Result Viewer](assets/Modul-Image-Edit-1.jpg)
@@ -199,6 +199,14 @@ Nothing is written into your media directories unless you explicitly trigger an 
 ---
 
 ## 📝 Recent Changes (Changelog)
+
+* **v4.75:**
+  * **VideoMaker — Native MiniMax H3 Lipsync & Backend Selector (`modules/video_comfy.py`, `modules/video_maker.py`, `web/video_module.js`, `web/index.html`, `tests/test_lipsync_compat.py`):** Added `build_native_lipsync_workflow()` with `auto` / `native` / `eclipse` backend selection alongside SRT subtitle rendering and expanded compatibility tests.
+  * **VideoMaker — H3 Scene Manager / Scene Continuation (`modules/video_comfy.py`, `modules/video_maker.py`, `modules/video_models.py`, `web/video_module.js`, `web/index.html`, `tests/test_h3_scene_continuation.py`):** Added optional AV-latent tail continuation (`ComfyUI-Minimax-H3-Continuation`, `17k + 5` / `17k` grid snapping), multi-take management, seam preview, lyrics timeline alignment, optional vocal isolation (`ComfyUI-MelBandRoFormer` / `MelBandRoformer_fp16.safetensors`), and gallery folder exclusions.
+  * **Test-Build Auto-Update Protection (`modules/updater.py`, `build_dist.bat`, `tests/test_updater.py`):** Automatically marks builds from non-`main`/`master` branches (or `--test`) with `.test_build`, disabling auto-update checks and installs.
+
+* **v4.74:**
+  * **Image Edit — Reusable Prompt Presets with Preview Images (`modules/image_edit_presets.py`, `server.py`, `web/index.html`, `web/ie_presets.js`, `web/style.css`, `StudioCockpit.spec`):** Added a separate preset store (`data/image_edit_presets.json` + `data/image_edit_previews/` WebP thumbnails) with `/api/image_edit_presets/*` endpoints (incl. **JSON Import & Export** with embedded previews) and a compact **Library** + **Save** bar inside **Edit Instruction** (**Library** modal in the Styles layout without AI/Mix, plus **Save/Edit** modal with image upload or grab from the current Edit result viewer).
 
 * **v4.73:**
   * **Fix — Native Clipboard Paste Without Browser Permission Prompt (`server.py`, `web/gif_module.js`, `web/music/app.js`):** Added `POST /api/clipboard/read` using native Win32 `CF_UNICODETEXT` clipboard reading via `ctypes` and updated the right-click **Paste** handlers in both Studio and MusicMaker to use it first, eliminating WebView2/Chromium's clipboard permission prompt.
@@ -699,8 +707,10 @@ StudioCockpit is actively developed — your feedback, workflow ideas, and bug r
   * **[Plenio Music Production System](https://github.com/jplenio/Plenio-Music-Production-System)** — Reference templates and concepts behind the **MusicMaker** module.
   * **VideoMaker Workflow Base:** Built around ComfyUI **MiniMax H3 / Wan 2.2** video & lipsync workflows (including `minimaxH3Lipsync_v41.json` as reference).
   * **[BExplains ComfyUI-RefPacks](https://github.com/BExplains/ComfyUI-RefPacks) & [ComfyUI-MiniMax-H3-RefPacks](https://github.com/BExplains/ComfyUI-MiniMax-H3-RefPacks):** Optional reusable VAE-cached reference packs & role-aware MiniMax H3 prompting support in VideoMaker.
+  * **VideoMaker H3 Extensions:** **[ComfyUI-MiniMaxH3-Director](https://github.com/seesee75-commits/ComfyUI-MiniMaxH3-Director)**, **[comfyui-obvpm](https://github.com/chanon/comfyui-obvpm) / [comfyui-obvpm-timeline](https://github.com/chanon/comfyui-obvpm-timeline)**, and **[ComfyUI-Minimax-H3-Continuation](https://github.com/ttulttul/ComfyUI-Minimax-H3-Continuation)** (MIT).
   * **CEA808 (Prompt Creator):** Inspiration behind the **Modular Prompt Builder**, rule-based tag dependency system (`AND`/`OR`/`NOT`), **AI Block Extraction**, and **AI Style Pick** concepts.
-* **Core Ecosystem & Backends:** ComfyUI, MiniMax H3, Wan 2.2, Wav2Vec2, Eclipse, Demucs, `YuE2-Song`, `faster-whisper`, Applio (RVC), and FFmpeg.
+* **Bundled Prompt & Style Datasets:** **[lllyasviel/Fooocus](https://github.com/lllyasviel/Fooocus)** (274 built-in styles, GPL-3.0) and **[groloch/stable_diffusion_prompts_instruct](https://huggingface.co/datasets/groloch/stable_diffusion_prompts_instruct)** (400 community prompts, Apache-2.0) — see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+* **Core Ecosystem & Backends:** ComfyUI, MiniMax H3, Wan 2.2, Wav2Vec2, **[ComfyUI_Eclipse](https://github.com/tmode-1960/ComfyUI_Eclipse)** (fork of [r-vage/ComfyUI_Eclipse](https://github.com/r-vage/ComfyUI_Eclipse)), Demucs, `YuE2-Song`, `faster-whisper`, Applio (RVC), FFmpeg, and the integrated community ComfyUI node packs (full list with repository links in the **Models → Nodes** tab).
 * **Special Thanks:** **CodexMundi** and **Wotan** for extensive testing, bug reports, and valuable feedback.
 
 ---

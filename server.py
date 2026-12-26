@@ -41,9 +41,9 @@ from PIL import Image, ImageDraw, ImageFont, ImageStat, PngImagePlugin
 
 import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
-from modules import discord_gif, gallery_indexer, music_maker, prompt_library, style_library, updater, video_maker
+from modules import discord_gif, gallery_indexer, image_edit_presets, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "4.73"
+APP_VERSION = "4.75"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -683,6 +683,17 @@ OPTIONAL_NODE_PACKS = [
         "nodes": ["H3Timeline", "H3MCtxApplyPins", "H3TrimAndSaveVideoWithMCtx", "H3ResultPreview"],
     },
     {
+        "id": "ComfyUI-Minimax-H3-Continuation",
+        "name": "ComfyUI-Minimax-H3-Continuation (AV-Latent Tail Guide · MIT)",
+        "repo": "https://github.com/ttulttul/ComfyUI-Minimax-H3-Continuation",
+        "required": False,
+        "feature_de": "Video · H3 Scene Manager",
+        "feature_en": "Video · H3 Scene Manager",
+        "description_de": "Optional (MIT-Lizenz): Nahtlose AV-Latent-Tail-Continuation für den H3 Scene Manager ohne VAE-Roundtrip (Bewegung, Licht & Audio bleiben über die Schnittstelle erhalten)",
+        "description_en": "Optional (MIT License): Seamless AV latent tail continuation for H3 Scene Manager without VAE round-trip (preserves motion, lighting & audio across cuts)",
+        "nodes": ["MiniMaxH3GuidedContinuationWindow", "MiniMaxH3LatentTailGuide", "MiniMaxH3AppendContinuation"],
+    },
+    {
         "id": "Comfyui_Minimax_h3_latent_Upscaler",
         "name": "Comfyui_Minimax_h3_latent_Upscaler (Original)",
         "repo": "https://github.com/LBH-123-AI/Comfyui_Minimax_h3_latent_Upscaler",
@@ -751,6 +762,19 @@ OPTIONAL_NODE_PACKS = [
         "description_de": "Fork für MiniMax H3 Lipsync, Audio Timeline Planner V2, Demucs-Isolation & Lyric-Captions",
         "description_en": "Fork for MiniMax H3 Lipsync, Audio Timeline Planner V2, Demucs isolation & lyric captions",
         "nodes": ["MiniMax H3 Audio Timeline Planner V2 [Eclipse]"],
+    },
+    {
+        "id": "ComfyUI-MelBandRoFormer",
+        "name": "ComfyUI-MelBandRoFormer (Vocal-Isolation · Lipsync-Guide)",
+        "repo": "https://github.com/kijai/ComfyUI-MelBandRoFormer",
+        "required": False,
+        "required_for_de": "Optional für klareres H3-Scene-Continuation-Lipsync (Vocals isolieren)",
+        "required_for_en": "Optional for sharper H3 Scene Continuation lipsync (isolate vocals)",
+        "feature_de": "Video · Vocal-Isolation (Lipsync)",
+        "feature_en": "Video · Vocal Isolation (Lipsync)",
+        "description_de": "Isoliert Gesang/Sprache aus Musik-Tracks für präziseres MiniMax-H3-Lipsync (Modell: MelBandRoformer_fp16.safetensors in models/diffusion_models/)",
+        "description_en": "Isolates vocals/speech from music tracks for sharper MiniMax H3 lipsync (model: MelBandRoformer_fp16.safetensors in models/diffusion_models/)",
+        "nodes": ["MelBandRoFormerModelLoader", "MelBandRoFormerSampler"],
     },
 ]
 
@@ -1158,7 +1182,16 @@ def scan_output_images(out_dir: str) -> list[tuple[float, str, str]]:
                 excluded_dirs.add(abs_sub)
     except Exception:
         pass
-    excluded_names = {"_obvpm", "ta_h3twopass", "__pycache__"}
+    excluded_names = {
+        "_obvpm",
+        "ta_h3twopass",
+        "ta_h3scenes",
+        "ta_videomaker",
+        "ta_lipsync",
+        "h3-director-resume",
+        "vrgdg_temp",
+        "__pycache__",
+    }
     for root, dirs, filenames in os.walk(out_dir):
         dirs[:] = [
             d for d in dirs
@@ -2314,6 +2347,8 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
             return
         elif style_library.handle_get(self, path, parsed):
             return
+        elif image_edit_presets.handle_get(self, path, parsed):
+            return
 
         super().do_GET()
 
@@ -2492,6 +2527,8 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
         elif prompt_library.handle_post(self, path, parsed, post_body):
             return
         elif style_library.handle_post(self, path, parsed, post_body):
+            return
+        elif image_edit_presets.handle_post(self, path, parsed, post_body):
             return
 
         self.send_response(404)
@@ -8600,6 +8637,7 @@ def main():
     music_maker.init_module(DATA_ROOT, BUNDLE_DIR, load_config)
     prompt_library.init_module(DATA_ROOT, BUNDLE_DIR, load_config, get_cloud_api_keys)
     style_library.init_module(DATA_ROOT, BUNDLE_DIR, prompt_library.call_configured_llm)
+    image_edit_presets.init_module(DATA_ROOT)
 
     socketserver.TCPServer.allow_reuse_address = sys.platform != "win32"
     try:

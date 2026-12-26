@@ -8,6 +8,7 @@ the unified `/api/video/...` namespace.
 from __future__ import annotations
 
 import base64
+import hashlib
 import json
 import os
 import random
@@ -966,6 +967,84 @@ def handle_get(handler, path: str, parsed) -> bool:
         _send_json(handler, {"ok": True, "drafts": drafts, "storage": storage})
         return True
 
+    elif path == "/api/video/h3_scenes/projects":
+        projects = _list_h3sc_projects()
+        _send_json(handler, {"ok": True, "projects": projects})
+        return True
+
+    elif path == "/api/video/h3_scenes/vocal_isolation_status":
+        try:
+            st = _get_comfy().check_vocal_isolation_status()
+            _send_json(handler, st)
+        except Exception as ex:
+            _send_json(handler, {"ok": True, "ready": False, "message": str(ex)})
+        return True
+
+    elif path == "/api/video/h3_scenes/list":
+        qs = urllib.parse.parse_qs(parsed.query or "")
+        project_id = (qs.get("project") or ["default"])[0]
+        safe_pid = _sanitize_h3sc_id(project_id)
+        scenes = _list_h3sc_scenes(project_id)
+        p_cfg = _load_h3sc_project_config(project_id)
+        paths = _h3sc_paths(project_id, create=False)
+        use_custom = bool(paths.get("custom"))
+        draft_chain_name = sanitize_video_title(f"{project_id}_draft_chain", default_prefix="h3sc_draft_chain")
+        draft_chain_path = os.path.join(paths["drafts"], draft_chain_name)
+        draft_chain_url = ""
+        if os.path.isfile(draft_chain_path):
+            mt = int(os.path.getmtime(draft_chain_path))
+            draft_chain_url = (
+                f"/api/video/h3_scenes/file?project={urllib.parse.quote(safe_pid)}&kind=draft&name={urllib.parse.quote(draft_chain_name)}&v={mt}"
+                if use_custom
+                else f"/api/video/output/{draft_chain_name}?v={mt}"
+            )
+        final_chain_name = sanitize_video_title(f"{project_id}_final_chain", default_prefix="h3sc_final_chain")
+        final_chain_path = os.path.join(paths["finals"], final_chain_name)
+        final_chain_url = ""
+        if os.path.isfile(final_chain_path):
+            mt = int(os.path.getmtime(final_chain_path))
+            final_chain_url = (
+                f"/api/video/h3_scenes/file?project={urllib.parse.quote(safe_pid)}&kind=final&name={urllib.parse.quote(final_chain_name)}&v={mt}"
+                if use_custom
+                else f"/api/video/output/{final_chain_name}?v={mt}"
+            )
+        tail_guide_ready = None
+        try:
+            _comfy_chk = _get_comfy()
+            if _comfy_chk.is_alive():
+                tail_guide_ready = bool(_comfy_chk.has_h3_tail_guide_nodes())
+        except Exception:
+            tail_guide_ready = None
+        _send_json(handler, {
+            "ok": True,
+            "project": safe_pid,
+            "project_dir": str(p_cfg.get("project_dir") or ""),
+            "tail_guide_ready": tail_guide_ready,
+            "draft_chain_url": draft_chain_url,
+            "final_chain_url": final_chain_url,
+            "scenes": scenes,
+        })
+        return True
+
+    elif path == "/api/video/h3_scenes/file":
+        qs = urllib.parse.parse_qs(parsed.query or "")
+        project_id = (qs.get("project") or ["default"])[0]
+        kind = (qs.get("kind") or ["draft"])[0].strip().lower()
+        name = os.path.basename((qs.get("name") or [""])[0])
+        if not name or kind not in ("draft", "final"):
+            _send_json(handler, {"ok": False, "error": "Ungültige Dateianfrage."}, status=400)
+            return True
+        paths = _h3sc_paths(project_id, create=False)
+        base_dir = paths["drafts"] if kind == "draft" else paths["finals"]
+        base_abs = os.path.abspath(base_dir)
+        target_abs = os.path.abspath(os.path.join(base_abs, name))
+        if os.path.commonpath([base_abs, target_abs]) != base_abs or not os.path.isfile(target_abs):
+            handler.send_response(404)
+            handler.end_headers()
+            return True
+        _serve_file_with_range(handler, target_abs)
+        return True
+
     return False
 
 
@@ -1294,6 +1373,9 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
         upscale = body.get("upscale_1080p", False)
         upscale_target = normalize_upscale_target(body.get("upscale_target", "1080p"))
         bgm = body.get("bgm_path", None)
+        stitch_audio_mode = str(body.get("audio_mode") or "native").strip().lower()
+        if stitch_audio_mode == "mute":
+            bgm = None
         lut_path = resolve_lut_file(body.get("lut", ""))
 
         # Resolve clip URLs, filenames or absolute paths to real filesystem files
@@ -1354,6 +1436,8 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
             upscale_target=upscale_target,
         )
         if ok:
+            if stitch_audio_mode == "mute":
+                _strip_audio_track(target, "[Stitch]")
             _send_json(handler, {"ok": True, "output_file": f"/api/video/output/{output_name}", "path": target})
         else:
             _send_json(handler, {"ok": False, "error": msg}, status=500)
@@ -1466,6 +1550,9 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
         camera_preset = body.get("camera_preset", "")
         subject_name = body.get("subject_name", "")
         music_style = body.get("music_style", "")
+        scene_audio_mode = str(body.get("audio_mode") or "native").strip().lower()
+        if scene_audio_mode == "mute":
+            music_style = ""
         turbo = bool(body.get("turbo", True))
         refpacks = body.get("refpacks") or []
         image_mode = str(body.get("image_mode") or "first_frame").strip().lower()
@@ -1549,6 +1636,8 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
                     title=f"Scene {scene_id}",
                 )
             if ok:
+                if scene_audio_mode == "mute":
+                    _strip_audio_track(out_path, "[Scene]")
                 active_job["progress"] = 100
                 active_job["progress_pct"] = 100
                 active_job["stage"] = "Fertig!"
@@ -1675,7 +1764,8 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
                         trimmed_ref_audio,
                     ]
                     try:
-                        subprocess.run(cmd_ref, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=180, check=True)
+                        no_win = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
+                        subprocess.run(cmd_ref, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=180, check=True, creationflags=no_win)
                     except Exception as ex:
                         print(f"[QuickClip] Reference audio trim warning: {ex}")
                         trimmed_ref_audio = resolved_ref_audio
@@ -2046,9 +2136,11 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
                     used_sound_name = os.path.basename(resolved_audio)
                     has_audio_stream = False
                     try:
+                        no_win = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
                         probe = subprocess.run(
                             ["ffprobe", "-v", "error", "-show_streams", "-select_streams", "a", "-of", "json", out_path],
-                            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, timeout=30
+                            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, timeout=30,
+                            creationflags=no_win,
                         )
                         if probe.stdout and '"codec_type": "audio"' in probe.stdout:
                             has_audio_stream = True
@@ -2105,6 +2197,12 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
         upscale_target = normalize_upscale_target(body.get("upscale_target", "1080p"))
         bgm_path = body.get("bgm_path", "")
         music_style = body.get("music_style", "")
+        sb_audio_mode = str(body.get("audio_mode") or "native").strip().lower()
+        if sb_audio_mode not in ("native", "mute"):
+            sb_audio_mode = "native"
+        if sb_audio_mode == "mute":
+            bgm_path = ""
+            music_style = ""
         engine = body.get("engine", "comfyui" if _get_comfy().is_alive() else "animatic")
         turbo = bool(body.get("turbo", True))
         lut = str(body.get("lut", "") or "").strip()
@@ -2128,9 +2226,15 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
 
         plato_key = str(body.get("plato_key", "") or "").strip()
         refpacks = body.get("refpacks") or []
+        project_dir = str(body.get("project_dir") or "").strip()
+        master_audio_file = str(body.get("master_audio_file") or "").strip()
+        master_audio_start = float(body.get("master_audio_start", 0.0) or 0.0)
+        master_audio_replace_final = bool(body.get("master_audio_replace_final", True))
+        master_audio_isolate_vocals = bool(body.get("master_audio_isolate_vocals", False))
+        sb_turbo_mode = str(body.get("turbo_mode", "") or "").strip()
         t = threading.Thread(
             target=_render_storyboard_worker,
-            args=(scenes, resolution, fps, seed, auto_upscale, bgm_path, engine, title, music_style, turbo, lut, upscale_engine, upscale_target, plato_key, refpacks),
+            args=(scenes, resolution, fps, seed, auto_upscale, bgm_path, engine, title, music_style, turbo, lut, upscale_engine, upscale_target, plato_key, refpacks, project_dir, master_audio_file, master_audio_start, master_audio_replace_final, sb_audio_mode, master_audio_isolate_vocals, sb_turbo_mode),
             daemon=True,
         )
         t.start()
@@ -2202,6 +2306,7 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
         master_audio_file = str(body.get("master_audio_file") or "").strip()
         master_audio_start = max(0.0, float(body.get("master_audio_start") or 0.0))
         master_audio_replace_final = bool(body.get("master_audio_replace_final", True))
+        master_audio_isolate_vocals = bool(body.get("master_audio_isolate_vocals", False))
         refpacks = body.get("refpacks") or []
 
         existing_seq: List[str] = []
@@ -2261,7 +2366,9 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
                 "master_audio_file": master_audio_file,
                 "master_audio_start": master_audio_start,
                 "master_audio_replace_final": master_audio_replace_final,
+                "master_audio_isolate_vocals": master_audio_isolate_vocals,
                 "refpacks": refpacks,
+                "audio_mode": str(body.get("audio_mode") or "native").strip().lower(),
             },
             daemon=True,
         ).start()
@@ -2771,6 +2878,458 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
             **result,
             "storage": _get_h3tp_storage_stats(),
         })
+        return True
+
+    elif path == "/api/video/h3_scenes/check_predecessor":
+        project_id = str(body.get("project") or "default").strip()
+        scene_index = int(body.get("scene_index") or 1)
+        check = _check_h3sc_predecessor(project_id, scene_index)
+        _send_json(handler, {"ok": bool(check.get("ok")), **check})
+        return True
+
+    elif path == "/api/video/h3_scenes/save_meta":
+        project_id = str(body.get("project") or "default").strip()
+        scene_index = int(body.get("scene_index") or 1)
+        meta_in = body.get("meta") if isinstance(body.get("meta"), dict) else {}
+        saved = _save_h3sc_scene_meta(project_id, scene_index, meta_in)
+        _send_json(handler, {"ok": True, "project": _sanitize_h3sc_id(project_id), "meta": saved})
+        return True
+
+    elif path == "/api/video/h3_scenes/select_take":
+        project_id = _sanitize_h3sc_id(body.get("project") or "default")
+        scene_index = max(1, int(body.get("scene_index") or 1))
+        take_id = int(body.get("take_id") or 0)
+        if take_id <= 0:
+            _send_json(handler, {"ok": False, "error": "Ungültige take_id."}, status=400)
+            return True
+        ok_sel, sel_res = _h3sc_select_take(project_id, scene_index, take_id)
+        if not ok_sel:
+            _send_json(handler, {"ok": False, "error": str(sel_res)}, status=404)
+            return True
+        _send_json(handler, {"ok": True, "project": project_id, "scene_index": scene_index, "active_take": take_id, "meta": sel_res})
+        return True
+
+    elif path == "/api/video/h3_scenes/delete_take":
+        project_id = _sanitize_h3sc_id(body.get("project") or "default")
+        scene_index = max(1, int(body.get("scene_index") or 1))
+        take_id = int(body.get("take_id") or 0)
+        if take_id <= 0:
+            _send_json(handler, {"ok": False, "error": "Ungültige take_id."}, status=400)
+            return True
+        ok_del, del_res = _h3sc_delete_take(project_id, scene_index, take_id)
+        if not ok_del:
+            err_msg = str(del_res)
+            status = 409 if "SCENE_APPROVED" in err_msg else (404 if "nicht gefunden" in err_msg else 400)
+            _send_json(handler, {"ok": False, "error": err_msg}, status=status)
+            return True
+        _send_json(handler, {"ok": True, "project": project_id, "scene_index": scene_index, "deleted_take": take_id, "active_take": int(del_res.get("active_take") or 0), "meta": del_res})
+        return True
+
+    elif path == "/api/video/h3_scenes/set_approved":
+        project_id = _sanitize_h3sc_id(body.get("project") or "default")
+        scene_index = max(1, int(body.get("scene_index") or 1))
+        approved = bool(body.get("approved", False))
+        existing_meta = _load_h3sc_scene_meta(project_id, scene_index)
+        if not existing_meta:
+            _send_json(handler, {"ok": False, "error": f"Szene #{scene_index} nicht gefunden."}, status=404)
+            return True
+        saved = _save_h3sc_scene_meta(project_id, scene_index, {"approved": approved})
+        _send_json(handler, {"ok": True, "project": project_id, "scene_index": scene_index, "approved": approved, "meta": saved})
+        return True
+
+    elif path == "/api/video/h3_scenes/seam_preview":
+        project_id = _sanitize_h3sc_id(body.get("project") or "default")
+        scene_index = max(1, int(body.get("scene_index") or 1))
+        half_sec = max(0.5, min(4.0, float(body.get("half_sec") or 1.5)))
+        ok_seam, seam_res = _h3sc_build_seam_preview(project_id, scene_index, half_sec=half_sec)
+        if not ok_seam:
+            _send_json(handler, {"ok": False, "error": str(seam_res)}, status=400)
+            return True
+        _send_json(handler, {"ok": True, "project": project_id, **seam_res})
+        return True
+
+    elif path == "/api/video/h3_scenes/reroll_scene":
+        if active_job.get("is_running"):
+            _send_json(handler, {"ok": False, "error": "Ein Video-Render läuft bereits."}, status=409)
+            return True
+        project_id = _sanitize_h3sc_id(body.get("project") or "default")
+        scene_index = max(1, int(body.get("scene_index") or 1))
+        existing_meta = _load_h3sc_scene_meta(project_id, scene_index) or {}
+        if existing_meta.get("approved") and not bool(body.get("force", False)):
+            _send_json(handler, {"ok": False, "error": f"SCENE_APPROVED: Szene #{scene_index} ist freigegeben (erst entsperren)."}, status=409)
+            return True
+        scene_in = body.get("scene") if isinstance(body.get("scene"), dict) else {}
+        eff_from_prev = bool(scene_in.get("from_prev") if "from_prev" in scene_in else existing_meta.get("from_prev", scene_index > 1))
+        raw_ff = scene_in.get("first_frame")
+        if raw_ff is not None:
+            eff_ff = str(raw_ff or "")
+        elif eff_from_prev:
+            eff_ff = str(existing_meta.get("first_frame") or "")
+        else:
+            prev_meta_ff = str(existing_meta.get("first_frame") or "")
+            eff_ff = "" if "anchor_prev" in os.path.basename(prev_meta_ff).lower() else prev_meta_ff
+        merged_scene = {
+            "scene_index": scene_index,
+            "id": scene_index,
+            "title": str(scene_in.get("title") or existing_meta.get("title") or f"Scene {scene_index}"),
+            "prompt": str(scene_in.get("prompt") or existing_meta.get("prompt") or "").strip(),
+            "duration": float(scene_in.get("duration") or existing_meta.get("duration") or 5.0),
+            "image_mode": str(scene_in.get("image_mode") or existing_meta.get("image_mode") or "first_frame"),
+            "first_frame": eff_ff,
+            "last_frame": str(scene_in.get("last_frame") if scene_in.get("last_frame") is not None else (existing_meta.get("last_frame") or "")),
+            "audio_file": str(scene_in.get("audio_file") if scene_in.get("audio_file") is not None else ""),
+            "audio_start": scene_in.get("audio_start"),
+            "from_prev": eff_from_prev,
+        }
+        if not merged_scene["prompt"]:
+            _send_json(handler, {"ok": False, "error": f"Szene #{scene_index} hat keinen Prompt."}, status=400)
+            return True
+        resolution = str(body.get("resolution") or existing_meta.get("resolution") or "480p").strip().lower()
+        width, height = _h3tp_resolution_dims(resolution)
+        fps = max(1, int(body.get("fps") or existing_meta.get("fps") or 24))
+        turbo_mode = str(body.get("turbo_mode") or existing_meta.get("turbo_mode") or "turbo").strip().lower()
+        turbo = turbo_mode != "quality"
+        base_seed = int(body.get("seed") if body.get("seed") is not None else (existing_meta.get("seed") or 424242))
+        random_seed = bool(body.get("random_seed", True))
+        overlap_frames = max(0, min(65, int(body.get("overlap_frames", existing_meta.get("overlap_frames", 13)) if body.get("overlap_frames") is not None else existing_meta.get("overlap_frames", 13))))
+        preview_crf = max(12, min(32, int(body.get("preview_crf", 24) if body.get("preview_crf") is not None else 24)))
+        steps_override_raw = body.get("steps_override")
+        steps_override = int(steps_override_raw) if steps_override_raw not in (None, "", 0, "0") else None
+        plato_key = str(body.get("plato_key") or existing_meta.get("plato_key") or "").strip()
+        h3_chunk_ffn = bool(body.get("h3_chunk_ffn", False))
+        h3_fused_mod = bool(body.get("h3_fused_mod", False))
+        raw_rp = body.get("refpacks") if body.get("refpacks") is not None else (existing_meta.get("refpacks") or [])
+        refpacks = _normalize_refpacks(raw_rp) if callable(globals().get("_normalize_refpacks")) else (raw_rp if isinstance(raw_rp, list) else [])
+        master_audio = str(body.get("master_audio") or "").strip()
+        master_audio_start = float(body.get("master_audio_start", 0.0) or 0.0)
+        master_audio_isolate_vocals = bool(body.get("master_audio_isolate_vocals", False))
+        project_dir = str(body.get("project_dir") or "").strip()
+        if project_dir:
+            _save_h3sc_project_config(project_id, {"project_dir": project_dir})
+        else:
+            project_dir = str(_load_h3sc_project_config(project_id).get("project_dir") or "")
+
+        active_job.update({
+            "is_running": True,
+            "cancel_requested": False,
+            "mode": "h3sc_draft",
+            "progress_pct": 1,
+            "stage": f"Starte Reroll für Szene #{scene_index}...",
+            "error": "",
+            "output_file": "",
+            "elapsed_sec": 0,
+            "duration_formatted": "",
+        })
+        threading.Thread(
+            target=_h3sc_render_draft_worker,
+            kwargs={
+                "project_id": project_id,
+                "scenes": [merged_scene],
+                "resolution": resolution,
+                "width": width,
+                "height": height,
+                "fps": fps,
+                "turbo": turbo,
+                "turbo_mode": turbo_mode,
+                "base_seed": base_seed,
+                "random_seed": random_seed,
+                "overlap_frames": overlap_frames,
+                "preview_crf": preview_crf,
+                "steps_override": steps_override,
+                "plato_key": plato_key,
+                "h3_chunk_ffn": h3_chunk_ffn,
+                "h3_fused_mod": h3_fused_mod,
+                "refpacks": refpacks,
+                "stitch_preview": True,
+                "master_audio": master_audio,
+                "master_audio_start": master_audio_start,
+                "master_audio_isolate_vocals": master_audio_isolate_vocals,
+                "project_dir": project_dir,
+            },
+            daemon=True,
+        ).start()
+        _send_json(handler, {"ok": True, "project": project_id, "scene_index": scene_index, "resolution": resolution})
+        return True
+
+    elif path == "/api/video/h3_scenes/pick_folder":
+        initial = str(body.get("initial") or "").strip()
+        picked = _pick_folder_dialog(initial)
+        _send_json(handler, {"ok": bool(picked), "path": picked or ""})
+        return True
+
+    elif path == "/api/video/h3_scenes/delete_project":
+        import shutil
+        raw_proj = str(body.get("project") or "").strip()
+        if not raw_proj:
+            _send_json(handler, {"ok": False, "error": "Kein Projektname angegeben."}, status=400)
+            return True
+        proj = _sanitize_h3sc_id(raw_proj)
+        root_abs = os.path.abspath(_h3sc_root())
+        target_abs = os.path.abspath(os.path.join(root_abs, proj))
+        if target_abs == root_abs or os.path.commonpath([root_abs, target_abs]) != root_abs:
+            _send_json(handler, {"ok": False, "error": "Ungültiger Projektpfad."}, status=400)
+            return True
+        if not os.path.isdir(target_abs):
+            _send_json(handler, {"ok": False, "error": f"Projekt '{proj}' nicht gefunden."}, status=404)
+            return True
+        try:
+            shutil.rmtree(target_abs)
+            _send_json(handler, {"ok": True, "project": proj})
+        except Exception as ex:
+            _send_json(handler, {"ok": False, "error": f"Löschen fehlgeschlagen: {ex}"}, status=500)
+        return True
+
+    elif path == "/api/video/h3_scenes/render_draft":
+        if active_job.get("is_running"):
+            _send_json(handler, {"ok": False, "error": "Ein Video-Render läuft bereits."}, status=409)
+            return True
+        project_id = _sanitize_h3sc_id(body.get("project") or "default")
+        scenes_in = body.get("scenes") if isinstance(body.get("scenes"), list) else []
+        if not scenes_in:
+            _send_json(handler, {"ok": False, "error": "Keine Szenen übergeben."}, status=400)
+            return True
+        resolution = str(body.get("resolution") or "480p").strip().lower()
+        width, height = _h3tp_resolution_dims(resolution)
+        fps = max(1, int(body.get("fps") or 24))
+        turbo_mode = str(body.get("turbo_mode") or "turbo").strip().lower()
+        turbo = turbo_mode != "quality"
+        base_seed = int(body.get("seed") or 424242)
+        random_seed = bool(body.get("random_seed", False))
+        overlap_frames = max(0, min(65, int(body.get("overlap_frames", 13) if body.get("overlap_frames") is not None else 13)))
+        preview_crf = max(12, min(32, int(body.get("preview_crf", 24) if body.get("preview_crf") is not None else 24)))
+        steps_override_raw = body.get("steps_override")
+        steps_override = int(steps_override_raw) if steps_override_raw not in (None, "", 0, "0") else None
+        plato_key = str(body.get("plato_key") or "").strip()
+        h3_chunk_ffn = bool(body.get("h3_chunk_ffn", False))
+        h3_fused_mod = bool(body.get("h3_fused_mod", False))
+        refpacks = _normalize_refpacks(body.get("refpacks") or []) if callable(globals().get("_normalize_refpacks")) else (body.get("refpacks") if isinstance(body.get("refpacks"), list) else [])
+        stitch_preview = bool(body.get("stitch_preview", True))
+        master_audio = str(body.get("master_audio") or "").strip()
+        master_audio_start = float(body.get("master_audio_start", 0.0) or 0.0)
+        master_audio_isolate_vocals = bool(body.get("master_audio_isolate_vocals", False))
+        project_dir = str(body.get("project_dir") or "").strip()
+        if project_dir:
+            _save_h3sc_project_config(project_id, {"project_dir": project_dir})
+        else:
+            project_dir = str(_load_h3sc_project_config(project_id).get("project_dir") or "")
+
+        active_job.update({
+            "is_running": True,
+            "cancel_requested": False,
+            "mode": "h3sc_draft",
+            "progress_pct": 1,
+            "stage": f"Starte H3 Scene Manager Draft ({len(scenes_in)} Szenen)...",
+            "error": "",
+            "output_file": "",
+            "elapsed_sec": 0,
+            "duration_formatted": "",
+        })
+        threading.Thread(
+            target=_h3sc_render_draft_worker,
+            kwargs={
+                "project_id": project_id,
+                "scenes": scenes_in,
+                "resolution": resolution,
+                "width": width,
+                "height": height,
+                "fps": fps,
+                "turbo": turbo,
+                "turbo_mode": turbo_mode,
+                "base_seed": base_seed,
+                "random_seed": random_seed,
+                "overlap_frames": overlap_frames,
+                "preview_crf": preview_crf,
+                "steps_override": steps_override,
+                "plato_key": plato_key,
+                "h3_chunk_ffn": h3_chunk_ffn,
+                "h3_fused_mod": h3_fused_mod,
+                "refpacks": refpacks,
+                "stitch_preview": stitch_preview,
+                "master_audio": master_audio,
+                "master_audio_start": master_audio_start,
+                "master_audio_isolate_vocals": master_audio_isolate_vocals,
+                "project_dir": project_dir,
+            },
+            daemon=True,
+        ).start()
+        _send_json(handler, {"ok": True, "project": project_id, "count": len(scenes_in), "resolution": resolution})
+        return True
+
+    elif path == "/api/video/h3_scenes/finalize":
+        if active_job.get("is_running"):
+            _send_json(handler, {"ok": False, "error": "Ein Video-Render läuft bereits."}, status=409)
+            return True
+        project_id = _sanitize_h3sc_id(body.get("project") or "default")
+        scene_indices_in = body.get("scene_indices") if isinstance(body.get("scene_indices"), list) else []
+        upscale_scale = max(1.0, min(2.0, float(body.get("upscale_scale", 1.5) or 1.5)))
+        denoise = max(0.05, min(1.0, float(body.get("denoise", 0.45) or 0.45)))
+        crf = max(12, min(28, int(body.get("crf", 14) if body.get("crf") is not None else 14)))
+        steps_override_raw = body.get("steps_override")
+        steps_override = int(steps_override_raw) if steps_override_raw not in (None, "", 0, "0") else None
+        use_latent_upscaler = bool(body.get("use_latent_upscaler", True))
+        keep_draft_audio = bool(body.get("keep_draft_audio", True))
+        plato_key = str(body.get("plato_key") or "").strip()
+        master_audio = str(body.get("master_audio") or "").strip()
+        master_audio_start = float(body.get("master_audio_start", 0.0) or 0.0)
+        final_export = str(body.get("final_export") or "original").strip().lower()
+        final_upscale_1080p = final_export in ("1080p", "fhd")
+        refpacks_fin = _normalize_refpacks(body.get("refpacks") or []) if callable(globals().get("_normalize_refpacks")) else (body.get("refpacks") if isinstance(body.get("refpacks"), list) else [])
+        project_dir_fin = str(body.get("project_dir") or "").strip()
+        if project_dir_fin:
+            _save_h3sc_project_config(project_id, {"project_dir": project_dir_fin})
+        else:
+            project_dir_fin = str(_load_h3sc_project_config(project_id).get("project_dir") or "")
+
+        all_scenes = _list_h3sc_scenes(project_id)
+        if scene_indices_in:
+            wanted = {int(x) for x in scene_indices_in}
+            targets = [m for m in all_scenes if int(m.get("scene_index") or 0) in wanted]
+        else:
+            targets = [m for m in all_scenes if str(m.get("pass1_latent") or "") and os.path.isfile(str(m.get("pass1_latent") or ""))]
+        if not targets:
+            _send_json(handler, {"ok": False, "error": f"Keine Pass-1-Latents für Projekt '{project_id}' gefunden."}, status=400)
+            return True
+
+        active_job.update({
+            "is_running": True,
+            "cancel_requested": False,
+            "mode": "h3sc_finalize",
+            "progress_pct": 1,
+            "stage": f"Starte H3 Pass-2 Finalize ({len(targets)} Szenen, {upscale_scale:.1f}×)...",
+            "error": "",
+            "output_file": "",
+            "elapsed_sec": 0,
+            "duration_formatted": "",
+        })
+        threading.Thread(
+            target=_h3sc_finalize_worker,
+            kwargs={
+                "project_id": project_id,
+                "targets": targets,
+                "upscale_scale": upscale_scale,
+                "denoise": denoise,
+                "crf": crf,
+                "steps_override": steps_override,
+                "use_latent_upscaler": use_latent_upscaler,
+                "keep_draft_audio": keep_draft_audio,
+                "plato_key": plato_key,
+                "master_audio": master_audio,
+                "master_audio_start": master_audio_start,
+                "final_upscale_1080p": final_upscale_1080p,
+                "refpacks": refpacks_fin,
+                "project_dir": project_dir_fin,
+            },
+            daemon=True,
+        ).start()
+        _send_json(handler, {"ok": True, "project": project_id, "count": len(targets), "upscale_scale": upscale_scale})
+        return True
+
+    elif path == "/api/video/ai/continuity_prompt":
+        video_ref = str(body.get("video_url") or "").strip()
+        img_ref = str(body.get("image_url") or "").strip()
+        next_intent = str(body.get("next_scene_prompt") or body.get("next_intent") or "").strip()
+        hold_seconds = float(body.get("hold_seconds", 0.5) or 0.5)
+
+        frame_path = ""
+        temp_frame = ""
+        try:
+            if img_ref:
+                frame_path = resolve_image_file(img_ref) or ""
+            elif video_ref:
+                video_path = ""
+                if video_ref.startswith("/api/video/output/"):
+                    fname = os.path.basename(urllib.parse.unquote(video_ref.replace("/api/video/output/", "")))
+                    video_path = os.path.join(get_output_dir(), fname)
+                elif os.path.isfile(video_ref):
+                    video_path = video_ref
+                if not video_path or not os.path.isfile(video_path):
+                    _send_json(handler, {"ok": False, "error": "Quellvideo nicht gefunden."}, status=400)
+                    return True
+                temp_frame = os.path.join(DATA_DIR, f"continuity_last_{int(time.time() * 1000)}.png")
+                ok_fr, fr_res = extract_last_frame(video_path, temp_frame)
+                if not ok_fr or not os.path.isfile(temp_frame):
+                    _send_json(handler, {"ok": False, "error": f"Letzter Frame konnte nicht extrahiert werden: {fr_res}"}, status=400)
+                    return True
+                frame_path = temp_frame
+
+            if not frame_path or not os.path.isfile(frame_path):
+                _send_json(handler, {"ok": False, "error": "Bild- oder Videodatei für Continuity-Prompt fehlt."}, status=400)
+                return True
+
+            prompt_out, prov_used, tag_info = build_continuation_prompt_from_last_frame(
+                last_frame_path=frame_path,
+                next_scene_intent=next_intent,
+                hold_seconds=hold_seconds,
+                cfg=load_config(),
+            )
+            if not prompt_out:
+                _send_json(handler, {
+                    "ok": False,
+                    "error": "Kein Vision-LLM (Gemini, Ollama Vision oder LM Studio) verfügbar.",
+                }, status=400)
+                return True
+            _send_json(handler, {
+                "ok": True,
+                "prompt": prompt_out,
+                "provider": prov_used,
+                "tag_preservation": tag_info,
+            })
+            return True
+        finally:
+            if temp_frame and os.path.isfile(temp_frame):
+                try:
+                    os.remove(temp_frame)
+                except Exception:
+                    pass
+
+    elif path == "/api/video/ai/reference_describe":
+        img_ref = str(body.get("image_url") or "").strip()
+        img_path = resolve_image_file(img_ref)
+        if not img_path or not os.path.isfile(img_path):
+            _send_json(handler, {"ok": False, "error": "Referenzbild nicht gefunden."}, status=400)
+            return True
+        ref_instruction = (
+            "Provide a compact, objective English character/object reference sheet description "
+            "for consistent reuse across AI video scenes. Cover apparent age/build, face and hair, "
+            "exact clothing/accessories, distinctive colors, and visual style. Do NOT describe "
+            "temporary poses or background action. Return ONLY the description text, no markdown."
+        )
+        desc, prov_used = analyze_image_prompt(img_path, load_config(), custom_instruction=ref_instruction)
+        if not desc:
+            _send_json(handler, {
+                "ok": False,
+                "error": "Kein Vision-LLM (Gemini, Ollama Vision oder LM Studio) verfügbar.",
+            }, status=400)
+            return True
+        _send_json(handler, {"ok": True, "description": desc, "provider": prov_used})
+        return True
+
+    elif path == "/api/video/ai/timeline_from_lines":
+        raw_lines = body.get("lines")
+        if isinstance(raw_lines, str):
+            lines = [ln.strip() for ln in raw_lines.splitlines() if ln.strip()]
+        elif isinstance(raw_lines, list):
+            lines = [str(ln).strip() for ln in raw_lines if str(ln).strip()]
+        else:
+            lines = []
+        if not lines:
+            _send_json(handler, {"ok": False, "error": "Bitte mindestens eine Lyric-Zeile übergeben."}, status=400)
+            return True
+        audio_ref = str(body.get("audio_file") or "").strip()
+        audio_path = resolve_audio_file(audio_ref) if audio_ref else None
+        dur_in = body.get("audio_duration")
+        audio_dur = float(dur_in) if dur_in not in (None, "") else None
+        min_dur = float(body.get("min_duration", 3.5) or 3.5)
+        max_dur = float(body.get("max_duration", 10.0) or 10.0)
+        timeline = align_lyrics_timeline(
+            lines=lines,
+            audio_duration=audio_dur,
+            min_dur=min_dur,
+            max_dur=max_dur,
+            audio_path=audio_path,
+        )
+        total_dur = round(sum(item["duration"] for item in timeline), 2)
+        _send_json(handler, {"ok": True, "timeline": timeline, "total_duration": total_dur})
         return True
 
     return False
@@ -4024,6 +4583,27 @@ def generate_preview_clip(
                 pass
 
 
+def _strip_audio_track(video_path: str, log_prefix: str = "[Video]") -> None:
+    if not video_path or not os.path.isfile(video_path) or not is_ffmpeg_available():
+        return
+    temp_dir_mute = tempfile.mkdtemp(prefix="tavideo_mute_")
+    temp_mute = os.path.join(temp_dir_mute, os.path.basename(video_path))
+    try:
+        res_mute = subprocess.run(
+            ["ffmpeg", "-y", "-i", os.path.abspath(video_path), "-c:v", "copy", "-an", os.path.abspath(temp_mute)],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            timeout=120,
+            creationflags=NO_WINDOW_FLAG,
+        )
+        if res_mute.returncode == 0 and os.path.isfile(temp_mute) and os.path.getsize(temp_mute) > 0:
+            shutil.move(temp_mute, os.path.abspath(video_path))
+    except Exception as ex:
+        print(f"{log_prefix} Mute strip warning: {ex}")
+    finally:
+        shutil.rmtree(temp_dir_mute, ignore_errors=True)
+
+
 def _render_storyboard_worker(
     scenes: List[dict],
     resolution: str,
@@ -4040,6 +4620,13 @@ def _render_storyboard_worker(
     upscale_target: str = "1080p",
     plato_key: str = "",
     refpacks: Optional[List[dict]] = None,
+    project_dir: str = "",
+    master_audio_file: str = "",
+    master_audio_start: float = 0.0,
+    master_audio_replace_final: bool = True,
+    audio_mode: str = "native",
+    master_audio_isolate_vocals: bool = False,
+    turbo_mode: str = "",
 ):
     global active_job
     lut_path = resolve_lut_file(lut)
@@ -4068,7 +4655,47 @@ def _render_storyboard_worker(
                     raise Exception(msg)
 
             film_name = sanitize_video_title(title, default_prefix="film")
-            film_path = os.path.join(get_output_dir(), film_name)
+            custom_proj_dir = str(project_dir or "").strip()
+            if custom_proj_dir:
+                scenes_out_dir = os.path.join(custom_proj_dir, "scenes")
+                os.makedirs(scenes_out_dir, exist_ok=True)
+                film_path = os.path.join(custom_proj_dir, film_name)
+            else:
+                scenes_out_dir = get_output_dir()
+                film_path = os.path.join(get_output_dir(), film_name)
+            safe_title_base = re.sub(r"[^A-Za-z0-9_-]+", "_", (title or "scene").strip()).strip("_") or "scene"
+            resolved_master_audio = resolve_audio_file(master_audio_file) if master_audio_file else ""
+            resolved_guide_audio = resolved_master_audio
+            if master_audio_isolate_vocals and resolved_master_audio and os.path.isfile(resolved_master_audio):
+                try:
+                    vocal_cache_dir = os.path.join(custom_proj_dir, "latents") if custom_proj_dir else os.path.join(get_output_dir(), "_vocal_guide_cache")
+                    os.makedirs(vocal_cache_dir, exist_ok=True)
+                    st = os.stat(resolved_master_audio)
+                    key_src = f"{os.path.abspath(resolved_master_audio)}|{st.st_size}|{int(st.st_mtime)}"
+                    cache_hash = hashlib.sha1(key_src.encode("utf-8", errors="ignore")).hexdigest()[:12]
+                    vocals_cache_path = os.path.join(vocal_cache_dir, f"vocals_guide_{cache_hash}.wav")
+                    if os.path.isfile(vocals_cache_path) and os.path.getsize(vocals_cache_path) > 1024:
+                        resolved_guide_audio = vocals_cache_path
+                        print(f"[SB] Vocal-Isolation Cache Treffer: {vocals_cache_path}")
+                    else:
+                        active_job["stage"] = "Isoliere Vocals aus Master-Audio für Lipsync..."
+                        def _sb_iso_prog(pct: int, msg: str) -> None:
+                            active_job["progress_pct"] = max(1, min(8, int(pct * 0.08)))
+                            active_job["stage"] = f"[Vocal-Isolation] {msg}"
+                        ok_iso, iso_res = _get_comfy().isolate_vocals_audio(
+                            audio_path=resolved_master_audio,
+                            dest_wav_path=vocals_cache_path,
+                            progress_callback=_sb_iso_prog,
+                            cancel_check=lambda: bool(active_job.get("cancel_requested")),
+                        )
+                        if ok_iso and os.path.isfile(vocals_cache_path):
+                            resolved_guide_audio = vocals_cache_path
+                            print(f"[SB] Vocal-Isolation OK: {vocals_cache_path}")
+                        else:
+                            print(f"[SB] Vocal-Isolation WARN (nutze Master-Audio): {iso_res}")
+                except Exception as ex_iso:
+                    print(f"[SB] Vocal-Isolation exception (nutze Master-Audio): {ex_iso}")
+            audio_cursor_sec = max(0.0, float(master_audio_start or 0.0))
 
             resolved_scenes = []
             for sc in scenes:
@@ -4103,8 +4730,8 @@ def _render_storyboard_worker(
                             ff_path = ext_path
 
                     sc_refpacks = sc.get("refpacks") if isinstance(sc.get("refpacks"), list) and sc.get("refpacks") else (refpacks or [])
-                    clip_name = f"sb_rp_scene_{idx + 1}_{int(time.time())}.mp4"
-                    clip_path = os.path.join(get_output_dir(), clip_name)
+                    clip_name = f"{safe_title_base}_s{idx + 1:03d}.mp4"
+                    clip_path = os.path.join(scenes_out_dir, clip_name)
 
                     def _sc_rp_progress(sub_pct, sub_msg, _idx=idx, _base=base_pct, _tot=total_sc):
                         if active_job.get("cancel_requested"):
@@ -4115,29 +4742,109 @@ def _render_storyboard_worker(
                         active_job["elapsed_sec"] = round(time.time() - t_start, 1)
                         active_job["stage"] = f"Szene {_idx + 1}/{_tot} (RefPacks): {sub_msg}"
 
-                    sc_ok, sc_out = _get_comfy().render_scene(
-                        prompt=sc.get("prompt", "") or f"Cinematic shot {idx + 1}",
-                        duration=float(sc.get("duration", 4.0)),
-                        fps=fps,
-                        resolution=resolution,
-                        seed=int(seed) + idx,
-                        dest_path=clip_path,
-                        first_frame_path=ff_path,
-                        last_frame_path=sc.get("last_frame"),
-                        dialogue=sc.get("dialogue", ""),
-                        dialogue_lang=sc.get("dialogue_lang", "German"),
-                        camera_preset=sc.get("camera_preset", ""),
-                        subject_name=sc.get("subject_name", ""),
-                        music_style=music_style,
-                        turbo=turbo,
-                        refpacks=sc_refpacks,
-                        plato_key=plato_key,
-                        image_mode=str(sc.get("image_mode") or "first_frame").strip().lower(),
-                        progress_callback=_sc_rp_progress,
-                        cancel_check=lambda: bool(active_job.get("cancel_requested")),
-                    )
+                    sc_dur_f = float(sc.get("duration", 4.0))
+                    sc_slice_audio = None
+                    sc_guide_audio = None
+                    if resolved_master_audio and os.path.isfile(resolved_master_audio):
+                        slice_path = os.path.join(scenes_out_dir, f"{safe_title_base}_s{idx + 1:03d}.audio.wav")
+                        try:
+                            ok_sl, _ = _slice_audio_segment(resolved_master_audio, slice_path, audio_cursor_sec, sc_dur_f)
+                            if ok_sl and os.path.isfile(slice_path):
+                                sc_slice_audio = slice_path
+                                sc_guide_audio = slice_path
+                        except Exception as ex_aud:
+                            print(f"[SB] Scene audio slice warning #{idx + 1}: {ex_aud}")
+                        if resolved_guide_audio and resolved_guide_audio != resolved_master_audio and os.path.isfile(resolved_guide_audio):
+                            vocal_slice_path = os.path.join(scenes_out_dir, f"{safe_title_base}_s{idx + 1:03d}.vocal.wav")
+                            try:
+                                ok_vs, _ = _slice_audio_segment(resolved_guide_audio, vocal_slice_path, audio_cursor_sec, sc_dur_f)
+                                if ok_vs and os.path.isfile(vocal_slice_path):
+                                    sc_guide_audio = vocal_slice_path
+                            except Exception as ex_vs:
+                                print(f"[SB] Scene vocal slice warning #{idx + 1}: {ex_vs}")
+
+                    if sc_guide_audio and os.path.isfile(sc_guide_audio):
+                        h3_res_map = {
+                            "480p": (832, 480),
+                            "544p": (960, 544),
+                            "512x512": (512, 512),
+                            "720p": (1280, 704),
+                            "1080p": (1920, 1088),
+                            "480p_portrait": (480, 832),
+                            "544p_portrait": (544, 960),
+                            "720p_portrait": (704, 1280),
+                            "1080p_portrait": (1088, 1920),
+                        }
+                        rw, rh = h3_res_map.get(str(resolution or "544p").strip().lower(), (960, 544))
+                        lat_tmp_dir = os.path.join(custom_proj_dir, "latents") if custom_proj_dir else scenes_out_dir
+                        os.makedirs(lat_tmp_dir, exist_ok=True)
+                        tmp_lat = os.path.join(lat_tmp_dir, f"sb_{safe_title_base}_s{idx + 1:03d}.pass1.latent")
+                        tmp_aud_lat = os.path.join(lat_tmp_dir, f"sb_{safe_title_base}_s{idx + 1:03d}.pass1.audio.latent")
+                        sc_ok, sc_res = _get_comfy().render_h3_scene_draft(
+                            project_id=safe_title_base,
+                            scene_index=1,
+                            prompt=sc.get("prompt", "") or f"Cinematic shot {idx + 1}",
+                            duration=sc_dur_f,
+                            fps=fps,
+                            width=rw,
+                            height=rh,
+                            seed=int(seed) + idx,
+                            preview_dest_path=clip_path,
+                            latent_dest_path=tmp_lat,
+                            audio_latent_dest_path=tmp_aud_lat,
+                            predecessor_latent_path="",
+                            predecessor_audio_latent_path="",
+                            overlap_frames=0,
+                            first_frame_path=ff_path,
+                            last_frame_path=sc.get("last_frame"),
+                            turbo=turbo,
+                            turbo_mode=turbo_mode,
+                            refpacks=sc_refpacks,
+                            plato_key=plato_key,
+                            image_mode=str(sc.get("image_mode") or "reference").strip().lower(),
+                            audio_path=sc_guide_audio,
+                            configured_comfy_dir=str(load_config().get("comfy_dir") or ""),
+                            progress_callback=_sc_rp_progress,
+                            cancel_check=lambda: bool(active_job.get("cancel_requested")),
+                        )
+                        sc_out = clip_path if sc_ok else str(sc_res)
+                    else:
+                        sc_ok, sc_out = _get_comfy().render_scene(
+                            prompt=sc.get("prompt", "") or f"Cinematic shot {idx + 1}",
+                            duration=sc_dur_f,
+                            fps=fps,
+                            resolution=resolution,
+                            seed=int(seed) + idx,
+                            dest_path=clip_path,
+                            first_frame_path=ff_path,
+                            last_frame_path=sc.get("last_frame"),
+                            dialogue=sc.get("dialogue", ""),
+                            dialogue_lang=sc.get("dialogue_lang", "German"),
+                            camera_preset=sc.get("camera_preset", ""),
+                            subject_name=sc.get("subject_name", ""),
+                            music_style=music_style,
+                            turbo=turbo,
+                            turbo_mode=turbo_mode,
+                            refpacks=sc_refpacks,
+                            plato_key=plato_key,
+                            image_mode=str(sc.get("image_mode") or "first_frame").strip().lower(),
+                            progress_callback=_sc_rp_progress,
+                            cancel_check=lambda: bool(active_job.get("cancel_requested")),
+                        )
                     if not sc_ok:
                         raise Exception(f"Szene {idx + 1} fehlgeschlagen: {sc_out}")
+                    if sc_slice_audio and os.path.isfile(sc_slice_audio) and os.path.isfile(sc_out):
+                        try:
+                            mix_audio_to_quick_clip(sc_out, sc_slice_audio, sc_out, start_time=0.0, volume=1.0)
+                        except Exception as ex_aud:
+                            print(f"[SB] Scene audio mux warning #{idx + 1}: {ex_aud}")
+                    for _tmp_a in (sc_slice_audio, sc_guide_audio):
+                        if _tmp_a and os.path.isfile(_tmp_a):
+                            try:
+                                os.remove(_tmp_a)
+                            except Exception:
+                                pass
+                    audio_cursor_sec += sc_dur_f
                     rendered_clips.append(sc_out)
                     prev_video_path = sc_out
 
@@ -4152,6 +4859,17 @@ def _render_storyboard_worker(
                     lut_path=lut_path,
                     upscale_target=upscale_target,
                 )
+                if ok_s and audio_mode != "mute" and master_audio_replace_final and resolved_master_audio and os.path.isfile(resolved_master_audio) and os.path.isfile(film_path):
+                    try:
+                        mix_audio_to_quick_clip(
+                            video_path=film_path,
+                            audio_path=resolved_master_audio,
+                            output_path=film_path,
+                            start_time=max(0.0, float(master_audio_start or 0.0)),
+                            volume=1.0,
+                        )
+                    except Exception as ex_ma:
+                        print(f"[SB] Final master audio mux warning: {ex_ma}")
                 if not ok_s:
                     raise Exception(f"Fehler beim Zusammenfügen der RefPack-Szenen: {msg}")
                 ok, out_path = True, film_path
@@ -4205,6 +4923,9 @@ def _render_storyboard_worker(
                     progress_cb=lambda pct, msg: active_job.update({"progress_pct": max(85, min(99, int(pct))), "stage": msg}),
                     cancel_cb=lambda: bool(active_job.get("cancel_requested")),
                 )
+
+            if audio_mode == "mute" and os.path.isfile(film_path):
+                _strip_audio_track(film_path, "[SB]")
 
             elapsed_sec = round(time.time() - t_start, 1)
             mins = int(elapsed_sec // 60)
@@ -4291,6 +5012,9 @@ def _render_storyboard_worker(
                     progress_cb=lambda pct, msg: active_job.update({"progress_pct": max(90, min(99, int(pct))), "stage": msg}),
                     cancel_cb=lambda: bool(active_job.get("cancel_requested")),
                 )
+
+            if audio_mode == "mute" and os.path.isfile(film_path):
+                _strip_audio_track(film_path, "[SB]")
 
             elapsed_sec = round(time.time() - t_start, 1)
             mins = int(elapsed_sec // 60)
@@ -4549,11 +5273,16 @@ def generate_ai_storyboard_director(idea: str, shot_count: int, vibe: str, cfg: 
     return _generate_storyboard_template(idea, shot_count, vibe), "Cinematic Director Engine"
 
 
-def analyze_image_prompt(image_path: str, cfg: Optional[dict] = None) -> Tuple[Optional[str], str]:
-    """Generates a detailed English video diffusion prompt from a reference image using Gemini or Ollama Vision."""
+def analyze_image_prompt(
+    image_path: str,
+    cfg: Optional[dict] = None,
+    custom_instruction: Optional[str] = None,
+) -> Tuple[Optional[str], str]:
+    """Generates a detailed English video diffusion prompt from a reference image using Gemini, Ollama, or LM Studio Vision."""
     config = cfg or load_config()
-    provider = str(config.get("llm_provider", "auto")).lower()
-    instruction = (
+    provider_raw = str(config.get("llm_provider", "auto")).strip()
+    provider = provider_raw.lower()
+    instruction = custom_instruction or (
         "Describe this image as a concise, vivid English prompt for AI video generation "
         "(MiniMax H3 / Wan 2.2). Include subject, clothing/details, setting, lighting, "
         "camera framing, and natural subtle motion. Return ONLY the prompt text, no markdown."
@@ -4627,6 +5356,42 @@ def analyze_image_prompt(image_path: str, cfg: Optional[dict] = None) -> Tuple[O
                     return txt, f"Ollama ({ollama_model})"
         except Exception:
             pass
+
+    if provider == "auto" or provider.startswith("lmstudio"):
+        lms_url = str(config.get("lmstudio_url") or "http://127.0.0.1:1234").rstrip("/")
+        lms_model = ""
+        if "/" in provider_raw and provider.startswith("lmstudio"):
+            lms_model = provider_raw.split("/", 1)[1].strip()
+        if not lms_model:
+            lms_model = str(config.get("lmstudio_model") or "").strip()
+        if lms_model:
+            try:
+                lms_body = json.dumps({
+                    "model": lms_model,
+                    "messages": [{
+                        "role": "user",
+                        "content": [
+                            {"type": "text", "text": instruction},
+                            {"type": "image_url", "image_url": {"url": f"data:{mime};base64,{img_b64}"}},
+                        ],
+                    }],
+                    "temperature": 0.4,
+                }).encode("utf-8")
+                req = urllib.request.Request(
+                    lms_url + "/v1/chat/completions",
+                    data=lms_body,
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(req, timeout=30) as resp:
+                    data = json.loads(resp.read().decode("utf-8"))
+                    choices = data.get("choices") or []
+                    if choices:
+                        txt = str(choices[0].get("message", {}).get("content", "")).strip()
+                        if txt:
+                            return txt, f"LM Studio ({lms_model})"
+            except Exception:
+                pass
 
     return None, ""
 
@@ -4912,7 +5677,9 @@ def _render_obvpm_chain_worker(
     master_audio_file: str = "",
     master_audio_start: float = 0.0,
     master_audio_replace_final: bool = True,
+    master_audio_isolate_vocals: bool = False,
     refpacks: Optional[List[dict]] = None,
+    audio_mode: str = "native",
 ):
     global active_job
     t_start = time.time()
@@ -4923,6 +5690,36 @@ def _render_obvpm_chain_worker(
 
     try:
         resolved_master_audio = resolve_audio_file(master_audio_file) if master_audio_file else None
+        resolved_guide_audio = resolved_master_audio
+        if master_audio_isolate_vocals and resolved_master_audio and os.path.isfile(resolved_master_audio):
+            try:
+                vocal_cache_dir = os.path.join(get_output_dir(), "_vocal_guide_cache")
+                os.makedirs(vocal_cache_dir, exist_ok=True)
+                st = os.stat(resolved_master_audio)
+                key_src = f"{os.path.abspath(resolved_master_audio)}|{st.st_size}|{int(st.st_mtime)}"
+                cache_hash = hashlib.sha1(key_src.encode("utf-8", errors="ignore")).hexdigest()[:12]
+                vocals_cache_path = os.path.join(vocal_cache_dir, f"vocals_guide_{cache_hash}.wav")
+                if os.path.isfile(vocals_cache_path) and os.path.getsize(vocals_cache_path) > 1024:
+                    resolved_guide_audio = vocals_cache_path
+                    print(f"[OBVPM] Vocal-Isolation Cache Treffer: {vocals_cache_path}")
+                else:
+                    active_job["stage"] = "Isoliere Vocals aus Master-Audio für Lipsync..."
+                    def _obvpm_iso_prog(pct: int, msg: str) -> None:
+                        active_job["progress_pct"] = max(1, min(8, int(pct * 0.08)))
+                        active_job["stage"] = f"[Vocal-Isolation] {msg}"
+                    ok_iso, iso_res = _get_comfy().isolate_vocals_audio(
+                        audio_path=resolved_master_audio,
+                        dest_wav_path=vocals_cache_path,
+                        progress_callback=_obvpm_iso_prog,
+                        cancel_check=lambda: bool(active_job.get("cancel_requested")),
+                    )
+                    if ok_iso and os.path.isfile(vocals_cache_path):
+                        resolved_guide_audio = vocals_cache_path
+                        print(f"[OBVPM] Vocal-Isolation OK: {vocals_cache_path}")
+                    else:
+                        print(f"[OBVPM] Vocal-Isolation WARN (nutze Master-Audio): {iso_res}")
+            except Exception as ex_iso:
+                print(f"[OBVPM] Vocal-Isolation exception (nutze Master-Audio): {ex_iso}")
         audio_windows = _compute_obvpm_scene_audio_windows(
             scenes=scenes,
             default_duration=default_duration,
@@ -4944,12 +5741,12 @@ def _render_obvpm_chain_worker(
                 sc_copy["audio_file"] = override_aud
                 sc_copy["audio_is_override"] = True
                 has_scene_audio_override = True
-            elif resolved_master_audio and is_ffmpeg_available() and idx >= start_index:
+            elif resolved_guide_audio and is_ffmpeg_available() and idx >= start_index:
                 if audio_slice_dir is None:
                     audio_slice_dir = tempfile.mkdtemp(prefix="obvpm_aud_")
                 s_start, s_dur = audio_windows[idx]
                 slice_path = os.path.join(audio_slice_dir, f"scene_{idx + 1:03d}.wav")
-                ok_sl, sl_res = _slice_audio_segment(resolved_master_audio, slice_path, s_start, s_dur)
+                ok_sl, sl_res = _slice_audio_segment(resolved_guide_audio, slice_path, s_start, s_dur)
                 if ok_sl:
                     sc_copy["audio_file"] = sl_res
                     sc_copy["audio_is_override"] = False
@@ -5077,6 +5874,9 @@ def _render_obvpm_chain_worker(
                 cancel_cb=lambda: bool(active_job.get("cancel_requested")),
             )
 
+        if audio_mode == "mute" and os.path.isfile(film_path):
+            _strip_audio_track(film_path, "[OBVPM]")
+
         elapsed_sec = round(time.time() - t_start, 1)
         mins = int(elapsed_sec // 60)
         secs = int(elapsed_sec % 60)
@@ -5114,13 +5914,17 @@ def _render_obvpm_chain_worker(
 
 _H3TP_RES_MAP = {
     "480p": (832, 480),
+    "544p": (960, 544),
     "512x512": (512, 512),
     "720p": (1280, 704),
     "1080p": (1920, 1088),
     "480p_portrait": (480, 832),
+    "544p_portrait": (544, 960),
     "720p_portrait": (704, 1280),
     "1080p_portrait": (1088, 1920),
     "480x832": (480, 832),
+    "544x960": (544, 960),
+    "960x544": (960, 544),
     "720x1280": (704, 1280),
     "1080x1920": (1088, 1920),
 }
@@ -5665,6 +6469,1198 @@ def _h3tp_redecode_worker(
         active_job["progress_pct"] = 100
         active_job["stage"] = "done"
         active_job["output_file"] = f"/api/video/output/{out_name}"
+    except Exception as ex:
+        active_job["error"] = str(ex)
+        active_job["stage"] = "error"
+    finally:
+        active_job["is_running"] = False
+
+
+# =============================================================================
+# Clean-Room Per-Scene Continuation Store, Continuity Prompt & Lyrics Alignment
+# =============================================================================
+
+
+def _h3sc_root() -> str:
+    root = os.path.join(DATA_DIR, "h3_scene_chains")
+    os.makedirs(root, exist_ok=True)
+    return root
+
+
+def _sanitize_h3sc_id(raw_id: str) -> str:
+    cleaned = re.sub(r"[^A-Za-z0-9_-]", "_", str(raw_id or "default")).strip("_")
+    return cleaned or "default"
+
+
+def _h3sc_project_dir(project_id: str, create: bool = True) -> str:
+    p_dir = os.path.join(_h3sc_root(), _sanitize_h3sc_id(project_id))
+    if create:
+        os.makedirs(p_dir, exist_ok=True)
+    return p_dir
+
+
+def _h3sc_project_config_path(project_id: str) -> str:
+    return os.path.join(_h3sc_project_dir(project_id, create=True), "project_config.json")
+
+
+def _load_h3sc_project_config(project_id: str) -> dict:
+    p_dir = _h3sc_project_dir(project_id, create=False)
+    path = os.path.join(p_dir, "project_config.json")
+    if not os.path.isfile(path):
+        return {}
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        return data if isinstance(data, dict) else {}
+    except Exception:
+        return {}
+
+
+def _save_h3sc_project_config(project_id: str, updates: dict) -> dict:
+    cur = _load_h3sc_project_config(project_id)
+    if isinstance(updates, dict):
+        cur.update(updates)
+    cur["project_id"] = _sanitize_h3sc_id(project_id)
+    cur["updated_at"] = time.time()
+    path = _h3sc_project_config_path(project_id)
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(cur, f, indent=2, ensure_ascii=False)
+    return cur
+
+
+def _h3sc_paths(project_id: str, project_dir: str = "", create: bool = True) -> dict:
+    custom = str(project_dir or _load_h3sc_project_config(project_id).get("project_dir") or "").strip()
+    if custom:
+        lat_dir = os.path.join(custom, "latents")
+        drf_dir = os.path.join(custom, "drafts")
+        fin_dir = os.path.join(custom, "finals")
+        if create:
+            os.makedirs(lat_dir, exist_ok=True)
+            os.makedirs(drf_dir, exist_ok=True)
+            os.makedirs(fin_dir, exist_ok=True)
+        return {
+            "custom": True,
+            "root": custom,
+            "latents": lat_dir,
+            "drafts": drf_dir,
+            "finals": fin_dir,
+        }
+    meta_dir = _h3sc_project_dir(project_id, create=create)
+    out_dir = get_output_dir()
+    return {
+        "custom": False,
+        "root": meta_dir,
+        "latents": meta_dir,
+        "drafts": out_dir,
+        "finals": out_dir,
+    }
+
+
+def _h3sc_scene_meta_path(project_id: str, scene_index: int) -> str:
+    idx = max(1, int(scene_index or 1))
+    return os.path.join(_h3sc_project_dir(project_id, create=True), f"scene_{idx:03d}.meta.json")
+
+
+def _load_h3sc_scene_meta(project_id: str, scene_index: int) -> Optional[dict]:
+    path = _h3sc_scene_meta_path(project_id, scene_index)
+    if not os.path.isfile(path):
+        return None
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        return data if isinstance(data, dict) else None
+    except Exception:
+        return None
+
+
+def _save_h3sc_scene_meta(project_id: str, scene_index: int, meta: dict) -> dict:
+    idx = max(1, int(scene_index or 1))
+    existing = _load_h3sc_scene_meta(project_id, idx) or {}
+    merged = dict(existing)
+    if isinstance(meta, dict):
+        merged.update(meta)
+    merged["project_id"] = _sanitize_h3sc_id(project_id)
+    merged["scene_index"] = idx
+    merged["predecessor_scene"] = idx - 1 if idx > 1 else None
+    merged.setdefault("status", "draft")
+    merged.setdefault("tail_padding_frames", 0)
+    merged.setdefault("overlap_frames", 13 if idx > 1 else 0)
+    merged["updated_at"] = time.time()
+    path = _h3sc_scene_meta_path(project_id, idx)
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(merged, f, indent=2, ensure_ascii=False)
+    return merged
+
+
+def _list_h3sc_projects() -> List[dict]:
+    root = _h3sc_root()
+    projects: List[dict] = []
+    if not os.path.isdir(root):
+        return projects
+    for entry in sorted(os.listdir(root)):
+        full = os.path.join(root, entry)
+        if not os.path.isdir(full):
+            continue
+        scene_metas = [n for n in os.listdir(full) if n.startswith("scene_") and n.endswith(".meta.json")]
+        draft_count = 0
+        final_count = 0
+        res = ""
+        for fn in sorted(scene_metas):
+            try:
+                with open(os.path.join(full, fn), "r", encoding="utf-8") as f:
+                    m = json.load(f)
+                if isinstance(m, dict):
+                    if m.get("pass1_latent") and os.path.isfile(str(m.get("pass1_latent"))):
+                        draft_count += 1
+                    if m.get("status") == "finalized":
+                        final_count += 1
+                    if not res and m.get("resolution"):
+                        res = str(m.get("resolution"))
+            except Exception:
+                continue
+        projects.append({
+            "project": entry,
+            "scene_count": len(scene_metas),
+            "draft_count": draft_count,
+            "final_count": final_count,
+            "resolution": res or "480p",
+            "project_dir": str(_load_h3sc_project_config(entry).get("project_dir") or ""),
+        })
+    return projects
+
+
+def _h3sc_normalize_takes(meta: dict) -> dict:
+    """Ensures backward-compatible takes[] and active_take on a scene meta dict."""
+    if not isinstance(meta, dict):
+        return meta
+    takes_raw = meta.get("takes")
+    takes: List[dict] = [t for t in takes_raw if isinstance(t, dict)] if isinstance(takes_raw, list) else []
+    if not takes and meta.get("pass1_latent"):
+        takes.append({
+            "take_id": 1,
+            "seed": meta.get("seed"),
+            "resolution": str(meta.get("resolution") or ""),
+            "duration": float(meta.get("duration") or 0.0),
+            "prompt": str(meta.get("prompt") or ""),
+            "pass1_latent": str(meta.get("pass1_latent") or ""),
+            "pass1_audio_latent": str(meta.get("pass1_audio_latent") or ""),
+            "preview_file": str(meta.get("preview_file") or ""),
+            "preview_url": str(meta.get("preview_url") or ""),
+            "audio_slice_path": str(meta.get("audio_slice_path") or ""),
+            "tail_padding_frames": int(meta.get("tail_padding_frames") or 0),
+            "created_at": float(meta.get("updated_at") or time.time()),
+        })
+    meta["takes"] = takes
+    if takes:
+        valid_ids = [int(t.get("take_id") or 0) for t in takes]
+        active = int(meta.get("active_take") or 0)
+        if active not in valid_ids:
+            meta["active_take"] = valid_ids[-1]
+    else:
+        meta["active_take"] = 0
+    return meta
+
+
+def _h3sc_next_take_id(meta: Optional[dict]) -> int:
+    if not isinstance(meta, dict):
+        return 1
+    norm = _h3sc_normalize_takes(dict(meta))
+    takes = norm.get("takes") or []
+    if not takes:
+        return 1
+    max_id = max(int(t.get("take_id") or 0) for t in takes)
+    return max(1, max_id + 1)
+
+
+def _h3sc_rebuild_draft_chain(project_id: str, master_audio: str = "", master_audio_start: float = 0.0) -> str:
+    """Best-effort fast rebuild of <project>_draft_chain.mp4 from all scene_XXX.draft_trimmed.mp4 clips."""
+    try:
+        paths = _h3sc_paths(project_id, create=False)
+        p_dir = paths["latents"]
+        out_dir = paths["drafts"]
+        if not os.path.isdir(p_dir):
+            return ""
+        trimmed_clips = sorted(
+            os.path.join(p_dir, fn)
+            for fn in os.listdir(p_dir)
+            if re.match(r"^scene_\d{3}\.draft_trimmed\.mp4$", fn)
+        )
+        if len(trimmed_clips) < 2:
+            return ""
+        stitch_name = sanitize_video_title(f"{project_id}_draft_chain", default_prefix="h3sc_draft_chain")
+        stitch_path = os.path.join(out_dir, stitch_name)
+        ok_st, st_msg = concat_segments(
+            trimmed_clips,
+            stitch_path,
+            upscale_1080p=False,
+            upscale_target="off",
+        )
+        if ok_st and os.path.isfile(stitch_path):
+            if master_audio:
+                resolved_aud = resolve_audio_file(master_audio)
+                if resolved_aud and os.path.isfile(resolved_aud):
+                    mix_audio_to_quick_clip(
+                        video_path=stitch_path,
+                        audio_path=resolved_aud,
+                        output_path=stitch_path,
+                        start_time=master_audio_start,
+                        volume=1.0,
+                    )
+            return stitch_path
+        print(f"[H3SC] rebuild_draft_chain warning: {st_msg}")
+    except Exception as ex_rb:
+        print(f"[H3SC] rebuild_draft_chain exception: {ex_rb}")
+    return ""
+
+
+def _h3sc_select_take(project_id: str, scene_index: int, take_id: int) -> Tuple[bool, dict | str]:
+    idx = max(1, int(scene_index or 1))
+    existing = _load_h3sc_scene_meta(project_id, idx)
+    if not existing:
+        return False, f"Szene #{idx} nicht gefunden."
+    norm = _h3sc_normalize_takes(existing)
+    target = None
+    for t in norm.get("takes") or []:
+        if int(t.get("take_id") or 0) == int(take_id):
+            target = t
+            break
+    if not target:
+        return False, f"Take #{take_id} für Szene #{idx} nicht gefunden."
+    lat_path = str(target.get("pass1_latent") or "")
+    if not lat_path or not os.path.isfile(lat_path):
+        return False, f"Latent-Datei für Take #{take_id} (Szene #{idx}) fehlt."
+
+    updates = {
+        "takes": norm["takes"],
+        "active_take": int(take_id),
+        "pass1_latent": lat_path,
+        "pass1_audio_latent": str(target.get("pass1_audio_latent") or ""),
+        "preview_file": str(target.get("preview_file") or ""),
+        "preview_url": str(target.get("preview_url") or ""),
+        "seed": target.get("seed", norm.get("seed")),
+        "tail_padding_frames": int(target.get("tail_padding_frames") or 0),
+        "approved": False,
+        "status": "draft",
+    }
+    if target.get("audio_slice_path"):
+        updates["audio_slice_path"] = str(target.get("audio_slice_path"))
+    if target.get("resolution"):
+        updates["resolution"] = str(target.get("resolution"))
+    saved = _save_h3sc_scene_meta(project_id, idx, updates)
+
+    # Refresh trimmed draft clip so draft chain preview matches selected take
+    try:
+        paths = _h3sc_paths(project_id, create=False)
+        prev_file = str(target.get("preview_file") or "").strip()
+        if prev_file:
+            prev_path = os.path.join(paths["drafts"], os.path.basename(prev_file))
+            dur = max(1.0, float(target.get("duration") or saved.get("duration") or 5.0))
+            if os.path.isfile(prev_path):
+                trimmed_path = os.path.join(paths["latents"], f"scene_{idx:03d}.draft_trimmed.mp4")
+                _h3sc_trim_clip_exact(prev_path, trimmed_path, 0.0, dur)
+    except Exception as ex_trim:
+        print(f"[H3SC] select_take trim warning scene #{idx} take #{take_id}: {ex_trim}")
+
+    _h3sc_rebuild_draft_chain(project_id)
+    return True, saved
+
+
+def _h3sc_delete_take(project_id: str, scene_index: int, take_id: int) -> Tuple[bool, dict | str]:
+    idx = max(1, int(scene_index or 1))
+    existing = _load_h3sc_scene_meta(project_id, idx)
+    if not existing:
+        return False, f"Szene #{idx} nicht gefunden."
+    if existing.get("approved"):
+        return False, f"SCENE_APPROVED: Szene #{idx} ist freigegeben (erst entsperren)."
+    norm = _h3sc_normalize_takes(existing)
+    takes = list(norm.get("takes") or [])
+    if len(takes) <= 1:
+        return False, f"Der letzte verbleibende Take von Szene #{idx} kann nicht gelöscht werden."
+    target = None
+    remaining: List[dict] = []
+    for t in takes:
+        if int(t.get("take_id") or 0) == int(take_id):
+            target = t
+        else:
+            remaining.append(t)
+    if not target:
+        return False, f"Take #{take_id} für Szene #{idx} nicht gefunden."
+
+    paths = _h3sc_paths(project_id, create=False)
+    for key in ("pass1_latent", "pass1_audio_latent"):
+        fp = str(target.get(key) or "").strip()
+        if fp and os.path.isfile(fp):
+            try:
+                os.remove(fp)
+            except Exception as ex_rm:
+                print(f"[H3SC] delete_take remove warning ({key}): {ex_rm}")
+    prev_file = str(target.get("preview_file") or "").strip()
+    if prev_file:
+        prev_path = os.path.join(paths["drafts"], os.path.basename(prev_file))
+        if os.path.isfile(prev_path):
+            try:
+                os.remove(prev_path)
+            except Exception as ex_rm:
+                print(f"[H3SC] delete_take remove warning (preview): {ex_rm}")
+
+    was_active = int(norm.get("active_take") or 0) == int(take_id)
+    if was_active:
+        next_take = remaining[-1]
+        next_id = int(next_take.get("take_id") or 0)
+        updates = {
+            "takes": remaining,
+            "active_take": next_id,
+            "pass1_latent": str(next_take.get("pass1_latent") or ""),
+            "pass1_audio_latent": str(next_take.get("pass1_audio_latent") or ""),
+            "preview_file": str(next_take.get("preview_file") or ""),
+            "preview_url": str(next_take.get("preview_url") or ""),
+            "seed": next_take.get("seed", norm.get("seed")),
+            "tail_padding_frames": int(next_take.get("tail_padding_frames") or 0),
+            "approved": False,
+            "status": "draft",
+        }
+        if next_take.get("audio_slice_path"):
+            updates["audio_slice_path"] = str(next_take.get("audio_slice_path"))
+        if next_take.get("resolution"):
+            updates["resolution"] = str(next_take.get("resolution"))
+        saved = _save_h3sc_scene_meta(project_id, idx, updates)
+        try:
+            npf = str(next_take.get("preview_file") or "").strip()
+            if npf:
+                npp = os.path.join(paths["drafts"], os.path.basename(npf))
+                dur = max(1.0, float(next_take.get("duration") or saved.get("duration") or 5.0))
+                if os.path.isfile(npp):
+                    trimmed_path = os.path.join(paths["latents"], f"scene_{idx:03d}.draft_trimmed.mp4")
+                    _h3sc_trim_clip_exact(npp, trimmed_path, 0.0, dur)
+        except Exception as ex_trim:
+            print(f"[H3SC] delete_take trim warning scene #{idx} take #{next_id}: {ex_trim}")
+        _h3sc_rebuild_draft_chain(project_id)
+        return True, saved
+
+    saved = _save_h3sc_scene_meta(project_id, idx, {"takes": remaining})
+    return True, saved
+
+
+def _list_h3sc_scenes(project_id: str) -> List[dict]:
+    p_dir = _h3sc_project_dir(project_id, create=False)
+    if not os.path.isdir(p_dir):
+        return []
+    scenes: List[dict] = []
+    for name in sorted(os.listdir(p_dir)):
+        if not name.startswith("scene_") or not name.endswith(".meta.json"):
+            continue
+        full = os.path.join(p_dir, name)
+        try:
+            with open(full, "r", encoding="utf-8") as f:
+                meta = json.load(f)
+            if isinstance(meta, dict):
+                _h3sc_normalize_takes(meta)
+                idx = int(meta.get("scene_index") or 1)
+                pred_check = _check_h3sc_predecessor(project_id, idx)
+                meta["predecessor_ok"] = bool(pred_check.get("ok"))
+                meta["predecessor_error"] = pred_check.get("error", "")
+                scenes.append(meta)
+        except Exception:
+            continue
+    scenes.sort(key=lambda item: int(item.get("scene_index") or 0))
+    return scenes
+
+
+def _check_h3sc_predecessor(project_id: str, scene_index: int) -> dict:
+    """Verifies that scene N-1 has a saved pass1.latent before continuing scene N."""
+    idx = max(1, int(scene_index or 1))
+    if idx <= 1:
+        return {
+            "ok": True,
+            "scene_index": idx,
+            "predecessor_scene": None,
+            "predecessor_latent": "",
+            "error": "",
+        }
+    pred_idx = idx - 1
+    pred_meta = _load_h3sc_scene_meta(project_id, pred_idx)
+    pred_latent = str((pred_meta or {}).get("pass1_latent") or "").strip()
+    if not pred_latent or not os.path.isfile(pred_latent):
+        return {
+            "ok": False,
+            "code": "PREDECESSOR_MISSING",
+            "scene_index": idx,
+            "predecessor_scene": pred_idx,
+            "predecessor_latent": pred_latent,
+            "error": f"PREDECESSOR_MISSING: pass1.latent für Szene #{pred_idx:02d} fehlt.",
+        }
+    return {
+        "ok": True,
+        "scene_index": idx,
+        "predecessor_scene": pred_idx,
+        "predecessor_latent": pred_latent,
+        "predecessor_audio_latent": str((pred_meta or {}).get("pass1_audio_latent") or "").strip(),
+        "tail_padding_frames": int((pred_meta or {}).get("tail_padding_frames") or 0),
+        "error": "",
+    }
+
+
+def build_continuation_prompt_from_last_frame(
+    last_frame_path: str,
+    next_scene_intent: str,
+    hold_seconds: float = 0.5,
+    cfg: Optional[dict] = None,
+) -> Tuple[Optional[str], str, dict]:
+    """Derives a continuity-safe next-scene prompt from the predecessor's actual last frame.
+
+    Preserves protected H3 tokens such as <Character 1> or <Picture 1> from next_scene_intent.
+    """
+    safe_hold = max(0.0, min(3.0, float(hold_seconds or 0.5)))
+    intent = str(next_scene_intent or "").strip()
+    instruction = (
+        "You are writing a seamless continuation prompt for an AI video model (MiniMax H3). "
+        "Inspect the attached final frame of the previous shot carefully. "
+        "Start by preserving the exact visible subject identity, clothing, hair, lighting, framing, "
+        "position, and camera angle from this frame. "
+        f"For the first {safe_hold:.1f} seconds, continue the current motion naturally without any jump or cut. "
+        "Afterward, transition smoothly into ONE calm, continuous motion matching the planned next scene intent. "
+        "Keep every angle-bracket reference tag (e.g. <Character 1>, <Picture 1>) verbatim. "
+        "Do NOT introduce hard cuts or new unrelated subjects. "
+        f"Planned next scene intent: {intent or 'Continue the scene naturally with subtle motion.'} "
+        "Return ONLY the English video prompt text, no markdown."
+    )
+    raw_prompt, provider = analyze_image_prompt(last_frame_path, cfg=cfg, custom_instruction=instruction)
+    if not raw_prompt:
+        return None, provider, {"preserved": True, "missing_tokens": []}
+
+    if intent:
+        final_prompt, is_valid = validate_and_preserve_h3_tags(intent, raw_prompt)
+        return final_prompt, provider, {"preserved": bool(is_valid)}
+    return raw_prompt, provider, {"preserved": True}
+
+
+def align_lyrics_timeline(
+    lines: List[str],
+    audio_duration: Optional[float] = None,
+    min_dur: float = 3.5,
+    max_dur: float = 10.0,
+    audio_path: Optional[str] = None,
+) -> List[dict]:
+    """Distributes lyric lines into storyboard scene windows clamped to [min_dur, max_dur] seconds."""
+    clean_lines = [str(ln).strip() for ln in (lines or []) if str(ln).strip()]
+    if not clean_lines:
+        return []
+
+    lo = max(1.0, float(min_dur or 3.5))
+    hi = max(lo, float(max_dur or 10.0))
+
+    total_sec: Optional[float] = None
+    if audio_duration is not None and float(audio_duration) > 0:
+        total_sec = float(audio_duration)
+    elif audio_path and os.path.isfile(audio_path):
+        try:
+            info = probe_video_info(audio_path)
+            if isinstance(info, dict) and float(info.get("duration") or 0) > 0:
+                total_sec = float(info["duration"])
+        except Exception:
+            total_sec = None
+
+    if not total_sec or total_sec <= 0:
+        # Sensible heuristic when no audio duration is available
+        weights = [max(1, len(ln.split())) for ln in clean_lines]
+        durations = [max(lo, min(hi, round(2.5 + 0.55 * w, 2))) for w in weights]
+    else:
+        weights = [max(1.0, float(len(re.sub(r"[^A-Za-z0-9ÄÖÜäöüß]", "", ln)))) for ln in clean_lines]
+        w_sum = sum(weights) or float(len(clean_lines))
+        raw_durs = [total_sec * (w / w_sum) for w in weights]
+        durations = [max(lo, min(hi, d)) for d in raw_durs]
+
+        # Re-normalize gently inside [lo, hi] so total matches audio_duration when feasible
+        feasible_min = lo * len(clean_lines)
+        feasible_max = hi * len(clean_lines)
+        target = max(feasible_min, min(feasible_max, total_sec))
+        for _ in range(8):
+            diff = target - sum(durations)
+            if abs(diff) < 0.01:
+                break
+            adjustable = [
+                i for i, d in enumerate(durations)
+                if (diff > 0 and d < hi - 1e-6) or (diff < 0 and d > lo + 1e-6)
+            ]
+            if not adjustable:
+                break
+            step = diff / float(len(adjustable))
+            for i in adjustable:
+                durations[i] = max(lo, min(hi, durations[i] + step))
+        durations = [round(d, 2) for d in durations]
+
+    timeline: List[dict] = []
+    cursor = 0.0
+    for idx, (text, dur) in enumerate(zip(clean_lines, durations), start=1):
+        start_s = round(cursor, 2)
+        end_s = round(cursor + dur, 2)
+        cursor = end_s
+        timeline.append({
+            "scene_index": idx,
+            "text": text,
+            "start": start_s,
+            "end": end_s,
+            "duration": round(dur, 2),
+        })
+    return timeline
+
+
+def _h3sc_trim_clip_exact(src_path: str, dst_path: str, start_sec: float, duration_sec: float) -> bool:
+    """Trims a rendered scene clip to exact [start_sec, start_sec + duration_sec] for zero-drift audio sync."""
+    if not src_path or not os.path.isfile(src_path):
+        return False
+    ffmpeg_exe = _get_ffmpeg_exe() if callable(globals().get("_get_ffmpeg_exe")) else "ffmpeg"
+    cmd = [
+        ffmpeg_exe, "-y",
+        "-ss", f"{max(0.0, float(start_sec or 0.0)):.4f}",
+        "-i", src_path,
+        "-t", f"{max(0.5, float(duration_sec or 4.0)):.4f}",
+        "-c:v", "libx264", "-preset", "veryfast", "-crf", "16", "-pix_fmt", "yuv420p",
+        "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2",
+        "-movflags", "+faststart",
+        dst_path,
+    ]
+    try:
+        no_win = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
+        res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=180, creationflags=no_win)
+        return res.returncode == 0 and os.path.isfile(dst_path) and os.path.getsize(dst_path) > 1024
+    except Exception as ex:
+        print(f"[H3SC] Exact trim error ({src_path}): {ex}")
+        return False
+
+
+def _h3sc_resolve_scene_clip(paths: dict, scene_index: int, meta: Optional[dict]) -> str:
+    idx = max(1, int(scene_index or 1))
+    trimmed = os.path.join(paths["latents"], f"scene_{idx:03d}.draft_trimmed.mp4")
+    if os.path.isfile(trimmed):
+        return trimmed
+    prev_file = str((meta or {}).get("preview_file") or "").strip()
+    if prev_file:
+        cand = os.path.join(paths["drafts"], os.path.basename(prev_file))
+        if os.path.isfile(cand):
+            return cand
+    return ""
+
+
+def _h3sc_build_seam_preview(project_id: str, scene_index: int, half_sec: float = 1.5) -> Tuple[bool, dict | str]:
+    """Builds a short (2 * half_sec) seam preview clip joining tail of scene N-1 and head of scene N."""
+    idx = max(1, int(scene_index or 1))
+    if idx < 2:
+        return False, "Für Szene #1 gibt es keinen Vorgänger-Übergang."
+    prev_idx = idx - 1
+    paths = _h3sc_paths(project_id, create=True)
+    prev_meta = _load_h3sc_scene_meta(project_id, prev_idx)
+    curr_meta = _load_h3sc_scene_meta(project_id, idx)
+    prev_clip = _h3sc_resolve_scene_clip(paths, prev_idx, prev_meta)
+    curr_clip = _h3sc_resolve_scene_clip(paths, idx, curr_meta)
+    if not prev_clip or not curr_clip:
+        return False, f"Clip fehlt für Übergang #{prev_idx} → #{idx}."
+
+    prev_dur = max(0.5, float((prev_meta or {}).get("duration") or 5.0))
+    tail_start = max(0.0, prev_dur - half_sec)
+    tail_dur = min(half_sec, prev_dur)
+    head_dur = min(half_sec, max(0.5, float((curr_meta or {}).get("duration") or 5.0)))
+
+    part_a = os.path.join(paths["latents"], f"_seam_{prev_idx:03d}_{idx:03d}_a.mp4")
+    part_b = os.path.join(paths["latents"], f"_seam_{prev_idx:03d}_{idx:03d}_b.mp4")
+    if not _h3sc_trim_clip_exact(prev_clip, part_a, tail_start, tail_dur):
+        return False, f"Konnte Ende von Szene #{prev_idx} nicht schneiden."
+    if not _h3sc_trim_clip_exact(curr_clip, part_b, 0.0, head_dur):
+        return False, f"Konnte Anfang von Szene #{idx} nicht schneiden."
+
+    safe_proj = _sanitize_h3sc_id(project_id)
+    out_name = sanitize_video_title(
+        f"{safe_proj}_seam_{prev_idx:03d}_{idx:03d}",
+        default_prefix=f"h3sc_seam_{prev_idx:03d}_{idx:03d}",
+    )
+    out_path = os.path.join(paths["drafts"], out_name)
+    ok_st, st_msg = concat_segments(
+        [part_a, part_b],
+        out_path,
+        upscale_1080p=False,
+        upscale_target="off",
+    )
+    for tmp in (part_a, part_b):
+        try:
+            if os.path.isfile(tmp):
+                os.remove(tmp)
+        except Exception:
+            pass
+    if not ok_st or not os.path.isfile(out_path):
+        return False, f"Seam-Preview Concat fehlgeschlagen: {st_msg}"
+
+    url = (
+        f"/api/video/h3_scenes/file?project={urllib.parse.quote(safe_proj)}&kind=draft&name={urllib.parse.quote(out_name)}&t={int(time.time())}"
+        if paths["custom"]
+        else f"/api/video/output/{out_name}?t={int(time.time())}"
+    )
+    return True, {
+        "scene_from": prev_idx,
+        "scene_to": idx,
+        "duration": round(tail_dur + head_dur, 2),
+        "filename": out_name,
+        "url": url,
+    }
+
+
+def _normalize_guide_audio_wav(wav_path: str, target_peak_db: float = -1.5, min_peak_db: float = -45.0) -> bool:
+    """Peak-normalizes an isolated vocal guide WAV in-place without amplifying silence."""
+    import array
+    import math
+    import wave
+
+    if not wav_path or not os.path.isfile(wav_path):
+        return False
+    try:
+        with wave.open(wav_path, "rb") as w:
+            params = w.getparams()
+            if params.sampwidth != 2:
+                return False
+            raw = w.readframes(params.nframes)
+        if not raw:
+            return False
+        samples = array.array("h")
+        samples.frombytes(raw)
+        peak = max((abs(s) for s in samples), default=0)
+        if peak <= 0:
+            return False
+        peak_norm = peak / 32768.0
+        peak_db = 20.0 * math.log10(peak_norm)
+        if peak_db < min_peak_db or peak_db >= (target_peak_db - 0.5):
+            return False
+        target_amp = 32767.0 * (10.0 ** (target_peak_db / 20.0))
+        gain = min(target_amp / float(peak), 12.0)
+        for i in range(len(samples)):
+            val = int(round(samples[i] * gain))
+            if val > 32767:
+                val = 32767
+            elif val < -32768:
+                val = -32768
+            samples[i] = val
+        tmp_path = wav_path + ".norm.tmp"
+        with wave.open(tmp_path, "wb") as wo:
+            wo.setparams(params)
+            wo.writeframes(samples.tobytes())
+        os.replace(tmp_path, wav_path)
+        print(f"[H3SC] Normalized vocal guide {os.path.basename(wav_path)}: {peak_db:.1f} dBFS -> {target_peak_db:.1f} dBFS (x{gain:.2f})")
+        return True
+    except Exception as ex:
+        print(f"[H3SC] Vocal guide normalize skipped ({os.path.basename(wav_path)}): {ex}")
+        return False
+
+
+def _h3sc_render_draft_worker(
+    project_id: str,
+    scenes: List[dict],
+    resolution: str,
+    width: int,
+    height: int,
+    fps: int,
+    turbo: bool,
+    turbo_mode: str,
+    base_seed: int,
+    random_seed: bool,
+    overlap_frames: int,
+    preview_crf: int,
+    steps_override: Optional[int],
+    plato_key: str,
+    h3_chunk_ffn: bool,
+    h3_fused_mod: bool,
+    refpacks: List[dict],
+    stitch_preview: bool,
+    master_audio: str = "",
+    master_audio_start: float = 0.0,
+    master_audio_isolate_vocals: bool = False,
+    project_dir: str = "",
+) -> None:
+    t_start = time.time()
+    try:
+        cfg_now = load_config()
+        comfy = _get_comfy()
+        paths = _h3sc_paths(project_id, project_dir=project_dir, create=True)
+        p_dir = paths["latents"]
+        out_dir = paths["drafts"]
+        use_custom_url = bool(paths["custom"])
+        total = max(1, len(scenes))
+        preview_paths: List[str] = []
+        prev_preview_path = ""
+        resolved_master_audio = resolve_audio_file(master_audio) if master_audio else ""
+        resolved_guide_audio = resolved_master_audio
+        if master_audio_isolate_vocals and resolved_master_audio and os.path.isfile(resolved_master_audio):
+            try:
+                st = os.stat(resolved_master_audio)
+                key_src = f"{os.path.abspath(resolved_master_audio)}|{st.st_size}|{int(st.st_mtime)}"
+                cache_hash = hashlib.sha1(key_src.encode("utf-8", errors="ignore")).hexdigest()[:12]
+                vocals_cache_path = os.path.join(p_dir, f"vocals_guide_{cache_hash}.wav")
+                if os.path.isfile(vocals_cache_path) and os.path.getsize(vocals_cache_path) > 1024:
+                    resolved_guide_audio = vocals_cache_path
+                    print(f"[H3SC] Vocal-Isolation Cache Treffer: {vocals_cache_path}")
+                else:
+                    active_job["stage"] = "Isoliere Vocals aus Master-Audio für Lipsync..."
+                    active_job["progress_pct"] = 2
+
+                    def _iso_prog(pct: int, msg: str) -> None:
+                        active_job["progress_pct"] = max(1, min(10, int(pct * 0.1)))
+                        active_job["stage"] = f"[Vocal-Isolation] {msg}"
+
+                    ok_iso, iso_res = comfy.isolate_vocals_audio(
+                        audio_path=resolved_master_audio,
+                        dest_wav_path=vocals_cache_path,
+                        progress_callback=_iso_prog,
+                        cancel_check=lambda: bool(active_job.get("cancel_requested")),
+                    )
+                    if ok_iso and os.path.isfile(vocals_cache_path):
+                        resolved_guide_audio = vocals_cache_path
+                        print(f"[H3SC] Vocal-Isolation OK: {vocals_cache_path}")
+                    else:
+                        print(f"[H3SC] Vocal-Isolation WARN (nutze Master-Audio): {iso_res}")
+            except Exception as ex_iso:
+                print(f"[H3SC] Vocal-Isolation exception (nutze Master-Audio): {ex_iso}")
+        audio_cursor_sec = max(0.0, float(master_audio_start or 0.0))
+
+        for pos, sc in enumerate(scenes):
+            if active_job.get("cancel_requested"):
+                active_job["error"] = "Abgebrochen."
+                active_job["stage"] = "error"
+                return
+            idx = max(1, int(sc.get("scene_index") or sc.get("id") or (pos + 1)))
+            prompt = str(sc.get("prompt") or "").strip()
+            duration = max(1.0, min(60.0, float(sc.get("duration") or 5.0)))
+            image_mode = str(sc.get("image_mode") or "first_frame").strip().lower()
+            continue_from_prev = bool(sc.get("from_prev", True)) if idx > 1 else False
+            first_frame = resolve_image_file(str(sc.get("first_frame") or "")) if sc.get("first_frame") else None
+            last_frame = resolve_image_file(str(sc.get("last_frame") or "")) if sc.get("last_frame") else None
+            if continue_from_prev and not first_frame:
+                eff_prev = prev_preview_path
+                if not eff_prev or not os.path.isfile(eff_prev):
+                    cand_trimmed = os.path.join(p_dir, f"scene_{idx - 1:03d}.draft_trimmed.mp4")
+                    pred_meta_prev = _load_h3sc_scene_meta(project_id, idx - 1) or {}
+                    pred_prev_name = str(pred_meta_prev.get("preview_file") or "").strip()
+                    cand_active_prev = os.path.join(out_dir, os.path.basename(pred_prev_name)) if pred_prev_name else ""
+                    cand_draft = os.path.join(
+                        out_dir,
+                        sanitize_video_title(f"{project_id}_s{idx - 1:03d}_draft", default_prefix=f"h3sc_s{idx - 1:03d}"),
+                    )
+                    if os.path.isfile(cand_trimmed):
+                        eff_prev = cand_trimmed
+                    elif cand_active_prev and os.path.isfile(cand_active_prev):
+                        eff_prev = cand_active_prev
+                    elif os.path.isfile(cand_draft):
+                        eff_prev = cand_draft
+                if eff_prev and os.path.isfile(eff_prev):
+                    anchor_path = os.path.join(p_dir, f"scene_{idx:03d}.anchor_prev.png")
+                    ok_ext, _ = extract_last_frame(eff_prev, anchor_path)
+                    if ok_ext and os.path.isfile(anchor_path):
+                        first_frame = anchor_path
+                        image_mode = "first_frame"
+            seed = random.randint(1, 2**31 - 1) if random_seed else int(base_seed + idx - 1)
+
+            scene_audio_path = ""
+            scene_guide_audio_path = ""
+            sc_aud_override = str(sc.get("audio_file") or "").strip()
+            if sc_aud_override:
+                resolved_ov = resolve_audio_file(sc_aud_override)
+                if resolved_ov and os.path.isfile(resolved_ov):
+                    scene_audio_path = resolved_ov
+                    scene_guide_audio_path = resolved_ov
+            elif resolved_master_audio and os.path.isfile(resolved_master_audio):
+                if sc.get("audio_start") is not None and str(sc.get("audio_start")).strip() != "":
+                    slice_start = max(0.0, float(sc.get("audio_start") or 0.0))
+                else:
+                    slice_start = max(0.0, audio_cursor_sec)
+                slice_dur = duration
+                slice_path = os.path.join(p_dir, f"scene_{idx:03d}.audio_slice.wav")
+                try:
+                    ok_sl, _ = _slice_audio_segment(resolved_master_audio, slice_path, slice_start, slice_dur)
+                    if ok_sl and os.path.isfile(slice_path):
+                        scene_audio_path = slice_path
+                        scene_guide_audio_path = slice_path
+                except Exception as ex_sl:
+                    print(f"[H3SC] Audio slice warning scene #{idx}: {ex_sl}")
+                if resolved_guide_audio and resolved_guide_audio != resolved_master_audio and os.path.isfile(resolved_guide_audio):
+                    vocal_slice_path = os.path.join(p_dir, f"scene_{idx:03d}.vocal_slice.wav")
+                    try:
+                        ok_vs, _ = _slice_audio_segment(resolved_guide_audio, vocal_slice_path, slice_start, slice_dur)
+                        if ok_vs and os.path.isfile(vocal_slice_path):
+                            _normalize_guide_audio_wav(vocal_slice_path)
+                            scene_guide_audio_path = vocal_slice_path
+                    except Exception as ex_vs:
+                        print(f"[H3SC] Vocal slice warning scene #{idx}: {ex_vs}")
+            audio_cursor_sec += duration
+
+            pred_lat = ""
+            pred_aud = ""
+            if continue_from_prev:
+                pred_check = _check_h3sc_predecessor(project_id, idx)
+                if not pred_check.get("ok"):
+                    active_job["error"] = pred_check.get("error") or f"PREDECESSOR_MISSING für Szene #{idx}."
+                    active_job["stage"] = "error"
+                    return
+                pred_lat = str(pred_check.get("predecessor_latent") or "")
+                pred_aud = str(pred_check.get("predecessor_audio_latent") or "")
+
+            existing_sc_meta = _h3sc_normalize_takes(_load_h3sc_scene_meta(project_id, idx) or {})
+            take_id = _h3sc_next_take_id(existing_sc_meta)
+            preview_name = sanitize_video_title(
+                f"{project_id}_s{idx:03d}_t{take_id:02d}_draft",
+                default_prefix=f"h3sc_s{idx:03d}_t{take_id:02d}",
+            )
+            preview_path = os.path.join(out_dir, preview_name)
+            lat_path = os.path.join(p_dir, f"scene_{idx:03d}.t{take_id:02d}.pass1.latent")
+            aud_lat_path = os.path.join(p_dir, f"scene_{idx:03d}.t{take_id:02d}.pass1.audio.latent")
+
+            def _prog(pct: int, msg: str, _pos: int = pos, _idx: int = idx) -> None:
+                overall = int(((_pos + (max(0, min(100, pct)) / 100.0)) / float(total)) * 96.0)
+                active_job["progress_pct"] = max(1, min(98, overall))
+                active_job["stage"] = f"[{_pos + 1}/{total} · Szene #{_idx}] {msg}"
+
+            ok, res = comfy.render_h3_scene_draft(
+                project_id=project_id,
+                scene_index=idx,
+                prompt=prompt,
+                duration=duration,
+                fps=fps,
+                width=width,
+                height=height,
+                seed=seed,
+                preview_dest_path=preview_path,
+                latent_dest_path=lat_path,
+                audio_latent_dest_path=aud_lat_path,
+                predecessor_latent_path=pred_lat,
+                predecessor_audio_latent_path=pred_aud,
+                overlap_frames=(overlap_frames if continue_from_prev else 0),
+                first_frame_path=first_frame,
+                last_frame_path=last_frame,
+                turbo=turbo,
+                turbo_mode=turbo_mode,
+                refpacks=refpacks,
+                h3_chunk_ffn=h3_chunk_ffn,
+                h3_fused_mod=h3_fused_mod,
+                plato_key=plato_key,
+                image_mode=image_mode,
+                preview_crf=preview_crf,
+                steps_override=steps_override,
+                audio_path=(scene_guide_audio_path or scene_audio_path or None),
+                configured_comfy_dir=str(cfg_now.get("comfy_dir") or ""),
+                progress_callback=_prog,
+                cancel_check=lambda: bool(active_job.get("cancel_requested")),
+            )
+            if not ok:
+                active_job["error"] = str(res)
+                active_job["stage"] = "error"
+                return
+
+            timing = res.get("timing") or {} if isinstance(res, dict) else {}
+            saved_aud = str(res.get("audio_latent_path") or "") if isinstance(res, dict) else ""
+            prev_url = (
+                f"/api/video/h3_scenes/file?project={urllib.parse.quote(_sanitize_h3sc_id(project_id))}&kind=draft&name={urllib.parse.quote(preview_name)}"
+                if use_custom_url
+                else f"/api/video/output/{preview_name}"
+            )
+            takes_list = list(existing_sc_meta.get("takes") or [])
+            takes_list.append({
+                "take_id": take_id,
+                "seed": seed,
+                "resolution": resolution,
+                "duration": duration,
+                "prompt": prompt,
+                "pass1_latent": lat_path,
+                "pass1_audio_latent": saved_aud,
+                "preview_file": preview_name,
+                "preview_url": prev_url,
+                "audio_slice_path": scene_audio_path,
+                "tail_padding_frames": int(timing.get("tail_padding_frames") or 0),
+                "created_at": time.time(),
+            })
+            _save_h3sc_scene_meta(project_id, idx, {
+                "title": str(sc.get("title") or f"Scene {idx}"),
+                "prompt": prompt,
+                "duration": duration,
+                "fps": fps,
+                "resolution": resolution,
+                "width": width,
+                "height": height,
+                "seed": seed,
+                "turbo": turbo,
+                "turbo_mode": turbo_mode,
+                "image_mode": image_mode,
+                "first_frame": first_frame or "",
+                "last_frame": last_frame or "",
+                "plato_key": plato_key,
+                "refpacks": refpacks or [],
+                "from_prev": continue_from_prev,
+                "overlap_frames": overlap_frames if continue_from_prev else 0,
+                "trim_prefix_frames": int(timing.get("trim_prefix_frames") or 0),
+                "tail_padding_frames": int(timing.get("tail_padding_frames") or 0),
+                "continuation_mode": str(res.get("continuation_mode") or "") if isinstance(res, dict) else "",
+                "pass1_latent": lat_path,
+                "pass1_audio_latent": saved_aud,
+                "audio_slice_path": scene_audio_path,
+                "preview_file": preview_name,
+                "preview_url": prev_url,
+                "takes": takes_list,
+                "active_take": take_id,
+                "approved": False,
+                "status": "draft",
+            })
+            if os.path.isfile(preview_path):
+                if scene_audio_path and os.path.isfile(scene_audio_path):
+                    try:
+                        mix_audio_to_quick_clip(
+                            video_path=preview_path,
+                            audio_path=scene_audio_path,
+                            output_path=preview_path,
+                            start_time=0.0,
+                            volume=1.0,
+                        )
+                    except Exception as ex_mix:
+                        print(f"[H3SC] Draft audio mux warning scene #{idx}: {ex_mix}")
+                prev_preview_path = preview_path
+                trimmed_path = os.path.join(p_dir, f"scene_{idx:03d}.draft_trimmed.mp4")
+                trim_start_sec = max(0.0, float(timing.get("trim_prefix_frames") or 0) / float(max(1, fps)))
+                if _h3sc_trim_clip_exact(preview_path, trimmed_path, trim_start_sec, duration):
+                    if trim_start_sec > 0.0 and scene_audio_path and os.path.isfile(scene_audio_path):
+                        try:
+                            mix_audio_to_quick_clip(
+                                video_path=trimmed_path,
+                                audio_path=scene_audio_path,
+                                output_path=trimmed_path,
+                                start_time=0.0,
+                                volume=1.0,
+                            )
+                        except Exception as ex_tmix:
+                            print(f"[H3SC] Trimmed draft audio mux warning scene #{idx}: {ex_tmix}")
+                    preview_paths.append(trimmed_path)
+                else:
+                    preview_paths.append(preview_path)
+
+        final_out_url = ""
+        stitch_inputs: List[str] = list(preview_paths)
+        if stitch_preview:
+            try:
+                existing_trimmed = sorted(
+                    os.path.join(p_dir, fn)
+                    for fn in os.listdir(p_dir)
+                    if re.match(r"^scene_\d{3}\.draft_trimmed\.mp4$", fn)
+                )
+                if len(existing_trimmed) > len(stitch_inputs):
+                    stitch_inputs = existing_trimmed
+            except Exception as ex_scan:
+                print(f"[H3SC] Draft scan warning: {ex_scan}")
+        if len(stitch_inputs) > 1 and stitch_preview:
+            stitch_name = sanitize_video_title(f"{project_id}_draft_chain", default_prefix="h3sc_draft_chain")
+            stitch_path = os.path.join(out_dir, stitch_name)
+            try:
+                ok_st, st_msg = concat_segments(
+                    stitch_inputs,
+                    stitch_path,
+                    upscale_1080p=False,
+                    upscale_target="off",
+                )
+                if ok_st and os.path.isfile(stitch_path):
+                    if master_audio:
+                        resolved_aud = resolve_audio_file(master_audio)
+                        if resolved_aud and os.path.isfile(resolved_aud):
+                            mix_audio_to_quick_clip(
+                                video_path=stitch_path,
+                                audio_path=resolved_aud,
+                                output_path=stitch_path,
+                                start_time=master_audio_start,
+                                volume=1.0,
+                            )
+                    final_out_url = (
+                        f"/api/video/h3_scenes/file?project={urllib.parse.quote(_sanitize_h3sc_id(project_id))}&kind=draft&name={urllib.parse.quote(stitch_name)}"
+                        if use_custom_url
+                        else f"/api/video/output/{stitch_name}"
+                    )
+                else:
+                    print(f"[H3SC] Draft concat warning: {st_msg}")
+            except Exception as ex_st:
+                print(f"[H3SC] Draft concat error: {ex_st}")
+        if not final_out_url and preview_paths:
+            last_name = os.path.basename(preview_paths[-1])
+            final_out_url = (
+                f"/api/video/h3_scenes/file?project={urllib.parse.quote(_sanitize_h3sc_id(project_id))}&kind=draft&name={urllib.parse.quote(last_name)}"
+                if use_custom_url
+                else f"/api/video/output/{last_name}"
+            )
+
+        elapsed_sec = round(time.time() - t_start, 1)
+        active_job["elapsed_sec"] = elapsed_sec
+        active_job["duration_formatted"] = f"{int(elapsed_sec // 60)} Min. {int(elapsed_sec % 60)} Sek." if elapsed_sec >= 60 else f"{int(elapsed_sec)} Sekunden"
+        active_job["progress_pct"] = 100
+        active_job["stage"] = "done"
+        active_job["output_file"] = final_out_url
+    except Exception as ex:
+        active_job["error"] = str(ex)
+        active_job["stage"] = "error"
+    finally:
+        active_job["is_running"] = False
+
+
+def _h3sc_finalize_worker(
+    project_id: str,
+    targets: List[dict],
+    upscale_scale: float,
+    denoise: float,
+    crf: int,
+    steps_override: Optional[int],
+    use_latent_upscaler: bool,
+    keep_draft_audio: bool,
+    plato_key: str,
+    master_audio: str,
+    master_audio_start: float,
+    final_upscale_1080p: bool = False,
+    refpacks: Optional[List[dict]] = None,
+    project_dir: str = "",
+) -> None:
+    t_start = time.time()
+    try:
+        cfg_now = load_config()
+        comfy = _get_comfy()
+        paths = _h3sc_paths(project_id, project_dir=project_dir, create=True)
+        out_dir = paths["finals"]
+        drafts_dir = paths["drafts"]
+        use_custom_url = bool(paths["custom"])
+        total = max(1, len(targets))
+        final_paths: List[str] = []
+
+        for pos, meta in enumerate(targets):
+            if active_job.get("cancel_requested"):
+                active_job["error"] = "Abgebrochen."
+                active_job["stage"] = "error"
+                return
+            idx = max(1, int(meta.get("scene_index") or (pos + 1)))
+            lat_path = str(meta.get("pass1_latent") or "")
+            if not lat_path or not os.path.isfile(lat_path):
+                continue
+
+            out_name = sanitize_video_title(f"{project_id}_s{idx:03d}_final", default_prefix=f"h3sc_s{idx:03d}_final")
+            out_path = os.path.join(out_dir, out_name)
+
+            def _prog(pct: int, msg: str, _pos: int = pos, _idx: int = idx) -> None:
+                overall = int(((_pos + (max(0, min(100, pct)) / 100.0)) / float(total)) * 96.0)
+                active_job["progress_pct"] = max(1, min(98, overall))
+                active_job["stage"] = f"[Pass 2 · {_pos + 1}/{total} · Szene #{_idx}] {msg}"
+
+            ok, res = comfy.render_h3_twopass_finalize(
+                draft_id=f"{project_id}_s{idx:03d}",
+                latent_path=lat_path,
+                prompt=str(meta.get("prompt") or ""),
+                duration=float(meta.get("duration") or 4.0),
+                fps=int(meta.get("fps") or 24),
+                width=int(meta.get("width") or 832),
+                height=int(meta.get("height") or 480),
+                seed=int(meta.get("seed") or 424242),
+                dest_path=out_path,
+                denoise=denoise,
+                steps_override=steps_override,
+                upscale_scale=upscale_scale,
+                use_latent_upscaler=use_latent_upscaler,
+                first_frame_path=str(meta.get("first_frame") or "") or None,
+                last_frame_path=str(meta.get("last_frame") or "") or None,
+                turbo=bool(meta.get("turbo", True)),
+                turbo_mode=str(meta.get("turbo_mode") or ""),
+                extra_lora=str(meta.get("extra_lora") or "") or None,
+                extra_lora_strength=float(meta.get("extra_lora_strength") if meta.get("extra_lora_strength") is not None else 0.85),
+                refpacks=(refpacks if refpacks else (meta.get("refpacks") or None)),
+                plato_key=plato_key or str(meta.get("plato_key") or ""),
+                image_mode=str(meta.get("image_mode") or "first_frame"),
+                crf=crf,
+                decode_audio=(not keep_draft_audio),
+                audio_path=(str(meta.get("audio_slice_path") or "") or None),
+                configured_comfy_dir=str(cfg_now.get("comfy_dir") or ""),
+                progress_callback=_prog,
+                cancel_check=lambda: bool(active_job.get("cancel_requested")),
+            )
+            if not ok:
+                active_job["error"] = str(res)
+                active_job["stage"] = "error"
+                return
+
+            preview_file = str(meta.get("preview_file") or "").strip()
+            preview_path = os.path.join(drafts_dir, os.path.basename(preview_file)) if preview_file else ""
+            if keep_draft_audio and preview_path and os.path.isfile(preview_path):
+                _remux_audio_from_source(out_path, preview_path)
+
+            fin_url = (
+                f"/api/video/h3_scenes/file?project={urllib.parse.quote(_sanitize_h3sc_id(project_id))}&kind=final&name={urllib.parse.quote(out_name)}"
+                if use_custom_url
+                else f"/api/video/output/{out_name}"
+            )
+            _save_h3sc_scene_meta(project_id, idx, {
+                "final_file": out_name,
+                "final_url": fin_url,
+                "final_upscale_scale": upscale_scale,
+                "final_denoise": denoise,
+                "final_crf": crf,
+                "status": "finalized",
+            })
+            if os.path.isfile(out_path):
+                trimmed_fin = os.path.join(_h3sc_paths(project_id, project_dir=project_dir, create=True)["latents"], f"scene_{idx:03d}.final_trimmed.mp4")
+                trim_start_fin = max(0.0, float(meta.get("trim_prefix_frames") or 0) / float(max(1, int(meta.get("fps") or 24))))
+                if _h3sc_trim_clip_exact(out_path, trimmed_fin, trim_start_fin, float(meta.get("duration") or 4.0)):
+                    fin_aud_slice = str(meta.get("audio_slice_path") or "").strip()
+                    if trim_start_fin > 0.0 and fin_aud_slice and os.path.isfile(fin_aud_slice):
+                        try:
+                            mix_audio_to_quick_clip(
+                                video_path=trimmed_fin,
+                                audio_path=fin_aud_slice,
+                                output_path=trimmed_fin,
+                                start_time=0.0,
+                                volume=1.0,
+                            )
+                        except Exception as ex_fmix:
+                            print(f"[H3SC] Trimmed final audio mux warning scene #{idx}: {ex_fmix}")
+                    final_paths.append(trimmed_fin)
+                else:
+                    final_paths.append(out_path)
+
+        final_out_url = ""
+        if len(final_paths) > 1:
+            stitch_name = sanitize_video_title(f"{project_id}_final_chain", default_prefix="h3sc_final_chain")
+            stitch_path = os.path.join(out_dir, stitch_name)
+            try:
+                ok_st, st_msg = concat_segments(
+                    final_paths,
+                    stitch_path,
+                    upscale_1080p=bool(final_upscale_1080p),
+                    upscale_target=("1080p" if final_upscale_1080p else "off"),
+                )
+                if ok_st and os.path.isfile(stitch_path):
+                    if master_audio:
+                        resolved_aud = resolve_audio_file(master_audio)
+                        if resolved_aud and os.path.isfile(resolved_aud):
+                            mix_audio_to_quick_clip(
+                                video_path=stitch_path,
+                                audio_path=resolved_aud,
+                                output_path=stitch_path,
+                                start_time=master_audio_start,
+                                volume=1.0,
+                            )
+                    final_out_url = (
+                        f"/api/video/h3_scenes/file?project={urllib.parse.quote(_sanitize_h3sc_id(project_id))}&kind=final&name={urllib.parse.quote(stitch_name)}"
+                        if use_custom_url
+                        else f"/api/video/output/{stitch_name}"
+                    )
+                else:
+                    print(f"[H3SC] Final concat warning: {st_msg}")
+            except Exception as ex_st:
+                print(f"[H3SC] Final concat error: {ex_st}")
+        if not final_out_url and final_paths:
+            last_name = os.path.basename(final_paths[-1])
+            final_out_url = (
+                f"/api/video/h3_scenes/file?project={urllib.parse.quote(_sanitize_h3sc_id(project_id))}&kind=final&name={urllib.parse.quote(last_name)}"
+                if use_custom_url
+                else f"/api/video/output/{last_name}"
+            )
+
+        elapsed_sec = round(time.time() - t_start, 1)
+        active_job["elapsed_sec"] = elapsed_sec
+        active_job["duration_formatted"] = f"{int(elapsed_sec // 60)} Min. {int(elapsed_sec % 60)} Sek." if elapsed_sec >= 60 else f"{int(elapsed_sec)} Sekunden"
+        active_job["progress_pct"] = 100
+        active_job["stage"] = "done"
+        active_job["output_file"] = final_out_url
     except Exception as ex:
         active_job["error"] = str(ex)
         active_job["stage"] = "error"

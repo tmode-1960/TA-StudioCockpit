@@ -5517,18 +5517,105 @@ header.is-nav-compact .studio-nav-dropdown-wrap {
 
 }
 
-.studio-layout-video .vm-storyboard-action-wrap {
+.render-action-wrap,
+.studio-layout-video .vm-render-action-wrap {
   display: flex;
-  flex-direction: column;
-  gap: 6px;
+  flex-direction: row;
+  align-items: stretch;
+  gap: 8px;
   width: 100%;
+}
+
+.render-action-wrap .btn-generate,
+.studio-layout-video .vm-render-action-wrap .btn-generate {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto;
+  max-width: 100%;
+}
+
+.studio-layout-video .vm-storyboard-action-wrap {
   margin-bottom: 10px;
 }
 
-.studio-layout-video .vm-storyboard-action-wrap .btn-generate,
-.studio-layout-video .vm-storyboard-action-wrap .btn-cancel-gen {
-  width: 100%;
-  max-width: 100%;
+button.btn-cancel-compact,
+.studio-layout-video button.vm-btn-cancel-gen {
+  flex: 0 0 40px;
+  width: 40px;
+  min-width: 40px;
+  min-height: 36px;
+  padding: 0;
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: rgba(255, 36, 66, 0.16);
+  border: 1px solid rgba(255, 45, 74, 0.85);
+  color: #ff2d4a;
+  cursor: pointer;
+  box-shadow: 0 0 14px rgba(255, 45, 74, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease, transform 0.12s ease;
+}
+
+button.btn-cancel-compact .vm-cancel-icon,
+.studio-layout-video button.vm-btn-cancel-gen .vm-cancel-icon {
+  width: 17px;
+  height: 17px;
+  display: block;
+  filter: drop-shadow(0 0 5px rgba(255, 45, 74, 0.72));
+  transition: filter 0.16s ease, transform 0.12s ease;
+}
+
+button.btn-cancel-compact:hover:not(:disabled),
+.studio-layout-video button.vm-btn-cancel-gen:hover:not(:disabled) {
+  background: #ff2d4a;
+  border-color: #ff4d66;
+  color: #ffffff;
+  box-shadow: 0 0 20px rgba(255, 45, 74, 0.75), 0 0 6px rgba(255, 45, 74, 0.55);
+  transform: translateY(-1px);
+}
+
+button.btn-cancel-compact:hover:not(:disabled) .vm-cancel-icon,
+.studio-layout-video button.vm-btn-cancel-gen:hover:not(:disabled) .vm-cancel-icon {
+  filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.6));
+}
+
+button.btn-cancel-compact:active:not(:disabled),
+.studio-layout-video button.vm-btn-cancel-gen:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+button.btn-cancel-compact:disabled,
+.studio-layout-video button.vm-btn-cancel-gen:disabled {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: rgba(148, 163, 184, 0.42);
+  box-shadow: none;
+  cursor: not-allowed;
+  opacity: 0.7;
+  transform: none;
+}
+
+button.btn-cancel-compact:disabled .vm-cancel-icon,
+.studio-layout-video button.vm-btn-cancel-gen:disabled .vm-cancel-icon {
+  filter: none;
+}
+
+button.btn-cancel-compact.is-cancelling:disabled,
+.studio-layout-video button.vm-btn-cancel-gen.is-cancelling:disabled {
+  border-color: rgba(255, 77, 102, 0.55);
+  color: #ff7a8a;
+  cursor: wait;
+}
+
+:root[data-theme="pastel_pink"] button.btn-cancel-compact:disabled,
+:root[data-theme="studio_light"] button.btn-cancel-compact:disabled,
+:root[data-theme="pastel_pink"] .studio-layout-video button.vm-btn-cancel-gen:disabled,
+:root[data-theme="studio_light"] .studio-layout-video button.vm-btn-cancel-gen:disabled {
+  background: rgba(0, 0, 0, 0.05);
+  border-color: rgba(0, 0, 0, 0.14);
+  color: rgba(100, 116, 139, 0.55);
 }
 
 .studio-layout-video #vm_tabContentStoryboard {
@@ -6895,6 +6982,30 @@ header.is-nav-compact .studio-nav-dropdown-wrap {
   border: 1px solid var(--line, rgba(255, 255, 255, 0.12));
 }
 
+/* --- Image Edit Presets Toolbar (flex at all viewport widths) --- */
+.ie-preset-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-bottom: 8px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: var(--panel2, rgba(255, 255, 255, 0.03));
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.08));
+}
+.ie-preset-toolbar .prompt-tb-btn {
+  flex: 0 0 auto;
+  width: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 4px 10px;
+  height: 28px;
+  white-space: nowrap;
+}
+
 /* --- Prompt Database Modal --- */
 .prompt-db-toolbar {
   display: flex;
@@ -7771,7 +7882,7 @@ header.is-nav-compact .studio-nav-dropdown-wrap {
 
 
 /* === Atelier Button, Tab & Chip Polish (All Themes) === */
-button:not(.btn-primary):not(.btn-launch-comfy):not(.theme-accent-dot):not(.card-help-btn):not(.gal-lb-close):not(.gal-lb-nav):not(.style-mixer-weight-toggle):not(.style-mixer-weight-option):not(.style-mixer-chip-remove),
+button:not(.btn-primary):not(.vm-btn-cancel-gen):not(.btn-cancel-compact):not(.btn-launch-comfy):not(.theme-accent-dot):not(.card-help-btn):not(.gal-lb-close):not(.gal-lb-nav):not(.style-mixer-weight-toggle):not(.style-mixer-weight-option):not(.style-mixer-chip-remove),
 .btn:not(.btn-primary),
 .tab-btn,
 .chip,
@@ -7784,7 +7895,7 @@ button:not(.btn-primary):not(.btn-launch-comfy):not(.theme-accent-dot):not(.card
   transition: background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, transform 0.15s ease;
 }
 
-button:not(.btn-primary):not(.btn-generate):not(.btn-cancel-gen):not(.btn-launch-comfy):not(.theme-accent-dot):not(.card-help-btn):not(.gal-lb-close):not(.gal-lb-nav):not(.style-mixer-weight-toggle):not(.style-mixer-weight-option):not(.style-mixer-chip-remove):hover,
+button:not(.btn-primary):not(.btn-generate):not(.btn-cancel-gen):not(.vm-btn-cancel-gen):not(.btn-cancel-compact):not(.btn-launch-comfy):not(.theme-accent-dot):not(.card-help-btn):not(.gal-lb-close):not(.gal-lb-nav):not(.style-mixer-weight-toggle):not(.style-mixer-weight-option):not(.style-mixer-chip-remove):hover,
 .btn:not(.btn-primary):hover,
 .tab-btn:hover,
 .chip:hover,
@@ -7821,12 +7932,12 @@ button:not(.btn-primary):not(.theme-accent-dot):not(.card-help-btn):not(.style-m
 }
 
 /* Light-Theme Button Adjustments (Pastel Pink & Studio Light) */
-:root[data-theme="pastel_pink"] button:not(.btn-primary):not(.theme-accent-dot):not(.card-help-btn):not(.gal-lb-close):not(.gal-lb-nav):not(.style-mixer-weight-toggle):not(.style-mixer-weight-option):not(.style-mixer-chip-remove),
+:root[data-theme="pastel_pink"] button:not(.btn-primary):not(.vm-btn-cancel-gen):not(.btn-cancel-compact):not(.theme-accent-dot):not(.card-help-btn):not(.gal-lb-close):not(.gal-lb-nav):not(.style-mixer-weight-toggle):not(.style-mixer-weight-option):not(.style-mixer-chip-remove),
 :root[data-theme="pastel_pink"] .btn:not(.btn-primary),
 :root[data-theme="pastel_pink"] .tab-btn,
 :root[data-theme="pastel_pink"] .chip,
 :root[data-theme="pastel_pink"] .preset-chip,
-:root[data-theme="studio_light"] button:not(.btn-primary):not(.theme-accent-dot):not(.card-help-btn):not(.gal-lb-close):not(.gal-lb-nav):not(.style-mixer-weight-toggle):not(.style-mixer-weight-option):not(.style-mixer-chip-remove),
+:root[data-theme="studio_light"] button:not(.btn-primary):not(.vm-btn-cancel-gen):not(.btn-cancel-compact):not(.theme-accent-dot):not(.card-help-btn):not(.gal-lb-close):not(.gal-lb-nav):not(.style-mixer-weight-toggle):not(.style-mixer-weight-option):not(.style-mixer-chip-remove),
 :root[data-theme="studio_light"] .btn:not(.btn-primary),
 :root[data-theme="studio_light"] .tab-btn,
 :root[data-theme="studio_light"] .chip,
@@ -7853,6 +7964,16 @@ button.btn-generate:hover {
 button.btn-generate.generating {
   background: rgba(var(--accent-rgb), 0.12) !important;
   box-shadow: none !important;
+}
+button.btn-generate.h3sc-progress-only:not(.generating),
+button.btn-generate.h3sc-progress-only:not(.generating):hover {
+  background: rgba(255, 255, 255, 0.04) !important;
+  border: 1px dashed var(--line) !important;
+  color: var(--mute) !important;
+  box-shadow: none !important;
+  cursor: default !important;
+  filter: none !important;
+  transform: none !important;
 }
 
 button.btn-action.btn-accent,

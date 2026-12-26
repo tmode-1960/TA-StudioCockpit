@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v4.73 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.75 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -33,7 +33,7 @@ Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverw
 
 ### ✏️ Image Edit
 * **Multi-Image-Input (bis zu 4 Bilder):** Lade 1 erforderliches Basisbild sowie bis zu 3 optionale Referenzbilder (`PNG`, `JPG`, `WEBP`) per Klick oder Drag-and-Drop für gezielte Bearbeitungen und Multi-Image-Kompositionen.
-* **Natürliche Edit-Anweisungen:** Beschreibe gewünschte Änderungen im Klartext unter **Edit Instruction**, ergänzt durch einen optionalen **Negative Prompt** zum Ausschließen unerwünschter Elemente.
+* **Natürliche Edit-Anweisungen & Presets:** Beschreibe gewünschte Änderungen im Klartext unter **Edit Instruction**, ergänzt durch einen optionalen **Negative Prompt** zum Ausschließen unerwünschter Elemente. Speichere, lade, **importiere & exportiere** (JSON inkl. Vorschaubilder) wiederkehrende Positiv-+Negativ-Prompt-Paare über **Library** und **Speichern** (sauber getrennt von den Image-Studio-Styles).
 * **Result-Viewer & Session-Galerie:** Prüfe Ergebnisse direkt im **Result**-Viewport inklusive einklappbarer Session-Galerie, **Reload**, **Clear Gallery** und 1-Klick **Show in Folder**.
 
 ![Image Edit — Multi-Image-Input, Edit-Anweisungen & Result-Viewer](assets/Modul-Image-Edit-1.jpg)
@@ -199,6 +199,14 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 ---
 
 ## 📝 Letzte Änderungen (Changelog)
+
+* **v4.75:**
+  * **VideoMaker — Natives MiniMax-H3-Lipsync & Backend-Auswahl (`modules/video_comfy.py`, `modules/video_maker.py`, `web/video_module.js`, `web/index.html`, `tests/test_lipsync_compat.py`):** Neue native Pipeline (`build_native_lipsync_workflow()`) mit Backend-Auswahl (`auto` / `native` / `eclipse`), SRT-Untertitel-Rendering und erweiterten Kompatibilitätstests.
+  * **VideoMaker — H3 Scene Manager / Scene Continuation (`modules/video_comfy.py`, `modules/video_maker.py`, `modules/video_models.py`, `web/video_module.js`, `web/index.html`, `tests/test_h3_scene_continuation.py`):** Optionale AV-Latent-Tail-Continuation (`ComfyUI-Minimax-H3-Continuation`, `17k + 5` / `17k`-Raster), Multi-Take-Verwaltung, Seam-Preview, Lyrics-Timeline-Abgleich, optionale Vocal-Isolation (`ComfyUI-MelBandRoFormer` / `MelBandRoformer_fp16.safetensors`) sowie Galerie-Ordner-Ausschlüsse.
+  * **Test-Build Auto-Update-Schutz (`modules/updater.py`, `build_dist.bat`, `tests/test_updater.py`):** Markiert Builds aus Nicht-`main`/`master`-Branches (oder mit `--test`) automatisch per `.test_build` und deaktiviert Auto-Update-Checks und Installationen.
+
+* **v4.74:**
+  * **Image Edit — Wiederverwendbare Prompt-Presets mit Vorschaubildern (`modules/image_edit_presets.py`, `server.py`, `web/index.html`, `web/ie_presets.js`, `web/style.css`, `StudioCockpit.spec`):** Getrennte Preset-Ablage (`data/image_edit_presets.json` + WebP-Vorschaubilder in `data/image_edit_previews/`) mit `/api/image_edit_presets/*`-Endpoints (inkl. **JSON-Import & -Export** mit eingebetteten Vorschaubildern) und kompakter **Library**- & **Speichern**-Leiste direkt in **Edit-Anweisung** (**Library**-Modal im Styles-Design ohne AI/Mix sowie **Speichern/Bearbeiten**-Modal mit Bildupload oder Übernahme aus dem aktuellen Edit-Ergebnisviewer).
 
 * **v4.73:**
   * **Fix — Natives Einfügen aus der Zwischenablage ohne Browser-Abfrage (`server.py`, `web/gif_module.js`, `web/music/app.js`):** `POST /api/clipboard/read` liest UTF-16-Text (`CF_UNICODETEXT`) unter Windows direkt per Win32-API (`ctypes`) aus; die Rechtsklick-**Einfügen**-Handler im Studio und MusicMaker nutzen ihn zuerst, sodass die WebView2-/Chromium-Berechtigungsabfrage entfällt.
@@ -696,8 +704,10 @@ StudioCockpit wird aktiv weiterentwickelt — dein Feedback, deine Workflow-Idee
   * **[Plenio Music Production System](https://github.com/jplenio/Plenio-Music-Production-System)** — Referenz-Templates und Konzepte hinter dem **MusicMaker**-Modul.
   * **VideoMaker-Workflow-Basis:** Aufgebaut auf ComfyUI **MiniMax H3 / Wan 2.2** Video- & Lipsync-Workflows (inkl. `minimaxH3Lipsync_v41.json` als Referenz).
   * **[BExplains ComfyUI-RefPacks](https://github.com/BExplains/ComfyUI-RefPacks) & [ComfyUI-MiniMax-H3-RefPacks](https://github.com/BExplains/ComfyUI-MiniMax-H3-RefPacks):** Optionale wiederverwendbare VAE-gecachte Referenzpakete & rollenbewusstes MiniMax-H3-Prompting in VideoMaker.
+  * **VideoMaker-H3-Erweiterungen:** **[ComfyUI-MiniMaxH3-Director](https://github.com/seesee75-commits/ComfyUI-MiniMaxH3-Director)**, **[comfyui-obvpm](https://github.com/chanon/comfyui-obvpm) / [comfyui-obvpm-timeline](https://github.com/chanon/comfyui-obvpm-timeline)** und **[ComfyUI-Minimax-H3-Continuation](https://github.com/ttulttul/ComfyUI-Minimax-H3-Continuation)** (MIT).
   * **CEA808 (Prompt Creator):** Inspiration hinter dem **Modular Prompt Builder**, dem regelbasierten Tag-Abhängigkeitssystem (`AND`/`OR`/`NOT`), **AI Block Extraction** und **AI Style Pick**.
-* **Kern-Ökosystem & Backends:** ComfyUI, MiniMax H3, Wan 2.2, Wav2Vec2, Eclipse, Demucs, `YuE2-Song`, `faster-whisper`, Applio (RVC) und FFmpeg.
+* **Enthaltene Prompt- & Stil-Datensätze:** **[lllyasviel/Fooocus](https://github.com/lllyasviel/Fooocus)** (274 integrierte Stile, GPL-3.0) und **[groloch/stable_diffusion_prompts_instruct](https://huggingface.co/datasets/groloch/stable_diffusion_prompts_instruct)** (400 Community-Prompts, Apache-2.0) — siehe [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+* **Kern-Ökosystem & Backends:** ComfyUI, MiniMax H3, Wan 2.2, Wav2Vec2, **[ComfyUI_Eclipse](https://github.com/tmode-1960/ComfyUI_Eclipse)** (Fork von [r-vage/ComfyUI_Eclipse](https://github.com/r-vage/ComfyUI_Eclipse)), Demucs, `YuE2-Song`, `faster-whisper`, Applio (RVC), FFmpeg sowie die integrierten Community-ComfyUI-Node-Packs (vollständige Liste mit Repo-Links im Tab **Models → Nodes**).
 * **Besonderer Dank:** **CodexMundi** und **Wotan** für ausführliches Testen, Bugreports und wertvolles Feedback.
 
 ---

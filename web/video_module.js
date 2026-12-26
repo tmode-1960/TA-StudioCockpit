@@ -94,6 +94,7 @@ const I18N = {
     storyboardTitle: "Timeline & Storyboard",
     storyboardFilmTitleLabel: "🎬 Film title (.mp4):",
     storyboardMusicStyleLabel: "🎵 Film Music Style / Atmosphere (H3):",
+    storyboardAudioModeTip: "Choose whether MiniMax H3 generates native audio or strips the audio track completely (Mute)",
     storyboardMusicStylePlaceholder: "e.g. Slow acoustic guitar, warm ambient strings, 80 bpm, emotional cinematic (no vocals/dialogue)...",
     sceneDialoguePlaceholder: "Spoken dialogue <d>...</d> in this shot (optional)...",
     sceneSubjectPlaceholder: "Character name (<Subject 1>)...",
@@ -446,7 +447,7 @@ const I18N = {
     saveProjectTip: "Save project to file",
     loadProjectTip: "Load project from file",
     resetDefaultScenesTip: "Restore demo scenes",
-    clearAllScenesTip: "Clear all scenes in storyboard",
+    clearAllScenesTip: "Clear all scenes and leave one empty scene",
     btnCancelRenderTip: "Cancel",
     clearQuickAudioTip: "Reset to Auto-Sound",
     clearLongAudioTip: "Remove audio",
@@ -572,6 +573,7 @@ const I18N = {
     storyboardTitle: "Szenen-Ablauf & Regieplan",
     storyboardFilmTitleLabel: "🎬 Filmtitel (.mp4):",
     storyboardMusicStyleLabel: "🎵 Filmmusik-Stil / Atmosphäre (H3):",
+    storyboardAudioModeTip: "Wählen, ob MiniMax H3 nativen Ton erzeugt oder die Tonspur komplett entfernt (Stumm)",
     storyboardMusicStylePlaceholder: "z. B. Sanfte Akustikgitarre, warme Streicher, 80 bpm, filmisch-emotional (rein instrumental, ohne Gesang)...",
     sceneDialoguePlaceholder: "Gesprochener Dialog <d>...</d> in dieser Szene (optional)...",
     sceneSubjectPlaceholder: "Charaktername (<Subject 1>)...",
@@ -924,7 +926,7 @@ const I18N = {
     saveProjectTip: "Projekt als Datei speichern",
     loadProjectTip: "Projekt aus Datei laden",
     resetDefaultScenesTip: "Demo-Szenen wiederherstellen",
-    clearAllScenesTip: "Alle Szenen im Storyboard leeren",
+    clearAllScenesTip: "Alle Szenen leeren (1 leere Szene bleibt übrig)",
     btnCancelRenderTip: "Abbrechen",
     clearQuickAudioTip: "Auf Auto-Sound zurücksetzen",
     clearLongAudioTip: "Audio entfernen",
@@ -1151,6 +1153,72 @@ function autoMatchResolutionAspect(imgUrl) {
   probe.src = imgUrl;
 }
 
+const VM_CANCEL_ICON_SVG = '<svg class="vm-cancel-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>';
+
+function isH3SceneManagerActive() {
+  return Boolean(vmGetEl("h3ScEnabled")?.checked);
+}
+
+function setObvpmEnabledState(on) {
+  const obvpmEnabledEl = vmGetEl("obvpmEnabled");
+  const obvpmOptsEl = vmGetEl("obvpmOptions");
+  const active = Boolean(on);
+  if (obvpmEnabledEl) obvpmEnabledEl.checked = active;
+  if (obvpmOptsEl) obvpmOptsEl.style.display = active ? "flex" : "none";
+  try { localStorage.setItem("tavideomaker.obvpmEnabled", active ? "1" : "0"); } catch (_) {}
+  if (typeof updateAllSceneGrossHints === "function") updateAllSceneGrossHints();
+  document.querySelectorAll(".btn-obvpm-from-here").forEach(btn => {
+    btn.style.display = active ? "inline-flex" : "none";
+  });
+  document.querySelectorAll(".scene-standalone-clip-ui").forEach(el => {
+    el.style.display = active ? "none" : "inline-flex";
+  });
+  if (active && typeof refreshObvpmStatus === "function") refreshObvpmStatus();
+}
+
+function onH3ScEnabledChange(enabled, options = {}) {
+  const { skipSave = false, syncPanel = true } = options;
+  const on = Boolean(enabled);
+  const chk = vmGetEl("h3ScEnabled");
+  const panel = vmGetEl("h3ContinuityPanel");
+  if (chk) chk.checked = on;
+  try { localStorage.setItem("tavideomaker.h3ScEnabled", on ? "1" : "0"); } catch (_) {}
+  if (on) {
+    if (vmGetEl("obvpmEnabled")?.checked) {
+      setObvpmEnabledState(false);
+    }
+    if (syncPanel && panel) panel.open = true;
+  } else {
+    if (syncPanel && panel) panel.open = false;
+  }
+  syncRenderAllButtonState();
+  if (!skipSave) saveUiState(true);
+}
+
+function syncRenderAllButtonState() {
+  const btn = vmGetEl("btnRenderAll");
+  const textEl = vmGetEl("btnRenderAllText");
+  if (!btn || !textEl) return;
+  if (btn.classList.contains("generating")) return;
+  const h3Active = isH3SceneManagerActive();
+  const en = currentLang === "en";
+  if (h3Active) {
+    btn.disabled = true;
+    btn.classList.add("h3sc-progress-only");
+    textEl.textContent = en
+      ? "🔗 H3 Scene Manager active — Progress Bar (start via Pass 1 / Pass 2)"
+      : "🔗 H3 Scene Manager aktiv — Fortschrittsanzeige (Start über Pass 1 / Pass 2)";
+    btn.title = en
+      ? "Uncheck H3 Scene Manager to use classic Storyboard / OBVPM rendering."
+      : "Haken bei „H3 Scene Manager“ entfernen, um klassisches Storyboard- / OBVPM-Rendering zu nutzen.";
+  } else {
+    btn.disabled = false;
+    btn.classList.remove("h3sc-progress-only");
+    textEl.textContent = t("renderAll") || "";
+    btn.title = "";
+  }
+}
+
 function beginVmButtonProgress({ btnId, fillId, textId, cancelId, labelKey, initialStage = "" }) {
   const btn = vmGetEl(btnId);
   const fill = vmGetEl(fillId);
@@ -1173,9 +1241,12 @@ function beginVmButtonProgress({ btnId, fillId, textId, cancelId, labelKey, init
   }
   if (fill) fill.style.width = `${lastPct}%`;
   if (cancelBtn) {
-    cancelBtn.style.display = "flex";
+    const tip = t("btnCancelRenderTip") || (currentLang === "de" ? "Abbrechen" : "Cancel");
     cancelBtn.disabled = false;
-    cancelBtn.innerHTML = `<span class="icon">🛑</span><span>${t("btnCancelRender") || (currentLang === "de" ? "Aktion abbrechen" : "Cancel Action")}</span>`;
+    cancelBtn.classList.remove("is-cancelling");
+    cancelBtn.innerHTML = VM_CANCEL_ICON_SVG;
+    cancelBtn.setAttribute("title", tip);
+    cancelBtn.setAttribute("aria-label", tip);
   }
   renderLabel();
 
@@ -1201,15 +1272,18 @@ function beginVmButtonProgress({ btnId, fillId, textId, cancelId, labelKey, init
     },
     stop() {
       clearInterval(timer);
-      if (btn) {
-        btn.disabled = false;
-        btn.classList.remove("generating");
-      }
+      if (btn) btn.classList.remove("generating");
       if (fill) fill.style.width = "0%";
-      if (textEl) textEl.textContent = t(labelKey) || "";
+      if (btnId === "btnRenderAll") {
+        syncRenderAllButtonState();
+      } else {
+        if (btn) btn.disabled = false;
+        if (textEl) textEl.textContent = t(labelKey) || "";
+      }
       if (cancelBtn) {
-        cancelBtn.style.display = "none";
-        cancelBtn.disabled = false;
+        cancelBtn.disabled = true;
+        cancelBtn.classList.remove("is-cancelling");
+        cancelBtn.innerHTML = VM_CANCEL_ICON_SVG;
       }
     },
   };
@@ -1291,6 +1365,7 @@ let state = {
     filename: "",
     startSec: "0",
     replaceFinal: true,
+    isolateVocals: false,
   },
   quickClip: {
     first_frame: null,
@@ -1694,6 +1769,27 @@ function collectUiState() {
     videoSeed: vmGetEl("videoSeed")?.value || "424242",
     randomSeed: !!vmGetEl("chkRandomSeed")?.checked,
     storyboardTitle: vmGetEl("storyboardTitleInput")?.value || "",
+    h3ScEnabled: Boolean(vmGetEl("h3ScEnabled")?.checked),
+    obvpmEnabled: Boolean(vmGetEl("obvpmEnabled")?.checked),
+    h3ScProjectId: String(state.h3ScProjectId || vmGetEl("h3ScProjectSelect")?.value || "").trim(),
+    h3ScProjectDir: vmGetEl("h3ScProjectDir")?.value || state.h3ScProjectDir || "",
+    h3ScProject: (() => {
+      const inp = vmGetEl("h3ScProjectInput");
+      if (inp && inp.style.display !== "none" && inp.value.trim()) return inp.value.trim();
+      return vmGetEl("h3ScProjectSelect")?.value || "";
+    })(),
+    h3ScDraftRes: vmGetEl("h3ScDraftRes")?.value || "544p",
+    h3ScDraftTurboMode: vmGetEl("h3ScDraftTurboMode")?.value || "pdd_acc",
+    h3ScOverlap: vmGetEl("h3ScOverlap")?.value || "13",
+    h3ScUpscaleScale: vmGetEl("h3ScUpscaleScale")?.value || "1.5",
+    h3ScDenoise: vmGetEl("h3ScDenoise")?.value || "0.30",
+    h3ScFinalCrf: vmGetEl("h3ScFinalCrf")?.value || "14",
+    h3ScFinalExport: vmGetEl("h3ScFinalExport")?.value || "original",
+    h3TlMinDur: vmGetEl("h3TlMinDur")?.value || "4.0",
+    h3TlMaxDur: vmGetEl("h3TlMaxDur")?.value || "9.0",
+    h3TlUseAudio: vmGetEl("h3TlUseAudio") ? !!vmGetEl("h3TlUseAudio").checked : true,
+    h3TlLines: vmGetEl("h3TlLinesInput")?.value || "",
+    storyboardAudioMode: vmGetEl("storyboardAudioMode")?.value || "native",
     storyboardMusicStyle: vmGetEl("storyboardMusicStyleInput")?.value || "",
     aiShotCount: vmGetEl("aiShotCount")?.value || "5",
     aiIdea: vmGetEl("aiIdeaInput")?.value || "",
@@ -1705,6 +1801,7 @@ function collectUiState() {
       filename: state.obvpmAudio?.filename || "",
       startSec: vmGetEl("obvpmAudioStartInput")?.value || "0",
       replaceFinal: vmGetEl("obvpmAudioReplaceFinal") ? !!vmGetEl("obvpmAudioReplaceFinal").checked : true,
+      isolateVocals: vmGetEl("obvpmAudioIsolateVocals") ? !!vmGetEl("obvpmAudioIsolateVocals").checked : false,
     },
     quickClip: {
       first_frame: state.quickClip.first_frame,
@@ -1926,13 +2023,85 @@ function restoreUiState(customUi = null) {
         filename: ui.obvpmAudio.filename || "",
         startSec: ui.obvpmAudio.startSec !== undefined ? String(ui.obvpmAudio.startSec) : "0",
         replaceFinal: ui.obvpmAudio.replaceFinal !== undefined ? !!ui.obvpmAudio.replaceFinal : true,
+        isolateVocals: ui.obvpmAudio.isolateVocals !== undefined ? !!ui.obvpmAudio.isolateVocals : false,
       };
       if (vmGetEl("obvpmAudioStartInput")) vmGetEl("obvpmAudioStartInput").value = state.obvpmAudio.startSec;
       if (vmGetEl("obvpmAudioReplaceFinal")) vmGetEl("obvpmAudioReplaceFinal").checked = state.obvpmAudio.replaceFinal;
+      if (vmGetEl("obvpmAudioIsolateVocals")) vmGetEl("obvpmAudioIsolateVocals").checked = state.obvpmAudio.isolateVocals;
       if (typeof window._vmUpdateObvpmAudioUi === "function") window._vmUpdateObvpmAudioUi();
     }
     if (ui.storyboardTitle !== undefined && vmGetEl("storyboardTitleInput")) {
       vmGetEl("storyboardTitleInput").value = ui.storyboardTitle;
+    }
+    if (ui.h3ScEnabled !== undefined || ui.obvpmEnabled !== undefined) {
+      const wantH3 = ui.h3ScEnabled !== undefined ? Boolean(ui.h3ScEnabled) : Boolean(vmGetEl("h3ScEnabled")?.checked);
+      const wantObvpm = ui.obvpmEnabled !== undefined ? Boolean(ui.obvpmEnabled) : Boolean(vmGetEl("obvpmEnabled")?.checked);
+      if (wantH3) {
+        onH3ScEnabledChange(true, { skipSave: true, syncPanel: true });
+      } else {
+        onH3ScEnabledChange(false, { skipSave: true, syncPanel: true });
+        setObvpmEnabledState(wantObvpm);
+      }
+    }
+    if (ui.h3ScProjectId !== undefined) {
+      state.h3ScProjectId = String(ui.h3ScProjectId || "").trim();
+      if (state.h3ScProjectId) {
+        Promise.resolve(refreshH3ScProjectsDropdown(state.h3ScProjectId))
+          .then(() => refreshH3SceneChainPanel(false))
+          .catch(() => {});
+      }
+    }
+    if (ui.h3ScProjectDir !== undefined) {
+      state.h3ScProjectDir = String(ui.h3ScProjectDir || "");
+      if (vmGetEl("h3ScProjectDir")) vmGetEl("h3ScProjectDir").value = state.h3ScProjectDir;
+    }
+    if (ui.h3ScProject) {
+      const pSel = vmGetEl("h3ScProjectSelect");
+      if (pSel) {
+        pSel.dataset.pendingValue = String(ui.h3ScProject);
+        const pOpt = Array.from(pSel.options).find((o) => o.value === String(ui.h3ScProject));
+        if (pOpt) pSel.value = pOpt.value;
+      }
+    }
+    if (ui.h3ScDraftRes && vmGetEl("h3ScDraftRes")) {
+      vmGetEl("h3ScDraftRes").value = String(ui.h3ScDraftRes);
+      if (typeof window.updateH3ScUpscaleLabels === "function") window.updateH3ScUpscaleLabels();
+    }
+    if (ui.h3ScDraftTurboMode && vmGetEl("h3ScDraftTurboMode")) {
+      vmGetEl("h3ScDraftTurboMode").value = String(ui.h3ScDraftTurboMode);
+    }
+    if (ui.h3ScOverlap !== undefined && vmGetEl("h3ScOverlap")) {
+      vmGetEl("h3ScOverlap").value = String(ui.h3ScOverlap);
+    }
+    if (ui.h3ScUpscaleScale && vmGetEl("h3ScUpscaleScale")) {
+      vmGetEl("h3ScUpscaleScale").value = String(ui.h3ScUpscaleScale);
+    }
+    if (ui.h3ScDenoise !== undefined && vmGetEl("h3ScDenoise")) {
+      vmGetEl("h3ScDenoise").value = String(ui.h3ScDenoise);
+    }
+    if (ui.h3ScFinalCrf !== undefined && vmGetEl("h3ScFinalCrf")) {
+      vmGetEl("h3ScFinalCrf").value = String(ui.h3ScFinalCrf);
+    }
+    if (ui.h3ScFinalExport && vmGetEl("h3ScFinalExport")) {
+      vmGetEl("h3ScFinalExport").value = String(ui.h3ScFinalExport);
+    }
+    if (ui.h3TlMinDur !== undefined && vmGetEl("h3TlMinDur")) {
+      vmGetEl("h3TlMinDur").value = String(ui.h3TlMinDur);
+    }
+    if (ui.h3TlMaxDur !== undefined && vmGetEl("h3TlMaxDur")) {
+      vmGetEl("h3TlMaxDur").value = String(ui.h3TlMaxDur);
+    }
+    if (typeof ui.h3TlUseAudio === "boolean" && vmGetEl("h3TlUseAudio")) {
+      vmGetEl("h3TlUseAudio").checked = ui.h3TlUseAudio;
+    }
+    if (ui.h3TlLines !== undefined && vmGetEl("h3TlLinesInput")) {
+      vmGetEl("h3TlLinesInput").value = String(ui.h3TlLines);
+    }
+    if (ui.storyboardAudioMode && vmGetEl("storyboardAudioMode")) {
+      vmGetEl("storyboardAudioMode").value = ui.storyboardAudioMode === "mute" ? "mute" : "native";
+    }
+    if (typeof syncStoryboardAudioModeUI === "function") {
+      syncStoryboardAudioModeUI();
     }
     if (ui.storyboardMusicStyle !== undefined && vmGetEl("storyboardMusicStyleInput")) {
       vmGetEl("storyboardMusicStyleInput").value = ui.storyboardMusicStyle;
@@ -3166,6 +3335,7 @@ function renderScenes(skipSave = false) {
     const isEnabled = sc.enabled !== false;
     const card = document.createElement("div");
     card.className = "scene-card" + (sc.from_prev ? " connected" : "") + (isEnabled ? "" : " scene-disabled");
+    card.setAttribute("data-scene-id", String(sc.id || (idx + 1)));
     
     // First frame block
     let firstFrameContent = "";
@@ -3208,6 +3378,7 @@ function renderScenes(skipSave = false) {
             <span>${enableLabel}</span>
           </label>
           ${playBtnHtml}
+          <button type="button" class="btn-mini" style="padding:2px 7px; font-size:10px; line-height:1.2; color:#f8fafc;" onclick="event.stopPropagation(); jumpToH3SceneManagerTile(${Number(sc.id || (idx + 1))})" title="${currentLang === "en" ? "Jump back up to this scene in the H3 Scene Manager" : "Zurück nach oben zur Szene im H3 Scene Manager springen"}">▲</button>
           <button class="btn-mini" onclick="deleteScene(${idx})">${t("deleteScene")}</button>
         </div>
       </div>
@@ -3242,6 +3413,7 @@ function renderScenes(skipSave = false) {
         </div>
         <div class="scene-mode-right">
           <button type="button" class="btn-mini" style="padding:3px 9px; font-size:10.5px; white-space:nowrap;" onclick="event.stopPropagation(); triggerSceneAudioUpload(${idx})" title="${currentLang === "en" ? "Optional audio override for this scene (Lipsync / Singing — overrides Master Audio)" : "Optionales Audio-Override für diese Szene (Lipsync / Gesang — überschreibt Master-Audio)"}">🎵 ${currentLang === "en" ? "Scene audio (Lipsync)" : "Szenen-Audio (Lipsync)"}</button>
+          ${idx > 0 ? `<button type="button" class="btn-mini" style="padding:3px 9px; font-size:10.5px; white-space:nowrap;" onclick="event.stopPropagation(); generateSceneContinuityPrompt(${idx}, this)" title="${currentLang === "en" ? "Derive a seamless continuation prompt from the previous scene's last frame (preserves <Character 1> tags)" : "Erstellt aus dem letzten Frame der Vorgänger-Szene einen übergangssicheren Folge-Prompt (erhält <Character 1>-Tags)"}">🔗 Continuity</button>` : ""}
           ${sc.audio_file
             ? `<span style="font-size:10.5px; color:#4ade80; font-weight:600; max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${escapeHtml(sc.audio_filename || sc.audio_file)}">${escapeHtml(sc.audio_filename || sc.audio_file.split('/').pop())}</span>
                <button type="button" class="btn-mini" style="padding:1px 6px; font-size:10px; color:var(--danger);" onclick="event.stopPropagation(); removeSceneAudio(${idx})" title="${currentLang === "en" ? "Remove scene audio" : "Szenen-Audio entfernen"}">✕</button>`
@@ -3257,6 +3429,7 @@ function renderScenes(skipSave = false) {
             <span class="frame-box-title">${scIsRef ? t("refImage1Label") : t("firstFrameLabel")}</span>
             <div class="frame-box-actions">
               <button type="button" class="btn-mini" style="padding:2px 6px; font-size:10px;" onclick="event.stopPropagation(); analyzeSceneStartImage(${idx}, this)" title="${t("sceneAnalyzeTip")}">✨</button>
+              <button type="button" class="btn-mini" style="padding:2px 6px; font-size:10px;" onclick="event.stopPropagation(); describeSceneReferenceImage(${idx}, this)" title="${currentLang === "en" ? "Generate compact reference description and copy to clipboard" : "Kompakte Referenz-Beschreibung erzeugen & kopieren"}">📋 Ref</button>
               <button type="button" class="btn-mini" style="padding:2px 6px; font-size:10px;" onclick="event.stopPropagation(); generateSceneStartImage(${idx}, this)" title="${t("sceneGenTip")}">🎨 H3</button>
             </div>
           </div>
@@ -3334,6 +3507,9 @@ function renderScenes(skipSave = false) {
   if (typeof window._vmRenderSceneRefPackChips === "function") {
     window._vmRenderSceneRefPackChips();
   }
+  if (typeof renderSceneCompactOverview === "function") {
+    renderSceneCompactOverview();
+  }
   if (!skipSave) saveUiState();
 }
 
@@ -3403,12 +3579,55 @@ function resetDefaultScenes() {
   showToast(currentLang === "de" ? "Standard-Szenen wiederhergestellt!" : "Default scenes restored!", "success");
 }
 
-function clearAllScenes() {
+function getStoryboardAudioMode() {
+  const sel = vmGetEl("storyboardAudioMode");
+  return sel && sel.value === "mute" ? "mute" : "native";
+}
+
+function syncStoryboardAudioModeUI() {
+  const isMute = getStoryboardAudioMode() === "mute";
+  const musicInput = vmGetEl("storyboardMusicStyleInput");
+  if (musicInput) {
+    musicInput.disabled = isMute;
+    musicInput.style.opacity = isMute ? "0.45" : "1";
+  }
+}
+
+async function clearAllScenes() {
   if (!state.scenes || state.scenes.length === 0) return;
-  state.scenes = [];
+  const count = state.scenes.length;
+  const confirmed = await showConfirm({
+    title: currentLang === "de" ? "Alle Szenen leeren?" : "Clear all scenes?",
+    message: currentLang === "de"
+      ? `Möchtest du wirklich alle ${count} Szenen im Storyboard entfernen? Es bleibt eine frische, leere Szene 1 zum direkten Loslegen übrig.`
+      : `Do you really want to remove all ${count} scenes from the storyboard? One fresh, empty Scene 1 will remain so you can start right away.`,
+    confirmText: currentLang === "de" ? "🗑️ Ja, alle leeren" : "🗑️ Yes, Clear All",
+    cancelText: currentLang === "de" ? "Abbrechen" : "Cancel",
+    danger: true,
+    icon: "🗑️"
+  });
+  if (!confirmed) return;
+
+  state.scenes = [{
+    id: 1,
+    title: "Scene 1",
+    prompt: "",
+    duration: 4.0,
+    from_prev: false,
+    first_frame: null,
+    last_frame: null,
+    status: "ready",
+    video_url: null,
+    enabled: true,
+  }];
   renderScenes();
   saveUiState(true);
-  showToast(currentLang === "de" ? "Alle Szenen geleert." : "All scenes cleared.", "info");
+  showToast(
+    currentLang === "de"
+      ? "Alle Szenen geleert – eine leere Szene bereit."
+      : "All scenes cleared – one empty scene ready.",
+    "info"
+  );
 }
 
 function playClip(url, autoplay = false) {
@@ -3433,9 +3652,13 @@ function resetCancelButtons() {
     b.disabled = false;
     b.textContent = t("btnCancelRender") || (currentLang === "de" ? "✕ Abbrechen" : "✕ Cancel");
   });
+  const tip = t("btnCancelRenderTip") || (currentLang === "de" ? "Abbrechen" : "Cancel");
   document.querySelectorAll(".vm-btn-cancel-gen").forEach(b => {
-    b.disabled = false;
-    b.innerHTML = `<span class="icon">🛑</span><span>${t("btnCancelRender") || (currentLang === "de" ? "Aktion abbrechen" : "Cancel Action")}</span>`;
+    b.disabled = true;
+    b.classList.remove("is-cancelling");
+    b.innerHTML = VM_CANCEL_ICON_SVG;
+    b.setAttribute("title", tip);
+    b.setAttribute("aria-label", tip);
   });
 }
 
@@ -3459,9 +3682,11 @@ async function cancelActiveRender() {
     b.disabled = true;
     b.textContent = currentLang === "de" ? "⏳ Breche ab..." : "⏳ Cancelling...";
   });
-  document.querySelectorAll(".vm-btn-cancel-gen").forEach(b => {
+  const activeVmCancelBtns = Array.from(document.querySelectorAll(".vm-btn-cancel-gen")).filter(b => !b.disabled);
+  activeVmCancelBtns.forEach(b => {
     b.disabled = true;
-    b.innerHTML = `<span class="icon">⏳</span><span>${currentLang === "de" ? "Breche ab..." : "Cancelling..."}</span>`;
+    b.classList.add("is-cancelling");
+    b.innerHTML = `<span style="font-size:14px; line-height:1;">⏳</span>`;
   });
 
   try {
@@ -3479,6 +3704,11 @@ async function cancelActiveRender() {
     }
   } catch (err) {
     console.error("Cancel render error:", err);
+    activeVmCancelBtns.forEach(b => {
+      b.disabled = false;
+      b.classList.remove("is-cancelling");
+      b.innerHTML = VM_CANCEL_ICON_SVG;
+    });
   }
 }
 
@@ -3714,7 +3944,8 @@ async function renderSingleScene(idx) {
         dialogue: sc.dialogue || "",
         dialogue_lang: currentLang === "de" ? "German" : "English",
         camera_preset: sc.camera_preset || "",
-        music_style: musicStyle,
+        music_style: getStoryboardAudioMode() === "mute" ? "" : musicStyle,
+        audio_mode: getStoryboardAudioMode(),
         turbo: isTurboMode(),
         refpacks: Array.isArray(state.storyboardRefpacks) ? state.storyboardRefpacks : [],
         ...getH3MemPatchFlags(),
@@ -3757,6 +3988,18 @@ async function renderAllScenes(engine = "comfyui") {
   const progressTitle = vmGetEl("sbProgressTitle");
 
   if (!state.scenes || state.scenes.length === 0) return;
+
+  if (engine === "comfyui" && isH3SceneManagerActive()) {
+    syncRenderAllButtonState();
+    showToast(
+      currentLang === "de"
+        ? "H3 Scene Manager ist aktiv — bitte über „Pass 1: Draft-Kette rendern“ oder „Pass 2: Finalize“ starten."
+        : "H3 Scene Manager is active — please start via 'Pass 1: Render Draft Chain' or 'Pass 2: Finalize'.",
+      "info",
+      5000
+    );
+    return;
+  }
 
   const activeEntries = [];
   state.scenes.forEach((sc, origIdx) => {
@@ -3927,7 +4170,8 @@ async function renderAllScenes(engine = "comfyui") {
           auto_upscale: upscaleCfg.enabled,
           upscale_engine: upscaleCfg.engine,
           upscale_target: upscaleCfg.target,
-          bgm_path: bgmPath,
+          bgm_path: getStoryboardAudioMode() === "mute" ? "" : bgmPath,
+          audio_mode: getStoryboardAudioMode(),
           turbo: isTurboMode(),
           turbo_mode: getTurboMode(),
           prefer_4step: getTurboMode() === "turbo_4step",
@@ -3940,6 +4184,8 @@ async function renderAllScenes(engine = "comfyui") {
           master_audio_file: state.obvpmAudio?.file || "",
           master_audio_start: effectiveMasterAudioStart,
           master_audio_replace_final: vmGetEl("obvpmAudioReplaceFinal") ? Boolean(vmGetEl("obvpmAudioReplaceFinal").checked) : true,
+          master_audio_isolate_vocals: vmGetEl("obvpmAudioIsolateVocals") ? Boolean(vmGetEl("obvpmAudioIsolateVocals").checked) : !!state.obvpmAudio?.isolateVocals,
+          project_dir: _getH3ScProjectDir(),
           refpacks: Array.isArray(state.storyboardRefpacks) ? state.storyboardRefpacks : [],
         }
       : {
@@ -3951,15 +4197,19 @@ async function renderAllScenes(engine = "comfyui") {
           auto_upscale: upscaleCfg.enabled,
           upscale_engine: upscaleCfg.engine,
           upscale_target: upscaleCfg.target,
-          bgm_path: bgmPath,
-          music_style: musicStyle,
+          bgm_path: getStoryboardAudioMode() === "mute" ? "" : bgmPath,
+          music_style: getStoryboardAudioMode() === "mute" ? "" : musicStyle,
+          audio_mode: getStoryboardAudioMode(),
           engine: engine,
           turbo: isTurboMode(),
+          turbo_mode: getTurboMode(),
           lut: vmGetEl("selFilmLut")?.value || "",
           plato_key: getH3PlatoKey(),
           master_audio_file: state.obvpmAudio?.file || "",
           master_audio_start: rawMasterAudioStart,
           master_audio_replace_final: vmGetEl("obvpmAudioReplaceFinal") ? Boolean(vmGetEl("obvpmAudioReplaceFinal").checked) : true,
+          master_audio_isolate_vocals: vmGetEl("obvpmAudioIsolateVocals") ? Boolean(vmGetEl("obvpmAudioIsolateVocals").checked) : !!state.obvpmAudio?.isolateVocals,
+          project_dir: _getH3ScProjectDir(),
           refpacks: Array.isArray(state.storyboardRefpacks) ? state.storyboardRefpacks : [],
         };
 
@@ -4159,8 +4409,9 @@ async function stitchAllScenes() {
         clips: clips,
         upscale_1080p: upscaleCfg.enabled,
         upscale_target: upscaleCfg.target,
-        bgm_path: bgmPath,
+        bgm_path: getStoryboardAudioMode() === "mute" ? "" : bgmPath,
         lut: lutVal,
+        audio_mode: getStoryboardAudioMode(),
       })
     });
     const data = await res.json();
@@ -5796,6 +6047,15 @@ function initEventListeners() {
   const btnClear = vmGetEl("btnClearScenes");
   if (btnClear) btnClear.addEventListener("click", clearAllScenes);
 
+  const sbAudioModeSel = vmGetEl("storyboardAudioMode");
+  if (sbAudioModeSel) {
+    sbAudioModeSel.addEventListener("change", () => {
+      syncStoryboardAudioModeUI();
+      saveUiState();
+    });
+  }
+  syncStoryboardAudioModeUI();
+
   const btnSaveProj = vmGetEl("btnSaveProject");
   if (btnSaveProj) btnSaveProj.addEventListener("click", saveProjectFile);
 
@@ -6593,6 +6853,7 @@ function initEventListeners() {
     "videoSeed",
     "chkRandomSeed",
     "storyboardTitleInput",
+    "storyboardAudioMode",
     "storyboardMusicStyleInput",
     "aiShotCount",
     "aiIdeaInput",
@@ -7338,7 +7599,7 @@ async function renderMorphClip() {
   refreshVmPlatoKeys();
 
   // --- OBVPM Timeline Bar (Seamless Latent-Chained Storyboard) ---
-  function updateObvpmLastRenderPill(sec, formatted, projectName) {
+  function updateObvpmLastRenderPill(sec, formatted, projectName, modeLabel = "") {
     const pill = vmGetEl("obvpmLastRenderBadge");
     if (!pill) return;
     const de = currentLang !== "en";
@@ -7349,8 +7610,9 @@ async function renderMorphClip() {
       pill.title = "";
       return;
     }
+    const modeSuffix = modeLabel ? ` · ${modeLabel}` : "";
     pill.style.display = "inline-flex";
-    pill.textContent = de ? `⏱️ Letzter Render: ${text}` : `⏱️ Last render: ${text}`;
+    pill.textContent = de ? `⏱️ Letzter Render: ${text}${modeSuffix}` : `⏱️ Last render: ${text}${modeSuffix}`;
     pill.title = projectName
       ? (de ? `Effektive Renderzeit für Projekt „${projectName}“` : `Effective render time for project "${projectName}"`)
       : (de ? "Effektive Dauer des letzten abgeschlossenen Renderings" : "Effective duration of the last completed render");
@@ -7359,6 +7621,7 @@ async function renderMorphClip() {
         sec: Number(sec) || 0,
         formatted: text,
         project: projectName || "",
+        mode: modeLabel || "",
       }));
     } catch (_) {}
   }
@@ -7370,7 +7633,7 @@ async function renderMorphClip() {
       if (!raw) return;
       const info = JSON.parse(raw);
       if (info && (info.formatted || info.sec > 0)) {
-        updateObvpmLastRenderPill(info.sec, info.formatted, info.project || "");
+        updateObvpmLastRenderPill(info.sec, info.formatted, info.project || "", info.mode || "");
       }
     } catch (_) {}
   }
@@ -7565,7 +7828,12 @@ async function renderMorphClip() {
     setTxt("btnSelectObvpmAudio", de ? "📂 Audio wählen" : "📂 Choose audio");
     setTxt("obvpmAudioStartLabel", de ? "Start (s):" : "Start (s):");
     setTxt("obvpmAudioReplaceFinalLabel", de ? "Original-Audio am Ende unter das Video legen" : "Mux original audio onto final video");
+    setTxt("obvpmAudioIsolateVocalsLabel", de ? "🎤 Vocals isolieren (Lipsync-Guide)" : "🎤 Isolate vocals (lipsync guide)");
     if (typeof updateObvpmAudioUi === "function") updateObvpmAudioUi();
+    if (typeof loadSavedLastRenderPill === "function") loadSavedLastRenderPill();
+    if (typeof applyH3ScAndCompactI18n === "function") {
+      try { applyH3ScAndCompactI18n(); } catch (e) { console.warn("[H3SC] i18n deferred:", e); }
+    }
     setTxt("obvpmTipLine", de
       ? "💡 Tipp: 8 s Extend liefert ~6,4 s neues Material (ideal für 11–16 Wörter Dialog). Für Multi-Szene-Lipsync / Gesang einfach hier Master-Audio oder pro Szene ‚Szenen-Audio (Lipsync)‘ nutzen — kein Wechsel ins Lipsync-Tab nötig. Quell-Clips & .mctx bleiben für Resume/Export im ComfyUI-Output erhalten."
       : "💡 Tip: An 8 s extend keeps ~6.4 s of new footage (fits 11–16 spoken words). For multi-scene lipsync / singing, just use Master audio or per-scene 'Scene audio (Lipsync)' right here — no need to switch to the Lipsync tab. Source clips & .mctx stay in ComfyUI output for resume/export.");
@@ -7575,16 +7843,22 @@ async function renderMorphClip() {
   const obvpmOptsEl = vmGetEl("obvpmOptions");
   loadSavedLastRenderPill();
   if (obvpmEnabledEl && obvpmOptsEl) {
-    const savedOn = localStorage.getItem("tavideomaker.obvpmEnabled") === "1";
-    obvpmEnabledEl.checked = savedOn;
-    obvpmOptsEl.style.display = savedOn ? "flex" : "none";
+    const savedObvpmOn = localStorage.getItem("tavideomaker.obvpmEnabled") === "1";
+    const savedH3On = localStorage.getItem("tavideomaker.h3ScEnabled") === "1";
+    if (savedH3On) {
+      onH3ScEnabledChange(true, { skipSave: true, syncPanel: true });
+    } else {
+      setObvpmEnabledState(savedObvpmOn);
+      onH3ScEnabledChange(false, { skipSave: true, syncPanel: true });
+    }
     obvpmEnabledEl.addEventListener("change", () => {
       const on = Boolean(obvpmEnabledEl.checked);
-      obvpmOptsEl.style.display = on ? "flex" : "none";
-      localStorage.setItem("tavideomaker.obvpmEnabled", on ? "1" : "0");
-      if (on) refreshObvpmStatus();
+      if (on && vmGetEl("h3ScEnabled")?.checked) {
+        onH3ScEnabledChange(false, { skipSave: true, syncPanel: true });
+      }
+      setObvpmEnabledState(on);
+      saveUiState(true);
     });
-    if (savedOn) refreshObvpmStatus();
   }
   const obvpmOverlapEl = vmGetEl("obvpmOverlapInput");
   if (obvpmOverlapEl) {
@@ -7604,16 +7878,7 @@ async function renderMorphClip() {
     });
   }
   if (obvpmEnabledEl) {
-    obvpmEnabledEl.addEventListener("change", () => {
-      updateAllSceneGrossHints();
-      const show = Boolean(obvpmEnabledEl.checked);
-      document.querySelectorAll(".btn-obvpm-from-here").forEach(btn => {
-        btn.style.display = show ? "inline-flex" : "none";
-      });
-      document.querySelectorAll(".scene-standalone-clip-ui").forEach(el => {
-        el.style.display = show ? "none" : "inline-flex";
-      });
-    });
+    // Handled above via setObvpmEnabledState
   }
   vmGetEl("btnObvpmRefresh")?.addEventListener("click", refreshObvpmStatus);
   vmGetEl("btnObvpmOpenNodes")?.addEventListener("click", () => {
@@ -7857,6 +8122,7 @@ async function renderMorphClip() {
         filename: up.filename || file.name,
         startSec: vmGetEl("obvpmAudioStartInput")?.value || "0",
         replaceFinal: vmGetEl("obvpmAudioReplaceFinal") ? Boolean(vmGetEl("obvpmAudioReplaceFinal").checked) : true,
+        isolateVocals: vmGetEl("obvpmAudioIsolateVocals") ? Boolean(vmGetEl("obvpmAudioIsolateVocals").checked) : false,
       };
       updateObvpmAudioUi();
       saveUiState();
@@ -7873,9 +8139,11 @@ async function renderMorphClip() {
       filename: "",
       startSec: "0",
       replaceFinal: true,
+      isolateVocals: false,
     };
     if (vmGetEl("obvpmAudioStartInput")) vmGetEl("obvpmAudioStartInput").value = "0";
     if (vmGetEl("obvpmAudioReplaceFinal")) vmGetEl("obvpmAudioReplaceFinal").checked = true;
+    if (vmGetEl("obvpmAudioIsolateVocals")) vmGetEl("obvpmAudioIsolateVocals").checked = false;
     updateObvpmAudioUi();
     saveUiState();
   });
@@ -7886,6 +8154,35 @@ async function renderMorphClip() {
   vmGetEl("obvpmAudioReplaceFinal")?.addEventListener("change", () => {
     if (state.obvpmAudio) state.obvpmAudio.replaceFinal = Boolean(vmGetEl("obvpmAudioReplaceFinal").checked);
     saveUiState();
+  });
+  vmGetEl("obvpmAudioIsolateVocals")?.addEventListener("change", async () => {
+    const enabled = Boolean(vmGetEl("obvpmAudioIsolateVocals").checked);
+    if (state.obvpmAudio) state.obvpmAudio.isolateVocals = enabled;
+    saveUiState();
+    if (enabled) {
+      try {
+        const resp = await fetch("/api/video/h3_scenes/vocal_isolation_status");
+        const st = await resp.json();
+        if (st && st.ready) {
+          showToast(
+            currentLang === "en"
+              ? `Vocal isolation ready: ${st.message || st.backend}`
+              : `Vocal-Isolation bereit: ${st.message || st.backend}`,
+            "success",
+            4500
+          );
+        } else {
+          showToast(
+            (currentLang === "en" ? "Vocal isolation not ready: " : "Vocal-Isolation nicht bereit: ") +
+              (st?.message || "ComfyUI-MelBandRoFormer / MelBandRoformer_fp16.safetensors missing."),
+            "warning",
+            8000
+          );
+        }
+      } catch (_e) {
+        // Ignore probe errors; render worker falls back gracefully.
+      }
+    }
   });
   updateObvpmAudioUi();
 
@@ -7926,10 +8223,17 @@ async function renderMorphClip() {
     _h3tpBusy = Boolean(busy);
     const btnDraft = vmGetEl("btnH3tpDraft");
     const btnCleanup = vmGetEl("btnH3tpCleanup");
-    const btnCancel = vmGetEl("btnCancelQuick");
+    const cfg = _h3tpGetTabRenderBtnConfig(_h3tpActiveTab);
+    const btnCancel = vmGetEl(cfg.cancelId);
     if (btnDraft) btnDraft.disabled = _h3tpBusy;
     if (btnCleanup) btnCleanup.disabled = _h3tpBusy;
-    if (btnCancel) btnCancel.style.display = _h3tpBusy ? "inline-flex" : "none";
+    if (btnCancel) {
+      btnCancel.disabled = !_h3tpBusy;
+      if (!_h3tpBusy) {
+        btnCancel.classList.remove("is-cancelling");
+        btnCancel.innerHTML = VM_CANCEL_ICON_SVG;
+      }
+    }
     document.querySelectorAll("#vm_h3tpDraftList .h3tp-action-btn").forEach((b) => {
       b.disabled = _h3tpBusy;
     });
@@ -8472,8 +8776,1362 @@ async function renderMorphClip() {
     _bindH3tp();
   }
 
+  // =========================================================================
+  // Clean-Room H3 Per-Scene Continuation, Continuity Prompt & Lyrics Helpers
+  // (Additive & non-breaking; existing OBVPM / H3 Two-Pass handlers unchanged)
+  // =========================================================================
+
+  async function h3ScenesList(projectId = "default") {
+    const q = encodeURIComponent(String(projectId || "default"));
+    const resp = await fetch(`/api/video/h3_scenes/list?project=${q}`);
+    return await resp.json();
+  }
+
+  async function h3ScenesCheckPredecessor(projectId, sceneIndex) {
+    const resp = await fetch("/api/video/h3_scenes/check_predecessor", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ project: projectId || "default", scene_index: Number(sceneIndex || 1) }),
+    });
+    return await resp.json();
+  }
+
+  async function h3ScenesSaveMeta(projectId, sceneIndex, meta) {
+    const resp = await fetch("/api/video/h3_scenes/save_meta", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        project: projectId || "default",
+        scene_index: Number(sceneIndex || 1),
+        meta: meta || {},
+      }),
+    });
+    return await resp.json();
+  }
+
+  async function aiContinuityPromptFromLastFrame({
+    videoUrl = "",
+    imageUrl = "",
+    nextScenePrompt = "",
+    holdSeconds = 0.5,
+  } = {}) {
+    const resp = await fetch("/api/video/ai/continuity_prompt", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        video_url: videoUrl,
+        image_url: imageUrl,
+        next_scene_prompt: nextScenePrompt,
+        hold_seconds: holdSeconds,
+      }),
+    });
+    return await resp.json();
+  }
+
+  async function aiReferenceDescribe(imageUrl) {
+    const resp = await fetch("/api/video/ai/reference_describe", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ image_url: imageUrl || "" }),
+    });
+    return await resp.json();
+  }
+
+  async function aiTimelineFromLines({
+    lines = [],
+    audioFile = "",
+    audioDuration = null,
+    minDuration = 3.5,
+    maxDuration = 10.0,
+  } = {}) {
+    const resp = await fetch("/api/video/ai/timeline_from_lines", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        lines,
+        audio_file: audioFile,
+        audio_duration: audioDuration,
+        min_duration: minDuration,
+        max_duration: maxDuration,
+      }),
+    });
+    return await resp.json();
+  }
+
+  let _h3LastTimeline = [];
+
+  var _H3SC_RES_MAP = {
+    "480p": [832, 480],
+    "544p": [960, 544],
+    "720p": [1280, 704],
+  };
+
+  function _h3ScIsEn() {
+    return currentLang === "en";
+  }
+
+  function _h3ScAlign32(val) {
+    return Math.max(64, Math.floor(Math.round(val) / 32) * 32);
+  }
+
+  function updateH3ScUpscaleLabels(resOverride = "") {
+    const sel = vmGetEl("h3ScUpscaleScale");
+    if (!sel) return;
+    const resMap = _H3SC_RES_MAP || { "480p": [832, 480], "544p": [960, 544], "720p": [1280, 704] };
+    const resKey = String(resOverride || vmGetEl("h3ScDraftRes")?.value || "480p").toLowerCase();
+    const [w, h] = resMap[resKey] || [832, 480];
+    const en = _h3ScIsEn();
+    const curVal = sel.value || "1.5";
+    const opts = [
+      { v: "1.0", lbl: en ? `1.0× (Refine — ${w}×${h})` : `1.0× (Refine — ${w}×${h})` },
+      { v: "1.5", lbl: `1.5× (HD — ${_h3ScAlign32(w * 1.5)}×${_h3ScAlign32(h * 1.5)})` },
+      { v: "2.0", lbl: `2.0× (HD+ — ${_h3ScAlign32(w * 2.0)}×${_h3ScAlign32(h * 2.0)})` },
+    ];
+    sel.innerHTML = opts.map((o) => `<option value="${o.v}"${o.v === curVal ? " selected" : ""}>${o.lbl}</option>`).join("");
+  }
+
+  function applyH3ScAndCompactI18n() {
+    const en = _h3ScIsEn();
+    const setTxt = (id, text) => { const el = vmGetEl(id); if (el) el.textContent = text; };
+    setTxt("h3ScHeading", en
+      ? "🔗 H3 Scene Manager — Two-Pass (Pass 1 Draft → Pass 2 Latent Upscale)"
+      : "🔗 H3 Scene Manager — Two-Pass (Pass 1 Draft → Pass 2 Latent Upscale)");
+    setTxt("h3ScProjectLabel", en ? "Chain Project:" : "Ketten-Projekt:");
+    setTxt("btnH3ScNewProject", en ? "+ New" : "+ Neu");
+    const delBtn = vmGetEl("btnH3ScDeleteProject");
+    if (delBtn) delBtn.title = en ? "Delete selected chain project" : "Ausgewähltes Ketten-Projekt löschen";
+    setTxt("h3ScDraftResLabel", en ? "Draft Res:" : "Draft-Res:");
+    setTxt("h3ScDraftTurboLabel", en ? "Steps:" : "Steps:");
+    setTxt("h3ScOverlapLabel", en ? "Overlap (fr):" : "Overlap (fr):");
+    setTxt("btnH3ScRefresh", en ? "🔄 Status" : "🔄 Status");
+    const noticeTxt = vmGetEl("h3ScNodeNoticeText");
+    if (noticeTxt) {
+      noticeTxt.innerHTML = en
+        ? `ℹ️ Seamless AV latent continuation available: <b>ComfyUI-Minimax-H3-Continuation</b> (MIT) is not installed — using anchor fallback.`
+        : `ℹ️ Nahtlose AV-Latent-Continuation verfügbar: <b>ComfyUI-Minimax-H3-Continuation</b> (MIT) ist nicht installiert — aktuell wird der Anchor-Fallback genutzt.`;
+    }
+    setTxt("btnH3ScInstallNode", en ? "📦 Install in Models / Nodes" : "📦 In Modelle / Nodes installieren");
+    setTxt("h3ScInlineEnlargeBtn", en ? "⛶ Enlarge" : "⛶ Vergrößern");
+    const enlargeBtn = vmGetEl("h3ScInlineEnlargeBtn");
+    if (enlargeBtn) enlargeBtn.title = en ? "Enlarge inside the app (no fullscreen trap)" : "In der App vergrößern (ohne Vollbild-Falle)";
+    setTxt("h3ScInlineOpenTab", en ? "⤢ Player Tab" : "⤢ Player-Tab");
+    const openTabBtn = vmGetEl("h3ScInlineOpenTab");
+    if (openTabBtn) openTabBtn.title = en ? "Open in large Player tab" : "Im großen Player-Tab öffnen";
+    setTxt("h3ScLightboxMinimizeBtn", en ? "🗗 Minimize" : "🗗 Verkleinern");
+    setTxt("h3ScLightboxCloseBtn", en ? "✕ Close" : "✕ Schließen");
+    setTxt("vm_h3ScProjectDirLabel", en ? "Project Folder:" : "Projektordner:");
+    setTxt("h3ScProjectDirLabel", en ? "Project Folder:" : "Projektordner:");
+    const pDirInp = vmGetEl("h3ScProjectDir");
+    if (pDirInp) pDirInp.placeholder = en
+      ? "Optional — stores scenes/, drafts/, finals/ & latents/ here"
+      : "Optional — speichert scenes/, drafts/, finals/ & latents/ hier";
+    setTxt("btnH3ScBrowseDir", en ? "📂 Browse…" : "📂 Durchsuchen…");
+    const clrDirBtn = vmGetEl("btnH3ScClearDir");
+    if (clrDirBtn) clrDirBtn.title = en ? "Reset to global output folder" : "Auf globalen Output-Ordner zurücksetzen";
+    setTxt("btnH3ScRenderDraft", en ? "🧪 Pass 1: Render Draft Chain" : "🧪 Pass 1: Draft-Kette rendern");
+    setTxt("h3ScUpscaleLabel", en ? "Upscale:" : "Upscale:");
+    setTxt("h3ScFinalExportLabel", en ? "Final Export:" : "Final-Export:");
+    setTxt("btnH3ScFinalize", en ? "✨ Pass 2: Finalize (Latent Upscale)" : "✨ Pass 2: Finalize (Latent Upscale)");
+    setTxt("h3TlHeading", en ? "🎵 Lyrics → Storyboard Timeline (3.5–10 s)" : "🎵 Lyrics → Storyboard-Timeline (3,5–10 s)");
+    setTxt("h3TlMinLabel", en ? "Min (s):" : "Min (s):");
+    setTxt("h3TlMaxLabel", en ? "Max (s):" : "Max (s):");
+    setTxt("h3TlUseAudioLabel", en ? "Use audio length" : "Audio-Länge nutzen");
+    const tlTa = vmGetEl("h3TlLinesInput");
+    if (tlTa) tlTa.placeholder = en
+      ? "For new songs only: paste one lyric line per line..."
+      : "Nur für neue Songs: Eine Gesangszeile pro Zeile einfügen...";
+    setTxt("btnH3TlBuild", en ? "⏱ Build Timeline" : "⏱ Timeline berechnen");
+    setTxt("btnH3TlApply", en ? "➕ Add as Scenes" : "➕ Als Szenen übernehmen");
+
+    const drSel = vmGetEl("h3ScDraftRes");
+    if (drSel && drSel.options.length >= 3) {
+      drSel.options[0].textContent = en ? "480p (Fast · 832×480)" : "480p (Schnell · 832×480)";
+      drSel.options[1].textContent = en ? "544p (Balanced · 960×544)" : "544p (Balance · 960×544)";
+      drSel.options[2].textContent = en ? "720p (High · 1280×704)" : "720p (Hoch · 1280×704)";
+    }
+    const feSel = vmGetEl("h3ScFinalExport");
+    if (feSel && feSel.options.length >= 2) {
+      feSel.options[0].textContent = en ? "Original (Pass 2 res)" : "Original (Pass-2-Auflösung)";
+      feSel.options[1].textContent = "1080p (1920×1080) FFmpeg";
+    }
+    updateH3ScUpscaleLabels();
+
+    setTxt("btnScBulkAll", en ? "All" : "Alle");
+    setTxt("btnScBulkNone", en ? "None" : "Keine");
+    setTxt("btnScBulkOpen", en ? "Open only" : "Nur offene");
+    setTxt("scRangeFromLabel", en ? "From" : "Von");
+    setTxt("scRangeToLabel", en ? "to" : "bis");
+    setTxt("btnScRangeApply", en ? "Apply" : "Übernehmen");
+    if (typeof syncRenderAllButtonState === "function") syncRenderAllButtonState();
+    if (typeof renderSceneCompactOverview === "function") renderSceneCompactOverview();
+  }
+
+  let _h3ScProjectsCache = [];
+
+  async function refreshH3ScProjectsDropdown(preferredProject = "") {
+    const sel = vmGetEl("h3ScProjectSelect");
+    const en = _h3ScIsEn();
+    if (!sel) return;
+    try {
+      const resp = await fetch("/api/video/h3_scenes/projects");
+      const res = await resp.json();
+      _h3ScProjectsCache = Array.isArray(res?.projects) ? res.projects : [];
+    } catch (_e) {
+      _h3ScProjectsCache = [];
+    }
+    const titleFallback = (vmGetEl("storyboardTitleInput")?.value || "default")
+      .trim().replace(/[^A-Za-z0-9_-]+/g, "_").replace(/^_+|_+$/g, "") || "default";
+    const curSelected = (preferredProject || state.h3ScProjectId || sel.value || titleFallback).trim();
+
+    const opts = [];
+    const seen = new Set();
+    _h3ScProjectsCache.forEach((p) => {
+      seen.add(p.project);
+      const label = en
+        ? `${p.project} (${p.draft_count} draft${p.draft_count === 1 ? "" : "s"}${p.final_count ? ` · ${p.final_count} final` : ""})`
+        : `${p.project} (${p.draft_count} Draft${p.draft_count === 1 ? "" : "s"}${p.final_count ? ` · ${p.final_count} Final` : ""})`;
+      opts.push(`<option value="${escapeHtml(p.project)}">${escapeHtml(label)}</option>`);
+    });
+    if (!seen.has(titleFallback)) {
+      const newLbl = en ? `${titleFallback} (new from Film Title)` : `${titleFallback} (neu aus Film-Titel)`;
+      opts.unshift(`<option value="${escapeHtml(titleFallback)}">${escapeHtml(newLbl)}</option>`);
+    }
+    sel.innerHTML = opts.join("");
+    if (curSelected && Array.from(sel.options).some((o) => o.value === curSelected)) {
+      sel.value = curSelected;
+    } else if (sel.options.length > 0) {
+      sel.selectedIndex = 0;
+    }
+    const matched = _h3ScProjectsCache.find((p) => p.project === sel.value);
+    if (matched?.resolution) {
+      updateH3ScUpscaleLabels(matched.resolution);
+    }
+  }
+
+  function toggleH3ScNewProjectInput() {
+    const inp = vmGetEl("h3ScProjectInput");
+    const sel = vmGetEl("h3ScProjectSelect");
+    const btn = vmGetEl("btnH3ScNewProject");
+    const en = _h3ScIsEn();
+    if (!inp || !sel) return;
+    const enteringEdit = inp.style.display === "none";
+    if (enteringEdit) {
+      sel.style.display = "none";
+      inp.style.display = "inline-block";
+      if (btn) btn.textContent = en ? "✓ OK" : "✓ OK";
+      inp.focus();
+      inp.select();
+    } else {
+      const raw = inp.value.trim();
+      inp.style.display = "none";
+      sel.style.display = "inline-block";
+      if (btn) btn.textContent = en ? "+ New" : "+ Neu";
+      if (raw) {
+        const clean = raw.replace(/[^A-Za-z0-9_-]+/g, "_").replace(/^_+|_+$/g, "") || "default";
+        if (!Array.from(sel.options).some((o) => o.value === clean)) {
+          const opt = document.createElement("option");
+          opt.value = clean;
+          opt.textContent = en ? `${clean} (new)` : `${clean} (neu)`;
+          sel.insertBefore(opt, sel.firstChild);
+        }
+        sel.value = clean;
+        state.h3ScProjectId = clean;
+        saveUiState();
+        inp.value = "";
+        refreshH3SceneChainPanel(false);
+      }
+    }
+  }
+
+  async function deleteH3ScProject() {
+    const en = _h3ScIsEn();
+    const projectId = _getH3ScProjectId();
+    const meta = _h3ScProjectsCache.find((p) => p.project === projectId);
+    if (!meta) {
+      showToast(
+        en
+          ? `Project '${projectId}' has no saved latents to delete.`
+          : `Projekt '${projectId}' hat noch keine gespeicherten Latents zum Löschen.`,
+        "info"
+      );
+      return;
+    }
+    const titleTxt = en ? `Delete "${projectId}"?` : `"${projectId}" löschen?`;
+    const msg = en
+      ? `All ${meta.draft_count} draft(s) and ${meta.final_count} final meta/pass1.latent file(s) for this chain project will be permanently removed.\nExported MP4 files in your output folder will remain.`
+      : `Alle ${meta.draft_count} Draft(s) und ${meta.final_count} Final-Metadaten / pass1.latent-Dateien dieses Ketten-Projekts werden dauerhaft entfernt.\nExportierte MP4-Dateien im Output-Ordner bleiben erhalten.`;
+    const ok = await showConfirm({
+      icon: "🗑️",
+      title: titleTxt,
+      message: msg,
+      confirmText: en ? "Delete Project" : "Projekt löschen",
+      cancelText: en ? "Cancel" : "Abbrechen",
+      danger: true,
+    });
+    if (!ok) return;
+    try {
+      const resp = await fetch("/api/video/h3_scenes/delete_project", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ project: projectId }),
+      });
+      const res = await resp.json();
+      if (!res?.ok) {
+        showToast((en ? "Delete failed: " : "Löschen fehlgeschlagen: ") + (res?.error || ""), "error");
+        return;
+      }
+      showToast(
+        en ? `Chain project '${projectId}' deleted.` : `Ketten-Projekt '${projectId}' gelöscht.`,
+        "success"
+      );
+      await refreshH3ScProjectsDropdown();
+      await refreshH3SceneChainPanel(false);
+    } catch (err) {
+      showToast((en ? "Delete error: " : "Löschfehler: ") + String(err), "error");
+    }
+  }
+
+  function onH3ScProjectSelectChange() {
+    const inp = vmGetEl("h3ScProjectInput");
+    if (inp) {
+      inp.value = "";
+      inp.style.display = "none";
+    }
+    const sel = vmGetEl("h3ScProjectSelect");
+    state.h3ScProjectId = String(sel?.value || "").trim();
+    saveUiState();
+    const matched = _h3ScProjectsCache.find((p) => p.project === sel?.value);
+    if (matched?.resolution) updateH3ScUpscaleLabels(matched.resolution);
+    refreshH3SceneChainPanel(false);
+  }
+
+  async function browseH3ScProjectDir() {
+    const inp = vmGetEl("h3ScProjectDir");
+    const en = _h3ScIsEn();
+    try {
+      const resp = await fetch("/api/video/h3_scenes/pick_folder", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ initial: inp?.value || "" }),
+      });
+      const res = await resp.json();
+      if (res?.ok && res.path) {
+        if (inp) inp.value = res.path;
+        state.h3ScProjectDir = res.path;
+        saveUiState();
+        showToast(en ? `Project folder set: ${res.path}` : `Projektordner gesetzt: ${res.path}`, "success");
+      }
+    } catch (err) {
+      showToast((en ? "Folder picker error: " : "Ordner-Dialog-Fehler: ") + String(err), "error");
+    }
+  }
+
+  function clearH3ScProjectDir() {
+    const inp = vmGetEl("h3ScProjectDir");
+    if (inp) inp.value = "";
+    state.h3ScProjectDir = "";
+    saveUiState();
+  }
+
+  function _getH3ScProjectDir() {
+    return String(vmGetEl("h3ScProjectDir")?.value || state.h3ScProjectDir || "").trim();
+  }
+
+  function _getH3ScProjectId() {
+    const inp = vmGetEl("h3ScProjectInput");
+    const sel = vmGetEl("h3ScProjectSelect");
+    const raw = (
+      (inp && inp.style.display !== "none" && inp.value.trim()) ||
+      (sel && sel.value.trim()) ||
+      vmGetEl("storyboardTitleInput")?.value ||
+      "default"
+    ).trim();
+    const cleaned = raw.replace(/[^A-Za-z0-9_-]+/g, "_").replace(/^_+|_+$/g, "") || "default";
+    return cleaned;
+  }
+
+  let _h3ScPollTimer = null;
+  let _h3ScBtnProg = null;
+
+  function _pollH3SceneChainJob(label = "H3 Scene Manager", focusSceneIndex = 0) {
+    if (_h3ScPollTimer) clearInterval(_h3ScPollTimer);
+    if (_h3ScBtnProg) {
+      try { _h3ScBtnProg.stop(); } catch (_) {}
+      _h3ScBtnProg = null;
+    }
+    const runStatus = vmGetEl("h3ScRunStatus");
+    const btnDraft = vmGetEl("btnH3ScRenderDraft");
+    const btnFin = vmGetEl("btnH3ScFinalize");
+    if (runStatus) {
+      runStatus.style.display = "block";
+      runStatus.style.color = "var(--accent2)";
+      runStatus.textContent = `⏳ ${label}...`;
+    }
+    if (btnDraft) btnDraft.disabled = true;
+    if (btnFin) btnFin.disabled = true;
+    if (typeof beginVmButtonProgress === "function") {
+      _h3ScBtnProg = beginVmButtonProgress({
+        btnId: "btnRenderAll",
+        fillId: "btnRenderAllFill",
+        textId: "btnRenderAllText",
+        cancelId: "btnCancelStoryboard",
+        labelKey: "renderAll",
+        initialStage: label,
+      });
+    }
+
+    _h3ScPollTimer = setInterval(async () => {
+      try {
+        const resp = await fetch("/api/video/jobs/active");
+        const job = await resp.json();
+        const pct = Math.max(0, Math.min(100, Number(job.progress_pct || 0)));
+        const stageText = job.stage ? `${label} · ${job.stage}` : label;
+        if (_h3ScBtnProg) _h3ScBtnProg.update(pct, stageText);
+        if (runStatus) {
+          if (job.is_running) {
+            runStatus.style.color = "var(--accent2)";
+            runStatus.textContent = `⏳ ${pct}% · ${job.stage || "Rendere..."}`;
+          } else if (job.error) {
+            runStatus.style.color = "var(--danger)";
+            runStatus.textContent = `❌ ${job.error}`;
+          } else {
+            const en = _h3ScIsEn();
+            if (typeof window._vmSetLastRenderPill === "function" && (job.elapsed_sec > 0 || job.duration_formatted)) {
+              const modeTag = job.mode === "h3sc_draft"
+                ? "Pass 1 Draft"
+                : (job.mode === "h3sc_finalize" ? "Pass 2 Final" : "H3 Chain");
+              window._vmSetLastRenderPill(job.elapsed_sec || 0, job.duration_formatted || "", _getH3ScProjectId(), modeTag);
+            }
+            runStatus.style.color = "#4ade80";
+            const outUrl = job.output_file ? String(job.output_file) : "";
+            const outLink = outUrl
+              ? ` · <a href="${escapeHtml(outUrl)}" target="_blank" style="color:var(--accent2);">${en ? "Open video" : "Film öffnen"}</a> · <a href="#" onclick="playClip(${escapeHtml(JSON.stringify(outUrl))}, true); return false;" style="color:#4ade80;">🎬 ${en ? "Play in Player" : "Im Player"}</a>`
+              : "";
+            runStatus.innerHTML = `✅ ${en ? "Done" : "Fertig"}${job.duration_formatted ? ` (${escapeHtml(job.duration_formatted)})` : ""}${outLink}`;
+            if (outUrl) {
+              const player = vmGetEl("studioVideoPlayer");
+              if (player) {
+                player.src = outUrl;
+                player.load();
+              }
+            }
+          }
+        }
+        if (!job.is_running) {
+          clearInterval(_h3ScPollTimer);
+          _h3ScPollTimer = null;
+          if (_h3ScBtnProg) {
+            try { _h3ScBtnProg.stop(); } catch (_) {}
+            _h3ScBtnProg = null;
+          }
+          if (btnDraft) btnDraft.disabled = false;
+          if (btnFin) btnFin.disabled = false;
+          await refreshH3SceneChainPanel(false, (!job.error && focusSceneIndex > 0) ? focusSceneIndex : 0);
+        }
+      } catch (_e) {}
+    }, 1500);
+  }
+
+  async function startH3SceneChainDraft() {
+    const projectId = _getH3ScProjectId();
+    const audioBaseStart = parseFloat(state.obvpmAudio?.startSec || "0") || 0;
+    let runningAudioSec = audioBaseStart;
+    const enabledScenes = (state.scenes || [])
+      .map((sc, i) => {
+        const dur = Math.max(1.0, Math.min(60.0, parseFloat(sc.duration || 5.0) || 5.0));
+        const scAudioStart = Math.round(runningAudioSec * 1000) / 1000;
+        runningAudioSec += dur;
+        return { ...sc, scene_index: Number(sc.id || (i + 1)), audio_start: scAudioStart };
+      })
+      .filter((sc) => sc.enabled !== false && String(sc.prompt || "").trim());
+    if (!enabledScenes.length) {
+      showToast("Keine aktivierten Szenen mit Prompt gefunden.", "warning");
+      return;
+    }
+    const resolution = String(vmGetEl("h3ScDraftRes")?.value || "480p");
+    const draftTurboMode = String(vmGetEl("h3ScDraftTurboMode")?.value || "pdd_acc");
+    const overlapFrames = parseInt(vmGetEl("h3ScOverlap")?.value || "13", 10);
+    const fps = parseInt(vmGetEl("selFps")?.value || "24", 10) || 24;
+    const baseSeed = parseInt(vmGetEl("videoSeed")?.value || "424242", 10) || 424242;
+    const randomSeed = !!vmGetEl("chkRandomSeed")?.checked;
+    const platoKey = getH3PlatoKey();
+    const h3ChunkFfn = !!vmGetEl("chkH3ChunkFfn")?.checked;
+    const h3FusedMod = !!vmGetEl("chkH3FusedMod")?.checked;
+    const refpacks = Array.isArray(state.storyboardRefpacks) ? state.storyboardRefpacks : [];
+
+    try {
+      const resp = await fetch("/api/video/h3_scenes/render_draft", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          project: projectId,
+          scenes: enabledScenes,
+          resolution,
+          fps,
+          turbo_mode: draftTurboMode,
+          seed: baseSeed,
+          random_seed: randomSeed,
+          overlap_frames: Number.isFinite(overlapFrames) ? overlapFrames : 13,
+          preview_crf: 24,
+          plato_key: platoKey,
+          h3_chunk_ffn: h3ChunkFfn,
+          h3_fused_mod: h3FusedMod,
+          refpacks,
+          stitch_preview: true,
+          master_audio: state.obvpmAudio?.replaceFinal ? String(state.obvpmAudio?.file || "") : "",
+          master_audio_start: parseFloat(state.obvpmAudio?.startSec || "0") || 0,
+          master_audio_isolate_vocals: vmGetEl("obvpmAudioIsolateVocals") ? Boolean(vmGetEl("obvpmAudioIsolateVocals").checked) : !!state.obvpmAudio?.isolateVocals,
+          project_dir: _getH3ScProjectDir(),
+        }),
+      });
+      const res = await resp.json();
+      if (!res?.ok) {
+        showToast("Pass 1 Draft fehlgeschlagen: " + (res?.error || "Unbekannter Fehler"), "error");
+        return;
+      }
+      showToast(`Pass 1 Draft gestartet (${enabledScenes.length} Szenen, ${resolution}).`, "success");
+      _pollH3SceneChainJob(`Pass 1 Draft (${enabledScenes.length} Szenen · ${resolution})`);
+    } catch (err) {
+      showToast("Pass 1 Fehler: " + String(err), "error");
+    }
+  }
+
+  async function startH3SceneChainFinalize() {
+    const projectId = _getH3ScProjectId();
+    const upscaleScale = parseFloat(vmGetEl("h3ScUpscaleScale")?.value || "1.5") || 1.5;
+    const denoise = parseFloat(vmGetEl("h3ScDenoise")?.value || "0.45") || 0.45;
+    const crf = parseInt(vmGetEl("h3ScFinalCrf")?.value || "14", 10) || 14;
+    const finalExport = String(vmGetEl("h3ScFinalExport")?.value || "original");
+    const platoKey = getH3PlatoKey();
+    const masterAudio = state.obvpmAudio?.replaceFinal ? String(state.obvpmAudio?.file || "") : "";
+    const masterAudioStart = parseFloat(state.obvpmAudio?.startSec || "0") || 0;
+
+    try {
+      const resp = await fetch("/api/video/h3_scenes/finalize", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          project: projectId,
+          upscale_scale: upscaleScale,
+          denoise,
+          crf,
+          final_export: finalExport,
+          use_latent_upscaler: true,
+          keep_draft_audio: true,
+          plato_key: platoKey,
+          refpacks: Array.isArray(state.storyboardRefpacks) ? state.storyboardRefpacks : [],
+          master_audio: masterAudio,
+          master_audio_start: masterAudioStart,
+          project_dir: _getH3ScProjectDir(),
+        }),
+      });
+      const res = await resp.json();
+      if (!res?.ok) {
+        showToast((_h3ScIsEn() ? "Pass 2 Finalize failed: " : "Pass 2 Finalize fehlgeschlagen: ") + (res?.error || ""), "error");
+        return;
+      }
+      const expTag = finalExport === "1080p" ? " → 1080p" : "";
+      showToast(
+        _h3ScIsEn()
+          ? `Pass 2 Finalize started (${res.count} scenes, ${upscaleScale}×${expTag}).`
+          : `Pass 2 Finalize gestartet (${res.count} Szenen, ${upscaleScale}×${expTag}).`,
+        "success"
+      );
+      _pollH3SceneChainJob(`Pass 2 Finalize (${res.count} ${_h3ScIsEn() ? "scenes" : "Szenen"} · ${upscaleScale}×${expTag})`);
+    } catch (err) {
+      showToast((_h3ScIsEn() ? "Pass 2 error: " : "Pass 2 Fehler: ") + String(err), "error");
+    }
+  }
+
+  let _h3ScActivePreviewScene = 0;
+
+  function openH3SceneLightbox() {
+    const inlineVid = vmGetEl("h3ScInlineVideo");
+    const inlineLbl = vmGetEl("h3ScInlineLabel");
+    const modal = vmGetEl("h3ScLightbox");
+    const modalVid = vmGetEl("h3ScLightboxVideo");
+    const modalLbl = vmGetEl("h3ScLightboxLabel");
+    if (!modal || !modalVid || !inlineVid) return;
+    const src = inlineVid.currentSrc || inlineVid.getAttribute("src") || "";
+    if (!src) return;
+    const t = Number.isFinite(inlineVid.currentTime) ? inlineVid.currentTime : 0;
+    const wasPlaying = !inlineVid.paused && !inlineVid.ended;
+    inlineVid.pause();
+    if (modalLbl) modalLbl.textContent = inlineLbl ? inlineLbl.textContent : "Preview";
+    modalVid.src = src;
+    modalVid.load();
+    modalVid.addEventListener("loadedmetadata", () => {
+      try { modalVid.currentTime = t; } catch (_) {}
+      if (wasPlaying) modalVid.play().catch(() => {});
+    }, { once: true });
+    modal.style.display = "flex";
+    if (!modal.dataset.escBound) {
+      modal.dataset.escBound = "1";
+      document.addEventListener("keydown", (ev) => {
+        if (ev.key === "Escape" && modal.style.display !== "none") {
+          closeH3SceneLightbox();
+        }
+      });
+    }
+  }
+
+  function closeH3SceneLightbox() {
+    const inlineVid = vmGetEl("h3ScInlineVideo");
+    const modal = vmGetEl("h3ScLightbox");
+    const modalVid = vmGetEl("h3ScLightboxVideo");
+    if (!modal || !modalVid) return;
+    const t = Number.isFinite(modalVid.currentTime) ? modalVid.currentTime : 0;
+    modalVid.pause();
+    modalVid.removeAttribute("src");
+    modalVid.load();
+    modal.style.display = "none";
+    if (inlineVid && inlineVid.getAttribute("src")) {
+      try { inlineVid.currentTime = t; } catch (_) {}
+    }
+  }
+
+  function previewH3SceneInline(sceneIndex, url, label = "", autoplay = false) {
+    const wrap = vmGetEl("h3ScInlinePlayerWrap");
+    const vid = vmGetEl("h3ScInlineVideo");
+    const lbl = vmGetEl("h3ScInlineLabel");
+    const openTab = vmGetEl("h3ScInlineOpenTab");
+    if (!wrap || !vid || !url) return;
+    const en = _h3ScIsEn();
+    _h3ScActivePreviewScene = Number(sceneIndex || 0);
+    wrap.style.display = "block";
+    if (lbl) lbl.textContent = label || `${en ? "Scene" : "Szene"} #${_h3ScActivePreviewScene}`;
+    if (openTab) openTab.dataset.url = String(url);
+    if (vid.getAttribute("src") !== String(url)) {
+      vid.src = String(url);
+      vid.load();
+    }
+    if (autoplay) {
+      vid.play().catch(() => {});
+    }
+    const box = vmGetEl("h3ScListBox");
+    if (box) {
+      box.querySelectorAll("[data-h3sc-card]").forEach((el) => {
+        const isAct = Number(el.getAttribute("data-h3sc-card") || 0) === _h3ScActivePreviewScene;
+        el.style.borderColor = isAct ? "var(--accent2)" : "rgba(255,255,255,0.09)";
+        el.style.background = isAct ? "rgba(74,222,128,0.08)" : "rgba(255,255,255,0.03)";
+      });
+    }
+  }
+
+  async function toggleH3SceneApproved(sceneIndex, nextApproved) {
+    const projectId = _getH3ScProjectId();
+    const en = _h3ScIsEn();
+    try {
+      const resp = await fetch("/api/video/h3_scenes/set_approved", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          project: projectId,
+          scene_index: Number(sceneIndex),
+          approved: Boolean(nextApproved),
+        }),
+      });
+      const res = await resp.json();
+      if (!res?.ok) {
+        showToast((en ? "Approve update failed: " : "Freigabe fehlgeschlagen: ") + (res?.error || ""), "error");
+        return;
+      }
+      showToast(
+        nextApproved
+          ? (en ? `Scene #${sceneIndex} approved & locked.` : `Szene #${sceneIndex} freigegeben & gesperrt.`)
+          : (en ? `Scene #${sceneIndex} unlocked.` : `Szene #${sceneIndex} wieder entsperrt.`),
+        "success"
+      );
+      await refreshH3SceneChainPanel(false);
+    } catch (err) {
+      showToast((en ? "Approve error: " : "Freigabe-Fehler: ") + String(err), "error");
+    }
+  }
+
+  async function previewH3SceneSeam(sceneIndex) {
+    const projectId = _getH3ScProjectId();
+    const en = _h3ScIsEn();
+    const idx = Math.max(2, parseInt(sceneIndex, 10) || 2);
+    try {
+      showToast(
+        en ? `Building 3 s seam preview #${idx - 1} → #${idx}...` : `Erstelle 3-s-Übergang #${idx - 1} → #${idx}...`,
+        "info"
+      );
+      const resp = await fetch("/api/video/h3_scenes/seam_preview", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          project: projectId,
+          scene_index: idx,
+          half_sec: 1.5,
+        }),
+      });
+      const res = await resp.json();
+      if (!res?.ok || !res.url) {
+        showToast((en ? "Seam preview failed: " : "Übergangs-Vorschau fehlgeschlagen: ") + (res?.error || ""), "error");
+        return;
+      }
+      previewH3SceneInline(
+        idx,
+        res.url,
+        en ? `Seam #${res.scene_from} → #${res.scene_to} (${res.duration} s)` : `Übergang #${res.scene_from} → #${res.scene_to} (${res.duration} s)`,
+        false
+      );
+    } catch (err) {
+      showToast((en ? "Seam preview error: " : "Übergangs-Fehler: ") + String(err), "error");
+    }
+  }
+
+  async function selectH3SceneTake(sceneIndex, takeId) {
+    const projectId = _getH3ScProjectId();
+    const en = _h3ScIsEn();
+    const tid = parseInt(takeId, 10);
+    if (!Number.isFinite(tid) || tid <= 0) return;
+    try {
+      const resp = await fetch("/api/video/h3_scenes/select_take", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          project: projectId,
+          scene_index: Number(sceneIndex),
+          take_id: tid,
+        }),
+      });
+      const res = await resp.json();
+      if (!res?.ok) {
+        showToast((en ? "Could not switch take: " : "Take-Wechsel fehlgeschlagen: ") + (res?.error || ""), "error");
+        return;
+      }
+      const prevUrl = res.meta?.preview_url || "";
+      if (prevUrl) {
+        previewH3SceneInline(
+          sceneIndex,
+          prevUrl,
+          `${en ? "Scene" : "Szene"} #${sceneIndex} · Take ${tid} · Draft`,
+          false
+        );
+      }
+      showToast(
+        en ? `Scene #${sceneIndex}: Take ${tid} active.` : `Szene #${sceneIndex}: Take ${tid} aktiv.`,
+        "success"
+      );
+      await refreshH3SceneChainPanel(false);
+    } catch (err) {
+      showToast((en ? "Take switch error: " : "Take-Wechsel-Fehler: ") + String(err), "error");
+    }
+  }
+
+  async function deleteH3SceneTake(sceneIndex, takeId) {
+    const projectId = _getH3ScProjectId();
+    const en = _h3ScIsEn();
+    const tid = parseInt(takeId, 10);
+    if (!Number.isFinite(tid) || tid <= 0) return;
+    const msg = en
+      ? `Delete Take ${tid} of Scene #${sceneIndex} permanently (including latent & draft video)?`
+      : `Take ${tid} von Szene #${sceneIndex} endgültig löschen (inkl. Latent & Draft-Video)?`;
+    if (!window.confirm(msg)) return;
+    try {
+      const resp = await fetch("/api/video/h3_scenes/delete_take", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          project: projectId,
+          scene_index: Number(sceneIndex),
+          take_id: tid,
+        }),
+      });
+      const res = await resp.json();
+      if (!res?.ok) {
+        showToast((en ? "Could not delete take: " : "Take konnte nicht gelöscht werden: ") + (res?.error || ""), "error");
+        return;
+      }
+      const nextTake = Number(res.active_take || 0);
+      const prevUrl = res.meta?.preview_url || "";
+      if (prevUrl && _h3ScActivePreviewScene === Number(sceneIndex)) {
+        previewH3SceneInline(
+          sceneIndex,
+          prevUrl,
+          `${en ? "Scene" : "Szene"} #${sceneIndex}${nextTake ? ` · Take ${nextTake}` : ""} · Draft`,
+          false
+        );
+      }
+      showToast(
+        en ? `Scene #${sceneIndex}: Take ${tid} deleted.` : `Szene #${sceneIndex}: Take ${tid} gelöscht.`,
+        "success"
+      );
+      await refreshH3SceneChainPanel(false);
+    } catch (err) {
+      showToast((en ? "Delete take error: " : "Fehler beim Löschen des Takes: ") + String(err), "error");
+    }
+  }
+
+  async function rerollH3SceneTake(sceneIndex) {
+    const projectId = _getH3ScProjectId();
+    const en = _h3ScIsEn();
+    const targetIdx = Math.max(1, parseInt(sceneIndex, 10) || 1);
+    const audioBaseStart = parseFloat(state.obvpmAudio?.startSec || "0") || 0;
+    let runningAudioSec = audioBaseStart;
+    let liveScene = null;
+    for (let i = 0; i < (state.scenes || []).length; i++) {
+      const sc = state.scenes[i];
+      const dur = Math.max(1.0, Math.min(60.0, parseFloat(sc.duration || 5.0) || 5.0));
+      const scIdx = Number(sc.id || (i + 1));
+      if (scIdx === targetIdx) {
+        liveScene = { ...sc, scene_index: scIdx, audio_start: Math.round(runningAudioSec * 1000) / 1000 };
+        break;
+      }
+      runningAudioSec += dur;
+    }
+
+    const resolution = String(vmGetEl("h3ScDraftRes")?.value || "480p");
+    const draftTurboMode = String(vmGetEl("h3ScDraftTurboMode")?.value || "pdd_acc");
+    const overlapFrames = parseInt(vmGetEl("h3ScOverlap")?.value || "13", 10);
+    const fps = parseInt(vmGetEl("selFps")?.value || "24", 10) || 24;
+    const platoKey = getH3PlatoKey();
+    const h3ChunkFfn = !!vmGetEl("chkH3ChunkFfn")?.checked;
+    const h3FusedMod = !!vmGetEl("chkH3FusedMod")?.checked;
+    const refpacks = Array.isArray(state.storyboardRefpacks) ? state.storyboardRefpacks : [];
+
+    try {
+      const resp = await fetch("/api/video/h3_scenes/reroll_scene", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          project: projectId,
+          scene_index: targetIdx,
+          scene: liveScene || undefined,
+          resolution,
+          fps,
+          turbo_mode: draftTurboMode,
+          random_seed: true,
+          overlap_frames: Number.isFinite(overlapFrames) ? overlapFrames : 13,
+          preview_crf: 24,
+          plato_key: platoKey,
+          h3_chunk_ffn: h3ChunkFfn,
+          h3_fused_mod: h3FusedMod,
+          refpacks,
+          master_audio: state.obvpmAudio?.replaceFinal ? String(state.obvpmAudio?.file || "") : "",
+          master_audio_start: parseFloat(state.obvpmAudio?.startSec || "0") || 0,
+          master_audio_isolate_vocals: vmGetEl("obvpmAudioIsolateVocals") ? Boolean(vmGetEl("obvpmAudioIsolateVocals").checked) : !!state.obvpmAudio?.isolateVocals,
+          project_dir: _getH3ScProjectDir(),
+        }),
+      });
+      const res = await resp.json();
+      if (!res?.ok) {
+        showToast((en ? "Reroll failed: " : "Reroll fehlgeschlagen: ") + (res?.error || ""), "error");
+        return;
+      }
+      showToast(
+        en ? `Rerolling Scene #${targetIdx} as new take...` : `Rerolle Szene #${targetIdx} als neuen Take...`,
+        "success"
+      );
+      _pollH3SceneChainJob(en ? `Reroll Scene #${targetIdx}` : `Reroll Szene #${targetIdx}`, targetIdx);
+    } catch (err) {
+      showToast((en ? "Reroll error: " : "Reroll-Fehler: ") + String(err), "error");
+    }
+  }
+
+  async function refreshH3SceneChainPanel(reloadProjects = false, forcePreviewSceneIndex = 0) {
+    if (reloadProjects) {
+      await refreshH3ScProjectsDropdown(_getH3ScProjectId());
+    }
+    const badge = vmGetEl("h3ScStatusBadge");
+    const box = vmGetEl("h3ScListBox");
+    const projectId = _getH3ScProjectId();
+    const en = _h3ScIsEn();
+    if (badge) badge.textContent = en ? "⏳ Checking..." : "⏳ Prüfe...";
+    try {
+      const res = await h3ScenesList(projectId);
+      if (!res?.ok) {
+        if (badge) badge.textContent = en ? "⚠️ Error" : "⚠️ Fehler";
+        if (box) box.textContent = res?.error || (en ? "Failed to load chain status." : "Konnte Ketten-Status nicht laden.");
+        return;
+      }
+      if (typeof res.project_dir === "string" && res.project_dir) {
+        const pDirInp = vmGetEl("h3ScProjectDir");
+        if (pDirInp && !pDirInp.value.trim()) {
+          pDirInp.value = res.project_dir;
+          state.h3ScProjectDir = res.project_dir;
+        }
+      }
+      const list = Array.isArray(res.scenes) ? res.scenes : [];
+      const nodeNotice = vmGetEl("h3ScNodeNotice");
+      if (nodeNotice) {
+        const missing = res.tail_guide_ready === false;
+        nodeNotice.style.display = missing ? "flex" : "none";
+        if (missing) {
+          if (!state._h3ScNodeRecheckTimer) {
+            state._h3ScNodeRecheckTimer = setInterval(() => {
+              const noticeEl = vmGetEl("h3ScNodeNotice");
+              if (!noticeEl || noticeEl.style.display === "none") {
+                clearInterval(state._h3ScNodeRecheckTimer);
+                state._h3ScNodeRecheckTimer = null;
+                return;
+              }
+              refreshH3SceneChainPanel(false);
+            }, 8000);
+          }
+        } else if (state._h3ScNodeRecheckTimer) {
+          clearInterval(state._h3ScNodeRecheckTimer);
+          state._h3ScNodeRecheckTimer = null;
+        }
+      }
+      if (list.length && list[0]?.resolution) {
+        updateH3ScUpscaleLabels(list[0].resolution);
+      }
+      if (badge) {
+        const draftCnt = list.filter((m) => !!m.pass1_latent).length;
+        const finCnt = list.filter((m) => m.status === "finalized").length;
+        const appCnt = list.filter((m) => !!m.approved).length;
+        badge.textContent = list.length
+          ? `${draftCnt} Draft${draftCnt === 1 ? "" : "s"} · ${appCnt} ✅ · ${finCnt} Final · '${res.project}'`
+          : (en ? `No latents yet for '${res.project}'` : `Noch keine Latents für '${res.project}'`);
+      }
+      if (box) {
+        if (!list.length) {
+          const wrap = vmGetEl("h3ScInlinePlayerWrap");
+          if (wrap) wrap.style.display = "none";
+          box.innerHTML = en
+            ? `<span style="color:var(--mute);">No saved per-scene latents under <code>${escapeHtml(res.project)}</code>. Click <b>Pass 1: Render Draft Chain</b> above.</span>`
+            : `<span style="color:var(--mute);">Keine gespeicherten Per-Scene-Latents unter <code>${escapeHtml(res.project)}</code>. Klicke oben auf <b>Pass 1: Draft-Kette rendern</b>.</span>`;
+        } else {
+          const cards = list.map((m) => {
+            const idx = Number(m.scene_index || 0);
+            const ok = m.predecessor_ok !== false;
+            const approved = !!m.approved;
+            const icon = m.status === "finalized" ? "💎" : (ok ? (approved ? "🔒" : "●") : "⚠️");
+            const takes = Array.isArray(m.takes) ? m.takes : [];
+            const activeTake = Number(m.active_take || 0);
+            const isAct = idx === _h3ScActivePreviewScene;
+            const borderCol = isAct ? "var(--accent2)" : (approved ? "rgba(74,222,128,0.38)" : "rgba(255,255,255,0.09)");
+            const bgCol = isAct ? "rgba(74,222,128,0.08)" : (approved ? "rgba(74,222,128,0.03)" : "rgba(255,255,255,0.03)");
+            const draftLbl = `${en ? "Scene" : "Szene"} #${idx}${activeTake ? ` · Take ${activeTake}` : ""} · Draft`;
+            const finLbl = `${en ? "Scene" : "Szene"} #${idx}${activeTake ? ` · Take ${activeTake}` : ""} · Final`;
+            const approveTitle = approved
+              ? (en ? "Approved & locked — click to unlock" : "Freigegeben & gesperrt — klicken zum Entsperren")
+              : (en ? "Approve scene & lock against accidental reroll" : "Szene freigeben & vor versehentlichem Reroll schützen");
+            const approveBtn = `<button type="button" onclick="event.stopPropagation(); toggleH3SceneApproved(${idx}, ${!approved})" style="flex:0 0 auto;font-size:11px;padding:1px 5px;margin:0;border-radius:4px;border:1px solid ${approved ? "rgba(74,222,128,0.55)" : "rgba(255,255,255,0.18)"};background:${approved ? "rgba(74,222,128,0.18)" : "rgba(0,0,0,0.22)"};color:${approved ? "#86efac" : "var(--mute)"};cursor:pointer;" title="${escapeHtml(approveTitle)}">${approved ? "✅" : "⬜"}</button>`;
+            const jumpBtn = `<button type="button" onclick="event.stopPropagation(); jumpToStoryboardScenePrompt(${idx})" style="flex:0 0 24px;width:24px;display:inline-flex;align-items:center;justify-content:center;font-size:10px;padding:2px 0;margin:0;border-radius:5px;border:1px solid rgba(255,255,255,0.22);background:rgba(255,255,255,0.06);color:#f8fafc;cursor:pointer;line-height:1;" title="${escapeHtml(en ? `Jump to Scene #${idx} prompt below` : `Direkt zum Prompt von Szene #${idx} springen`)}">▼</button>`;
+            const seamBtn = idx >= 2
+              ? `<button type="button" onclick="event.stopPropagation(); previewH3SceneSeam(${idx})" style="flex:0 0 26px;width:26px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;padding:2px 0;margin:0;border-radius:5px;border:1px solid rgba(56,189,248,0.45);background:rgba(56,189,248,0.14);color:#bae6fd;cursor:pointer;white-space:nowrap;" title="${escapeHtml(en ? `Load 3 s seam preview (#${idx - 1} → #${idx})` : `3-s-Übergang in Vorschau laden (#${idx - 1} → #${idx})`)}">⟐</button>`
+              : `<span aria-hidden="true" style="flex:0 0 26px;width:26px;display:inline-block;"></span>`;
+            let takeSel = "";
+            if (takes.length > 0) {
+              const opts = takes.map((t) => {
+                const tid = Number(t.take_id || 0);
+                const sel = tid === activeTake ? " selected" : "";
+                const seedHint = t.seed != null ? ` (Seed ${t.seed})` : "";
+                return `<option value="${tid}"${sel} title="${escapeHtml(`Take ${tid}${seedHint}`)}">Take ${tid}</option>`;
+              }).join("");
+              takeSel = `<select onclick="event.stopPropagation();" onchange="selectH3SceneTake(${idx}, this.value)" style="width:auto;min-width:74px;max-width:110px;flex:0 0 auto;font-size:11px;padding:2px 6px;margin:0;border-radius:5px;border:1px solid rgba(255,255,255,0.2);background:rgba(0,0,0,0.32);color:var(--text);cursor:pointer;" title="${escapeHtml(en ? "Select active take for this scene" : "Aktiven Take für diese Szene wählen")}">${opts}</select>`;
+              const canDelTake = !approved && takes.length > 1 && activeTake > 0;
+              const delTitle = approved
+                ? (en ? "Unlock scene first to delete a take" : "Szene erst entsperren, um einen Take zu löschen")
+                : (takes.length <= 1
+                  ? (en ? "Last remaining take cannot be deleted" : "Letzter verbleibender Take kann nicht gelöscht werden")
+                  : (en ? `Delete Take ${activeTake}` : `Take ${activeTake} löschen`));
+              takeSel += `<button type="button"${canDelTake ? "" : " disabled"} onclick="event.stopPropagation(); deleteH3SceneTake(${idx}, ${activeTake})" style="flex:0 0 auto;font-size:11px;padding:2px 5px;margin:0;border-radius:5px;border:1px solid rgba(248,113,113,0.4);background:rgba(248,113,113,0.12);color:#fca5a5;cursor:${canDelTake ? "pointer" : "not-allowed"};opacity:${canDelTake ? "1" : "0.4"};line-height:1.2;" title="${escapeHtml(delTitle)}">🗑️</button>`;
+            }
+            const rerollTitle = approved
+              ? (en ? "Unlock scene first to reroll" : "Szene erst entsperren, um neu zu rendern")
+              : (en ? "Render a new take for this scene only (keeps previous takes)" : "Nur diese Szene als neuen Take rendern (alte Takes bleiben erhalten)");
+            const rerollBtn = `<button type="button"${approved ? " disabled" : ""} onclick="event.stopPropagation(); rerollH3SceneTake(${idx})" style="flex:0 0 auto;font-size:11px;padding:2px 7px;margin:0;border-radius:5px;border:1px solid rgba(168,85,247,0.45);background:rgba(168,85,247,0.16);color:var(--text);cursor:${approved ? "not-allowed" : "pointer"};opacity:${approved ? "0.45" : "1"};white-space:nowrap;" title="${escapeHtml(rerollTitle)}">🔄 Reroll</button>`;
+            const draftLink = m.preview_url ? `<a href="#" onclick="event.stopPropagation(); previewH3SceneInline(${idx}, ${escapeHtml(JSON.stringify(m.preview_url))}, ${escapeHtml(JSON.stringify(draftLbl))}, false); return false;" style="color:var(--accent);text-decoration:none;white-space:nowrap;" title="${escapeHtml(en ? "Load draft take in preview" : "Draft-Take in Vorschau laden")}">Draft</a>` : "";
+            const finLink = m.final_url ? `<a href="#" onclick="event.stopPropagation(); previewH3SceneInline(${idx}, ${escapeHtml(JSON.stringify(m.final_url))}, ${escapeHtml(JSON.stringify(finLbl))}, false); return false;" style="color:var(--accent2);text-decoration:none;white-space:nowrap;" title="${escapeHtml(en ? "Load final clip in preview" : "Final-Clip in Vorschau laden")}">Final</a>` : "";
+            const primaryUrl = m.final_url || m.preview_url || "";
+            const primaryLbl = m.final_url ? finLbl : draftLbl;
+            const cardClick = primaryUrl ? ` onclick="previewH3SceneInline(${idx}, ${escapeHtml(JSON.stringify(primaryUrl))}, ${escapeHtml(JSON.stringify(primaryLbl))}, false)"` : "";
+            const err = ok ? "" : `<div style="width:100%;font-size:10px;color:#fbbf24;margin-top:2px;">${escapeHtml(m.predecessor_error || (en ? "predecessor missing" : "Vorgänger fehlt"))}</div>`;
+            const statusCol = m.status === "finalized" ? "#4ade80" : (approved ? "#86efac" : "var(--mute)");
+            return `<div data-h3sc-card="${idx}"${cardClick} style="display:flex;flex-direction:column;justify-content:space-between;gap:6px;padding:7px 9px;border-radius:6px;border:1px solid ${borderCol};background:${bgCol};min-width:0;cursor:${primaryUrl ? "pointer" : "default"};">` +
+              `<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0;">` +
+                `<span style="display:flex;align-items:center;gap:5px;white-space:nowrap;min-width:0;">${approveBtn}<span style="width:16px;flex:0 0 16px;display:inline-flex;align-items:center;justify-content:center;">${icon}</span><b style="color:var(--text);min-width:24px;">#${idx}</b> <span style="color:var(--mute);font-size:11px;">${escapeHtml(m.resolution || "?")}</span> <span style="color:${statusCol};font-size:10px;">${escapeHtml(m.status || "draft")}</span></span>` +
+                `<span style="display:flex;align-items:center;gap:8px;white-space:nowrap;font-size:11px;">${draftLink}${finLink}</span>` +
+              `</div>` +
+              `<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0;">` +
+                `<span style="display:flex;align-items:center;gap:5px;flex-wrap:nowrap;">${takeSel}</span>` +
+                `<span style="display:flex;align-items:center;gap:5px;flex-wrap:nowrap;margin-left:auto;">${jumpBtn}${seamBtn}${rerollBtn}</span>` +
+              `</div>` +
+              `${err}</div>`;
+          }).join("");
+          const fullDraftUrl = String(res.draft_chain_url || "");
+          const fullFinalUrl = String(res.final_chain_url || "");
+          const fullPrimaryUrl = fullFinalUrl || fullDraftUrl;
+          const hasFull = !!fullPrimaryUrl;
+          const fullTitle = en ? "Full Video" : "Gesamtvideo";
+          const fullDraftLbl = `${fullTitle} · Draft`;
+          const fullFinalLbl = `${fullTitle} · Final`;
+          const fullPrimaryLbl = fullFinalUrl ? fullFinalLbl : fullDraftLbl;
+          const isFullAct = hasFull && _h3ScActivePreviewScene === 0;
+          const fullBorder = isFullAct ? "var(--accent2)" : (hasFull ? "rgba(56,189,248,0.35)" : "rgba(255,255,255,0.08)");
+          const fullBg = isFullAct ? "rgba(74,222,128,0.08)" : (hasFull ? "rgba(56,189,248,0.06)" : "rgba(255,255,255,0.02)");
+          const fullOpacity = hasFull ? "1" : "0.42";
+          const fullCursor = hasFull ? "pointer" : "not-allowed";
+          const fullTip = hasFull
+            ? (en ? "Load stitched full video into mini-player" : "Zusammengesetztes Gesamtvideo in den Miniplayer laden")
+            : (en ? "No stitched full video available yet" : "Noch kein zusammengesetztes Gesamtvideo vorhanden");
+          const fullDraftLink = fullDraftUrl ? `<a href="#" onclick="event.stopPropagation(); previewH3SceneInline(0, ${escapeHtml(JSON.stringify(fullDraftUrl))}, ${escapeHtml(JSON.stringify(fullDraftLbl))}, false); return false;" style="color:var(--accent);text-decoration:none;white-space:nowrap;" title="${escapeHtml(en ? "Load full draft chain" : "Gesamte Draft-Kette laden")}">Draft</a>` : "";
+          const fullFinalLink = fullFinalUrl ? `<a href="#" onclick="event.stopPropagation(); previewH3SceneInline(0, ${escapeHtml(JSON.stringify(fullFinalUrl))}, ${escapeHtml(JSON.stringify(fullFinalLbl))}, false); return false;" style="color:var(--accent2);text-decoration:none;white-space:nowrap;" title="${escapeHtml(en ? "Load full final chain" : "Gesamte Final-Kette laden")}">Final</a>` : "";
+          const fullClick = hasFull ? ` onclick="previewH3SceneInline(0, ${escapeHtml(JSON.stringify(fullPrimaryUrl))}, ${escapeHtml(JSON.stringify(fullPrimaryLbl))}, false)"` : "";
+          const fullCard = `<div data-h3sc-card="0"${fullClick} title="${escapeHtml(fullTip)}" style="display:flex;flex-direction:column;justify-content:space-between;gap:6px;padding:7px 9px;border-radius:6px;border:1px solid ${fullBorder};background:${fullBg};opacity:${fullOpacity};min-width:0;cursor:${fullCursor};">` +
+            `<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0;">` +
+              `<span style="display:flex;align-items:center;gap:5px;white-space:nowrap;min-width:0;"><span style="width:16px;flex:0 0 16px;display:inline-flex;align-items:center;justify-content:center;">🎬</span><b style="color:var(--text);">${escapeHtml(fullTitle)}</b></span>` +
+              `<span style="display:flex;align-items:center;gap:8px;white-space:nowrap;font-size:11px;">${hasFull ? (fullDraftLink + fullFinalLink) : `<span style="color:var(--mute);">—</span>`}</span>` +
+            `</div>` +
+            `<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0;font-size:11px;color:var(--mute);">` +
+              `<span>${hasFull ? (en ? `${list.length} scene${list.length === 1 ? "" : "s"}` : `${list.length} Szene${list.length === 1 ? "" : "n"}`) : (en ? "Not rendered yet" : "Noch nicht vorhanden")}</span>` +
+              `<span style="color:${fullFinalUrl ? "#4ade80" : "var(--mute)"};font-size:10px;">${fullFinalUrl ? "final" : (fullDraftUrl ? "draft" : "")}</span>` +
+            `</div>` +
+          `</div>`;
+
+          box.innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(260px, 1fr));gap:6px;padding-right:4px;">${fullCard}${cards}</div>`;
+
+          // Force-load newly rerolled scene, or auto-load first available clip on initial open
+          const vid = vmGetEl("h3ScInlineVideo");
+          const forcedIdx = Number(forcePreviewSceneIndex || 0);
+          const forcedScene = forcedIdx > 0
+            ? list.find((m) => Number(m.scene_index || 0) === forcedIdx && (m.final_url || m.preview_url))
+            : null;
+          if (forcedScene) {
+            const fIdx = Number(forcedScene.scene_index || 0);
+            const fTake = Number(forcedScene.active_take || 0);
+            const fUrl = forcedScene.final_url || forcedScene.preview_url;
+            const fKind = forcedScene.final_url ? "Final" : "Draft";
+            previewH3SceneInline(
+              fIdx,
+              fUrl,
+              `${en ? "Scene" : "Szene"} #${fIdx}${fTake ? ` · Take ${fTake}` : ""} · ${fKind}`,
+              false
+            );
+          } else {
+            const currentActive = list.find((m) => Number(m.scene_index || 0) === _h3ScActivePreviewScene && (m.final_url || m.preview_url));
+            const firstAvail = currentActive || list.find((m) => m.final_url || m.preview_url);
+            if (firstAvail && (!vid || !vid.getAttribute("src"))) {
+              const fIdx = Number(firstAvail.scene_index || 0);
+              const fTake = Number(firstAvail.active_take || 0);
+              const fUrl = firstAvail.final_url || firstAvail.preview_url;
+              const fKind = firstAvail.final_url ? "Final" : "Draft";
+              previewH3SceneInline(
+                fIdx,
+                fUrl,
+                `${en ? "Scene" : "Szene"} #${fIdx}${fTake ? ` · Take ${fTake}` : ""} · ${fKind}`,
+                false
+              );
+            }
+          }
+        }
+      }
+    } catch (err) {
+      if (badge) badge.textContent = en ? "⚠️ Error" : "⚠️ Fehler";
+      if (box) box.textContent = String(err);
+    }
+  }
+
+  async function buildH3LyricsTimelinePreview() {
+    const ta = vmGetEl("h3TlLinesInput");
+    const status = vmGetEl("h3TlStatus");
+    const preview = vmGetEl("h3TlPreview");
+    const applyBtn = vmGetEl("btnH3TlApply");
+    const lines = String(ta?.value || "").split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+    if (!lines.length) {
+      if (status) status.textContent = _h3ScIsEn() ? "Please enter at least one line." : "Bitte mindestens eine Zeile einfügen.";
+      return;
+    }
+    const minDuration = parseFloat(vmGetEl("h3TlMinDur")?.value || "4.0") || 4.0;
+    const maxDuration = parseFloat(vmGetEl("h3TlMaxDur")?.value || "9.0") || 9.0;
+    const useAudio = !!vmGetEl("h3TlUseAudio")?.checked;
+    const audioFile = useAudio ? String(state.obvpmAudio?.file || "") : "";
+    if (status) status.textContent = _h3ScIsEn() ? "⏳ Building timeline..." : "⏳ Berechne Timeline...";
+    try {
+      const res = await aiTimelineFromLines({ lines, audioFile, minDuration, maxDuration });
+      if (!res?.ok || !Array.isArray(res.timeline)) {
+        if (status) status.textContent = "⚠️ " + (res?.error || (_h3ScIsEn() ? "Timeline error." : "Fehler bei Timeline-Berechnung."));
+        if (applyBtn) applyBtn.style.display = "none";
+        return;
+      }
+      _h3LastTimeline = res.timeline;
+      if (status) status.textContent = _h3ScIsEn()
+        ? `✅ ${res.timeline.length} scenes · ${res.total_duration} s total`
+        : `✅ ${res.timeline.length} Szenen · ${res.total_duration} s gesamt`;
+      if (applyBtn) applyBtn.style.display = res.timeline.length ? "inline-flex" : "none";
+      if (preview) {
+        preview.innerHTML = res.timeline.map((item) =>
+          `<div style="padding:2px 0;"><b>#${String(item.scene_index).padStart(2, "0")}</b> · ${Number(item.start).toFixed(1)}–${Number(item.end).toFixed(1)} s (${Number(item.duration).toFixed(1)} s) — ${escapeHtml(item.text)}</div>`
+        ).join("");
+      }
+    } catch (err) {
+      if (status) status.textContent = "⚠️ " + String(err);
+    }
+  }
+
+  function applyH3LyricsTimelineToStoryboard() {
+    if (!Array.isArray(_h3LastTimeline) || !_h3LastTimeline.length) return;
+    const newScenes = _h3LastTimeline.map((item, i) => ({
+      id: (state.scenes.length + i + 1),
+      title: `Scene ${state.scenes.length + i + 1}: Lyrics`,
+      prompt: `Seamless continuous camera continuation from the previous shot with NO cut. The exact same <Character 1> sings with natural expressive lip-sync: "${item.text}" Photorealistic 35mm film grain, no cuts, no text, no watermark.`,
+      duration: Math.max(2, Math.min(60, Math.round(Number(item.duration || 5) * 2) / 2)),
+      from_prev: state.scenes.length > 0 || i > 0,
+      first_frame: null,
+      last_frame: null,
+      status: "ready",
+      video_url: null,
+      image_mode: "reference",
+      enabled: true,
+    }));
+    state.scenes.push(...newScenes);
+    renderScenes();
+    showToast(
+      _h3ScIsEn()
+        ? `${newScenes.length} scenes added from Lyrics Timeline.`
+        : `${newScenes.length} Szenen aus Lyrics-Timeline übernommen.`,
+      "success"
+    );
+    const status = vmGetEl("h3TlStatus");
+    if (status) status.textContent = _h3ScIsEn()
+      ? `✅ ${newScenes.length} scenes appended`
+      : `✅ ${newScenes.length} Szenen angehängt`;
+  }
+
+  async function generateSceneContinuityPrompt(idx, btnEl) {
+    const sc = state.scenes[idx];
+    const prev = idx > 0 ? state.scenes[idx - 1] : null;
+    if (!sc || !prev) {
+      showToast("Für Continuity wird eine Vorgänger-Szene benötigt.", "warning");
+      return;
+    }
+    const videoUrl = prev.video_url || "";
+    const imageUrl = (!videoUrl && (prev.last_frame || prev.first_frame)) ? (prev.last_frame || prev.first_frame) : "";
+    if (!videoUrl && !imageUrl) {
+      showToast("Vorgänger-Szene hat noch kein Video und kein Referenzbild.", "warning");
+      return;
+    }
+    const orig = btnEl ? btnEl.textContent : "";
+    if (btnEl) {
+      btnEl.disabled = true;
+      btnEl.textContent = "⏳...";
+    }
+    try {
+      const res = await aiContinuityPromptFromLastFrame({
+        videoUrl,
+        imageUrl,
+        nextScenePrompt: sc.prompt || "",
+        holdSeconds: 0.5,
+      });
+      if (!res?.ok || !res.prompt) {
+        showToast("Continuity-Prompt fehlgeschlagen: " + (res?.error || "Kein Vision-LLM verfügbar"), "error");
+        return;
+      }
+      sc.prompt = res.prompt;
+      sc.from_prev = true;
+      renderScenes();
+      const tagNote = res.tag_preservation?.preserved ? "Tags erhalten" : "Tags geprüft";
+      showToast(`Continuity-Prompt erstellt (${res.provider || "Vision"}, ${tagNote}).`, "success");
+    } catch (err) {
+      showToast("Continuity-Fehler: " + String(err), "error");
+    } finally {
+      if (btnEl) {
+        btnEl.disabled = false;
+        btnEl.textContent = orig || "🔗 Continuity";
+      }
+    }
+  }
+
+  async function describeSceneReferenceImage(idx, btnEl) {
+    const sc = state.scenes[idx];
+    if (!sc || !sc.first_frame) {
+      showToast("Bitte zuerst ein Start-/Referenzbild für diese Szene laden.", "warning");
+      return;
+    }
+    const orig = btnEl ? btnEl.textContent : "";
+    if (btnEl) {
+      btnEl.disabled = true;
+      btnEl.textContent = "⏳";
+    }
+    try {
+      const res = await aiReferenceDescribe(sc.first_frame);
+      if (!res?.ok || !res.description) {
+        showToast("Referenz-Beschreibung fehlgeschlagen: " + (res?.error || "Kein Vision-LLM verfügbar"), "error");
+        return;
+      }
+      try {
+        if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(res.description);
+      } catch (_e) {}
+      showToast(`Referenz-Beschreibung kopiert (${res.provider || "Vision"}).`, "success");
+    } catch (err) {
+      showToast("Referenz-Fehler: " + String(err), "error");
+    } finally {
+      if (btnEl) {
+        btnEl.disabled = false;
+        btnEl.textContent = orig || "📋 Ref";
+      }
+    }
+  }
+
+  function renderSceneCompactOverview() {
+    const summaryEl = vmGetEl("sceneCompactSummary");
+    const gridEl = vmGetEl("sceneCompactGrid");
+    const scenes = Array.isArray(state.scenes) ? state.scenes : [];
+    const enabledCount = scenes.filter((s) => s.enabled !== false).length;
+    const enabledSec = scenes
+      .filter((s) => s.enabled !== false)
+      .reduce((acc, s) => acc + (parseFloat(s.duration) || 0), 0);
+    if (summaryEl) {
+      summaryEl.textContent = _h3ScIsEn()
+        ? `📋 Scene Selection: ${enabledCount} / ${scenes.length} active (~${Math.round(enabledSec)} s)`
+        : `📋 Szenen-Auswahl: ${enabledCount} / ${scenes.length} aktiv (~${Math.round(enabledSec)} s)`;
+    }
+    if (!gridEl) return;
+    if (!scenes.length) {
+      gridEl.innerHTML = `<span style="font-size:11px; color:var(--mute);">${_h3ScIsEn() ? "No scenes yet." : "Keine Szenen vorhanden."}</span>`;
+      return;
+    }
+    gridEl.innerHTML = scenes.map((sc, idx) => {
+      const checked = sc.enabled !== false;
+      const num = String(sc.id || (idx + 1)).padStart(2, "0");
+      const rawTitle = String(sc.title || `Scene ${idx + 1}`).replace(/^Scene\s+\d+\s*:\s*/i, "").trim();
+      const shortTitle = rawTitle.length > 26 ? rawTitle.slice(0, 25) + "…" : rawTitle;
+      const dur = Number(sc.duration || 0);
+      const isDone = !!(sc.video_url || sc.status === "done");
+      const statusDot = isDone
+        ? `<span title="Fertig" style="color:#4ade80;">●</span>`
+        : (sc.status === "rendering" ? `<span title="Rendert" style="color:var(--accent2);">●</span>` : `<span title="Offen" style="color:var(--mute);">○</span>`);
+      return `<div style="display:flex; align-items:center; gap:6px; padding:4px 7px; border-radius:6px; background:${checked ? "rgba(139,92,246,0.12)" : "rgba(255,255,255,0.03)"}; border:1px solid ${checked ? "rgba(139,92,246,0.45)" : "rgba(255,255,255,0.08)"}; font-size:11px;">
+        <input type="checkbox" ${checked ? "checked" : ""} style="accent-color:var(--accent); cursor:pointer; margin:0;" onchange="updateSceneEnabled(${idx}, this.checked); renderSceneCompactOverview();">
+        <span style="flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; cursor:pointer; color:${checked ? "var(--text)" : "var(--mute)"};" title="${escapeHtml(sc.title || `Scene ${idx + 1}`)}" onclick="scrollToSceneCard(${idx})">${statusDot} <b>#${num}</b> · ${escapeHtml(shortTitle)}</span>
+        <span style="font-size:10px; color:var(--mute); white-space:nowrap;">${dur}s</span>
+      </div>`;
+    }).join("");
+  }
+
+  function setScenesEnabledBulk(mode) {
+    const scenes = Array.isArray(state.scenes) ? state.scenes : [];
+    scenes.forEach((sc) => {
+      if (mode === "all") sc.enabled = true;
+      else if (mode === "none") sc.enabled = false;
+      else if (mode === "open") sc.enabled = !(sc.video_url || sc.status === "done");
+    });
+    renderScenes();
+  }
+
+  function applySceneRangeSelection() {
+    const fromVal = Math.max(1, parseInt(vmGetEl("scRangeFrom")?.value || "1", 10) || 1);
+    const toVal = Math.max(fromVal, parseInt(vmGetEl("scRangeTo")?.value || String(fromVal), 10) || fromVal);
+    const scenes = Array.isArray(state.scenes) ? state.scenes : [];
+    scenes.forEach((sc, idx) => {
+      const pos = idx + 1;
+      sc.enabled = pos >= fromVal && pos <= toVal;
+    });
+    renderScenes();
+    showToast(
+      _h3ScIsEn()
+        ? `Render selection set to scenes #${fromVal}–#${toVal}.`
+        : `Render-Auswahl auf Szenen #${fromVal}–#${toVal} gesetzt.`,
+      "info"
+    );
+  }
+
+  function scrollToSceneCard(idx) {
+    const cards = document.querySelectorAll("#vm_sceneList .scene-card");
+    const target = cards && cards[idx];
+    if (target) {
+      target.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }
+
+  function jumpToStoryboardScenePrompt(sceneIndex) {
+    const id = Math.max(1, parseInt(sceneIndex, 10) || 1);
+    let target = document.querySelector(`#vm_sceneList .scene-card[data-scene-id="${id}"]`);
+    if (!target) {
+      const cards = document.querySelectorAll("#vm_sceneList .scene-card");
+      target = cards && cards[id - 1];
+    }
+    if (!target) {
+      showToast(_h3ScIsEn() ? `Scene #${id} not found in Storyboard.` : `Szene #${id} im Storyboard nicht gefunden.`, "warning");
+      return;
+    }
+    target.scrollIntoView({ behavior: "smooth", block: "center" });
+    const ta = target.querySelector("textarea");
+    if (ta) {
+      setTimeout(() => {
+        try { ta.focus({ preventScroll: true }); } catch (_) { ta.focus(); }
+      }, 280);
+    }
+    const prevOutline = target.style.outline;
+    const prevOffset = target.style.outlineOffset;
+    target.style.outline = "2px solid var(--accent2)";
+    target.style.outlineOffset = "2px";
+    setTimeout(() => {
+      target.style.outline = prevOutline;
+      target.style.outlineOffset = prevOffset;
+    }, 1500);
+  }
+
+  function jumpToH3SceneManagerTile(sceneIndex) {
+    const id = Math.max(1, parseInt(sceneIndex, 10) || 1);
+    const panel = vmGetEl("h3ContinuityPanel");
+    if (panel && !panel.open) {
+      panel.open = true;
+    }
+    const anchor = panel || vmGetEl("h3ScListBox");
+    if (anchor) {
+      anchor.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+    setTimeout(() => {
+      const box = vmGetEl("h3ScListBox");
+      const tile = box?.querySelector(`[data-h3sc-card="${id}"]`);
+      if (tile && box) {
+        const boxRect = box.getBoundingClientRect();
+        const tileRect = tile.getBoundingClientRect();
+        if (tileRect.top < boxRect.top || tileRect.bottom > boxRect.bottom) {
+          box.scrollTop += (tileRect.top - boxRect.top) - Math.max(0, (box.clientHeight - tileRect.height) / 2);
+        }
+        const prevOutline = tile.style.outline;
+        const prevOffset = tile.style.outlineOffset;
+        tile.style.outline = "2px solid var(--accent2)";
+        tile.style.outlineOffset = "1px";
+        setTimeout(() => {
+          tile.style.outline = prevOutline;
+          tile.style.outlineOffset = prevOffset;
+        }, 1500);
+      }
+    }, 280);
+  }
+
+  const _initH3Sc = () => {
+    try { applyH3ScAndCompactI18n(); } catch (e) { console.warn("[H3SC] i18n init:", e); }
+    try {
+      const videoNavBtn = document.querySelector('.studio-nav-btn[data-module="video"]');
+      if (videoNavBtn && !videoNavBtn.dataset.h3scBound) {
+        videoNavBtn.dataset.h3scBound = "1";
+        videoNavBtn.addEventListener("click", () => {
+          setTimeout(() => {
+            const panel = vmGetEl("h3ContinuityPanel");
+            if (panel?.open) refreshH3SceneChainPanel(false);
+          }, 150);
+        });
+      }
+    } catch (e) { console.warn("[H3SC] nav bind:", e); }
+    try {
+      Promise.resolve(refreshH3ScProjectsDropdown(state.h3ScProjectId || ""))
+        .then(() => {
+          const panel = vmGetEl("h3ContinuityPanel");
+          if (panel?.open) return refreshH3SceneChainPanel(false);
+        })
+        .catch(() => {});
+    } catch (e) { console.warn("[H3SC] dropdown init:", e); }
+  };
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => setTimeout(_initH3Sc, 200));
+  } else {
+    setTimeout(_initH3Sc, 250);
+  }
+  setTimeout(_initH3Sc, 1200);
+
   // Expose inline HTML onclick/onchange handlers from IIFE scope to window
   Object.assign(window, {
+    onH3ScEnabledChange,
+    syncRenderAllButtonState,
     deleteScene,
     clearSceneVideo,
     resumeObvpmFromScene,
@@ -8505,5 +10163,40 @@ async function renderMorphClip() {
     h3tpOpenInPlayer: _h3tpOpenInPlayer,
     mountH3TwoPassForTab,
     refreshH3TwoPass,
+    h3ScenesList,
+    h3ScenesCheckPredecessor,
+    h3ScenesSaveMeta,
+    aiContinuityPromptFromLastFrame,
+    aiReferenceDescribe,
+    aiTimelineFromLines,
+    refreshH3SceneChainPanel,
+    refreshH3ScProjectsDropdown,
+    onH3ScProjectSelectChange,
+    toggleH3ScNewProjectInput,
+    deleteH3ScProject,
+    browseH3ScProjectDir,
+    clearH3ScProjectDir,
+    updateH3ScUpscaleLabels,
+    applyH3ScAndCompactI18n,
+    startH3SceneChainDraft,
+    startH3SceneChainFinalize,
+    previewH3SceneInline,
+    openH3SceneLightbox,
+    closeH3SceneLightbox,
+    selectH3SceneTake,
+    deleteH3SceneTake,
+    rerollH3SceneTake,
+    toggleH3SceneApproved,
+    previewH3SceneSeam,
+    buildH3LyricsTimelinePreview,
+    applyH3LyricsTimelineToStoryboard,
+    generateSceneContinuityPrompt,
+    describeSceneReferenceImage,
+    renderSceneCompactOverview,
+    setScenesEnabledBulk,
+    applySceneRangeSelection,
+    scrollToSceneCard,
+    jumpToStoryboardScenePrompt,
+    jumpToH3SceneManagerTile,
   });
 })();

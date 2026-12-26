@@ -2,6 +2,28 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.75] – 2026-12-26
+### VideoMaker — Native MiniMax H3 Lipsync, H3 Scene Continuation & Test-Build Update Guard
+- **Native MiniMax H3 Lipsync Pipeline & Backend Selector (`modules/video_comfy.py`, `modules/video_maker.py`, `web/video_module.js`, `web/index.html`, `tests/test_lipsync_compat.py`):**
+  - Added `build_native_lipsync_workflow()` using native ComfyUI MiniMax H3 nodes alongside the existing Eclipse pipeline, with backend selection (`auto` / `native` / `eclipse`) and SRT subtitle burning / FFmpeg escaping tests.
+- **H3 Scene Manager / Scene Continuation (`modules/video_comfy.py`, `modules/video_maker.py`, `modules/video_models.py`, `web/video_module.js`, `web/index.html`, `tests/test_h3_scene_continuation.py`):**
+  - Added optional AV-latent tail continuation via `ComfyUI-Minimax-H3-Continuation` (`MiniMaxH3GuidedContinuationWindow`, `MiniMaxH3LatentTailGuide`, `MiniMaxH3AppendContinuation`) with `17k + 5` overlap / `17k` extension snapping, RefPacks anchoring, multi-take management, seam previews, exact draft-chain rebuild, lyrics timeline alignment, and continuation prompt helper.
+  - Added optional vocal isolation via `ComfyUI-MelBandRoFormer` (`MelBandRoformer_fp16.safetensors`) for sharper lipsync guidance (with graceful fallback when absent) and registered both node packs and the model in **Models → Nodes / Models**.
+- **Gallery Exclusions & UI Polish (`modules/gallery_indexer.py`, `server.py`, `web/app.js`, `web/models_module.js`, `web/style.css`):**
+  - Excluded internal VideoMaker working subfolders (`ta_h3scenes`, `ta_videomaker`, `ta_lipsync`, `h3-director-resume`, `vrgdg_temp`) from gallery scans.
+  - Unified cancel button SVG icon styling in Image Studio & Image Edit and compacted the missing-nodes counter in **Models → Nodes**.
+- **Test-Build Auto-Update Protection (`modules/updater.py`, `build_dist.bat`, `tests/test_updater.py`):**
+  - `build_dist.bat` automatically writes `.test_build` on non-`main`/`master` branches (or when passed `--test`), and `updater.py` disables update checks and installs when `.test_build` is present.
+
+## [v4.74] – 2026-12-24
+### Image Edit — Reusable Prompt Presets with Preview Images
+- **Separate Preset Store & API (`modules/image_edit_presets.py`, `server.py`):**
+  - Added `/api/image_edit_presets/*` endpoints (`list`, `save`, `delete`, `favorite`, `preview`, `preview/delete`, `export`, `import`) backed by separate persistent storage (`data/image_edit_presets.json` and WebP thumbnails under `data/image_edit_previews/`, max 512×512 px) so Image Edit presets remain cleanly separated from Image Studio Styles.
+- **Image Edit Preset Bar & Modals (`web/index.html`, `web/ie_presets.js`, `web/style.css`, `StudioCockpit.spec`):**
+  - Added a compact **Library** and **Save** bar directly inside the **Edit Instruction** card (matching the Image Studio Styles layout).
+  - Added **Edit Preset Library** and **Save / Edit Preset** modals reusing the existing Styles UI/CSS and Lightbox (without AI Pick or Mix), supporting search, favorites, tags, editing/deleting, **JSON Import / Export** (including embedded WebP preview images as base64 with duplicate skipping), and optional preview images (file upload or grab directly from the current Image Edit result viewer).
+  - Bundled `web/ie_presets.js` and `modules.image_edit_presets` in `StudioCockpit.spec`.
+
 ## [v4.73] – 2026-12-23
 ### Fix — Native Clipboard Paste Without Browser Permission Prompt
 - **Silent Win32 Clipboard Read (`server.py`, `web/gif_module.js`, `web/music/app.js`):**

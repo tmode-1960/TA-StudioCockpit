@@ -152,8 +152,4 @@ echo   Tester: %VERSIONED_EXE%
 echo   Archiv: dist\%ZIP_NAME%
 echo   Check:  RELEASE_CHECKLIST.md vor Veroeffentlichung durchgehen
 echo ============================================================
-if /i "%~1"=="--nopause" goto :end_build
-if /i "%~2"=="--nopause" goto :end_build
-if /i "%~3"=="--nopause" goto :end_build
-pause
-:end_build
+exit /b 0

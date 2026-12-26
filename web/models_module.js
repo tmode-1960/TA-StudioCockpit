@@ -1004,8 +1004,8 @@
           ? `<span class="mm-badge-ok">${de ? "✓ Installiert" : "✓ Installed"}</span>`
           : `<button type="button" class="btn-action mm-node-install-one" data-id="${escapeHtml(p.id)}" style="padding:4px 10px;font-size:11.5px;">⬇ ${de ? "Installieren" : "Install"}</button>`;
         const missText = !p.installed && Array.isArray(p.missing_nodes) && p.missing_nodes.length
-          ? `<span class="mm-item-size" style="color:var(--warn,#f59e0b)">${de ? "Fehlt" : "Missing"}: ${escapeHtml(p.missing_nodes.slice(0, 3).join(", "))}${p.missing_nodes.length > 3 ? ` +${p.missing_nodes.length - 3}` : ""}</span>`
-          : `<span class="mm-item-size">${p.total_nodes || 0} Nodes</span>`;
+          ? `<span class="mm-item-size" style="color:var(--warn,#f59e0b);white-space:nowrap;" title="${escapeHtml(`${de ? "Fehlt" : "Missing"}: ${p.missing_nodes.join(", ")}`)}">${p.missing_nodes.length}/${p.total_nodes || p.missing_nodes.length} ${de ? "fehlen" : "missing"}</span>`
+          : `<span class="mm-item-size" style="white-space:nowrap;">${p.total_nodes || 0} Nodes</span>`;
         const hintHtml = desc
           ? `<div style="font-size:11px;color:var(--mute);margin-top:2px;">${escapeHtml(desc)}</div>`
           : "";
@@ -1027,7 +1027,7 @@
               </div>
               ${hintHtml}
             </div>
-            <div class="mm-item-right">
+            <div class="mm-item-right" style="justify-content:flex-end;align-items:center;gap:10px;flex-wrap:nowrap;margin-left:auto;flex-shrink:0;">
               ${missText}
               ${badge}
             </div>
