@@ -258,11 +258,14 @@ def _format_http_error(code: int, detail, lang: str = "en") -> str:
         err = detail.get("error")
         msg = err.get("message") if isinstance(err, dict) else str(err) if err else ""
         extra = err.get("details") if isinstance(err, dict) else ""
+        extra_str = "" if extra in (None, "") else str(extra)
         prefix = f"ComfyUI hat Prompt abgelehnt (HTTP {code})" if is_de else f"ComfyUI rejected prompt (HTTP {code})"
-        parts = [f"{prefix}: {msg} {extra}".strip()]
+        parts = [f"{prefix}: {msg} {extra_str}".strip()]
         for node_id, info in (detail.get("node_errors") or {}).items():
             for e in info.get("errors", []):
-                parts.append(f"  Node {node_id} ({info.get('class_type')}): {e.get('message')} {e.get('details', '')}")
+                e_extra = e.get("details")
+                e_extra_str = "" if e_extra in (None, "") else str(e_extra)
+                parts.append(f"  Node {node_id} ({info.get('class_type')}): {e.get('message')} {e_extra_str}".rstrip())
         return "\n".join(parts)
     return f"ComfyUI-Fehler (HTTP {code}): {detail}" if is_de else f"ComfyUI error (HTTP {code}): {detail}"
 

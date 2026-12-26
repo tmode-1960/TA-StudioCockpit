@@ -4440,6 +4440,11 @@ async function refreshStatus() {
     if (st.plenio_api && !S.options._live) {
       S._optionsFallbackFetched = false;
     }
+    if (st.comfy && !S.defaults?.writer_model && !S._defaultsOnlineFetched) {
+      S._defaultsOnlineFetched = true;
+      const nextDefs = await api("/api/music/defaults").catch(() => null);
+      if (nextDefs && typeof nextDefs === "object") S.defaults = nextDefs;
+    }
     if (st.comfy && !S.options._live && !S._optionsFallbackFetched) {
       const nextOpts = await api("/api/music/options").catch(() => ({}));
       if (Object.keys(nextOpts).length) {

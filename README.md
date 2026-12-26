@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v4.77 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.78 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -200,6 +200,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v4.78:**
+  * **Fix — MusicMaker `writer.model` Validation & Clean HTTP Errors (`modules/music_maker/music_service.py`, `modules/music_maker/comfy_client.py`, `web/music/app.js`, `tests/test_music_writer_model.py`):** Removed the hardcoded `"gemma4_e4b_it_fp8_scaled.safetensors"` fallback when `PlenioWriterChoice` choices are unavailable (returning `None` in `workflow_defaults()` and refreshing `S.defaults` once ComfyUI comes online). Validated `writer.model` against Plenio v2 `minimax-song` field choices (with a one-time retry without `writer.model` if rejected) so GGUF-only / Windows Portable setups no longer hit HTTP 400 errors, and omitted literal `"None"` details in `_format_http_error()`.
+
 * **v4.77:**
   * **VideoMaker — Clearer Master Audio Label, Help & DE/EN Parity (`web/index.html`, `web/video_module.js`):** Renamed the Master Audio checkbox to **„Set original audio as final track after rendering (replaces scene audio)“** / **„Nach dem Rendern Original-Audio als Filmton setzen (ersetzt Szenen-Ton)“** with clear tooltips, added a collapsible **`?` Master Audio help box** (`sbHelpMasterAudioHtml`), refreshed Storyboard/OBVPM/RefPacks help texts, added the missing `resFormatHelpTitle` / `resFormatHelpHtml` keys, localized all remaining hardcoded tooltips/labels in the sidebar, Master Audio card, H3 Scene Manager, and OBVPM bar, and synced `applyObvpmI18n()` + Plato's Key defaults into `applyI18n()`.
 
@@ -214,11 +217,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v4.74:**
   * **Image Edit — Reusable Prompt Presets with Preview Images (`modules/image_edit_presets.py`, `server.py`, `web/index.html`, `web/ie_presets.js`, `web/style.css`, `StudioCockpit.spec`):** Added a separate preset store (`data/image_edit_presets.json` + `data/image_edit_previews/` WebP thumbnails) with `/api/image_edit_presets/*` endpoints (incl. **JSON Import & Export** with embedded previews) and a compact **Library** + **Save** bar inside **Edit Instruction** (**Library** modal in the Styles layout without AI/Mix, plus **Save/Edit** modal with image upload or grab from the current Edit result viewer).
 
+<details>
+<summary>Older releases (v1.21 – v4.73)</summary>
+
 * **v4.73:**
   * **Fix — Native Clipboard Paste Without Browser Permission Prompt (`server.py`, `web/gif_module.js`, `web/music/app.js`):** Added `POST /api/clipboard/read` using native Win32 `CF_UNICODETEXT` clipboard reading via `ctypes` and updated the right-click **Paste** handlers in both Studio and MusicMaker to use it first, eliminating WebView2/Chromium's clipboard permission prompt.
-
-<details>
-<summary>Older releases (v1.21 – v4.71)</summary>
 
 * **v4.71:**
   * **VideoMaker — Full Eclipse Lipsync Compatibility for `ComfyUI_Eclipse` v4.4.x+ (`modules/video_comfy.py`, `tests/test_lipsync_compat.py`):** Added `_patch_retired_eclipse_loaders()` to replace the 4 retired Eclipse loader/LoRA nodes (`Smart Model Loader`, `IO Checkpoint Loader`, `Lora Stack`, `Lora Stack apply`) with standard ComfyUI core nodes (`UNETLoader`, `LoraLoaderModelOnly`, `CLIPLoader`, `VAELoader`) when absent, keeping full Eclipse Lipsync and `PlatosKeyPatchCLIP` working on newer `tmode-1960/ComfyUI_Eclipse` releases without altering legacy setups. Covered by new unit tests in `tests/test_lipsync_compat.py`.

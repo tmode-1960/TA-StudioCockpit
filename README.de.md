@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v4.77 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.78 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -200,6 +200,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v4.78:**
+  * **Fix — MusicMaker `writer.model`-Validierung & saubere HTTP-Fehlermeldungen (`modules/music_maker/music_service.py`, `modules/music_maker/comfy_client.py`, `web/music/app.js`, `tests/test_music_writer_model.py`):** Der harte Fallback `"gemma4_e4b_it_fp8_scaled.safetensors"` bei nicht verfügbaren `PlenioWriterChoice`-Choices wurde entfernt (`workflow_defaults()` liefert dann `None` und `S.defaults` wird einmalig nachgeladen, sobald ComfyUI online geht). Zudem wird `writer.model` gegen die Plenio-v2-`minimax-song`-Feldauswahl validiert (inkl. einmaligem Retry ohne `writer.model` bei Ablehnung), damit reine GGUF-/Windows-Portable-Setups keinen HTTP-400-Fehler mehr bekommen; in `_format_http_error()` entfällt außerdem das angehängte `"None"` bei fehlenden Details.
+
 * **v4.77:**
   * **VideoMaker — Klarere Master-Audio-Beschriftung, Hilfe & DE/EN-Vollständigkeit (`web/index.html`, `web/video_module.js`):** Checkbox in **„Nach dem Rendern Original-Audio als Filmton setzen (ersetzt Szenen-Ton)“** / **„Set original audio as final track after rendering (replaces scene audio)“** samt klaren Tooltips umbenannt, aufklappbare **`?`-Hilfe-Box für Master-Audio** (`sbHelpMasterAudioHtml`) ergänzt, Storyboard-/OBVPM-/RefPacks-Hilfetexte aktualisiert, fehlende `resFormatHelpTitle`-/`resFormatHelpHtml`-Keys ergänzt, verbleibende fest verdrahtete Tooltips/Labels in Seitenleiste, Master-Audio-Karte, H3 Scene Manager und OBVPM-Leiste zweisprachig gemacht und `applyObvpmI18n()` sowie Plato's-Key-Standardtexte in `applyI18n()` eingebunden.
 
@@ -214,11 +217,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v4.74:**
   * **Image Edit — Wiederverwendbare Prompt-Presets mit Vorschaubildern (`modules/image_edit_presets.py`, `server.py`, `web/index.html`, `web/ie_presets.js`, `web/style.css`, `StudioCockpit.spec`):** Getrennte Preset-Ablage (`data/image_edit_presets.json` + WebP-Vorschaubilder in `data/image_edit_previews/`) mit `/api/image_edit_presets/*`-Endpoints (inkl. **JSON-Import & -Export** mit eingebetteten Vorschaubildern) und kompakter **Library**- & **Speichern**-Leiste direkt in **Edit-Anweisung** (**Library**-Modal im Styles-Design ohne AI/Mix sowie **Speichern/Bearbeiten**-Modal mit Bildupload oder Übernahme aus dem aktuellen Edit-Ergebnisviewer).
 
+<details>
+<summary>Ältere Releases (v1.21 – v4.73)</summary>
+
 * **v4.73:**
   * **Fix — Natives Einfügen aus der Zwischenablage ohne Browser-Abfrage (`server.py`, `web/gif_module.js`, `web/music/app.js`):** `POST /api/clipboard/read` liest UTF-16-Text (`CF_UNICODETEXT`) unter Windows direkt per Win32-API (`ctypes`) aus; die Rechtsklick-**Einfügen**-Handler im Studio und MusicMaker nutzen ihn zuerst, sodass die WebView2-/Chromium-Berechtigungsabfrage entfällt.
-
-<details>
-<summary>Ältere Releases (v1.21 – v4.71)</summary>
 
 * **v4.71:**
   * **VideoMaker — Volle Eclipse-Lipsync-Kompatibilität für `ComfyUI_Eclipse` v4.4.x+ (`modules/video_comfy.py`, `tests/test_lipsync_compat.py`):** `_patch_retired_eclipse_loaders()` ersetzt die 4 entfernten Eclipse-Loader-/LoRA-Nodes (`Smart Model Loader`, `IO Checkpoint Loader`, `Lora Stack`, `Lora Stack apply`) bei Bedarf automatisch durch ComfyUI-Core-Nodes (`UNETLoader`, `LoraLoaderModelOnly`, `CLIPLoader`, `VAELoader`). Dadurch laufen volles Eclipse-Lipsync und `PlatosKeyPatchCLIP` auch mit aktuellem `tmode-1960/ComfyUI_Eclipse`, ohne ältere Installationen anzutasten. Abgesichert durch neue Unit-Tests in `tests/test_lipsync_compat.py`.
