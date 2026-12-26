@@ -2043,17 +2043,17 @@ function restoreUiState(customUi = null) {
         setObvpmEnabledState(wantObvpm);
       }
     }
-    if (ui.h3ScProjectId !== undefined) {
-      state.h3ScProjectId = String(ui.h3ScProjectId || "").trim();
-      if (state.h3ScProjectId) {
-        Promise.resolve(refreshH3ScProjectsDropdown(state.h3ScProjectId))
-          .then(() => refreshH3SceneChainPanel(false))
-          .catch(() => {});
-      }
-    }
     if (ui.h3ScProjectDir !== undefined) {
       state.h3ScProjectDir = String(ui.h3ScProjectDir || "");
       if (vmGetEl("h3ScProjectDir")) vmGetEl("h3ScProjectDir").value = state.h3ScProjectDir;
+    }
+    if (ui.h3ScProjectId !== undefined) {
+      state.h3ScProjectId = String(ui.h3ScProjectId || "").trim();
+    }
+    if (ui.h3ScProjectId || ui.h3ScProjectDir) {
+      Promise.resolve(refreshH3ScProjectsDropdown(state.h3ScProjectId || ""))
+        .then(() => refreshH3SceneChainPanel(false))
+        .catch(() => {});
     }
     if (ui.h3ScProject) {
       const pSel = vmGetEl("h3ScProjectSelect");
@@ -8781,9 +8781,11 @@ async function renderMorphClip() {
   // (Additive & non-breaking; existing OBVPM / H3 Two-Pass handlers unchanged)
   // =========================================================================
 
-  async function h3ScenesList(projectId = "default") {
+  async function h3ScenesList(projectId = "default", projectDir = "") {
     const q = encodeURIComponent(String(projectId || "default"));
-    const resp = await fetch(`/api/video/h3_scenes/list?project=${q}`);
+    const d = String(projectDir || "").trim();
+    const dq = d ? `&project_dir=${encodeURIComponent(d)}` : "";
+    const resp = await fetch(`/api/video/h3_scenes/list?project=${q}${dq}`);
     return await resp.json();
   }
 
@@ -9099,8 +9101,17 @@ async function renderMorphClip() {
     }
     const sel = vmGetEl("h3ScProjectSelect");
     state.h3ScProjectId = String(sel?.value || "").trim();
-    saveUiState();
     const matched = _h3ScProjectsCache.find((p) => p.project === sel?.value);
+    const dirInp = vmGetEl("h3ScProjectDir");
+    if (matched) {
+      const nextDir = String(matched.project_dir || "").trim();
+      state.h3ScProjectDir = nextDir;
+      if (dirInp) dirInp.value = nextDir;
+    } else if (dirInp && _h3ScProjectsCache.some((p) => p.project_dir && p.project_dir.toLowerCase() === String(dirInp.value || "").trim().toLowerCase())) {
+      state.h3ScProjectDir = "";
+      dirInp.value = "";
+    }
+    saveUiState();
     if (matched?.resolution) updateH3ScUpscaleLabels(matched.resolution);
     refreshH3SceneChainPanel(false);
   }
@@ -9118,8 +9129,22 @@ async function renderMorphClip() {
       if (res?.ok && res.path) {
         if (inp) inp.value = res.path;
         state.h3ScProjectDir = res.path;
-        saveUiState();
-        showToast(en ? `Project folder set: ${res.path}` : `Projektordner gesetzt: ${res.path}`, "success");
+        if (res.discovered_project) {
+          state.h3ScProjectId = String(res.discovered_project).trim();
+          saveUiState();
+          await refreshH3ScProjectsDropdown(state.h3ScProjectId);
+          await refreshH3SceneChainPanel(false);
+          const cnt = Number(res.synced_scenes || 0);
+          showToast(
+            en
+              ? `Project folder set — detected '${state.h3ScProjectId}' (${cnt} scene${cnt === 1 ? "" : "s"}).`
+              : `Projektordner gesetzt — '${state.h3ScProjectId}' erkannt (${cnt} Szene${cnt === 1 ? "" : "n"}).`,
+            "success"
+          );
+        } else {
+          saveUiState();
+          showToast(en ? `Project folder set: ${res.path}` : `Projektordner gesetzt: ${res.path}`, "success");
+        }
       }
     } catch (err) {
       showToast((en ? "Folder picker error: " : "Ordner-Dialog-Fehler: ") + String(err), "error");
@@ -9641,11 +9666,16 @@ async function renderMorphClip() {
     const en = _h3ScIsEn();
     if (badge) badge.textContent = en ? "⏳ Checking..." : "⏳ Prüfe...";
     try {
-      const res = await h3ScenesList(projectId);
+      const res = await h3ScenesList(projectId, _getH3ScProjectDir());
       if (!res?.ok) {
         if (badge) badge.textContent = en ? "⚠️ Error" : "⚠️ Fehler";
         if (box) box.textContent = res?.error || (en ? "Failed to load chain status." : "Konnte Ketten-Status nicht laden.");
         return;
+      }
+      if (res.project && res.project !== projectId) {
+        state.h3ScProjectId = String(res.project).trim();
+        await refreshH3ScProjectsDropdown(state.h3ScProjectId);
+        saveUiState();
       }
       if (typeof res.project_dir === "string" && res.project_dir) {
         const pDirInp = vmGetEl("h3ScProjectDir");

@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v4.75 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.76 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -200,6 +200,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v4.76:**
+  * **VideoMaker — Portable H3-Scene-Manager-Metadaten & Auto-Erkennung (`modules/video_maker.py`, `web/video_module.js`):** Spiegelt `project_config.json` nach `<Projektordner>\` und `scene_XXX.meta.json` nach `<Projektordner>\latents\` (inkl. automatischem Backfill für bestehende Projekte sowie Pfad-Korrektur beim Verschieben von Projektordnern). `GET /api/video/h3_scenes/list` und `POST /api/video/h3_scenes/pick_folder` erkennen und importieren H3-Szenenketten jetzt automatisch aus einem gewählten Projektordner oder einer geladenen `.tav.json`-Datei; beim Projektwechsel bleibt der Projektordner synchron.
+
 * **v4.75:**
   * **VideoMaker — Natives MiniMax-H3-Lipsync & Backend-Auswahl (`modules/video_comfy.py`, `modules/video_maker.py`, `web/video_module.js`, `web/index.html`, `tests/test_lipsync_compat.py`):** Neue native Pipeline (`build_native_lipsync_workflow()`) mit Backend-Auswahl (`auto` / `native` / `eclipse`), SRT-Untertitel-Rendering und erweiterten Kompatibilitätstests.
   * **VideoMaker — H3 Scene Manager / Scene Continuation (`modules/video_comfy.py`, `modules/video_maker.py`, `modules/video_models.py`, `web/video_module.js`, `web/index.html`, `tests/test_h3_scene_continuation.py`):** Optionale AV-Latent-Tail-Continuation (`ComfyUI-Minimax-H3-Continuation`, `17k + 5` / `17k`-Raster), Multi-Take-Verwaltung, Seam-Preview, Lyrics-Timeline-Abgleich, optionale Vocal-Isolation (`ComfyUI-MelBandRoFormer` / `MelBandRoformer_fp16.safetensors`) sowie Galerie-Ordner-Ausschlüsse.
@@ -214,14 +217,14 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v4.71:**
   * **VideoMaker — Volle Eclipse-Lipsync-Kompatibilität für `ComfyUI_Eclipse` v4.4.x+ (`modules/video_comfy.py`, `tests/test_lipsync_compat.py`):** `_patch_retired_eclipse_loaders()` ersetzt die 4 entfernten Eclipse-Loader-/LoRA-Nodes (`Smart Model Loader`, `IO Checkpoint Loader`, `Lora Stack`, `Lora Stack apply`) bei Bedarf automatisch durch ComfyUI-Core-Nodes (`UNETLoader`, `LoraLoaderModelOnly`, `CLIPLoader`, `VAELoader`). Dadurch laufen volles Eclipse-Lipsync und `PlatosKeyPatchCLIP` auch mit aktuellem `tmode-1960/ComfyUI_Eclipse`, ohne ältere Installationen anzutasten. Abgesichert durch neue Unit-Tests in `tests/test_lipsync_compat.py`.
 
+<details>
+<summary>Ältere Releases (v1.21 – v4.70)</summary>
+
 * **v4.70:**
   * **Fix — Lipsync-Fallback bei entfernten `ComfyUI_Eclipse`-Nodes (`modules/video_comfy.py`, `server.py`):** `build_lipsync_workflow()` prüft nun alle für `minimaxH3Lipsync_v41.json` benötigten Eclipse-Nodes (`Smart Model Loader [Eclipse]`, `IO Checkpoint Loader [Eclipse]`, `Lora Stack [Eclipse]`, `Lora Stack apply [Eclipse]`) und fällt bei neueren `tmode-1960/ComfyUI_Eclipse`-Versionen (v4.4.x+) automatisch auf den **MiniMax-H3-Director-Fallback** zurück; zudem wurde das entfernte `Lora Stack apply [Eclipse]` aus dem `OPTIONAL_NODE_PACKS`-Check im **Modelle → Nodes**-Tab entfernt.
 
 * **v4.69:**
   * **Modelle-Manager — `ComfyUI_Eclipse`-Fork im Nodes-Tab ergänzt (`server.py`):** `tmode-1960/ComfyUI_Eclipse` in `OPTIONAL_NODE_PACKS` eingetragen (prüft `MiniMax H3 Audio Timeline Planner V2 [Eclipse]` und `Lora Stack apply [Eclipse]`), sodass das Pack direkt unter **Modelle → Nodes** erkannt und per 1-Klick installiert/aktualisiert werden kann.
-
-<details>
-<summary>Ältere Releases (v1.21 – v4.68)</summary>
 
 * **v4.68:**
   * **Fix — Passender Custom-Node-Pack-Hinweis bei ComfyUI-`missing_node_type`-Fehlern (`modules/video_comfy.py`):** `_format_http_error()` ordnet fehlende Nodes nun dem tatsächlichen Repository zu (`[Eclipse]` → `ComfyUI_Eclipse`, `VHS_` → `ComfyUI-VideoHelperSuite`, `PlatosKey` → `ComfyUI-H3-Text-Encoders`, `BExplains`/`RefPack` → `ComfyUI-RefPacks`, `Plenio` → `Plenio-Music-Production-System`, `OBVPM`/`H3Timeline` → `comfyui-obvpm-timeline`, `NGH3`/`NGContext` → `ComfyUI-MiniMaxH3-Director`) und nutzt sonst einen neutralen Hinweis statt pauschal `ComfyUI-MiniMaxH3-Director` zu nennen.

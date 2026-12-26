@@ -983,10 +983,23 @@ def handle_get(handler, path: str, parsed) -> bool:
     elif path == "/api/video/h3_scenes/list":
         qs = urllib.parse.parse_qs(parsed.query or "")
         project_id = (qs.get("project") or ["default"])[0]
+        req_project_dir = str((qs.get("project_dir") or [""])[0] or "").strip()
+        if req_project_dir and os.path.isdir(req_project_dir):
+            sync_res = _h3sc_sync_dir_to_local(req_project_dir, preferred_project_id=project_id)
+            if sync_res.get("found") and sync_res.get("project_id"):
+                cur_local_dir = _h3sc_project_dir(project_id, create=False)
+                has_local_scenes = os.path.isdir(cur_local_dir) and any(
+                    re.match(r"^scene_\d{3}\.meta\.json$", fn) for fn in os.listdir(cur_local_dir)
+                )
+                if not has_local_scenes or _sanitize_h3sc_id(project_id) == _sanitize_h3sc_id(sync_res["project_id"]):
+                    project_id = str(sync_res["project_id"])
         safe_pid = _sanitize_h3sc_id(project_id)
-        scenes = _list_h3sc_scenes(project_id)
-        p_cfg = _load_h3sc_project_config(project_id)
-        paths = _h3sc_paths(project_id, create=False)
+        p_cfg = _load_h3sc_project_config(safe_pid)
+        if p_cfg.get("project_dir") and os.path.isdir(str(p_cfg.get("project_dir"))):
+            _h3sc_sync_dir_to_local(str(p_cfg.get("project_dir")), preferred_project_id=safe_pid)
+            _h3sc_backfill_project_to_dir(safe_pid, str(p_cfg.get("project_dir")))
+        scenes = _list_h3sc_scenes(safe_pid)
+        paths = _h3sc_paths(safe_pid, create=False)
         use_custom = bool(paths.get("custom"))
         draft_chain_name = sanitize_video_title(f"{project_id}_draft_chain", default_prefix="h3sc_draft_chain")
         draft_chain_path = os.path.join(paths["drafts"], draft_chain_name)
@@ -3054,7 +3067,19 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
     elif path == "/api/video/h3_scenes/pick_folder":
         initial = str(body.get("initial") or "").strip()
         picked = _pick_folder_dialog(initial)
-        _send_json(handler, {"ok": bool(picked), "path": picked or ""})
+        discovered = ""
+        synced_scenes = 0
+        if picked and os.path.isdir(picked):
+            sync_res = _h3sc_sync_dir_to_local(picked)
+            if sync_res.get("found"):
+                discovered = str(sync_res.get("project_id") or "")
+                synced_scenes = int(sync_res.get("remote_scene_count") or sync_res.get("synced_scenes") or 0)
+        _send_json(handler, {
+            "ok": bool(picked),
+            "path": picked or "",
+            "discovered_project": discovered,
+            "synced_scenes": synced_scenes,
+        })
         return True
 
     elif path == "/api/video/h3_scenes/delete_project":
@@ -6499,33 +6524,240 @@ def _h3sc_project_dir(project_id: str, create: bool = True) -> str:
     return p_dir
 
 
-def _h3sc_project_config_path(project_id: str) -> str:
-    return os.path.join(_h3sc_project_dir(project_id, create=True), "project_config.json")
-
-
-def _load_h3sc_project_config(project_id: str) -> dict:
-    p_dir = _h3sc_project_dir(project_id, create=False)
-    path = os.path.join(p_dir, "project_config.json")
-    if not os.path.isfile(path):
-        return {}
+def _h3sc_read_json_safe(path: str) -> Optional[dict]:
+    if not path or not os.path.isfile(path):
+        return None
     try:
         with open(path, "r", encoding="utf-8") as f:
             data = json.load(f)
-        return data if isinstance(data, dict) else {}
+        return data if isinstance(data, dict) else None
     except Exception:
-        return {}
+        return None
+
+
+def _h3sc_write_json_safe(path: str, data: dict) -> bool:
+    try:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(data, f, indent=2, ensure_ascii=False)
+        return True
+    except Exception as ex:
+        print(f"[H3SC] metadata mirror write warning ({path}): {ex}")
+        return False
+
+
+def _h3sc_local_project_config_path(project_id: str, create: bool = False) -> str:
+    return os.path.join(_h3sc_project_dir(project_id, create=create), "project_config.json")
+
+
+def _h3sc_mirror_info(project_id: str, project_dir: str = "", create: bool = False) -> Optional[dict]:
+    custom = str(project_dir or "").strip()
+    if not custom:
+        local_cfg = _h3sc_read_json_safe(_h3sc_local_project_config_path(project_id, create=False)) or {}
+        custom = str(local_cfg.get("project_dir") or "").strip()
+    if not custom:
+        return None
+    lat_dir = os.path.join(custom, "latents")
+    if create:
+        try:
+            os.makedirs(custom, exist_ok=True)
+            os.makedirs(lat_dir, exist_ok=True)
+        except Exception as ex:
+            print(f"[H3SC] mirror dir create warning ({custom}): {ex}")
+            return None
+    elif not os.path.isdir(custom):
+        return None
+    return {
+        "root": custom,
+        "latents": lat_dir,
+        "config_path": os.path.join(custom, "project_config.json"),
+    }
+
+
+def _h3sc_folder_scene_meta_candidates(project_dir: str, scene_index: int) -> List[str]:
+    idx = max(1, int(scene_index or 1))
+    fn = f"scene_{idx:03d}.meta.json"
+    return [
+        os.path.join(project_dir, "latents", fn),
+        os.path.join(project_dir, fn),
+    ]
+
+
+def _h3sc_relocate_meta_paths(meta: dict, project_dir: str) -> dict:
+    if not isinstance(meta, dict) or not project_dir:
+        return meta
+    lat_dir = os.path.join(project_dir, "latents")
+
+    def _reloc(raw_p: str) -> str:
+        p = str(raw_p or "").strip()
+        if not p or os.path.isfile(p):
+            return p
+        cand = os.path.join(lat_dir, os.path.basename(p))
+        return cand if os.path.isfile(cand) else p
+
+    for k in ("pass1_latent", "pass1_audio_latent", "audio_slice_path"):
+        if meta.get(k):
+            meta[k] = _reloc(meta[k])
+    if isinstance(meta.get("takes"), list):
+        for t in meta["takes"]:
+            if isinstance(t, dict):
+                for k in ("pass1_latent", "pass1_audio_latent", "audio_slice_path"):
+                    if t.get(k):
+                        t[k] = _reloc(t[k])
+    return meta
+
+
+def _h3sc_project_config_path(project_id: str) -> str:
+    return _h3sc_local_project_config_path(project_id, create=True)
+
+
+def _load_h3sc_project_config(project_id: str) -> dict:
+    local_data = _h3sc_read_json_safe(_h3sc_local_project_config_path(project_id, create=False)) or {}
+    custom = str(local_data.get("project_dir") or "").strip()
+    if custom and os.path.isdir(custom):
+        remote_data = _h3sc_read_json_safe(os.path.join(custom, "project_config.json"))
+        if remote_data:
+            local_ts = float(local_data.get("updated_at") or 0.0)
+            remote_ts = float(remote_data.get("updated_at") or 0.0)
+            if remote_ts > local_ts:
+                merged = dict(local_data)
+                merged.update(remote_data)
+                merged["project_dir"] = custom
+                merged["project_id"] = _sanitize_h3sc_id(project_id)
+                return merged
+    return local_data
 
 
 def _save_h3sc_project_config(project_id: str, updates: dict) -> dict:
-    cur = _load_h3sc_project_config(project_id)
+    safe_id = _sanitize_h3sc_id(project_id)
+    cur = _load_h3sc_project_config(safe_id)
     if isinstance(updates, dict):
         cur.update(updates)
-    cur["project_id"] = _sanitize_h3sc_id(project_id)
+    cur["project_id"] = safe_id
     cur["updated_at"] = time.time()
-    path = _h3sc_project_config_path(project_id)
+    path = _h3sc_project_config_path(safe_id)
     with open(path, "w", encoding="utf-8") as f:
         json.dump(cur, f, indent=2, ensure_ascii=False)
+    # Mirror to chosen Project Folder so the project stays portable across app builds
+    custom = str(cur.get("project_dir") or "").strip()
+    if custom:
+        mirror = _h3sc_mirror_info(safe_id, project_dir=custom, create=True)
+        if mirror:
+            _h3sc_write_json_safe(mirror["config_path"], cur)
     return cur
+
+
+def _h3sc_sync_dir_to_local(project_dir: str, preferred_project_id: str = "") -> dict:
+    """Imports/updates H3 Scene Chain metadata from a Project Folder into local DATA_DIR store."""
+    custom = str(project_dir or "").strip()
+    if not custom or not os.path.isdir(custom):
+        return {"found": False, "project_id": "", "project_dir": custom, "synced_scenes": 0}
+
+    remote_cfg = _h3sc_read_json_safe(os.path.join(custom, "project_config.json")) or {}
+    scan_dirs = [os.path.join(custom, "latents"), custom]
+    remote_scene_files: dict[str, str] = {}
+    for s_dir in scan_dirs:
+        if not os.path.isdir(s_dir):
+            continue
+        try:
+            for fn in sorted(os.listdir(s_dir)):
+                if re.match(r"^scene_\d{3}\.meta\.json$", fn) and fn not in remote_scene_files:
+                    remote_scene_files[fn] = os.path.join(s_dir, fn)
+        except Exception:
+            continue
+
+    if not remote_cfg and not remote_scene_files:
+        return {"found": False, "project_id": "", "project_dir": custom, "synced_scenes": 0}
+
+    discovered_id = str(remote_cfg.get("project_id") or "").strip()
+    if not discovered_id:
+        for fp in remote_scene_files.values():
+            m = _h3sc_read_json_safe(fp)
+            if m and m.get("project_id"):
+                discovered_id = str(m.get("project_id") or "").strip()
+                break
+    if not discovered_id:
+        discovered_id = str(preferred_project_id or "").strip()
+    if not discovered_id:
+        return {"found": False, "project_id": "", "project_dir": custom, "synced_scenes": 0}
+
+    safe_id = _sanitize_h3sc_id(discovered_id)
+    local_dir = _h3sc_project_dir(safe_id, create=True)
+    local_cfg_path = os.path.join(local_dir, "project_config.json")
+    local_cfg = _h3sc_read_json_safe(local_cfg_path) or {}
+    local_cfg_ts = float(local_cfg.get("updated_at") or 0.0)
+    remote_cfg_ts = float(remote_cfg.get("updated_at") or 0.0)
+    if not local_cfg or remote_cfg_ts > local_cfg_ts or not str(local_cfg.get("project_dir") or "").strip():
+        merged_cfg = dict(local_cfg)
+        merged_cfg.update(remote_cfg)
+        merged_cfg["project_id"] = safe_id
+        merged_cfg["project_dir"] = custom
+        merged_cfg.setdefault("updated_at", remote_cfg_ts or time.time())
+        _h3sc_write_json_safe(local_cfg_path, merged_cfg)
+
+    synced = 0
+    for fn, src_path in sorted(remote_scene_files.items()):
+        remote_meta = _h3sc_read_json_safe(src_path)
+        if not remote_meta:
+            continue
+        dst_path = os.path.join(local_dir, fn)
+        local_meta = _h3sc_read_json_safe(dst_path) or {}
+        if not local_meta or float(remote_meta.get("updated_at") or 0.0) > float(local_meta.get("updated_at") or 0.0):
+            remote_meta["project_id"] = safe_id
+            _h3sc_relocate_meta_paths(remote_meta, custom)
+            if _h3sc_write_json_safe(dst_path, remote_meta):
+                synced += 1
+
+    return {
+        "found": True,
+        "project_id": safe_id,
+        "project_dir": custom,
+        "synced_scenes": synced,
+        "remote_scene_count": len(remote_scene_files),
+    }
+
+
+def _h3sc_backfill_project_to_dir(project_id: str, project_dir: str = "") -> int:
+    """Mirrors missing or newer local project_config.json / scene_*.meta.json into an existing Project Folder."""
+    safe_id = _sanitize_h3sc_id(project_id)
+    mirror = _h3sc_mirror_info(safe_id, project_dir=project_dir, create=False)
+    if not mirror:
+        return 0
+    written = 0
+    local_dir = _h3sc_project_dir(safe_id, create=False)
+    if not os.path.isdir(local_dir):
+        return 0
+
+    local_cfg = _h3sc_read_json_safe(os.path.join(local_dir, "project_config.json"))
+    if local_cfg:
+        remote_cfg = _h3sc_read_json_safe(mirror["config_path"]) or {}
+        if not remote_cfg or float(local_cfg.get("updated_at") or 0.0) > float(remote_cfg.get("updated_at") or 0.0):
+            to_save = dict(local_cfg)
+            to_save["project_id"] = safe_id
+            to_save["project_dir"] = mirror["root"]
+            if _h3sc_write_json_safe(mirror["config_path"], to_save):
+                written += 1
+
+    try:
+        scene_files = [fn for fn in sorted(os.listdir(local_dir)) if re.match(r"^scene_\d{3}\.meta\.json$", fn)]
+    except Exception:
+        scene_files = []
+    if scene_files and not os.path.isdir(mirror["latents"]):
+        try:
+            os.makedirs(mirror["latents"], exist_ok=True)
+        except Exception:
+            return written
+
+    for fn in scene_files:
+        local_meta = _h3sc_read_json_safe(os.path.join(local_dir, fn))
+        if not local_meta:
+            continue
+        dst_path = os.path.join(mirror["latents"], fn)
+        remote_meta = _h3sc_read_json_safe(dst_path) or {}
+        if not remote_meta or float(local_meta.get("updated_at") or 0.0) > float(remote_meta.get("updated_at") or 0.0):
+            if _h3sc_write_json_safe(dst_path, local_meta):
+                written += 1
+    return written
 
 
 def _h3sc_paths(project_id: str, project_dir: str = "", create: bool = True) -> dict:
@@ -6562,33 +6794,49 @@ def _h3sc_scene_meta_path(project_id: str, scene_index: int) -> str:
 
 
 def _load_h3sc_scene_meta(project_id: str, scene_index: int) -> Optional[dict]:
-    path = _h3sc_scene_meta_path(project_id, scene_index)
-    if not os.path.isfile(path):
-        return None
-    try:
-        with open(path, "r", encoding="utf-8") as f:
-            data = json.load(f)
-        return data if isinstance(data, dict) else None
-    except Exception:
-        return None
+    safe_id = _sanitize_h3sc_id(project_id)
+    idx = max(1, int(scene_index or 1))
+    local_path = os.path.join(_h3sc_project_dir(safe_id, create=False), f"scene_{idx:03d}.meta.json")
+    local_data = _h3sc_read_json_safe(local_path)
+    mirror = _h3sc_mirror_info(safe_id, create=False)
+    remote_data = None
+    if mirror:
+        for cand in _h3sc_folder_scene_meta_candidates(mirror["root"], idx):
+            remote_data = _h3sc_read_json_safe(cand)
+            if remote_data:
+                _h3sc_relocate_meta_paths(remote_data, mirror["root"])
+                break
+    if remote_data and (
+        not local_data
+        or float(remote_data.get("updated_at") or 0.0) > float(local_data.get("updated_at") or 0.0)
+    ):
+        remote_data["project_id"] = safe_id
+        _h3sc_write_json_safe(_h3sc_scene_meta_path(safe_id, idx), remote_data)
+        return remote_data
+    return local_data
 
 
 def _save_h3sc_scene_meta(project_id: str, scene_index: int, meta: dict) -> dict:
+    safe_id = _sanitize_h3sc_id(project_id)
     idx = max(1, int(scene_index or 1))
-    existing = _load_h3sc_scene_meta(project_id, idx) or {}
+    existing = _load_h3sc_scene_meta(safe_id, idx) or {}
     merged = dict(existing)
     if isinstance(meta, dict):
         merged.update(meta)
-    merged["project_id"] = _sanitize_h3sc_id(project_id)
+    merged["project_id"] = safe_id
     merged["scene_index"] = idx
     merged["predecessor_scene"] = idx - 1 if idx > 1 else None
     merged.setdefault("status", "draft")
     merged.setdefault("tail_padding_frames", 0)
     merged.setdefault("overlap_frames", 13 if idx > 1 else 0)
     merged["updated_at"] = time.time()
-    path = _h3sc_scene_meta_path(project_id, idx)
+    path = _h3sc_scene_meta_path(safe_id, idx)
     with open(path, "w", encoding="utf-8") as f:
         json.dump(merged, f, indent=2, ensure_ascii=False)
+    # Mirror scene metadata into <Project Folder>/latents/ for portability
+    mirror = _h3sc_mirror_info(safe_id, create=True)
+    if mirror:
+        _h3sc_write_json_safe(os.path.join(mirror["latents"], f"scene_{idx:03d}.meta.json"), merged)
     return merged
 
 

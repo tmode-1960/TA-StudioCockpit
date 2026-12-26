@@ -2,6 +2,16 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.76] – 2026-12-26
+### VideoMaker — Portable H3 Scene Manager Metadata Mirroring & Auto-Discovery
+- **Project Folder Metadata Sync (`modules/video_maker.py`):**
+  - Mirrored `project_config.json` into `<Project Folder>\` and `scene_XXX.meta.json` into `<Project Folder>\latents\` whenever H3 Scene Manager metadata is saved, and added automatic backfill for existing projects whose `Project Folder` already exists on disk.
+  - Added `_h3sc_sync_dir_to_local()` to discover and import H3 Scene Manager projects from a chosen `Project Folder` (checking both `latents\` and root for `scene_*.meta.json`, comparing `updated_at` timestamps, and relocating moved `pass1_latent` / `pass1_audio_latent` / `audio_slice_path` paths into `<Project Folder>\latents\` when needed).
+  - Updated `GET /api/video/h3_scenes/list` (accepts optional `project_dir` query param) and `POST /api/video/h3_scenes/pick_folder` (returns `discovered_project` and `synced_scenes`).
+- **UI Auto-Discovery & Project Switching (`web/video_module.js`):**
+  - Passed `project_dir` when listing H3 scenes and restored `h3ScProjectDir` before refreshing the H3 Scene Manager dropdown/panel on `.tav.json` project load, automatically switching to the discovered project ID when present.
+  - Updated `browseH3ScProjectDir()` to auto-select discovered projects immediately with scene count feedback, and updated `onH3ScProjectSelectChange()` to sync `h3ScProjectDir` to the selected project (clearing stale folder paths from other projects).
+
 ## [v4.75] – 2026-12-26
 ### VideoMaker — Native MiniMax H3 Lipsync, H3 Scene Continuation & Test-Build Update Guard
 - **Native MiniMax H3 Lipsync Pipeline & Backend Selector (`modules/video_comfy.py`, `modules/video_maker.py`, `web/video_module.js`, `web/index.html`, `tests/test_lipsync_compat.py`):**

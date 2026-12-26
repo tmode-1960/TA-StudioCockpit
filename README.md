@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v4.75 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.76 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -200,6 +200,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v4.76:**
+  * **VideoMaker — Portable H3 Scene Manager Metadata & Auto-Discovery (`modules/video_maker.py`, `web/video_module.js`):** Mirrored `project_config.json` to `<Project Folder>\` and `scene_XXX.meta.json` to `<Project Folder>\latents\` (with automatic backfill for existing projects and path relocation if a folder is moved). `GET /api/video/h3_scenes/list` and `POST /api/video/h3_scenes/pick_folder` now automatically discover and import H3 scene chain projects from a selected `Project Folder` or loaded `.tav.json` file, and switching projects keeps `Project Folder` in sync.
+
 * **v4.75:**
   * **VideoMaker — Native MiniMax H3 Lipsync & Backend Selector (`modules/video_comfy.py`, `modules/video_maker.py`, `web/video_module.js`, `web/index.html`, `tests/test_lipsync_compat.py`):** Added `build_native_lipsync_workflow()` with `auto` / `native` / `eclipse` backend selection alongside SRT subtitle rendering and expanded compatibility tests.
   * **VideoMaker — H3 Scene Manager / Scene Continuation (`modules/video_comfy.py`, `modules/video_maker.py`, `modules/video_models.py`, `web/video_module.js`, `web/index.html`, `tests/test_h3_scene_continuation.py`):** Added optional AV-latent tail continuation (`ComfyUI-Minimax-H3-Continuation`, `17k + 5` / `17k` grid snapping), multi-take management, seam preview, lyrics timeline alignment, optional vocal isolation (`ComfyUI-MelBandRoFormer` / `MelBandRoformer_fp16.safetensors`), and gallery folder exclusions.
@@ -214,14 +217,14 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v4.71:**
   * **VideoMaker — Full Eclipse Lipsync Compatibility for `ComfyUI_Eclipse` v4.4.x+ (`modules/video_comfy.py`, `tests/test_lipsync_compat.py`):** Added `_patch_retired_eclipse_loaders()` to replace the 4 retired Eclipse loader/LoRA nodes (`Smart Model Loader`, `IO Checkpoint Loader`, `Lora Stack`, `Lora Stack apply`) with standard ComfyUI core nodes (`UNETLoader`, `LoraLoaderModelOnly`, `CLIPLoader`, `VAELoader`) when absent, keeping full Eclipse Lipsync and `PlatosKeyPatchCLIP` working on newer `tmode-1960/ComfyUI_Eclipse` releases without altering legacy setups. Covered by new unit tests in `tests/test_lipsync_compat.py`.
 
+<details>
+<summary>Older releases (v1.21 – v4.70)</summary>
+
 * **v4.70:**
   * **Fix — Lipsync Fallback for Retired `ComfyUI_Eclipse` Nodes (`modules/video_comfy.py`, `server.py`):** Checked all required Eclipse template nodes (`Smart Model Loader [Eclipse]`, `IO Checkpoint Loader [Eclipse]`, `Lora Stack [Eclipse]`, `Lora Stack apply [Eclipse]`) before using `minimaxH3Lipsync_v41.json`, falling back automatically to the **MiniMax H3 Director** Lipsync workflow on newer `tmode-1960/ComfyUI_Eclipse` versions (v4.4.x+), and removed the retired `Lora Stack apply [Eclipse]` from the `OPTIONAL_NODE_PACKS` check in **Models → Nodes**.
 
 * **v4.69:**
   * **Models Manager — Add `ComfyUI_Eclipse` Fork to Nodes Tab (`server.py`):** Registered `tmode-1960/ComfyUI_Eclipse` in `OPTIONAL_NODE_PACKS` (checking both `MiniMax H3 Audio Timeline Planner V2 [Eclipse]` and `Lora Stack apply [Eclipse]`) so it can be detected and installed/updated directly from **Models → Nodes**.
-
-<details>
-<summary>Older releases (v1.21 – v4.68)</summary>
 
 * **v4.68:**
   * **Fix — Accurate Custom Node Pack Hint on ComfyUI `missing_node_type` Errors (`modules/video_comfy.py`):** Mapped missing node class names in `_format_http_error()` to their actual repository (`[Eclipse]` → `ComfyUI_Eclipse`, `VHS_` → `ComfyUI-VideoHelperSuite`, `PlatosKey` → `ComfyUI-H3-Text-Encoders`, `BExplains`/`RefPack` → `ComfyUI-RefPacks`, `Plenio` → `Plenio-Music-Production-System`, `OBVPM`/`H3Timeline` → `comfyui-obvpm-timeline`, `NGH3`/`NGContext` → `ComfyUI-MiniMaxH3-Director`) with a generic fallback instead of always blaming `ComfyUI-MiniMaxH3-Director`.
