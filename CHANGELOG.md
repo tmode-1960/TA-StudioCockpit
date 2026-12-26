@@ -2,6 +2,34 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.78] – 2026-12-26
+### MusicMaker — Safe `writer.model` Validation for Plenio v2 & Clean HTTP Error Formatting
+- **Removed Hardcoded Writer Fallback (`modules/music_maker/music_service.py`):**
+  - Removed the hardcoded `"gemma4_e4b_it_fp8_scaled.safetensors"` fallback in `resolve_model_field_value()` when ComfyUI's `object_info` does not return a choice list for `PlenioWriterChoice.model`.
+  - Updated `workflow_defaults()` to return `writer_model: None` whenever ComfyUI is offline or the workflow default does not match an actually installed choice, avoiding stale or invalid defaults on Windows Portable / GGUF-only setups.
+  - Added a one-time refresh of `S.defaults` in `web/music/app.js` once ComfyUI comes online if `S.defaults?.writer_model` is still empty.
+- **Plenio v2 `writer.model` Choice Validation & Retry (`modules/music_maker/music_service.py`):**
+  - Added `_extract_plenio_v2_field_choices()` and updated `_build_plenio_v2_song_fields()` to validate `writer.model` against the `minimax-song` template metadata (skipping unresolved `"auto"` placeholders or unsupported models so Plenio uses its own configured default).
+  - Added a single retry without `fields["writer.model"]` in `_start_minimax_render()` if Plenio v2 still rejects the field as not a valid choice (HTTP 400).
+- **Clean HTTP Error Formatting (`modules/music_maker/comfy_client.py`):**
+  - Updated `_format_http_error()` to omit `details` when it is `None` instead of appending a literal `"None"` to error messages.
+- **Unit Tests (`tests/test_music_writer_model.py`):**
+  - Added unit tests covering `None` detail stripping, empty choice fallback behavior, Plenio v2 field choice extraction (list and dict schemas), and `writer.model` filtering/normalization.
+
+## [v4.77] – 2026-12-26
+### VideoMaker — Clearer Master Audio Label, Dedicated Help Box & Full DE/EN Parity
+- **Clearer Master Audio Final-Track Label & Tooltips (`web/index.html`, `web/video_module.js`):**
+  - Renamed `Original-Audio am Ende unter das Video legen` / `Mux original audio onto final video` to **„Nach dem Rendern Original-Audio als Filmton setzen (ersetzt Szenen-Ton)“** / **„Set original audio as final track after rendering (replaces scene audio)“** to avoid confusion about audio being appended to the end of a film.
+  - Added clear bilingual tooltips clarifying that enabling the option replaces generated per-scene audio across the entire film length after rendering, and should be unchecked to keep per-scene spoken dialogue.
+  - Updated the audio-override hint text in `updateObvpmAudioUi()` to accurately note that final master audio replacement is skipped automatically in OBVPM mode.
+- **Dedicated Master Audio Help & Updated Storyboard Help (`web/index.html`, `web/video_module.js`):**
+  - Added a `?` help button and collapsible **`helpSbMasterAudio`** (`sbHelpMasterAudioHtml`, DE/EN) inside the Master Audio card covering auto-slicing, start offset, final track replacement vs. per-scene dialogue, scene audio overrides, and vocal isolation.
+  - Updated `sbHelpMusicStyleHtml` (clarifying the difference from Master Audio), `sbHelpObvpmHtml` (matching current OBVPM checkboxes instead of the removed 4-Step Turbo checkbox), `sbHelpScenesHtml` (adding per-scene audio lipsync bullet), and localized remaining English terms in German `longHelpRefPacksHtml`.
+- **Complete VideoMaker DE/EN I18N Parity (`web/index.html`, `web/video_module.js`):**
+  - Added missing `resFormatHelpTitle` and `resFormatHelpHtml` entries in both DE and EN.
+  - Replaced hardcoded tooltips/labels across the VideoMaker sidebar (CRF, sol-attn patches, Plato's Key dropdown/buttons, column resizer), Master Audio card, H3 Scene Manager (`Overlap`, `+ New`), and OBVPM bar (`Overlap`, `Reuse Scene 1 image`, `Net durations`, `Refresh`) with synchronized DE/EN strings.
+  - Wired `window._vmApplyObvpmI18n` and Plato's Key label updates into `applyI18n()` so every language switch updates all panels consistently.
+
 ## [v4.76] – 2026-12-26
 ### VideoMaker — Portable H3 Scene Manager Metadata Mirroring & Auto-Discovery
 - **Project Folder Metadata Sync (`modules/video_maker.py`):**

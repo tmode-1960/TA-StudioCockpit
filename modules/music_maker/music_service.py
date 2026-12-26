@@ -359,14 +359,19 @@ def workflow_defaults() -> dict:
     sheet = conv.widget_defaults(wn["sheet_text"])
     cover = conv.widget_defaults(wn["cover"])
     raw_writer = None
+    writer_model = None
     if wn.get("writer_model") and wn["writer_model"] in conv.top.nodes:
         raw_writer = conv.widget_defaults(wn["writer_model"]).get("model")
-        writer_model = resolve_model_field_value("PlenioWriterChoice", "model", raw_writer)
+        choices = get_field_choices("PlenioWriterChoice", "model")
+        if choices:
+            resolved = resolve_model_field_value("PlenioWriterChoice", "model", raw_writer)
+            writer_model = resolved if resolved in choices else None
     elif wn.get("writer") and wn["writer"] in conv.top.nodes:
         raw_writer = conv.widget_defaults(wn["writer"]).get("clip_name")
-        writer_model = resolve_model_field_value("CLIPLoader", "clip_name", raw_writer)
-    else:
-        writer_model = resolve_model_field_value("CLIPLoader", "clip_name", raw_writer)
+        choices = get_field_choices("CLIPLoader", "clip_name")
+        if choices:
+            resolved = resolve_model_field_value("CLIPLoader", "clip_name", raw_writer)
+            writer_model = resolved if resolved in choices else None
     return {
         "brief": brief,
         "draft_seed": conv.widget_defaults(wn["draft_seed"]).get("seed"),
@@ -643,10 +648,6 @@ def resolve_model_field_value(class_type: str, field_name: str, current_val: Any
                 if choices:
                     print(f"[Model Resolver] PlenioWriterChoice fallback: '{current_val}' -> '{choices[0]}'")
                     return choices[0]
-    else:
-        if class_type == "PlenioWriterChoice" and field_name == "model":
-            if "auto" in current_val.lower():
-                return "gemma4_e4b_it_fp8_scaled.safetensors"
     return current_val
 
 
@@ -2251,6 +2252,43 @@ def _require_plenio_v2() -> dict:
     return client().plenio_v2_info() or {}
 
 
+def _extract_plenio_v2_field_choices(v2_info: dict | None, template_id: str, field_name: str) -> list[str] | None:
+    """Extracts valid string choices for a field from Plenio Song API v2 template metadata."""
+    if not isinstance(v2_info, dict):
+        return None
+    for tmpl in (v2_info.get("templates") or []):
+        if not isinstance(tmpl, dict) or tmpl.get("id") != template_id:
+            continue
+        fields = tmpl.get("fields")
+        spec = None
+        if isinstance(fields, dict):
+            spec = fields.get(field_name)
+        elif isinstance(fields, list):
+            for entry in fields:
+                if isinstance(entry, dict) and (
+                    entry.get("name") == field_name
+                    or entry.get("id") == field_name
+                    or entry.get("key") == field_name
+                ):
+                    spec = entry
+                    break
+        if isinstance(spec, dict):
+            for key in ("choices", "options", "enum", "values"):
+                vals = spec.get(key)
+                if isinstance(vals, list) and vals:
+                    out: list[str] = []
+                    for v in vals:
+                        if isinstance(v, str):
+                            out.append(v)
+                        elif isinstance(v, dict):
+                            val = v.get("value") if v.get("value") is not None else v.get("id")
+                            if isinstance(val, str):
+                                out.append(val)
+                    if out:
+                        return out
+    return None
+
+
 def _build_plenio_v2_song_fields(req: dict) -> dict:
     """Maps MusicMaker brief + options to Plenio Song API v2 fields for minimax-song."""
     raw_brief = _coerce_brief(req.get("brief") or {})
@@ -2284,8 +2322,22 @@ def _build_plenio_v2_song_fields(req: dict) -> dict:
     fields["finish.cover_art"] = bool(options.get("cover", True))
     fields["finish.hq_mastering"] = bool(audio_hq.get("regen_enabled") or options.get("refine", False))
     writer_model = options.get("writer_model")
-    if writer_model:
-        fields["writer.model"] = writer_model
+    if isinstance(writer_model, str) and writer_model.strip():
+        writer_model = writer_model.strip()
+        if "auto" not in writer_model.lower():
+            try:
+                v2_info = client().plenio_v2_info()
+            except Exception:
+                v2_info = None
+            choices = _extract_plenio_v2_field_choices(v2_info, "minimax-song", "writer.model")
+            if choices is not None:
+                matched = _match_choice(choices, writer_model)
+                if matched:
+                    fields["writer.model"] = matched
+                else:
+                    print(f"[Plenio v2] Skipping unsupported writer.model '{writer_model}' (not in minimax-song choices).")
+            else:
+                fields["writer.model"] = writer_model
     return fields
 
 
@@ -3201,7 +3253,17 @@ def _start_minimax_render(req: dict, auto: bool, count: int) -> dict:
                     "stems": stems,
                     "review": [],
                 }
-                v2_job = client().plenio_v2_create_job(payload)
+                try:
+                    v2_job = client().plenio_v2_create_job(payload)
+                except ComfyError as err:
+                    err_low = str(err).lower()
+                    if "writer.model" in err_low and "not a choice" in err_low and "writer.model" in fields:
+                        print(f"[Plenio v2] Retrying minimax-song without invalid writer.model '{fields['writer.model']}'")
+                        fields.pop("writer.model", None)
+                        payload["fields"] = fields
+                        v2_job = client().plenio_v2_create_job(payload)
+                    else:
+                        raise
                 v2_id = v2_job.get("id")
                 if not v2_id:
                     raise ComfyError(_tr(f"Plenio v2 did not return job id: {v2_job}", f"Plenio v2 hat keine Job-ID zurückgegeben: {v2_job}"))
