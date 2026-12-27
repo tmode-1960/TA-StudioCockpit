@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v4.83 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.84 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -200,6 +200,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v4.84:**
+  * **Fix — HTTP Range Support for Uploaded Audio/Media (`modules/video_maker.py`):** Switched `/api/video/uploads/` to `_serve_file_with_range()` (adding `Accept-Ranges: bytes` and `206 Partial Content` responses) and added `.flac`, `.ogg`, and `.m4a` MIME types so `<audio>` players like Master Audio load duration, seek, and play properly in Chromium/WebView2 instead of staying greyed out at `0:00 / 0:00`.
+
 * **v4.83:**
   * **VideoMaker — Unified Frame Dropzones in RefPacks Studio (`web/video_module.js`, `web/style.css`):** Replaced the custom upload boxes in the **RefPacks Studio** tab with the exact same `.frame-slots` / `.frame-box` / `.frame-dropzone` (`220px` height, `btn-remove-frame`, and `Browse` button) components used in **Quick Clip** and **Long Clip**, and removed the unused custom dropzone CSS.
 
@@ -212,13 +215,13 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v4.80:**
   * **VideoMaker — H3 Scene Manager Default On & Full DE/EN Parity (`web/index.html`, `web/video_module.js`):** Enabled the **H3 Scene Manager** checkbox by default when no preference is stored (and OBVPM is not explicitly active), verified 457/457 `I18N` key parity, localized the `Quality`/`Qualität` draft step option, and translated the remaining 15 hardcoded German toast/status messages in H3 Scene Manager (`startH3SceneChainDraft`, `generateSceneContinuityPrompt`, `describeSceneReferenceImage`).
 
+<details>
+<summary>Older releases (v1.21 – v4.79)</summary>
+
 * **v4.79:**
   * **VideoMaker — H3 Two-Pass, Scene Delete & RefPack Close-Up Encode (`modules/video_comfy.py`, `modules/video_maker.py`, `web/video_module.js`, `web/index.html`, `tests/test_h3_twopass.py`, `tests/test_refpacks_encode.py`):** Added H3 Two-Pass PDD fallback, `17k + 5` grid snap, bulk approve, finalize chain rebuild, `POST /api/video/h3_scenes/delete_scene`, default RefPack `reference_megapixels = 1.0`, optional close-up image encoding via separate `BExplainsH3EncodeImages` sockets, and themed textarea styling.
   * **Core — ComfyUI `/api/*` Prefix & Eclipse Legacy Removal (`comfy_client.py`, `server.py`, `modules/discord_gif.py`, `modules/prompt_library.py`, `modules/video_comfy.py`, `modules/music_maker/comfy_client.py`, `StudioCockpit.spec`, `tests/test_lipsync_compat.py`):** Migrated direct ComfyUI HTTP calls to the `/api/` prefix and removed the retired legacy `ComfyUI_Eclipse` lipsync backend (`minimaxH3Lipsync_v41.json`, backend switcher, and legacy checkboxes).
   * **MusicMaker — Plenio Style Previews & Timings (`web/music/app.js`, `web/music/i18n.js`, `web/music/style.css`, `modules/music_maker/music_service.py`, `modules/music_maker/srt_translate.py`, `tests/test_music_writer_model.py`):** Added on-click 20 s Plenio style sample previews and a `buildTimingsSummary()` readout.
-
-<details>
-<summary>Older releases (v1.21 – v4.78)</summary>
 
 * **v4.78:**
   * **Fix — MusicMaker `writer.model` Validation & Clean HTTP Errors (`modules/music_maker/music_service.py`, `modules/music_maker/comfy_client.py`, `web/music/app.js`, `tests/test_music_writer_model.py`):** Removed the hardcoded `"gemma4_e4b_it_fp8_scaled.safetensors"` fallback when `PlenioWriterChoice` choices are unavailable (returning `None` in `workflow_defaults()` and refreshing `S.defaults` once ComfyUI comes online). Validated `writer.model` against Plenio v2 `minimax-song` field choices (with a one-time retry without `writer.model` if rejected) so GGUF-only / Windows Portable setups no longer hit HTTP 400 errors, and omitted literal `"None"` details in `_format_http_error()`.

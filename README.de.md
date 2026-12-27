@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v4.83 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.84 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -200,6 +200,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v4.84:**
+  * **Fix — HTTP-Range-Unterstützung für hochgeladene Audio-/Mediendateien (`modules/video_maker.py`):** Stellt `/api/video/uploads/` auf `_serve_file_with_range()` um (`Accept-Ranges: bytes` und `206 Partial Content`) und ergänzt die MIME-Types `.flac`, `.ogg` und `.m4a`, damit `<audio>`-Player wie das Master-Audio in Chromium/WebView2 Dauer, Seeking und Wiedergabe sauber laden statt ausgegraut bei `0:00 / 0:00` stehen zu bleiben.
+
 * **v4.83:**
   * **VideoMaker — Einheitliche Frame-Dropzones im RefPacks Studio (`web/video_module.js`, `web/style.css`):** Die eigenen Upload-Felder im **RefPacks Studio**-Tab wurden durch exakt dieselben `.frame-slots`- / `.frame-box`- / `.frame-dropzone`-Komponenten (`220px` Höhe, `btn-remove-frame` und `Durchsuchen`-Button) wie in **Quick Clip** und **Long Clip** ersetzt; das nicht mehr benötigte Dropzone-CSS wurde entfernt.
 
@@ -212,13 +215,13 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v4.80:**
   * **VideoMaker — H3 Scene Manager standardmäßig aktiv & volle DE/EN-Parität (`web/index.html`, `web/video_module.js`):** Aktiviert die Checkbox **H3 Scene Manager** standardmäßig, sofern noch keine Präferenz gespeichert ist (und OBVPM nicht explizit aktiv ist), bestätigt 457/457 synchrone `I18N`-Keys, übersetzt die Option `Qualität`/`Quality` im Draft-Steps-Menü sowie die verbleibenden 15 fest verdrahteten deutschen Toast-/Statusmeldungen im H3 Scene Manager (`startH3SceneChainDraft`, `generateSceneContinuityPrompt`, `describeSceneReferenceImage`).
 
+<details>
+<summary>Ältere Releases (v1.21 – v4.79)</summary>
+
 * **v4.79:**
   * **VideoMaker — H3 Two-Pass, Szene löschen & RefPack-Close-up-Encoding (`modules/video_comfy.py`, `modules/video_maker.py`, `web/video_module.js`, `web/index.html`, `tests/test_h3_twopass.py`, `tests/test_refpacks_encode.py`):** Ergänzt H3 Two-Pass PDD-Fallback, `17k + 5`-Raster-Snap, Bulk-Approve, Finalize-Chain-Rebuild, `POST /api/video/h3_scenes/delete_scene`, Standard-RefPack-Auflösung `reference_megapixels = 1.0`, optionales Close-up-Bild über separate `BExplainsH3EncodeImages`-Sockets sowie Theme-Variablen für Textareas.
   * **Core — ComfyUI-`/api/*`-Präfix & Entfernung des Eclipse-Legacy-Backends (`comfy_client.py`, `server.py`, `modules/discord_gif.py`, `modules/prompt_library.py`, `modules/video_comfy.py`, `modules/music_maker/comfy_client.py`, `StudioCockpit.spec`, `tests/test_lipsync_compat.py`):** Stellt direkte ComfyUI-HTTP-Aufrufe auf den `/api/`-Präfix um und entfernt das veraltete Legacy-Backend `ComfyUI_Eclipse` (`minimaxH3Lipsync_v41.json`, Backend-Umschalter und Legacy-Checkboxen).
   * **MusicMaker — Plenio-Hörproben & Timings (`web/music/app.js`, `web/music/i18n.js`, `web/music/style.css`, `modules/music_maker/music_service.py`, `modules/music_maker/srt_translate.py`, `tests/test_music_writer_model.py`):** Ergänzt 20-s-Stil-Hörproben auf Klick (von Plenio GitHub Pages) sowie eine `buildTimingsSummary()`-Anzeige.
-
-<details>
-<summary>Ältere Releases (v1.21 – v4.78)</summary>
 
 * **v4.78:**
   * **Fix — MusicMaker `writer.model`-Validierung & saubere HTTP-Fehlermeldungen (`modules/music_maker/music_service.py`, `modules/music_maker/comfy_client.py`, `web/music/app.js`, `tests/test_music_writer_model.py`):** Der harte Fallback `"gemma4_e4b_it_fp8_scaled.safetensors"` bei nicht verfügbaren `PlenioWriterChoice`-Choices wurde entfernt (`workflow_defaults()` liefert dann `None` und `S.defaults` wird einmalig nachgeladen, sobald ComfyUI online geht). Zudem wird `writer.model` gegen die Plenio-v2-`minimax-song`-Feldauswahl validiert (inkl. einmaligem Retry ohne `writer.model` bei Ablehnung), damit reine GGUF-/Windows-Portable-Setups keinen HTTP-400-Fehler mehr bekommen; in `_format_http_error()` entfällt außerdem das angehängte `"None"` bei fehlenden Details.

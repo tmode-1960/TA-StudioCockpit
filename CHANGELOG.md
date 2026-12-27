@@ -2,6 +2,12 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.84] – 2026-12-27
+### Fix — HTTP Range Support for Uploaded Audio/Media (`/api/video/uploads/`)
+- **VideoMaker Uploads Endpoint (`modules/video_maker.py`):**
+  - Switched `/api/video/uploads/` from a plain `200 OK` + `shutil.copyfileobj` response to `_serve_file_with_range()`, adding `Accept-Ranges: bytes` and `206 Partial Content` support so Chromium/WebView2 `<audio>` players (such as Master Audio) can load duration metadata, seek, and play properly instead of staying disabled at `0:00 / 0:00`.
+  - Added `.flac` (`audio/flac`), `.ogg` (`audio/ogg`), and `.m4a` (`audio/mp4`) MIME types to `_serve_file_with_range()`.
+
 ## [v4.83] – 2026-12-27
 ### VideoMaker — Unified Frame Dropzones in RefPacks Studio
 - **RefPacks Image Slots (`web/video_module.js`, `web/style.css`):**

@@ -265,6 +265,12 @@ def _serve_file_with_range(handler, full_path: str) -> None:
         ctype = "audio/mpeg"
     elif low.endswith(".wav"):
         ctype = "audio/wav"
+    elif low.endswith(".flac"):
+        ctype = "audio/flac"
+    elif low.endswith(".ogg"):
+        ctype = "audio/ogg"
+    elif low.endswith(".m4a"):
+        ctype = "audio/mp4"
     else:
         ctype = "application/octet-stream"
 
@@ -764,30 +770,7 @@ def handle_get(handler, path: str, parsed) -> bool:
                 continue
 
         if full_path and os.path.isfile(full_path):
-            handler.send_response(200)
-            low = full_path.lower()
-            if low.endswith(".png"):
-                handler.send_header("Content-Type", "image/png")
-            elif low.endswith((".jpg", ".jpeg")):
-                handler.send_header("Content-Type", "image/jpeg")
-            elif low.endswith(".webp"):
-                handler.send_header("Content-Type", "image/webp")
-            elif low.endswith(".mp3"):
-                handler.send_header("Content-Type", "audio/mpeg")
-            elif low.endswith(".wav"):
-                handler.send_header("Content-Type", "audio/wav")
-            elif low.endswith(".flac"):
-                handler.send_header("Content-Type", "audio/flac")
-            elif low.endswith(".ogg"):
-                handler.send_header("Content-Type", "audio/ogg")
-            elif low.endswith(".m4a"):
-                handler.send_header("Content-Type", "audio/mp4")
-            else:
-                handler.send_header("Content-Type", "application/octet-stream")
-            handler.send_header("Content-Length", str(os.path.getsize(full_path)))
-            handler.end_headers()
-            with open(full_path, "rb") as f:
-                shutil.copyfileobj(f, handler.wfile)
+            _serve_file_with_range(handler, full_path)
             return True
         handler.send_error(404, "File not found")
         return True
