@@ -96,6 +96,16 @@
       <button type="button" class="embedded-settings-btn" id="btnEmbeddedSettings" data-i18n-title="embeddedSettingsTitle" title="MusicMaker Settings">⚙️</button>
     </nav>
 
+    <div id="mmGlobalJobBar" class="mm-job-bar-wrap" hidden>
+      <div class="mm-job-bar">
+        <span class="generate-progress-fill" id="mmGlobalJobFill"></span>
+        <span class="btn-gen-label" id="mmGlobalJobLabel"></span>
+      </div>
+      <button type="button" id="btnGlobalCancel" class="vm-btn-cancel-gen" data-i18n-title="cancel" title="Abbrechen" aria-label="Abbrechen">
+        <svg class="vm-cancel-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
+      </button>
+    </div>
+
     <div class="tab" id="tab-sheet">
       <div id="autoBox" class="card" hidden>
         <h2 data-i18n="batch"></h2>
@@ -168,7 +178,7 @@
         </details>
       </div>
       <div class="actions-wrap">
-        <div class="actions actions-row">
+        <div class="actions actions-row vm-render-action-wrap">
           <button id="btnDraft" class="btn-studio-secondary" data-i18n="btnDraft"></button>
           <button id="btnRender" class="btn-generate">
             <span class="generate-progress-fill" id="renderBtnFill"></span>
@@ -178,8 +188,10 @@
             <span class="generate-progress-fill" id="autoBtnFill"></span>
             <span class="btn-gen-label" id="autoBtnLabel" data-i18n="btnAuto"></span>
           </button>
+          <button type="button" id="btnInlineCancel" class="vm-btn-cancel-gen" hidden data-i18n-title="cancel" title="Abbrechen" aria-label="Abbrechen">
+            <svg class="vm-cancel-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
+          </button>
         </div>
-        <button type="button" id="btnInlineCancel" class="btn-cancel-gen" hidden data-i18n="cancel"></button>
         <div id="activeModelInfo" class="active-model-info" hidden></div>
       </div>
     </div>

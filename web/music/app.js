@@ -1799,19 +1799,32 @@ function updateQualityPresetTooltips(engine) {
   });
 }
 
+function syncGlobalJobBar() {
+  const bar = $("#mmGlobalJobBar");
+  if (!bar) return;
+  const activeTab = document.querySelector("#tabs button.active")?.dataset?.tab || "sheet";
+  bar.hidden = !(S.job && activeTab !== "sheet");
+}
+
 function busy(on) {
-  ["btnDraft", "btnRender", "btnAuto"].forEach((id) => ($("#" + id).disabled = on || (id === "btnRender" && $("#btnRender").disabled)));
+  ["btnDraft", "btnRender", "btnAuto", "btnRunCover"].forEach((id) => {
+    const el = $("#" + id);
+    if (el) el.disabled = on || (id === "btnRender" && el.disabled);
+  });
   $("#btnRender")?.classList.toggle("generating", !!on);
   $("#btnAuto")?.classList.toggle("generating", !!on);
   if ($("#btnInlineCancel")) $("#btnInlineCancel").hidden = !on;
   if (!on) {
     if ($("#renderBtnFill")) { $("#renderBtnFill").style.width = "0%"; $("#renderBtnFill").classList.remove("is-indeterminate"); }
     if ($("#autoBtnFill")) { $("#autoBtnFill").style.width = "0%"; $("#autoBtnFill").classList.remove("is-indeterminate"); }
+    if ($("#mmGlobalJobFill")) { $("#mmGlobalJobFill").style.width = "0%"; $("#mmGlobalJobFill").classList.remove("is-indeterminate"); }
     if ($("#renderBtnLabel")) $("#renderBtnLabel").textContent = t("btnRender");
     if ($("#autoBtnLabel")) $("#autoBtnLabel").textContent = t("btnAuto");
+    if ($("#mmGlobalJobLabel")) $("#mmGlobalJobLabel").textContent = "";
     updateActiveModelInfo();
     updateLyricCount();
   }
+  syncGlobalJobBar();
 }
 
 async function startJob(path, body) {
@@ -1844,6 +1857,7 @@ async function pollJob() {
   const btnText = job.indeterminate ? `${phText} (${elapsed})` : `${phText} · ${pct}% (${elapsed})`;
   if ($("#renderBtnLabel")) $("#renderBtnLabel").textContent = btnText;
   if ($("#autoBtnLabel")) $("#autoBtnLabel").textContent = btnText;
+  if ($("#mmGlobalJobLabel")) $("#mmGlobalJobLabel").textContent = btnText;
   if ($("#renderBtnFill")) {
     $("#renderBtnFill").style.width = pct + "%";
     $("#renderBtnFill").classList.toggle("is-indeterminate", !!job.indeterminate);
@@ -1852,6 +1866,11 @@ async function pollJob() {
     $("#autoBtnFill").style.width = pct + "%";
     $("#autoBtnFill").classList.toggle("is-indeterminate", !!job.indeterminate);
   }
+  if ($("#mmGlobalJobFill")) {
+    $("#mmGlobalJobFill").style.width = pct + "%";
+    $("#mmGlobalJobFill").classList.toggle("is-indeterminate", !!job.indeterminate);
+  }
+  syncGlobalJobBar();
   if (["done", "error", "cancelled"].includes(job.status)) {
     clearInterval(S.timer); S.job = null; busy(false);
     $("#pBar").classList.remove("is-indeterminate");
@@ -4603,6 +4622,7 @@ function showTab(name) {
     const el = $("#tab-" + tab);
     if (el) el.hidden = tab !== name;
   });
+  syncGlobalJobBar();
   if (name === "player") {
     ensurePlayerTabLoaded();
   } else if (name === "history") {
@@ -4919,6 +4939,7 @@ async function init() {
   $("#btnAuto").onclick = () => { ensureVoice(); startJob("/api/music/render", { ...base(), mode: "auto", count: Number($("#autoCount").value) || 1, sheet: sheetData(), sheet_states: { ...S.sheetState } }); };
   $("#btnCancel").onclick = () => S.job && api("/api/music/cancel", { id: S.job.id });
   $("#btnInlineCancel")?.addEventListener("click", () => S.job && api("/api/music/cancel", { id: S.job.id }));
+  $("#btnGlobalCancel")?.addEventListener("click", () => S.job && api("/api/music/cancel", { id: S.job.id }));
   $("#btnSettings").onclick = openSettings;
   $("#btnBrowseCmd")?.addEventListener("click", async () => {
     const btn = $("#btnBrowseCmd");

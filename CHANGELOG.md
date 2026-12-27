@@ -2,6 +2,14 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.92] – 2026-12-27
+### MusicMaker — Global Progress Bar & VideoMaker-Style Inline `✕` Cancel Button
+- **Cross-Tab Job Progress Bar (`web/music/index.html`, `web/music/style.css`, `web/music/app.js`):**
+  - Added `#mmGlobalJobBar` directly below the MusicMaker tab bar so running jobs (e.g., AI Cover, rendering) remain visible with live phase, percentage, elapsed time, and cancel button on every non-Sheet tab (`AI Cover`, `Mastering`, `Player`, `Results`, `History`).
+  - Disabled `#btnRunCover` while a job is running.
+- **VideoMaker-Style Inline Cancel Button (`web/music/index.html`, `web/music/style.css`):**
+  - Replaced the full-width red `Cancel` button below the progress bar with the compact `40×38px` VideoMaker `.vm-btn-cancel-gen` button (red SVG `✕`) positioned directly beside the progress bar/button on both `#tab-sheet` and `#mmGlobalJobBar`.
+
 ## [v4.91] – 2026-12-27
 ### MusicMaker — Quality Presets for MiniMax Music 3 & ACE Flash
 - **Backend Preset Wiring (`modules/music_maker/music_service.py`):**
