@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v4.85 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.86 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -83,7 +83,7 @@ An all-in-one Windows desktop & web studio for AI image generation, media manage
 * **Complete MiniMax H3 / Wan 2.2 Suite:** Integrated 7-tab ComfyUI video production workspace directly inside StudioCockpit:
   * **Storyboard & Director:** Multi-shot sequences with FL2V continuity (`from_prev`) and an integrated AI Storyboard Assistant.
   * **Quick Clip, Morph & Transform, Long Clip:** Fast single takes, frame-to-frame morphing, and extended multi-segment clips (with optional **BExplains RefPacks** for reusable VAE-cached character, outfit, location, and style references).
-  * **Lipsync & Avatar Studio:** Audio-driven portrait animation (MiniMax H3 + Wav2Vec2 + Eclipse) with optional Demucs vocal isolation and captions.
+  * **Lipsync & Avatar Studio:** Audio-driven portrait animation (MiniMax H3 + Wav2Vec2) with optional Demucs vocal isolation and captions.
   * **Player & FFmpeg Stitcher:** Combine scenes, apply bundled film LUTs (`.cube`), add auto-matched soundscapes, and upscale Eco renders to 1080p.
   * **Models:** Pre-flight checkpoint verification, disk-space checks, and a resumable multi-part downloader.
 * **Project & Cross-Module Handoff:** Save/load entire video projects and send images straight from **Image Studio** or **Gallery** into VideoMaker.
@@ -166,7 +166,7 @@ Compare the output hash with the corresponding `.sha256` file attached to the re
 ### Required External Backends & ComfyUI Nodes
 * **ComfyUI (`http://127.0.0.1:8188`):** Required backend for **Image Studio**, **VideoMaker**, **MusicMaker**, and **DiscordGIF** (AI Image-to-GIF; local GIF library, Tenor search, and Quick-Paste work standalone).
 * **Image Studio Core Nodes ([TA-ComfyUI-Nodes-Pack](https://github.com/tmode-1960/TA-ComfyUI-Nodes-Pack)):** **Required** for image generation in **Image Studio** (`TA-FLEXMOD-LLM` & `TA-*` nodes in ComfyUI `custom_nodes`).
-* **Module-Specific ComfyUI Nodes:** Required only when using those modules — e.g., MiniMax H3 / Wan 2.2 / VHS / Eclipse (for **VideoMaker**), `SeedVR2` / background-removal (for **Upscale & FX** / **BG-Remover**), or `YuE2` (for **MusicMaker**).
+* **Module-Specific ComfyUI Nodes:** Required only when using those modules — e.g., MiniMax H3 / Wan 2.2 / VHS (for **VideoMaker**), `SeedVR2` / background-removal (for **Upscale & FX** / **BG-Remover**), or `YuE2` (for **MusicMaker**).
 
 ### Optional External Tools & Backends
 * **FFmpeg (`ffmpeg` / `ffprobe` in `PATH`):** Required for video stitching, LUT grading, GIF compilation, and gallery video thumbnails.
@@ -200,6 +200,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v4.86:**
+  * **Fix — Master Audio Preview Preload & Legacy Eclipse Cleanup (`web/index.html`, `web/video_module.js`, `modules/video_comfy.py`, `README.md`, `README.de.md`):** Added `preload="metadata"` to `#vm_obvpmMasterAudioPreview` and triggered `preview.load()` after setting `preview.src` in `updateObvpmAudioUi()` so the Master Audio player loads duration immediately instead of staying at `0:00 / 0:00`. Removed the remaining stale `ComfyUI_Eclipse` references from both READMEs and cleaned up the outdated legacy `'eclipse'` hint/docstring in `modules/video_comfy.py`.
+
 * **v4.85:**
   * **Fix — `ComfyUI-MiniMaxH3-Director` Detection & H3 Audio Muxing (`server.py`, `modules/video_maker.py`):** Fixed `handle_plato_keys()` checking `MiniMaxH3ChunkFeedForward` instead of `NGContextConnector` / `NGH3Director` (so the **Models** view no longer shows **Install Node** when already installed) and aligned `OPTIONAL_NODE_PACKS` to `["NGH3Director", "NGContextConnector"]`. Added legacy `/uploads/` support to `resolve_audio_file()`, raised the `mix_audio_to_quick_clip()` FFmpeg timeout from `60s` to `300s`, and logged audio mux failures/unresolved `master_audio` paths in H3 Scene Manager workers instead of silently ignoring them.
 
@@ -212,11 +215,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v4.82:**
   * **VideoMaker — Dedicated RefPacks Tab, SVG Tab Bar & Storyboard Toolbar (`web/index.html`, `web/video_module.js`, `web/style.css`):** Added a dedicated **RefPacks** tab centralizing RefPack creation (main image + optional close-up dropzones, pack name, resolution, overwrite) and library management (usage badges + permanent delete), while slimming down inline panels in **Storyboard**, **Quick**, and **Long** to assignment + prompt chips + a `Manage` shortcut. Upgraded `#vm_tabs` to monochrome outline SVG icons with short labels (`Storyboard`, `Quick`, `Long`, `Lipsync`, `Morph`, `RefPacks`, `Player`), hover tooltips, and automatic collapse into a themed dropdown on narrow widths. Upgraded the **Timeline & Storyboard** action bar to grouped monochrome SVG icon buttons (`Save`, `Load`, `Scene`, `Reset`, `Clear` | `Animatic`, `Export`).
 
+<details>
+<summary>Older releases (v1.21 – v4.81)</summary>
+
 * **v4.81:**
   * **VideoMaker — Prompt-Based RefPack Filtering in H3 Scene Manager (`modules/video_comfy.py`, `modules/video_maker.py`, `tests/test_refpack_prompt_filter.py`):** Added `filter_refpacks_for_prompt()` and wired it into both `_h3sc_render_draft_worker()` and `_h3sc_finalize_worker()` so each scene only receives RefPacks whose `<role N>` tag (case-insensitive, incl. `character`/`subject` and `video`/`motion` aliases) actually appears in its prompt. Covered by 5 unit tests.
-
-<details>
-<summary>Older releases (v1.21 – v4.80)</summary>
 
 * **v4.80:**
   * **VideoMaker — H3 Scene Manager Default On & Full DE/EN Parity (`web/index.html`, `web/video_module.js`):** Enabled the **H3 Scene Manager** checkbox by default when no preference is stored (and OBVPM is not explicitly active), verified 457/457 `I18N` key parity, localized the `Quality`/`Qualität` draft step option, and translated the remaining 15 hardcoded German toast/status messages in H3 Scene Manager (`startH3SceneChainDraft`, `generateSceneContinuityPrompt`, `describeSceneReferenceImage`).
@@ -742,7 +745,7 @@ StudioCockpit is actively developed — your feedback, workflow ideas, and bug r
   * **VideoMaker H3 Extensions:** **[ComfyUI-MiniMaxH3-Director](https://github.com/seesee75-commits/ComfyUI-MiniMaxH3-Director)**, **[comfyui-obvpm](https://github.com/chanon/comfyui-obvpm) / [comfyui-obvpm-timeline](https://github.com/chanon/comfyui-obvpm-timeline)**, and **[ComfyUI-Minimax-H3-Continuation](https://github.com/ttulttul/ComfyUI-Minimax-H3-Continuation)** (MIT).
   * **CEA808 (Prompt Creator):** Inspiration behind the **Modular Prompt Builder**, rule-based tag dependency system (`AND`/`OR`/`NOT`), **AI Block Extraction**, and **AI Style Pick** concepts.
 * **Bundled Prompt & Style Datasets:** **[lllyasviel/Fooocus](https://github.com/lllyasviel/Fooocus)** (274 built-in styles, GPL-3.0) and **[groloch/stable_diffusion_prompts_instruct](https://huggingface.co/datasets/groloch/stable_diffusion_prompts_instruct)** (400 community prompts, Apache-2.0) — see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
-* **Core Ecosystem & Backends:** ComfyUI, MiniMax H3, Wan 2.2, Wav2Vec2, **[ComfyUI_Eclipse](https://github.com/tmode-1960/ComfyUI_Eclipse)** (fork of [r-vage/ComfyUI_Eclipse](https://github.com/r-vage/ComfyUI_Eclipse)), Demucs, `YuE2-Song`, `faster-whisper`, Applio (RVC), FFmpeg, and the integrated community ComfyUI node packs (full list with repository links in the **Models → Nodes** tab).
+* **Core Ecosystem & Backends:** ComfyUI, MiniMax H3, Wan 2.2, Wav2Vec2, Demucs, `YuE2-Song`, `faster-whisper`, Applio (RVC), FFmpeg, and the integrated community ComfyUI node packs (full list with repository links in the **Models → Nodes** tab).
 * **Special Thanks:** **CodexMundi** and **Wotan** for extensive testing, bug reports, and valuable feedback.
 
 ---

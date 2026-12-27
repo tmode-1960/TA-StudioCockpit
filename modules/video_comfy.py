@@ -5106,7 +5106,7 @@ class ComfyClient:
         if not self.check_node_exists("MiniMaxH3ReferenceToVideo"):
             return False, (
                 "Der native Node 'MiniMaxH3ReferenceToVideo' ist in deiner ComfyUI-Installation nicht verfügbar. "
-                "Bitte aktualisiere ComfyUI oder wähle explizit den Legacy-Pfad 'eclipse'."
+                "Bitte aktualisiere ComfyUI."
             )
 
         segments = self.plan_lipsync_segments(dur, max_segment_sec=max_segment_sec)
@@ -5313,7 +5313,7 @@ class ComfyClient:
         progress_callback: Optional[Callable[[int, str], None]] = None,
         cancel_check: Optional[Callable[[], bool]] = None,
     ) -> Tuple[bool, str]:
-        """Executes MiniMax H3 Lipsync (native Ref2V by default, or legacy Eclipse) and saves the finished MP4."""
+        """Executes native MiniMax H3 Reference-to-Video Lipsync and saves the finished MP4."""
         if not self.is_alive():
             return False, "ComfyUI ist nicht erreichbar unter http://127.0.0.1:8188."
 

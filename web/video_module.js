@@ -8559,6 +8559,7 @@ async function renderMorphClip() {
     if (preview) {
       if (hasMaster && preview.getAttribute("src") !== aud.file) {
         preview.src = aud.file;
+        try { preview.load(); } catch (_) {}
       } else if (!hasMaster) {
         preview.removeAttribute("src");
         try { preview.load(); } catch (_) {}

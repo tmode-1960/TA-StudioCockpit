@@ -2,6 +2,13 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.86] – 2026-12-27
+### Fix — Master Audio Preview Preload & Legacy Eclipse Cleanup
+- **VideoMaker Master Audio Preview (`web/index.html`, `web/video_module.js`):**
+  - Added `preload="metadata"` to `#vm_obvpmMasterAudioPreview` and called `preview.load()` after setting `preview.src` in `updateObvpmAudioUi()`, so the `<audio>` player fetches duration metadata and becomes playable immediately instead of staying at `0:00 / 0:00`.
+- **Legacy `ComfyUI_Eclipse` Cleanup (`README.md`, `README.de.md`, `modules/video_comfy.py`):**
+  - Removed the remaining stale `ComfyUI_Eclipse` references from the VideoMaker overview, requirements, and Core Ecosystem & Backends sections of both READMEs, and cleaned up the outdated legacy `'eclipse'` fallback hint/docstring in `modules/video_comfy.py`.
+
 ## [v4.85] – 2026-12-27
 ### Fix — `ComfyUI-MiniMaxH3-Director` Detection & H3 Scene Manager Audio Muxing
 - **Models & Missing-Nodes Detection (`server.py`):**

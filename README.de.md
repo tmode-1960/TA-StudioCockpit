@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v4.85 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.86 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -83,7 +83,7 @@ Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverw
 * **Komplette MiniMax H3 / Wan 2.2 Suite:** Integrierter 7-Tab-ComfyUI-Videoproduktions-Workspace direkt in StudioCockpit:
   * **Storyboard & Director:** Multi-Shot-Sequenzen mit FL2V-Kontinuität (`from_prev`) und integriertem KI-Storyboard-Assistenten.
   * **Quick Clip, Morph & Transform, Long Clip:** Schnelle Einzel-Takes, Frame-zu-Frame-Morphing und längere Multi-Segment-Clips (mit optionalen **BExplains RefPacks** für wiederverwendbare VAE-gecachte Charakter-, Outfit-, Location- und Stil-Referenzen).
-  * **Lipsync & Avatar Studio:** Audiogesteuerte Portrait-Animation (MiniMax H3 + Wav2Vec2 + Eclipse) mit optionaler Demucs-Stimmisolation und Untertiteln.
+  * **Lipsync & Avatar Studio:** Audiogesteuerte Portrait-Animation (MiniMax H3 + Wav2Vec2) mit optionaler Demucs-Stimmisolation und Untertiteln.
   * **Player & FFmpeg Stitcher:** Kombiniere Szenen, wende mitgelieferte Film-LUTs (`.cube`) an, füge automatisch passende Soundscapes hinzu und skaliere Eco-Renders auf 1080p hoch.
   * **Models:** Pre-Flight-Checkpoint-Prüfung, Speicherplatz-Check und fortsetzbarer Multi-Part-Downloader.
 * **Projekt- & Modul-Übergabe:** Speichere/lade komplette Videoprojekte und sende Bilder direkt aus **Image Studio** oder **Gallery** in den VideoMaker.
@@ -166,7 +166,7 @@ Vergleiche den ausgegebenen Hash mit der zugehörigen `.sha256`-Datei beim jewei
 ### Erforderliche externe Backends & ComfyUI Nodes
 * **ComfyUI (`http://127.0.0.1:8188`):** Erforderliches Backend für **Image Studio**, **VideoMaker**, **MusicMaker** und **DiscordGIF** (KI Image-to-GIF; lokale GIF-Bibliothek, Tenor-Suche und Quick-Paste funktionieren eigenständig).
 * **Image Studio Core Nodes ([TA-ComfyUI-Nodes-Pack](https://github.com/tmode-1960/TA-ComfyUI-Nodes-Pack)):** **Erforderlich** für die Bildgenerierung in **Image Studio** (`TA-FLEXMOD-LLM` & `TA-*` Nodes in ComfyUI `custom_nodes`).
-* **Modulspezifische ComfyUI Nodes:** Nur erforderlich, wenn die jeweiligen Module genutzt werden — z. B. MiniMax H3 / Wan 2.2 / VHS / Eclipse (für **VideoMaker**), `SeedVR2` / Background-Removal (für **Upscale & FX** / **BG-Remover**) oder `YuE2` (für **MusicMaker**).
+* **Modulspezifische ComfyUI Nodes:** Nur erforderlich, wenn die jeweiligen Module genutzt werden — z. B. MiniMax H3 / Wan 2.2 / VHS (für **VideoMaker**), `SeedVR2` / Background-Removal (für **Upscale & FX** / **BG-Remover**) oder `YuE2` (für **MusicMaker**).
 
 ### Optionale externe Tools & Backends
 * **FFmpeg (`ffmpeg` / `ffprobe` im `PATH`):** Erforderlich für Video-Stitching, LUT-Grading, GIF-Erstellung und Video-Thumbnails in der Gallery.
@@ -200,6 +200,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v4.86:**
+  * **Fix — Master-Audio-Vorschau-Preload & Bereinigung alter Eclipse-Reste (`web/index.html`, `web/video_module.js`, `modules/video_comfy.py`, `README.md`, `README.de.md`):** Ergänzt `preload="metadata"` an `#vm_obvpmMasterAudioPreview` und ruft `preview.load()` nach dem Setzen von `preview.src` in `updateObvpmAudioUi()` auf, damit der Master-Audio-Player die Dauer direkt lädt statt bei `0:00 / 0:00` stehen zu bleiben. Entfernt die letzten veralteten `ComfyUI_Eclipse`-Verweise aus beiden READMEs sowie den alten `'eclipse'`-Fallback-Hinweis/Docstring in `modules/video_comfy.py`.
+
 * **v4.85:**
   * **Fix — `ComfyUI-MiniMaxH3-Director`-Erkennung & H3-Audio-Muxing (`server.py`, `modules/video_maker.py`):** Korrigiert `handle_plato_keys()`, das fälschlich auf `MiniMaxH3ChunkFeedForward` statt `NGContextConnector` / `NGH3Director` prüfte (sodass die **Modelle**-Seite bei installiertem Pack nicht mehr **Install Node** anzeigt), und gleicht `OPTIONAL_NODE_PACKS` auf `["NGH3Director", "NGContextConnector"]` an. Ergänzt `/uploads/`-Legacy-Unterstützung in `resolve_audio_file()`, erhöht das FFmpeg-Timeout in `mix_audio_to_quick_clip()` von `60s` auf `300s` und loggt Audio-Mux-Fehler sowie nicht aufgelöste `master_audio`-Pfade in den H3-Scene-Manager-Workern statt sie still zu ignorieren.
 
@@ -212,11 +215,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v4.82:**
   * **VideoMaker — Eigener RefPacks-Tab, SVG-Tab-Leiste & Storyboard-Aktionsleiste (`web/index.html`, `web/video_module.js`, `web/style.css`):** Neuer zentraler **RefPacks**-Tab für Erstellung (Hauptbild + optionales Close-up per Drag & Drop, Pack-Name, Auflösung, Überschreiben) und Bibliotheksverwaltung (Nutzungs-Badges + dauerhaftes Löschen); die Inline-Panels in **Storyboard**, **Quick** und **Long** enthalten nur noch Zuweisung, Prompt-Chips und einen `Verwalten`-Sprungbutton. `#vm_tabs` wurde auf monochrome Outline-SVG-Icons mit Kurzlabels (`Storyboard`, `Quick`, `Long`, `Lipsync`, `Morph`, `RefPacks`, `Player`), Hover-Tooltips und automatisches Einklappen in ein themed Dropdown bei schmaler Spalte umgestellt. Die **Timeline-&-Storyboard**-Aktionsleiste nutzt nun gruppierte monochrome SVG-Icon-Buttons (`Speichern`, `Laden`, `Szene`, `Standard`, `Leeren` | `Animatic`, `Export`).
 
+<details>
+<summary>Ältere Releases (v1.21 – v4.81)</summary>
+
 * **v4.81:**
   * **VideoMaker — Prompt-basierte RefPack-Filterung im H3 Scene Manager (`modules/video_comfy.py`, `modules/video_maker.py`, `tests/test_refpack_prompt_filter.py`):** `filter_refpacks_for_prompt()` ergänzt und in `_h3sc_render_draft_worker()` sowie `_h3sc_finalize_worker()` eingebunden, sodass jede Szene nur noch RefPacks erhält, deren `<role N>`-Tag (Groß-/Kleinschreibung egal, inkl. `character`/`subject`- und `video`/`motion`-Aliase) tatsächlich im Prompt vorkommt. Abgesichert durch 5 Unit-Tests.
-
-<details>
-<summary>Ältere Releases (v1.21 – v4.80)</summary>
 
 * **v4.80:**
   * **VideoMaker — H3 Scene Manager standardmäßig aktiv & volle DE/EN-Parität (`web/index.html`, `web/video_module.js`):** Aktiviert die Checkbox **H3 Scene Manager** standardmäßig, sofern noch keine Präferenz gespeichert ist (und OBVPM nicht explizit aktiv ist), bestätigt 457/457 synchrone `I18N`-Keys, übersetzt die Option `Qualität`/`Quality` im Draft-Steps-Menü sowie die verbleibenden 15 fest verdrahteten deutschen Toast-/Statusmeldungen im H3 Scene Manager (`startH3SceneChainDraft`, `generateSceneContinuityPrompt`, `describeSceneReferenceImage`).
@@ -739,7 +742,7 @@ StudioCockpit wird aktiv weiterentwickelt — dein Feedback, deine Workflow-Idee
   * **VideoMaker-H3-Erweiterungen:** **[ComfyUI-MiniMaxH3-Director](https://github.com/seesee75-commits/ComfyUI-MiniMaxH3-Director)**, **[comfyui-obvpm](https://github.com/chanon/comfyui-obvpm) / [comfyui-obvpm-timeline](https://github.com/chanon/comfyui-obvpm-timeline)** und **[ComfyUI-Minimax-H3-Continuation](https://github.com/ttulttul/ComfyUI-Minimax-H3-Continuation)** (MIT).
   * **CEA808 (Prompt Creator):** Inspiration hinter dem **Modular Prompt Builder**, dem regelbasierten Tag-Abhängigkeitssystem (`AND`/`OR`/`NOT`), **AI Block Extraction** und **AI Style Pick**.
 * **Enthaltene Prompt- & Stil-Datensätze:** **[lllyasviel/Fooocus](https://github.com/lllyasviel/Fooocus)** (274 integrierte Stile, GPL-3.0) und **[groloch/stable_diffusion_prompts_instruct](https://huggingface.co/datasets/groloch/stable_diffusion_prompts_instruct)** (400 Community-Prompts, Apache-2.0) — siehe [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
-* **Kern-Ökosystem & Backends:** ComfyUI, MiniMax H3, Wan 2.2, Wav2Vec2, **[ComfyUI_Eclipse](https://github.com/tmode-1960/ComfyUI_Eclipse)** (Fork von [r-vage/ComfyUI_Eclipse](https://github.com/r-vage/ComfyUI_Eclipse)), Demucs, `YuE2-Song`, `faster-whisper`, Applio (RVC), FFmpeg sowie die integrierten Community-ComfyUI-Node-Packs (vollständige Liste mit Repo-Links im Tab **Models → Nodes**).
+* **Kern-Ökosystem & Backends:** ComfyUI, MiniMax H3, Wan 2.2, Wav2Vec2, Demucs, `YuE2-Song`, `faster-whisper`, Applio (RVC), FFmpeg sowie die integrierten Community-ComfyUI-Node-Packs (vollständige Liste mit Repo-Links im Tab **Models → Nodes**).
 * **Besonderer Dank:** **CodexMundi** und **Wotan** für ausführliches Testen, Bugreports und wertvolles Feedback.
 
 ---
