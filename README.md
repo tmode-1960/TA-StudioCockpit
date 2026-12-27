@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v4.80 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.81 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -200,6 +200,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v4.81:**
+  * **VideoMaker — Prompt-Based RefPack Filtering in H3 Scene Manager (`modules/video_comfy.py`, `modules/video_maker.py`, `tests/test_refpack_prompt_filter.py`):** Added `filter_refpacks_for_prompt()` and wired it into both `_h3sc_render_draft_worker()` and `_h3sc_finalize_worker()` so each scene only receives RefPacks whose `<role N>` tag (case-insensitive, incl. `character`/`subject` and `video`/`motion` aliases) actually appears in its prompt. Covered by 5 unit tests.
+
 * **v4.80:**
   * **VideoMaker — H3 Scene Manager Default On & Full DE/EN Parity (`web/index.html`, `web/video_module.js`):** Enabled the **H3 Scene Manager** checkbox by default when no preference is stored (and OBVPM is not explicitly active), verified 457/457 `I18N` key parity, localized the `Quality`/`Qualität` draft step option, and translated the remaining 15 hardcoded German toast/status messages in H3 Scene Manager (`startH3SceneChainDraft`, `generateSceneContinuityPrompt`, `describeSceneReferenceImage`).
 
@@ -214,11 +217,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v4.77:**
   * **VideoMaker — Clearer Master Audio Label, Help & DE/EN Parity (`web/index.html`, `web/video_module.js`):** Renamed the Master Audio checkbox to **„Set original audio as final track after rendering (replaces scene audio)“** / **„Nach dem Rendern Original-Audio als Filmton setzen (ersetzt Szenen-Ton)“** with clear tooltips, added a collapsible **`?` Master Audio help box** (`sbHelpMasterAudioHtml`), refreshed Storyboard/OBVPM/RefPacks help texts, added the missing `resFormatHelpTitle` / `resFormatHelpHtml` keys, localized all remaining hardcoded tooltips/labels in the sidebar, Master Audio card, H3 Scene Manager, and OBVPM bar, and synced `applyObvpmI18n()` + Plato's Key defaults into `applyI18n()`.
 
+<details>
+<summary>Older releases (v1.21 – v4.76)</summary>
+
 * **v4.76:**
   * **VideoMaker — Portable H3 Scene Manager Metadata & Auto-Discovery (`modules/video_maker.py`, `web/video_module.js`):** Mirrored `project_config.json` to `<Project Folder>\` and `scene_XXX.meta.json` to `<Project Folder>\latents\` (with automatic backfill for existing projects and path relocation if a folder is moved). `GET /api/video/h3_scenes/list` and `POST /api/video/h3_scenes/pick_folder` now automatically discover and import H3 scene chain projects from a selected `Project Folder` or loaded `.tav.json` file, and switching projects keeps `Project Folder` in sync.
-
-<details>
-<summary>Older releases (v1.21 – v4.75)</summary>
 
 * **v4.75:**
   * **VideoMaker — Native MiniMax H3 Lipsync & Backend Selector (`modules/video_comfy.py`, `modules/video_maker.py`, `web/video_module.js`, `web/index.html`, `tests/test_lipsync_compat.py`):** Added `build_native_lipsync_workflow()` with `auto` / `native` / `eclipse` backend selection alongside SRT subtitle rendering and expanded compatibility tests.

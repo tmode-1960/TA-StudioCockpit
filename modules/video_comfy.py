@@ -700,6 +700,56 @@ def format_comfy_execution_error(msgs: Any) -> str:
     return f"ComfyUI Fehler bei der Generierung: {msgs}"
 
 
+def filter_refpacks_for_prompt(refpacks: Optional[List[dict]], prompt: str) -> List[dict]:
+    """Returns only the RefPacks whose <role N> tag actually appears in prompt (case-insensitive).
+
+    Role indices are 1-based per role in list order (matching RefPack numbering in the UI:
+    e.g. first item -> <item 1>, second item -> <item 2>, first character -> <character 1>).
+    """
+    if not refpacks or not isinstance(refpacks, list):
+        return []
+    text = str(prompt or "")
+    if not text.strip():
+        return []
+
+    role_aliases = {
+        "character": ("character", "subject"),
+        "subject": ("subject", "character"),
+        "video": ("video", "motion"),
+        "motion": ("motion", "video"),
+    }
+    role_counts: dict = {}
+    matched: List[dict] = []
+    for item in refpacks:
+        if isinstance(item, str):
+            fname = item.strip()
+            role = "character"
+            entry = {"filename": fname, "role": role}
+        elif isinstance(item, dict):
+            fname = str(item.get("filename") or "").strip()
+            role = str(item.get("role") or "character").lower().strip()
+            entry = item
+        else:
+            continue
+        if not fname:
+            continue
+        if role in ("character", "subject"):
+            bucket = "character"
+        elif role in ("video", "motion"):
+            bucket = "video"
+        else:
+            bucket = role
+        idx = role_counts.get(bucket, 0) + 1
+        role_counts[bucket] = idx
+
+        names = role_aliases.get(role, (role,))
+        alt = "|".join(re.escape(n) for n in names)
+        pattern = rf"<\s*(?:{alt})\s*{idx}\s*>"
+        if re.search(pattern, text, flags=re.IGNORECASE):
+            matched.append(entry)
+    return matched
+
+
 class ComfyClient:
     def __init__(
         self,

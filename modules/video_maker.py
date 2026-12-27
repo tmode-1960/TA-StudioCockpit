@@ -7709,6 +7709,11 @@ def _h3sc_render_draft_worker(
                 active_job["progress_pct"] = max(1, min(98, overall))
                 active_job["stage"] = f"[{_pos + 1}/{total} · Szene #{_idx}] {msg}"
 
+            from .video_comfy import filter_refpacks_for_prompt as _filter_refpacks_for_prompt
+            scene_refpacks = _filter_refpacks_for_prompt(refpacks, prompt)
+            if len(scene_refpacks) != len(refpacks or []):
+                print(f"[H3SC] RefPacks Szene #{idx}: {len(scene_refpacks)}/{len(refpacks or [])} aktiv (nur im Prompt referenzierte).")
+
             ok, res = comfy.render_h3_scene_draft(
                 project_id=project_id,
                 scene_index=idx,
@@ -7728,7 +7733,7 @@ def _h3sc_render_draft_worker(
                 last_frame_path=last_frame,
                 turbo=turbo,
                 turbo_mode=turbo_mode,
-                refpacks=refpacks,
+                refpacks=scene_refpacks,
                 h3_chunk_ffn=h3_chunk_ffn,
                 h3_fused_mod=h3_fused_mod,
                 plato_key=plato_key,
@@ -7782,7 +7787,7 @@ def _h3sc_render_draft_worker(
                 "first_frame": first_frame or "",
                 "last_frame": last_frame or "",
                 "plato_key": plato_key,
-                "refpacks": refpacks or [],
+                "refpacks": scene_refpacks,
                 "from_prev": continue_from_prev,
                 "overlap_frames": overlap_frames if continue_from_prev else 0,
                 "trim_prefix_frames": int(timing.get("trim_prefix_frames") or 0),
@@ -8000,7 +8005,10 @@ def _h3sc_finalize_worker(
                 turbo_mode=str(meta.get("turbo_mode") or ""),
                 extra_lora=str(meta.get("extra_lora") or "") or None,
                 extra_lora_strength=float(meta.get("extra_lora_strength") if meta.get("extra_lora_strength") is not None else 0.85),
-                refpacks=(refpacks if refpacks else (meta.get("refpacks") or None)),
+                refpacks=__import__("modules.video_comfy", fromlist=["filter_refpacks_for_prompt"]).filter_refpacks_for_prompt(
+                    refpacks if refpacks else (meta.get("refpacks") or []),
+                    str(meta.get("prompt") or ""),
+                ) or None,
                 plato_key=plato_key or str(meta.get("plato_key") or ""),
                 image_mode=str(meta.get("image_mode") or "first_frame"),
                 crf=crf,

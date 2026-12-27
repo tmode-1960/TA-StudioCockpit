@@ -2,6 +2,13 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.81] – 2026-12-27
+### VideoMaker — Prompt-Based RefPack Filtering in H3 Scene Manager
+- **Per-Scene RefPack Filtering (`modules/video_comfy.py`, `modules/video_maker.py`, `tests/test_refpack_prompt_filter.py`):**
+  - Added `filter_refpacks_for_prompt()` to pass only RefPacks whose `<role N>` tag (case-insensitive, 1-based per role with `character`/`subject` and `video`/`motion` aliases) actually appears in the scene prompt.
+  - Wired filtering into both `_h3sc_render_draft_worker()` (including saved draft metadata and active-count logging) and `_h3sc_finalize_worker()`, preventing unused RefPacks from leaking into unrelated scenes.
+  - Added 5 unit tests in `tests/test_refpack_prompt_filter.py`.
+
 ## [v4.80] – 2026-12-27
 ### VideoMaker — H3 Scene Manager Enabled by Default & Full DE/EN Bilingual Parity
 - **H3 Scene Manager Default On (`web/index.html`, `web/video_module.js`):**
