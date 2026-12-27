@@ -2,6 +2,16 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.85] – 2026-12-27
+### Fix — `ComfyUI-MiniMaxH3-Director` Detection & H3 Scene Manager Audio Muxing
+- **Models & Missing-Nodes Detection (`server.py`):**
+  - Fixed `handle_plato_keys()` checking the wrong node (`MiniMaxH3ChunkFeedForward`) for `h3_director_installed`; it now checks `NGContextConnector` (with `NGH3Director` fallback) so the **Models** view shows `✓ Installed` instead of falsely displaying **Install Node**.
+  - Aligned `OPTIONAL_NODE_PACKS` for `ComfyUI-MiniMaxH3-Director` to check `["NGH3Director", "NGContextConnector"]` (matching `video_comfy.py`, since `MiniMaxH3RetakeStitchCS` is optional and not required across all versions/forks).
+- **H3 Scene Manager Audio Muxing Reliability (`modules/video_maker.py`):**
+  - Added legacy `/uploads/` prefix handling to `resolve_audio_file()` (matching `resolve_image_file()`).
+  - Increased FFmpeg timeout in `mix_audio_to_quick_clip()` from `60s` to `300s` for longer stitched films and slower/network project folders.
+  - Checked and logged `(ok_mix, mix_msg)` return values in `_h3sc_render_draft_worker()` and `_h3sc_finalize_worker()` (and logged unresolved `master_audio` references) instead of silently discarding errors.
+
 ## [v4.84] – 2026-12-27
 ### Fix — HTTP Range Support for Uploaded Audio/Media (`/api/video/uploads/`)
 - **VideoMaker Uploads Endpoint (`modules/video_maker.py`):**

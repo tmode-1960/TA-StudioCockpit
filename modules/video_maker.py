@@ -3538,15 +3538,16 @@ def resolve_image_file(img_ref: Optional[str]) -> Optional[str]:
 
 
 def resolve_audio_file(audio_ref: Optional[str]) -> Optional[str]:
-    """Resolves a web URL like /uploads/song.mp3 or allowed local path to absolute file path."""
+    """Resolves a web URL like /api/video/uploads/song.mp3 or /uploads/song.mp3 or allowed local path to absolute file path."""
     if not audio_ref:
         return None
-    if audio_ref.startswith("/api/video/uploads/"):
-        rel = urllib.parse.unquote(audio_ref[len("/api/video/uploads/"):]).lstrip("/\\")
-        for cand_dir in _get_upload_search_dirs():
-            p = os.path.abspath(os.path.join(cand_dir, rel))
-            if _is_path_within(cand_dir, p) and os.path.isfile(p):
-                return os.path.realpath(p)
+    for prefix in ("/api/video/uploads/", "/uploads/"):
+        if audio_ref.startswith(prefix):
+            rel = urllib.parse.unquote(audio_ref[len(prefix):]).lstrip("/\\")
+            for cand_dir in _get_upload_search_dirs():
+                p = os.path.abspath(os.path.join(cand_dir, rel))
+                if _is_path_within(cand_dir, p) and os.path.isfile(p):
+                    return os.path.realpath(p)
     if os.path.isfile(audio_ref):
         abs_p = os.path.realpath(os.path.abspath(audio_ref))
         if any(_is_path_within(base, abs_p) for base in _get_allowed_media_dirs()):
@@ -3972,7 +3973,7 @@ def mix_audio_to_quick_clip(
             "-shortest",
             os.path.abspath(temp_out),
         ]
-        res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=60, creationflags=NO_WINDOW_FLAG)
+        res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=300, creationflags=NO_WINDOW_FLAG)
         if res.returncode == 0 and os.path.isfile(temp_out) and os.path.getsize(temp_out) > 0:
             shutil.move(temp_out, os.path.abspath(output_path))
             return True, output_path
@@ -7789,13 +7790,15 @@ def _h3sc_render_draft_worker(
             if os.path.isfile(preview_path):
                 if scene_audio_path and os.path.isfile(scene_audio_path):
                     try:
-                        mix_audio_to_quick_clip(
+                        ok_mix, mix_msg = mix_audio_to_quick_clip(
                             video_path=preview_path,
                             audio_path=scene_audio_path,
                             output_path=preview_path,
                             start_time=0.0,
                             volume=1.0,
                         )
+                        if not ok_mix:
+                            print(f"[H3SC] Draft audio mux failed scene #{idx}: {mix_msg}")
                     except Exception as ex_mix:
                         print(f"[H3SC] Draft audio mux warning scene #{idx}: {ex_mix}")
                 prev_preview_path = preview_path
@@ -7804,13 +7807,15 @@ def _h3sc_render_draft_worker(
                 if _h3sc_trim_clip_exact(preview_path, trimmed_path, trim_start_sec, duration):
                     if trim_start_sec > 0.0 and scene_audio_path and os.path.isfile(scene_audio_path):
                         try:
-                            mix_audio_to_quick_clip(
+                            ok_tmix, tmix_msg = mix_audio_to_quick_clip(
                                 video_path=trimmed_path,
                                 audio_path=scene_audio_path,
                                 output_path=trimmed_path,
                                 start_time=0.0,
                                 volume=1.0,
                             )
+                            if not ok_tmix:
+                                print(f"[H3SC] Trimmed draft audio mux failed scene #{idx}: {tmix_msg}")
                         except Exception as ex_tmix:
                             print(f"[H3SC] Trimmed draft audio mux warning scene #{idx}: {ex_tmix}")
                     preview_paths.append(trimmed_path)
@@ -7845,13 +7850,17 @@ def _h3sc_render_draft_worker(
                     if master_audio:
                         resolved_aud = resolve_audio_file(master_audio)
                         if resolved_aud and os.path.isfile(resolved_aud):
-                            mix_audio_to_quick_clip(
+                            ok_smix, smix_msg = mix_audio_to_quick_clip(
                                 video_path=stitch_path,
                                 audio_path=resolved_aud,
                                 output_path=stitch_path,
                                 start_time=master_audio_start,
                                 volume=1.0,
                             )
+                            if not ok_smix:
+                                print(f"[H3SC] Draft chain master audio mux failed: {smix_msg}")
+                        else:
+                            print(f"[H3SC] Draft chain master audio not resolved: {master_audio}")
                     final_out_url = (
                         f"/api/video/h3_scenes/file?project={urllib.parse.quote(_sanitize_h3sc_id(project_id))}&kind=draft&name={urllib.parse.quote(stitch_name)}"
                         if use_custom_url
@@ -8036,13 +8045,15 @@ def _h3sc_finalize_worker(
                     fin_aud_slice = str(meta.get("audio_slice_path") or "").strip()
                     if trim_start_fin > 0.0 and fin_aud_slice and os.path.isfile(fin_aud_slice):
                         try:
-                            mix_audio_to_quick_clip(
+                            ok_fmix, fmix_msg = mix_audio_to_quick_clip(
                                 video_path=trimmed_fin,
                                 audio_path=fin_aud_slice,
                                 output_path=trimmed_fin,
                                 start_time=0.0,
                                 volume=1.0,
                             )
+                            if not ok_fmix:
+                                print(f"[H3SC] Trimmed final audio mux failed scene #{idx}: {fmix_msg}")
                         except Exception as ex_fmix:
                             print(f"[H3SC] Trimmed final audio mux warning scene #{idx}: {ex_fmix}")
                     final_paths.append(trimmed_fin)
@@ -8073,13 +8084,17 @@ def _h3sc_finalize_worker(
                     if master_audio:
                         resolved_aud = resolve_audio_file(master_audio)
                         if resolved_aud and os.path.isfile(resolved_aud):
-                            mix_audio_to_quick_clip(
+                            ok_fcmix, fcmix_msg = mix_audio_to_quick_clip(
                                 video_path=stitch_path,
                                 audio_path=resolved_aud,
                                 output_path=stitch_path,
                                 start_time=master_audio_start,
                                 volume=1.0,
                             )
+                            if not ok_fcmix:
+                                print(f"[H3SC] Final chain master audio mux failed: {fcmix_msg}")
+                        else:
+                            print(f"[H3SC] Final chain master audio not resolved: {master_audio}")
                     st_mt = int(os.path.getmtime(stitch_path))
                     final_out_url = (
                         f"/api/video/h3_scenes/file?project={urllib.parse.quote(_sanitize_h3sc_id(project_id))}&kind=final&name={urllib.parse.quote(stitch_name)}&v={st_mt}"

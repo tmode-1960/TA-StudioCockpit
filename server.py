@@ -43,7 +43,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, image_edit_presets, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "4.84"
+APP_VERSION = "4.85"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -642,7 +642,7 @@ OPTIONAL_NODE_PACKS = [
         "feature_en": "Video · Lipsync / Director",
         "description_de": "Optional für MiniMax H3 Lipsync, Director (NGH3Director / NGContextConnector) & RetakeStitch",
         "description_en": "Optional for MiniMax H3 Lipsync, Director (NGH3Director / NGContextConnector) & RetakeStitch",
-        "nodes": ["NGH3Director", "NGContextConnector", "NGProjectRender", "MiniMaxH3RetakeStitchCS"],
+        "nodes": ["NGH3Director", "NGContextConnector"],
     },
     {
         "id": "ComfyUI-PlatoKeys",
@@ -3077,9 +3077,11 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
             pass
 
         try:
-            h3_dir_info = self._fetch_comfy_json(f"{comfy_url}/api/object_info/MiniMaxH3ChunkFeedForward", timeout=2.5)
-            if isinstance(h3_dir_info, dict) and "MiniMaxH3ChunkFeedForward" in h3_dir_info:
-                h3_director_installed = True
+            for _dir_node in ("NGContextConnector", "NGH3Director"):
+                h3_dir_info = self._fetch_comfy_json(f"{comfy_url}/api/object_info/{_dir_node}", timeout=2.5)
+                if isinstance(h3_dir_info, dict) and _dir_node in h3_dir_info:
+                    h3_director_installed = True
+                    break
         except Exception:
             pass
 

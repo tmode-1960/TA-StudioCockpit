@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v4.84 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.85 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -200,6 +200,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v4.85:**
+  * **Fix — `ComfyUI-MiniMaxH3-Director` Detection & H3 Audio Muxing (`server.py`, `modules/video_maker.py`):** Fixed `handle_plato_keys()` checking `MiniMaxH3ChunkFeedForward` instead of `NGContextConnector` / `NGH3Director` (so the **Models** view no longer shows **Install Node** when already installed) and aligned `OPTIONAL_NODE_PACKS` to `["NGH3Director", "NGContextConnector"]`. Added legacy `/uploads/` support to `resolve_audio_file()`, raised the `mix_audio_to_quick_clip()` FFmpeg timeout from `60s` to `300s`, and logged audio mux failures/unresolved `master_audio` paths in H3 Scene Manager workers instead of silently ignoring them.
+
 * **v4.84:**
   * **Fix — HTTP Range Support for Uploaded Audio/Media (`modules/video_maker.py`):** Switched `/api/video/uploads/` to `_serve_file_with_range()` (adding `Accept-Ranges: bytes` and `206 Partial Content` responses) and added `.flac`, `.ogg`, and `.m4a` MIME types so `<audio>` players like Master Audio load duration, seek, and play properly in Chromium/WebView2 instead of staying greyed out at `0:00 / 0:00`.
 
@@ -212,11 +215,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v4.81:**
   * **VideoMaker — Prompt-Based RefPack Filtering in H3 Scene Manager (`modules/video_comfy.py`, `modules/video_maker.py`, `tests/test_refpack_prompt_filter.py`):** Added `filter_refpacks_for_prompt()` and wired it into both `_h3sc_render_draft_worker()` and `_h3sc_finalize_worker()` so each scene only receives RefPacks whose `<role N>` tag (case-insensitive, incl. `character`/`subject` and `video`/`motion` aliases) actually appears in its prompt. Covered by 5 unit tests.
 
+<details>
+<summary>Older releases (v1.21 – v4.80)</summary>
+
 * **v4.80:**
   * **VideoMaker — H3 Scene Manager Default On & Full DE/EN Parity (`web/index.html`, `web/video_module.js`):** Enabled the **H3 Scene Manager** checkbox by default when no preference is stored (and OBVPM is not explicitly active), verified 457/457 `I18N` key parity, localized the `Quality`/`Qualität` draft step option, and translated the remaining 15 hardcoded German toast/status messages in H3 Scene Manager (`startH3SceneChainDraft`, `generateSceneContinuityPrompt`, `describeSceneReferenceImage`).
-
-<details>
-<summary>Older releases (v1.21 – v4.79)</summary>
 
 * **v4.79:**
   * **VideoMaker — H3 Two-Pass, Scene Delete & RefPack Close-Up Encode (`modules/video_comfy.py`, `modules/video_maker.py`, `web/video_module.js`, `web/index.html`, `tests/test_h3_twopass.py`, `tests/test_refpacks_encode.py`):** Added H3 Two-Pass PDD fallback, `17k + 5` grid snap, bulk approve, finalize chain rebuild, `POST /api/video/h3_scenes/delete_scene`, default RefPack `reference_megapixels = 1.0`, optional close-up image encoding via separate `BExplainsH3EncodeImages` sockets, and themed textarea styling.
