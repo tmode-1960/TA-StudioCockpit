@@ -448,6 +448,80 @@ class TestSceneContinuationStoreAndAIHelpers(unittest.TestCase):
         self.assertEqual(wf["sc_concat_locked_av"]["class_type"], "LTXVConcatAVLatent")
         self.assertEqual(wf["9"]["inputs"]["latent_image"], ["sc_concat_locked_av", 0])
 
+    def test_scene_preview_prefers_draft_when_final_is_stale(self):
+        js_path = os.path.join(
+            os.path.dirname(os.path.dirname(__file__)),
+            "web",
+            "video_module.js",
+        )
+        with open(js_path, "r", encoding="utf-8") as f:
+            js_src = f.read()
+        self.assertIn('const isFinalCurrent = !!(m?.final_url && m?.status === "finalized");', js_src)
+        self.assertIn("const primaryUrl = isFinalCurrent ? m.final_url : (m?.preview_url || m?.final_url || \"\");", js_src)
+        self.assertIn("resolveScenePreview(forcedScene)", js_src)
+        self.assertIn("resolveScenePreview(firstAvail)", js_src)
+        self.assertNotIn("const fUrl = forcedScene.final_url || forcedScene.preview_url;", js_src)
+
+        py_path = os.path.join(
+            os.path.dirname(os.path.dirname(__file__)),
+            "modules",
+            "video_maker.py",
+        )
+        with open(py_path, "r", encoding="utf-8") as f:
+            py_src = f.read()
+        self.assertIn('"final_take_id": int(meta.get("active_take") or 0),', py_src)
+
+    def test_delete_scene_removes_files_and_respects_approval(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            h3_root = os.path.join(tmp, "h3_scene_chains")
+            out_dir = os.path.join(tmp, "output")
+            os.makedirs(h3_root, exist_ok=True)
+            os.makedirs(out_dir, exist_ok=True)
+            with (
+                patch.object(video_maker, "_h3sc_root", return_value=h3_root),
+                patch.object(video_maker, "get_output_dir", return_value=out_dir),
+            ):
+                proj = "del_test"
+                p_dir = video_maker._h3sc_project_dir(proj, create=True)
+                lat1 = os.path.join(p_dir, "scene_001.pass1.latent")
+                prev1 = os.path.join(out_dir, "scene_001_draft.mp4")
+                trim1 = os.path.join(p_dir, "scene_001.draft_trimmed.mp4")
+                chain_name = video_maker.sanitize_video_title(f"{proj}_draft_chain", default_prefix="h3sc_draft_chain")
+                chain_path = os.path.join(out_dir, chain_name)
+                for fp in (lat1, prev1, trim1, chain_path):
+                    with open(fp, "wb") as f:
+                        f.write(b"x")
+                video_maker._save_h3sc_scene_meta(
+                    proj,
+                    1,
+                    {
+                        "scene_index": 1,
+                        "pass1_latent": lat1,
+                        "preview_file": os.path.basename(prev1),
+                        "active_take": 1,
+                        "takes": [{"take_id": 1, "pass1_latent": lat1, "preview_file": os.path.basename(prev1)}],
+                        "approved": True,
+                    },
+                )
+                ok_app, err_app = video_maker._h3sc_delete_scene(proj, 1)
+                self.assertFalse(ok_app)
+                self.assertIn("SCENE_APPROVED", str(err_app))
+                self.assertTrue(os.path.isfile(lat1))
+
+                video_maker._save_h3sc_scene_meta(proj, 1, {"approved": False})
+                ok_del, res = video_maker._h3sc_delete_scene(proj, 1)
+                self.assertTrue(ok_del)
+                self.assertEqual(res["deleted_scene"], 1)
+                self.assertEqual(res["remaining_scenes"], 0)
+                self.assertFalse(os.path.isfile(lat1))
+                self.assertFalse(os.path.isfile(prev1))
+                self.assertFalse(os.path.isfile(trim1))
+                self.assertFalse(os.path.isfile(chain_path))
+                self.assertIsNone(video_maker._load_h3sc_scene_meta(proj, 1))
+
+                ok_missing, _ = video_maker._h3sc_delete_scene(proj, 99)
+                self.assertFalse(ok_missing)
+
 
 if __name__ == "__main__":
     unittest.main()

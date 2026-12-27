@@ -293,7 +293,7 @@ def _free_comfy_vram(comfy_url: str) -> None:
     try:
         payload = json.dumps({"unload_models": True, "free_memory": True}).encode("utf-8")
         req = urllib.request.Request(
-            f"{base}/free",
+            f"{base}/api/free",
             data=payload,
             method="POST",
             headers={

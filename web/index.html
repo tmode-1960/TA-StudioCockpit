@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>thomo.ART StudioCockpit v4.78 (FLEXMOD Edition)</title>
+  <title>thomo.ART StudioCockpit v4.89 (FLEXMOD Edition)</title>
   <link rel="icon" type="image/png" href="/logo.png?v=1.45">
   <link rel="icon" href="/favicon.ico?v=1.45">
   <script>
@@ -1905,6 +1905,14 @@
                 <option value="1080p">1080p (1920×1080) FFmpeg</option>
               </select>
             </label>
+            <label style="display:flex; align-items:center; gap:4px; font-size:11px; color:var(--mute); white-space:nowrap;">
+              <span id="vm_h3ScFinalizeScopeLabel" style="white-space:nowrap;">Szenen:</span>
+              <select id="vm_h3ScFinalizeScope" style="padding:3px 6px; font-size:11px; border-radius:5px; background:var(--bg); border:1px solid var(--line); color:var(--text);">
+                <option value="approved" selected>Freigegebene (✅)</option>
+                <option value="selected">Aktive Szene</option>
+                <option value="all">Alle Drafts</option>
+              </select>
+            </label>
             <button type="button" class="primary" id="vm_btnH3ScFinalize" onclick="startH3SceneChainFinalize()" style="padding:5px 12px; font-size:11.5px; background:var(--accent2); color:#111;">✨ Pass 2: Finalize (Latent Upscale)</button>
           </div>
 
@@ -1920,7 +1928,19 @@
               </div>
               <video id="vm_h3ScInlineVideo" controls controlsList="nofullscreen" loop playsinline preload="metadata" style="display:block; width:100%; aspect-ratio:16/9; max-height:220px; background:#000;"></video>
             </div>
-            <div id="vm_h3ScListBox" style="flex:1 1 380px; min-width:0; font-size:11px; color:var(--mute); height:256px; min-height:110px; max-height:900px; overflow-y:auto; resize:vertical; padding-bottom:10px;"></div>
+            <div style="flex:1 1 380px; min-width:0; display:flex; flex-direction:column; gap:5px;">
+              <div id="vm_h3ScApproveBar" style="display:none; align-items:center; justify-content:flex-end; gap:6px; flex-wrap:wrap; padding:2px 2px 0 2px;">
+                <span id="vm_h3ScApproveBarLabel" style="font-size:10.5px; color:var(--mute);">Freigabe:</span>
+                <button type="button" class="btn-mini" id="vm_btnH3ScApproveAll" style="padding:2px 8px; font-size:10.5px;" onclick="setH3ScenesApprovedBulk('all')">Alle</button>
+                <button type="button" class="btn-mini" id="vm_btnH3ScApproveNone" style="padding:2px 8px; font-size:10.5px;" onclick="setH3ScenesApprovedBulk('none')">Keine</button>
+                <span style="font-size:10.5px; color:var(--mute); display:inline-flex; align-items:center; gap:4px; margin-left:4px;">
+                  <span id="vm_h3ScApproveFromLabel">Von</span> <input type="number" id="vm_h3ScApproveFrom" value="1" min="1" step="1" style="width:44px; padding:2px 4px; font-size:10.5px; border-radius:4px; background:var(--bg); border:1px solid var(--line); color:var(--text);">
+                  <span id="vm_h3ScApproveToLabel">bis</span> <input type="number" id="vm_h3ScApproveTo" value="3" min="1" step="1" style="width:44px; padding:2px 4px; font-size:10.5px; border-radius:4px; background:var(--bg); border:1px solid var(--line); color:var(--text);">
+                  <button type="button" class="btn-mini" id="vm_btnH3ScApproveApply" style="padding:2px 8px; font-size:10.5px; border-color:var(--accent); color:var(--accent);" onclick="applyH3SceneApproveRange()">Übernehmen</button>
+                </span>
+              </div>
+              <div id="vm_h3ScListBox" style="width:100%; min-width:0; font-size:11px; color:var(--mute); height:256px; min-height:110px; max-height:900px; overflow-y:auto; resize:vertical; padding-bottom:10px;"></div>
+            </div>
           </div>
 
           <div id="vm_h3ScLightbox" onclick="if(event.target===this){closeH3SceneLightbox();}" style="display:none; position:fixed; inset:0; z-index:9999; background:rgba(0,0,0,0.88); backdrop-filter:blur(6px); align-items:center; justify-content:center; padding:24px;">
@@ -2809,26 +2829,7 @@
           </div>
         </div>
 
-        <div id="vm_lipsyncBackendRow" class="field" style="display:none; margin-top:10px; background:var(--panel2); border:1px solid var(--line); border-radius:8px; padding:8px 12px;">
-          <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
-            <span style="font-size:12px; font-weight:600;" data-video-i18n="lipsyncBackendLabel">Lipsync-Backend:</span>
-            <select id="vm_selLipsyncBackend" style="padding:4px 8px; font-size:12px; border-radius:6px; min-width:220px;">
-              <option value="native" data-video-i18n="lipsyncBackendNative">Native (MiniMax H3 – Standard)</option>
-              <option value="eclipse" data-video-i18n="lipsyncBackendEclipse">ComfyUI_Eclipse (Legacy)</option>
-            </select>
-          </div>
-          <span id="vm_lipsyncBackendHint" style="display:none; font-size:11px; color:var(--mute); margin-top:4px;"></span>
-        </div>
-
         <div class="lipsync-options-bar">
-          <label class="check" id="vm_lblLipsyncAlignPauses" style="display:none;">
-            <input type="checkbox" id="vm_chkLipsyncAlignPauses" checked>
-            <span data-video-i18n="lipsyncAlignPausesLabel"></span>
-          </label>
-          <label class="check" id="vm_lblLipsyncDemucs" style="display:none;">
-            <input type="checkbox" id="vm_chkLipsyncDemucs">
-            <span data-video-i18n="lipsyncDemucsLabel"></span>
-          </label>
           <label class="check">
             <input type="checkbox" id="vm_chkLipsyncCaptions">
             <span data-video-i18n="lipsyncCaptionsLabel"></span>
@@ -5111,7 +5112,7 @@
   <!-- Toast Notification Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="/app.js?v=4.78"></script>
+  <script src="/app.js?v=4.89"></script>
   <script src="/gif_module.js?v=0.79"></script>
   <script src="/gallery_module.js?v=6"></script>
   <script src="/video_module.js?v=4.97"></script>

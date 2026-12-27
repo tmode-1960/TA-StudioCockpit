@@ -54,61 +54,61 @@ class ComfyClient:
 
     def is_alive(self) -> bool:
         try:
-            self._request("/system_stats", timeout=3)
+            self._request("/api/system_stats", timeout=3)
             return True
         except ComfyError:
             return False
 
     def system_stats(self) -> dict:
-        return self._request("/system_stats", timeout=5)
+        return self._request("/api/system_stats", timeout=5)
 
     # -------------------------------------------------------- Plenio Song API
 
     def has_plenio_api(self) -> bool:
         try:
-            res = self._request("/plenio/api/v1/templates", timeout=3)
+            res = self._request("/api/plenio/api/v1/templates", timeout=3)
             return isinstance(res, (list, dict))
         except ComfyError:
             return False
 
     def plenio_info(self) -> dict:
-        return self._request("/plenio/api/v1", timeout=5)
+        return self._request("/api/plenio/api/v1", timeout=5)
 
     def plenio_templates(self) -> list[dict] | dict:
-        return self._request("/plenio/api/v1/templates", timeout=10)
+        return self._request("/api/plenio/api/v1/templates", timeout=10)
 
     def plenio_create_job(self, job_data: dict) -> dict:
-        return self._request("/plenio/api/v1/jobs", data=job_data, timeout=30)
+        return self._request("/api/plenio/api/v1/jobs", data=job_data, timeout=30)
 
     def plenio_get_job(self, job_id: str) -> dict:
-        return self._request("/plenio/api/v1/jobs/" + urllib.parse.quote(str(job_id)), timeout=15)
+        return self._request("/api/plenio/api/v1/jobs/" + urllib.parse.quote(str(job_id)), timeout=15)
 
     def plenio_cancel_job(self, job_id: str) -> None:
         try:
-            self._request("/plenio/api/v1/jobs/" + urllib.parse.quote(str(job_id)), method="DELETE", timeout=10)
+            self._request("/api/plenio/api/v1/jobs/" + urllib.parse.quote(str(job_id)), method="DELETE", timeout=10)
         except Exception:
             pass
 
     def plenio_from_record(self, record: dict) -> dict:
-        return self._request("/plenio/api/v1/from-record", data=record, timeout=15)
+        return self._request("/api/plenio/api/v1/from-record", data=record, timeout=15)
 
     def plenio_models(self) -> dict | None:
         try:
-            res = self._request("/plenio/api/v1/models", timeout=5)
+            res = self._request("/api/plenio/api/v1/models", timeout=5)
             return res if isinstance(res, dict) else None
         except ComfyError:
             return None
 
     def plenio_v2_info(self) -> dict | None:
         try:
-            res = self._request("/plenio/api/v2", timeout=3)
+            res = self._request("/api/plenio/api/v2", timeout=3)
             return res if isinstance(res, dict) else None
         except ComfyError:
             return None
 
     def plenio_presets(self) -> list[dict] | None:
         try:
-            res = self._request("/plenio/api/v2/presets", timeout=5)
+            res = self._request("/api/plenio/api/v2/presets", timeout=5)
             if isinstance(res, dict) and isinstance(res.get("presets"), list):
                 return res["presets"]
             return None
@@ -116,7 +116,7 @@ class ComfyClient:
             return None
 
     def plenio_v2_upload(self, filename: str, data: bytes) -> dict:
-        url = self.base_url + "/plenio/api/v2/uploads?name=" + urllib.parse.quote(filename)
+        url = self.base_url + "/api/plenio/api/v2/uploads?name=" + urllib.parse.quote(filename)
         req = urllib.request.Request(
             url, data=data, headers={"Content-Type": "application/octet-stream"}, method="POST"
         )
@@ -130,13 +130,13 @@ class ComfyClient:
             raise ComfyError(self._tr(f"ComfyUI unreachable: {err}", f"ComfyUI nicht erreichbar: {err}")) from err
 
     def plenio_v2_create_job(self, job_data: dict) -> dict:
-        return self._request("/plenio/api/v2/jobs", data=job_data, timeout=30)
+        return self._request("/api/plenio/api/v2/jobs", data=job_data, timeout=30)
 
     def plenio_v2_get_job(self, job_id: str) -> dict:
-        return self._request("/plenio/api/v2/jobs/" + urllib.parse.quote(str(job_id)), timeout=15)
+        return self._request("/api/plenio/api/v2/jobs/" + urllib.parse.quote(str(job_id)), timeout=15)
 
     def upload_input_file(self, filename: str, data: bytes) -> str:
-        """Uploads a file into ComfyUI's input/ folder via /upload/image and returns its registered name."""
+        """Uploads a file into ComfyUI's input/ folder via /api/upload/image and returns its registered name."""
         boundary = "----StudioCockpitBoundary" + uuid.uuid4().hex
         safe_name = os.path.basename(filename) or "input.bin"
         body = (
@@ -145,7 +145,7 @@ class ComfyClient:
             f"Content-Type: application/octet-stream\r\n\r\n"
         ).encode("utf-8") + data + f"\r\n--{boundary}--\r\n".encode("utf-8")
         req = urllib.request.Request(
-            self.base_url + "/upload/image",
+            self.base_url + "/api/upload/image",
             data=body,
             headers={"Content-Type": f"multipart/form-data; boundary={boundary}"},
             method="POST",
@@ -165,54 +165,54 @@ class ComfyClient:
     def plenio_v2_approve_job(self, job_id: str, documents: dict | None = None) -> dict:
         body = {"documents": documents} if documents else {}
         return self._request(
-            f"/plenio/api/v2/jobs/{urllib.parse.quote(str(job_id))}/approve",
+            f"/api/plenio/api/v2/jobs/{urllib.parse.quote(str(job_id))}/approve",
             data=body,
             timeout=30,
         )
 
     def plenio_v2_cancel_job(self, job_id: str) -> None:
         try:
-            self._request("/plenio/api/v2/jobs/" + urllib.parse.quote(str(job_id)), method="DELETE", timeout=10)
+            self._request("/api/plenio/api/v2/jobs/" + urllib.parse.quote(str(job_id)), method="DELETE", timeout=10)
         except Exception:
             pass
 
     def plenio_v2_download_file(self, job_id: str, filename: str) -> bytes:
-        path = f"/plenio/api/v2/jobs/{urllib.parse.quote(str(job_id))}/files/{urllib.parse.quote(str(filename))}"
+        path = f"/api/plenio/api/v2/jobs/{urllib.parse.quote(str(job_id))}/files/{urllib.parse.quote(str(filename))}"
         payload, _ = self._request(path, raw=True, timeout=60)
         return payload
 
     def object_info(self, node_class: str) -> dict:
-        return self._request("/object_info/" + urllib.parse.quote(node_class), timeout=20)
+        return self._request("/api/object_info/" + urllib.parse.quote(node_class), timeout=20)
 
     def folder_paths(self) -> dict:
         return self._request("/internal/folder_paths", timeout=10)
 
     def list_models(self, folder: str) -> list[str]:
         try:
-            res = self._request("/models/" + urllib.parse.quote(folder), timeout=5)
+            res = self._request("/api/models/" + urllib.parse.quote(folder), timeout=5)
             return [str(x) for x in res] if isinstance(res, list) else []
         except ComfyError:
             return []
 
     def queue_prompt(self, prompt: dict) -> str:
-        res = self._request("/prompt", {"prompt": prompt, "client_id": self.client_id}, timeout=30)
+        res = self._request("/api/prompt", {"prompt": prompt, "client_id": self.client_id}, timeout=30)
         if "prompt_id" not in res:
             raise ComfyError(self._tr(f"Unexpected response from ComfyUI: {res}", f"Unerwartete Antwort von ComfyUI: {res}"))
         return res["prompt_id"]
 
     def history(self, prompt_id: str) -> dict:
-        return self._request("/history/" + prompt_id, timeout=30).get(prompt_id, {})
+        return self._request("/api/history/" + prompt_id, timeout=30).get(prompt_id, {})
 
     def interrupt(self) -> None:
-        self._request("/interrupt", {}, timeout=10)
+        self._request("/api/interrupt", {}, timeout=10)
 
     def clear_queue(self) -> None:
-        self._request("/queue", {"clear": True}, timeout=10)
+        self._request("/api/queue", {"clear": True}, timeout=10)
 
     def view(self, filename: str, subfolder: str, ftype: str, range_header: str | None = None):
         qs = urllib.parse.urlencode({"filename": filename, "subfolder": subfolder, "type": ftype})
         headers = {"Range": range_header} if range_header else None
-        return self._request("/view?" + qs, raw=True, timeout=60, headers=headers)
+        return self._request("/api/view?" + qs, raw=True, timeout=60, headers=headers)
 
     # ------------------------------------------------------------- execution
 

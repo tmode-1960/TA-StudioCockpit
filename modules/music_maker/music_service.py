@@ -1979,7 +1979,7 @@ def _resolve_comfy_output_dir(subfolder: str = "") -> str | None:
     return None
 
 
-def build_subtitles_for_audio(audio_url: str, local_audio_path: str | None = None, target_lang: str | None = "en", fallback_lyrics: str | None = None) -> list[dict]:
+def build_subtitles_for_audio(audio_url: str, local_audio_path: str | None = None, target_lang: str | None = "en", fallback_lyrics: str | None = None, source_lang: str | None = None) -> list[dict]:
     """Extract or fetch the song's `.srt` subtitles and create translated `.en.srt` and `.bilingual-en.srt` files.
     Also copies the resulting .srt files directly to ComfyUI's output directory alongside the song FLAC."""
     importlib.reload(srt_translate)
@@ -1990,7 +1990,7 @@ def build_subtitles_for_audio(audio_url: str, local_audio_path: str | None = Non
     # 1. Try reading embedded Plenio timing directly from the local FLAC file
     if local_audio_path and os.path.isfile(local_audio_path):
         srt_text = srt_translate.extract_srt_from_flac(local_audio_path, fallback_lyrics=fallback_lyrics)
-        sung_srt_text = srt_translate.extract_sung_srt_from_flac(local_audio_path)
+        sung_srt_text = srt_translate.extract_sung_srt_from_flac(local_audio_path, language=source_lang)
 
     # 2. Inspect audio_url and resolve ComfyUI output directory
     parsed = urllib.parse.urlparse(audio_url or "")
@@ -2008,7 +2008,7 @@ def build_subtitles_for_audio(audio_url: str, local_audio_path: str | None = Non
             if not srt_text:
                 srt_text = srt_translate.extract_srt_from_flac(direct_file, fallback_lyrics=fallback_lyrics)
             if not sung_srt_text:
-                sung_srt_text = srt_translate.extract_sung_srt_from_flac(direct_file)
+                sung_srt_text = srt_translate.extract_sung_srt_from_flac(direct_file, language=source_lang)
 
     if qs.get("source") == ["local"]:
         fname = os.path.basename(fn)
@@ -2019,7 +2019,7 @@ def build_subtitles_for_audio(audio_url: str, local_audio_path: str | None = Non
             if not srt_text:
                 srt_text = srt_translate.extract_srt_from_flac(loc, fallback_lyrics=fallback_lyrics)
             if not sung_srt_text:
-                sung_srt_text = srt_translate.extract_sung_srt_from_flac(loc)
+                sung_srt_text = srt_translate.extract_sung_srt_from_flac(loc, language=source_lang)
             stem = os.path.splitext(loc)[0]
             if not srt_text:
                 for cand in (f"{stem} (lines).srt", re.sub(r"_[^_]+_final$", "", stem) + " (lines).srt"):
@@ -2070,7 +2070,7 @@ def build_subtitles_for_audio(audio_url: str, local_audio_path: str | None = Non
                     fetch_audio_to_file(audio_url, base_path)
                 srt_text = srt_translate.extract_srt_from_flac(base_path, fallback_lyrics=fallback_lyrics)
                 if not sung_srt_text:
-                    sung_srt_text = srt_translate.extract_sung_srt_from_flac(base_path)
+                    sung_srt_text = srt_translate.extract_sung_srt_from_flac(base_path, language=source_lang)
             except Exception:
                 pass
         if not srt_text:
@@ -3047,6 +3047,8 @@ def _postprocess_song_results(j: dict, req: dict, auto: bool) -> None:
     vswap = options.get("voice_swap")
     export_opts = options.get("export") or {}
     want_srt = export_opts.get("lyrics_srt", True)
+    if str((req.get("brief") or {}).get("vocals") or "").strip().lower() == "instrumental":
+        want_srt = False
     want_srt_en = bool(options.get("srt_en", True))
     ace_want_flac = bool(export_opts.get("flac"))
     ace_want_mp3 = bool(export_opts.get("mp3"))
@@ -3101,7 +3103,8 @@ def _postprocess_song_results(j: dict, req: dict, auto: bool) -> None:
                 j["phase"] = "phase.translating_srt"
                 req_lyrics = (req.get("sheet") or {}).get("lyrics")
                 t_lang = srt_translate.get_auto_translation_target(req_lyrics or "") if want_srt_en else None
-                sub_items = build_subtitles_for_audio(audio[0]["url"], tmp_song, target_lang=t_lang, fallback_lyrics=req_lyrics)
+                src_lang = srt_translate.normalize_whisper_lang((req.get("brief") or {}).get("vocals.language"))
+                sub_items = build_subtitles_for_audio(audio[0]["url"], tmp_song, target_lang=t_lang, fallback_lyrics=req_lyrics, source_lang=src_lang)
                 res["media"].extend(sub_items)
             except Exception as ex:
                 print("Auto SRT generation/translation failed:", ex)
@@ -3113,6 +3116,8 @@ def _postprocess_song_results(j: dict, req: dict, auto: bool) -> None:
                 rec = srt_translate.extract_plenio_record_from_flac(tmp_song)
             except Exception:
                 pass
+        if isinstance(rec, dict):
+            res["record"] = rec
 
         if is_ace_flash and ace_want_wav and tmp_song and os.path.isfile(tmp_song):
             ffmpeg_bin = shutil.which("ffmpeg")
@@ -3351,19 +3356,24 @@ def _build_ace_flash_prompt(req: dict, auto: bool) -> dict:
     options = req.get("options") or {}
 
     parts = []
-    for k in ("genre", "mood", "tempo", "description", "voice"):
+    for k in ("genre", "mood", "tempo", "description"):
         val = str(brief.get(k) or "").strip()
         if val:
             parts.append(val)
+    voice_val = str(brief.get("vocals.voice") or brief.get("voice") or "").strip()
+    if voice_val and str(brief.get("vocals") or "").strip().lower() != "instrumental":
+        parts.append(voice_val)
     if not auto and str(sheet.get("style") or "").strip():
         parts.append(str(sheet.get("style")).strip())
     caption = ", ".join(parts) if parts else "upbeat modern pop song"
 
+    is_inst = str(brief.get("vocals") or "").strip().lower() == "instrumental"
     lyrics = ""
-    if not auto:
-        lyrics = str(sheet.get("lyrics") or "").strip()
-    if not lyrics:
-        lyrics = str(brief.get("lyrics") or "").strip()
+    if not is_inst:
+        if not auto:
+            lyrics = str(sheet.get("lyrics") or "").strip()
+        if not lyrics:
+            lyrics = str(brief.get("vocals.lyrics") or brief.get("lyrics") or "").strip()
 
     length_str = str(brief.get("length") or "").lower()
     duration = 120.0
@@ -3986,6 +3996,8 @@ def import_song_to_history(filename: str, raw_bytes: bytes) -> dict:
             "texts": [],
             "auto": False,
         }
+        if isinstance(rec, dict) and isinstance(rec.get("timings"), dict):
+            entry["record"] = {"timings": rec["timings"]}
 
         with _history_lock:
             history = load_json(HISTORY_PATH, [])

@@ -102,5 +102,66 @@ class MusicWriterModelTests(unittest.TestCase):
             self.assertEqual(f3.get("writer.model"), "gemma-4-12B-it-qat-UD-Q4_K_XL.gguf")
 
 
+class MusicSubtitleHallucinationTests(unittest.TestCase):
+    def test_filters_russian_music_hallucinations_and_preserves_real_lyrics(self) -> None:
+        from modules.music_maker import srt_translate
+
+        fake_segs = [
+            {"start": 15.16, "end": 16.96, "text": "МУЗЫКАЛЬНАЯ ЗАСТАВКА"},
+            {"start": 41.52, "end": 44.72, "text": "НАПРЯЖЕННАЯ МУЗЫКА"},
+            {"start": 79.04, "end": 80.84, "text": "ДИНАМИЧНАЯ МУЗЫКА"},
+            {"start": 90.0, "end": 94.0, "text": "[Dramatic Music]"},
+            {"start": 100.0, "end": 104.0, "text": "Cold iron bites the frozen stone"},
+        ]
+        with mock.patch.object(srt_translate, "get_whisper_transcription", return_value=(fake_segs, [], 180.0)):
+            out = srt_translate.transcribe_sung_with_whisper("dummy.flac", language="English")
+        self.assertIsNotNone(out)
+        self.assertNotIn("МУЗЫКА", out)
+        self.assertNotIn("Dramatic Music", out)
+        self.assertIn("Cold iron bites the frozen stone", out)
+
+    def test_drops_cyrillic_hallucination_for_latin_language_but_keeps_for_russian(self) -> None:
+        from modules.music_maker import srt_translate
+
+        seg = {"start": 1.0, "end": 4.0, "text": "Привет мой друг", "no_speech_prob": 0.1, "avg_logprob": -0.3}
+        self.assertTrue(srt_translate._is_garbled_whisper_segment(seg, seg["text"], expected_lang="English"))
+        self.assertFalse(srt_translate._is_garbled_whisper_segment(seg, seg["text"], expected_lang="Russian"))
+        self.assertEqual(srt_translate.normalize_whisper_lang("Deutsch"), "de")
+        self.assertEqual(srt_translate.normalize_whisper_lang("English"), "en")
+
+    def test_ace_flash_prompt_reads_vocals_lyrics_and_voice_and_respects_instrumental(self) -> None:
+        wf_sung = music_service._build_ace_flash_prompt(
+            {
+                "brief": {
+                    "genre": "nordic folk",
+                    "vocals": "sung",
+                    "vocals.voice": "resonant female vocal",
+                    "vocals.lyrics": "[Verse]\nCold iron bites the stone",
+                },
+                "sheet": {},
+                "options": {},
+            },
+            auto=True,
+        )
+        self.assertIn("Cold iron bites the stone", wf_sung["2"]["inputs"]["lyrics"])
+        self.assertIn("resonant female vocal", wf_sung["2"]["inputs"]["caption"])
+
+        wf_inst = music_service._build_ace_flash_prompt(
+            {
+                "brief": {
+                    "genre": "nordic folk",
+                    "vocals": "instrumental",
+                    "vocals.voice": "resonant female vocal",
+                    "vocals.lyrics": "Should not be sung",
+                },
+                "sheet": {"lyrics": "Also should not be sung"},
+                "options": {},
+            },
+            auto=False,
+        )
+        self.assertEqual(wf_inst["2"]["inputs"]["lyrics"], "")
+        self.assertNotIn("resonant female vocal", wf_inst["2"]["inputs"]["caption"])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -974,12 +974,58 @@ def create_resolve_cut_exact_srt(srt_text: str, min_gap: float = 0.08) -> str:
 
 _WHISPER_HALLUCINATIONS = {
     "music", "[music]", "thank you", "thanks for watching", "you", "bye", "subtitles by",
+    "instrumental", "[instrumental]", "silence", "applause", "laughter",
+    "musik", "[musik]", "applaus", "untertitel", "stille",
+    "музыка", "музыкальная заставка", "напряженная музыка", "динамичная музыка",
+    "тревожная музыка", "спокойная музыка", "грустная музыка", "веселая музыка",
+    "аплодисменты", "смех", "тишина", "субтитры",
 }
 
+_WHISPER_LANG_MAP = {
+    "english": "en", "en": "en",
+    "german": "de", "deutsch": "de", "de": "de",
+    "french": "fr", "français": "fr", "francais": "fr", "fr": "fr",
+    "spanish": "es", "español": "es", "espanol": "es", "es": "es",
+    "italian": "it", "italiano": "it", "it": "it",
+    "portuguese": "pt", "português": "pt", "pt": "pt",
+    "dutch": "nl", "nederlands": "nl", "nl": "nl",
+    "swedish": "sv", "svenska": "sv", "sv": "sv",
+    "norwegian": "no", "norsk": "no", "no": "no",
+    "danish": "da", "dansk": "da", "da": "da",
+    "finnish": "fi", "suomi": "fi", "fi": "fi",
+    "polish": "pl", "polski": "pl", "pl": "pl",
+    "russian": "ru", "русский": "ru", "ru": "ru",
+    "japanese": "ja", "ja": "ja",
+    "korean": "ko", "ko": "ko",
+    "chinese": "zh", "mandarin": "zh", "zh": "zh",
+}
 
-def _is_garbled_whisper_segment(seg: dict, text: str) -> bool:
+_LATIN_SCRIPT_LANGS = {"en", "de", "fr", "es", "it", "pt", "nl", "sv", "no", "da", "fi", "pl"}
+
+_MUSIC_HALLUCINATION_RE = re.compile(
+    r"^\s*[\[(][^\]\)]*(?:music|musik|instrumental|applaus|silence|laughter|singing|музык)[^\]\)]*[\])]\s*$"
+    r"|\b(?:музыкальн\w*\s+заставк\w*|(?:напряженн|динамичн|тревожн|спокойн|грустн|весел|мрачн|эпичн)\w*\s+музык\w*|субтитр\w*|аплодисмент\w*)\b",
+    re.IGNORECASE,
+)
+
+
+def normalize_whisper_lang(raw_lang: str | None) -> str | None:
+    """Map UI language names (e.g. 'English', 'Deutsch') to Whisper ISO-639-1 codes."""
+    s = str(raw_lang or "").strip().lower()
+    if not s or s == "auto":
+        return None
+    if s in _WHISPER_LANG_MAP:
+        return _WHISPER_LANG_MAP[s]
+    if len(s) == 2 and s.isalpha():
+        return s
+    return None
+
+
+def _is_garbled_whisper_segment(seg: dict, text: str, expected_lang: str | None = None) -> bool:
     """Filter out high-noise/instrumental hallucinations and garbled Unicode runs."""
     if "\ufffd" in text:
+        return True
+    if _MUSIC_HALLUCINATION_RE.search(text):
         return True
     no_speech = float(seg.get("no_speech_prob", 0.0) or 0.0)
     avg_logprob = float(seg.get("avg_logprob", 0.0) or 0.0)
@@ -990,6 +1036,12 @@ def _is_garbled_whisper_segment(seg: dict, text: str) -> bool:
         return True
     if avg_logprob < -1.8:
         return True
+    # Drop Cyrillic TV-caption hallucinations when a Latin-script song language is expected
+    norm_lang = normalize_whisper_lang(expected_lang)
+    if norm_lang in _LATIN_SCRIPT_LANGS:
+        cyrillic = sum(1 for ch in text if 0x0400 <= ord(ch) <= 0x04FF)
+        if cyrillic >= 3 and cyrillic / max(len(text), 1) > 0.35:
+            return True
     # Drop exotic combining-mark / non-Latin spam (e.g. Khmer/Odia hallucinations on flutes)
     exotic = sum(1 for ch in text if ord(ch) > 0x0590 and not (0x2000 <= ord(ch) <= 0x206F))
     if exotic >= 3 and exotic / max(len(text), 1) > 0.35:
@@ -999,7 +1051,7 @@ def _is_garbled_whisper_segment(seg: dict, text: str) -> bool:
 
 def transcribe_sung_with_whisper(flac_path: str | Path, language: str | None = None) -> str | None:
     """Fallback: transcribe actually sung lyrics directly from audio via Whisper."""
-    lang = (language or "").strip().lower() or None
+    lang = normalize_whisper_lang(language)
     segments, _, _ = get_whisper_transcription(flac_path, language=lang)
     if not segments:
         return None
@@ -1009,9 +1061,9 @@ def transcribe_sung_with_whisper(flac_path: str | Path, language: str | None = N
         t1 = float(s["end"])
         txt = str(s["text"]).strip()
         norm_txt = re.sub(r"[^\w\s\[\]]", "", txt).strip().lower()
-        if norm_txt in _WHISPER_HALLUCINATIONS and (t1 - t0 < 4.0 or norm_txt in {"music", "[music]"}):
+        if norm_txt in _WHISPER_HALLUCINATIONS and (t1 - t0 < 5.0 or "music" in norm_txt or "musik" in norm_txt or "музык" in norm_txt):
             continue
-        if _is_garbled_whisper_segment(s, txt):
+        if _is_garbled_whisper_segment(s, txt, expected_lang=lang):
             continue
         if txt and t1 - t0 >= 0.4:
             cues.append({"start": t0, "end": t1, "text": txt})
@@ -1026,7 +1078,7 @@ def transcribe_sung_with_whisper(flac_path: str | Path, language: str | None = N
     return "\n\n".join(blocks) + "\n" if blocks else None
 
 
-def extract_sung_srt_from_flac(flac_path: str | Path) -> str | None:
+def extract_sung_srt_from_flac(flac_path: str | Path, language: str | None = None) -> str | None:
     """Extract the actually sung lyrics `(sung).srt` from a Plenio FLAC file's embedded timing record,
     or via local Whisper transcription when ASR did not run."""
     rec = extract_plenio_record_from_flac(flac_path)
@@ -1035,7 +1087,7 @@ def extract_sung_srt_from_flac(flac_path: str | Path) -> str | None:
         sung_info = timings[0].get("sung")
         if isinstance(sung_info, dict) and sung_info.get("lines"):
             return _format_timing_lines_to_srt(sung_info.get("lines") or [])
-    return transcribe_sung_with_whisper(flac_path)
+    return transcribe_sung_with_whisper(flac_path, language=language)
 
 def _win_to_wsl_path(path: Path) -> str:
     p = str(path.resolve())

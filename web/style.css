@@ -6058,7 +6058,9 @@ button.btn-cancel-compact.is-cancelling:disabled,
 
 .studio-layout-video .ai-box textarea {
 
-  background: rgba(15, 17, 23, 0.7);
+  background: var(--panel);
+  color: var(--text);
+  border-color: var(--line);
   margin-top: 6px;
 
 }
