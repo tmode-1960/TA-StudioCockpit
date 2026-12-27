@@ -8557,6 +8557,21 @@ async function renderMorphClip() {
     if (clearBtn) clearBtn.style.display = hasMaster ? "inline-flex" : "none";
     if (controls) controls.style.display = hasMaster ? "flex" : "none";
     if (preview) {
+      if (!preview.dataset.audioErrBound) {
+        preview.dataset.audioErrBound = "1";
+        preview.addEventListener("error", () => {
+          const curAud = state.obvpmAudio || {};
+          if (!curAud.file) return;
+          const h = vmGetEl("obvpmMasterAudioHint");
+          if (h) {
+            h.style.display = "block";
+            h.style.color = "var(--danger, #f87171)";
+            h.textContent = currentLang !== "en"
+              ? "⚠️ Master-Audio-Datei konnte nicht geladen werden (0:00 / 0:00) — bitte über 'Audio wählen' neu auswählen."
+              : "⚠️ Master audio file could not be loaded (0:00 / 0:00) — please re-select it via 'Choose audio'.";
+          }
+        });
+      }
       if (hasMaster && preview.getAttribute("src") !== aud.file) {
         preview.src = aud.file;
         try { preview.load(); } catch (_) {}
@@ -9811,7 +9826,15 @@ async function renderMorphClip() {
             const outLink = outUrl
               ? ` · <a href="${escapeHtml(outUrl)}" target="_blank" style="color:var(--accent2);">${en ? "Open video" : "Film öffnen"}</a> · <a href="#" onclick="playClip(${escapeHtml(JSON.stringify(outUrl))}, true); return false;" style="color:#4ade80;">🎬 ${en ? "Play in Player" : "Im Player"}</a>`
               : "";
-            runStatus.innerHTML = `✅ ${en ? "Done" : "Fertig"}${job.duration_formatted ? ` (${escapeHtml(job.duration_formatted)})` : ""}${outLink}`;
+            const warnText = job.warning ? String(job.warning).trim() : "";
+            if (warnText) {
+              runStatus.style.color = "#f59e0b";
+              runStatus.innerHTML = `⚠️ ${en ? "Done with audio warning" : "Fertig mit Audio-Warnung"}${job.duration_formatted ? ` (${escapeHtml(job.duration_formatted)})` : ""}${outLink}<br><span style="font-size:11px; color:#fbbf24;">${escapeHtml(warnText)}</span>`;
+              showToast(warnText, "warning", 9000);
+            } else {
+              runStatus.style.color = "#4ade80";
+              runStatus.innerHTML = `✅ ${en ? "Done" : "Fertig"}${job.duration_formatted ? ` (${escapeHtml(job.duration_formatted)})` : ""}${outLink}`;
+            }
             if (outUrl) {
               const player = vmGetEl("studioVideoPlayer");
               if (player) {

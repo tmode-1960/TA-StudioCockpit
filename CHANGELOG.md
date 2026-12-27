@@ -2,6 +2,15 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.87] – 2026-12-27
+### Fix — H3 Scene Manager Master Audio Validation & Visible UI Warnings
+- **Backend Validation & Warning Reporting (`modules/video_maker.py`):**
+  - Added `_h3sc_validate_master_audio()` to check that any configured `master_audio` file exists (via `resolve_audio_file()`) and that FFmpeg is available before starting `POST /api/video/h3_scenes/render_draft`, `reroll_scene`, or `finalize` — returning HTTP `400` with a clear message instead of silently rendering without audio.
+  - Added `active_job["warning"]` and `_h3sc_record_audio_warning()` so audio slicing and FFmpeg muxing errors during H3 Scene Manager draft/finalize workers are surfaced to the UI instead of only logged to the console.
+- **Frontend Error & Warning Feedback (`web/video_module.js`):**
+  - Added an `error` listener on `#vm_obvpmMasterAudioPreview` so missing/unreadable master audio files immediately display a warning in the Master Audio card instead of silently showing `0:00 / 0:00`.
+  - Updated `_pollH3SceneChainJob()` to display `job.warning` in amber with a warning toast when a render finishes with audio slicing or muxing warnings.
+
 ## [v4.86] – 2026-12-27
 ### Fix — Master Audio Preview Preload & Legacy Eclipse Cleanup
 - **VideoMaker Master Audio Preview (`web/index.html`, `web/video_module.js`):**

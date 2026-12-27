@@ -392,9 +392,41 @@ active_job = {
     "total_segments": 0,
     "output_file": None,
     "error": None,
+    "warning": "",
     "cancel_requested": False,
     "h3sc_rev": 0,
 }
+
+
+def _h3sc_validate_master_audio(master_audio: str) -> Tuple[bool, str]:
+    """Validate that a configured H3 Scene Manager master audio file exists and FFmpeg is available."""
+    ma = str(master_audio or "").strip()
+    if not ma:
+        return True, ""
+    resolved = resolve_audio_file(ma)
+    if not resolved or not os.path.isfile(resolved):
+        fname = os.path.basename(urllib.parse.unquote(ma)) or ma
+        return False, (
+            f"Master-Audio-Datei nicht gefunden ({fname}). "
+            "Bitte die Datei über 'Choose audio' neu auswählen oder 'Original-Audio' deaktivieren."
+        )
+    if not is_ffmpeg_available():
+        return False, (
+            "FFmpeg ist nicht verfügbar — Master-Audio kann nicht geschnitten oder ins Video gemuxt werden. "
+            "Bitte FFmpeg installieren oder prüfen."
+        )
+    return True, ""
+
+
+def _h3sc_record_audio_warning(warnings_list: List[str], msg: str) -> None:
+    """Append an audio warning message and expose it on active_job['warning']."""
+    text = str(msg or "").strip()
+    if not text:
+        return
+    print(f"[H3SC] {text}")
+    if text not in warnings_list:
+        warnings_list.append(text)
+    active_job["warning"] = " | ".join(warnings_list[:3])
 
 
 def _download_file_highspeed(
@@ -3063,6 +3095,10 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
         master_audio = str(body.get("master_audio") or "").strip()
         master_audio_start = float(body.get("master_audio_start", 0.0) or 0.0)
         master_audio_isolate_vocals = bool(body.get("master_audio_isolate_vocals", False))
+        ok_ma, ma_err = _h3sc_validate_master_audio(master_audio)
+        if not ok_ma:
+            _send_json(handler, {"ok": False, "error": ma_err}, status=400)
+            return True
         project_dir = str(body.get("project_dir") or "").strip()
         if project_dir:
             _save_h3sc_project_config(project_id, {"project_dir": project_dir})
@@ -3076,6 +3112,7 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
             "progress_pct": 1,
             "stage": f"Starte Reroll für Szene #{scene_index}...",
             "error": "",
+            "warning": "",
             "output_file": "",
             "elapsed_sec": 0,
             "duration_formatted": "",
@@ -3179,6 +3216,10 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
         master_audio = str(body.get("master_audio") or "").strip()
         master_audio_start = float(body.get("master_audio_start", 0.0) or 0.0)
         master_audio_isolate_vocals = bool(body.get("master_audio_isolate_vocals", False))
+        ok_ma, ma_err = _h3sc_validate_master_audio(master_audio)
+        if not ok_ma:
+            _send_json(handler, {"ok": False, "error": ma_err}, status=400)
+            return True
         project_dir = str(body.get("project_dir") or "").strip()
         if project_dir:
             _save_h3sc_project_config(project_id, {"project_dir": project_dir})
@@ -3192,6 +3233,7 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
             "progress_pct": 1,
             "stage": f"Starte H3 Scene Manager Draft ({len(scenes_in)} Szenen)...",
             "error": "",
+            "warning": "",
             "output_file": "",
             "elapsed_sec": 0,
             "duration_formatted": "",
@@ -3243,6 +3285,10 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
         plato_key = str(body.get("plato_key") or "").strip()
         master_audio = str(body.get("master_audio") or "").strip()
         master_audio_start = float(body.get("master_audio_start", 0.0) or 0.0)
+        ok_ma_fin, ma_err_fin = _h3sc_validate_master_audio(master_audio)
+        if not ok_ma_fin:
+            _send_json(handler, {"ok": False, "error": ma_err_fin}, status=400)
+            return True
         final_export = str(body.get("final_export") or "original").strip().lower()
         final_upscale_1080p = final_export in ("1080p", "fhd")
         refpacks_fin = _normalize_refpacks(body.get("refpacks") or []) if callable(globals().get("_normalize_refpacks")) else (body.get("refpacks") if isinstance(body.get("refpacks"), list) else [])
@@ -3269,6 +3315,7 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
             "progress_pct": 1,
             "stage": f"Starte H3 Pass-2 Finalize ({len(targets)} Szenen, {upscale_scale:.1f}×)...",
             "error": "",
+            "warning": "",
             "output_file": "",
             "elapsed_sec": 0,
             "duration_formatted": "",
@@ -7562,8 +7609,11 @@ def _h3sc_render_draft_worker(
         use_custom_url = bool(paths["custom"])
         total = max(1, len(scenes))
         preview_paths: List[str] = []
+        audio_warnings: List[str] = []
         prev_preview_path = ""
         resolved_master_audio = resolve_audio_file(master_audio) if master_audio else ""
+        if master_audio and (not resolved_master_audio or not os.path.isfile(resolved_master_audio)):
+            _h3sc_record_audio_warning(audio_warnings, f"Master-Audio nicht gefunden: {os.path.basename(master_audio)}")
         resolved_guide_audio = resolved_master_audio
         if master_audio_isolate_vocals and resolved_master_audio and os.path.isfile(resolved_master_audio):
             try:
@@ -7650,12 +7700,14 @@ def _h3sc_render_draft_worker(
                 slice_dur = duration
                 slice_path = os.path.join(p_dir, f"scene_{idx:03d}.audio_slice.wav")
                 try:
-                    ok_sl, _ = _slice_audio_segment(resolved_master_audio, slice_path, slice_start, slice_dur)
+                    ok_sl, sl_msg = _slice_audio_segment(resolved_master_audio, slice_path, slice_start, slice_dur)
                     if ok_sl and os.path.isfile(slice_path):
                         scene_audio_path = slice_path
                         scene_guide_audio_path = slice_path
+                    else:
+                        _h3sc_record_audio_warning(audio_warnings, f"Audio-Schnitt fehlgeschlagen (Szene #{idx}): {sl_msg}")
                 except Exception as ex_sl:
-                    print(f"[H3SC] Audio slice warning scene #{idx}: {ex_sl}")
+                    _h3sc_record_audio_warning(audio_warnings, f"Audio-Schnitt Fehler (Szene #{idx}): {ex_sl}")
                 if resolved_guide_audio and resolved_guide_audio != resolved_master_audio and os.path.isfile(resolved_guide_audio):
                     vocal_slice_path = os.path.join(p_dir, f"scene_{idx:03d}.vocal_slice.wav")
                     try:
@@ -7798,9 +7850,9 @@ def _h3sc_render_draft_worker(
                             volume=1.0,
                         )
                         if not ok_mix:
-                            print(f"[H3SC] Draft audio mux failed scene #{idx}: {mix_msg}")
+                            _h3sc_record_audio_warning(audio_warnings, f"Audio-Muxing fehlgeschlagen (Szene #{idx}): {mix_msg}")
                     except Exception as ex_mix:
-                        print(f"[H3SC] Draft audio mux warning scene #{idx}: {ex_mix}")
+                        _h3sc_record_audio_warning(audio_warnings, f"Audio-Muxing Fehler (Szene #{idx}): {ex_mix}")
                 prev_preview_path = preview_path
                 trimmed_path = os.path.join(p_dir, f"scene_{idx:03d}.draft_trimmed.mp4")
                 trim_start_sec = max(0.0, float(timing.get("trim_prefix_frames") or 0) / float(max(1, fps)))
@@ -7815,9 +7867,9 @@ def _h3sc_render_draft_worker(
                                 volume=1.0,
                             )
                             if not ok_tmix:
-                                print(f"[H3SC] Trimmed draft audio mux failed scene #{idx}: {tmix_msg}")
+                                _h3sc_record_audio_warning(audio_warnings, f"Audio-Muxing Trim fehlgeschlagen (Szene #{idx}): {tmix_msg}")
                         except Exception as ex_tmix:
-                            print(f"[H3SC] Trimmed draft audio mux warning scene #{idx}: {ex_tmix}")
+                            _h3sc_record_audio_warning(audio_warnings, f"Audio-Muxing Trim Fehler (Szene #{idx}): {ex_tmix}")
                     preview_paths.append(trimmed_path)
                 else:
                     preview_paths.append(preview_path)
@@ -7858,9 +7910,9 @@ def _h3sc_render_draft_worker(
                                 volume=1.0,
                             )
                             if not ok_smix:
-                                print(f"[H3SC] Draft chain master audio mux failed: {smix_msg}")
+                                _h3sc_record_audio_warning(audio_warnings, f"Draft-Chain Master-Audio Muxing fehlgeschlagen: {smix_msg}")
                         else:
-                            print(f"[H3SC] Draft chain master audio not resolved: {master_audio}")
+                            _h3sc_record_audio_warning(audio_warnings, f"Draft-Chain Master-Audio nicht gefunden: {os.path.basename(master_audio)}")
                     final_out_url = (
                         f"/api/video/h3_scenes/file?project={urllib.parse.quote(_sanitize_h3sc_id(project_id))}&kind=draft&name={urllib.parse.quote(stitch_name)}"
                         if use_custom_url
@@ -7958,6 +8010,7 @@ def _h3sc_finalize_worker(
         total = max(1, len(targets))
         final_paths: List[str] = []
         final_by_idx: Dict[int, str] = {}
+        audio_warnings_fin: List[str] = []
 
         for pos, meta in enumerate(targets):
             if active_job.get("cancel_requested"):
@@ -8053,9 +8106,9 @@ def _h3sc_finalize_worker(
                                 volume=1.0,
                             )
                             if not ok_fmix:
-                                print(f"[H3SC] Trimmed final audio mux failed scene #{idx}: {fmix_msg}")
+                                _h3sc_record_audio_warning(audio_warnings_fin, f"Final Trim Audio-Muxing fehlgeschlagen (Szene #{idx}): {fmix_msg}")
                         except Exception as ex_fmix:
-                            print(f"[H3SC] Trimmed final audio mux warning scene #{idx}: {ex_fmix}")
+                            _h3sc_record_audio_warning(audio_warnings_fin, f"Final Trim Audio-Muxing Fehler (Szene #{idx}): {ex_fmix}")
                     final_paths.append(trimmed_fin)
                     final_by_idx[idx] = trimmed_fin
                 else:
@@ -8092,9 +8145,9 @@ def _h3sc_finalize_worker(
                                 volume=1.0,
                             )
                             if not ok_fcmix:
-                                print(f"[H3SC] Final chain master audio mux failed: {fcmix_msg}")
+                                _h3sc_record_audio_warning(audio_warnings_fin, f"Final-Chain Master-Audio Muxing fehlgeschlagen: {fcmix_msg}")
                         else:
-                            print(f"[H3SC] Final chain master audio not resolved: {master_audio}")
+                            _h3sc_record_audio_warning(audio_warnings_fin, f"Final-Chain Master-Audio nicht gefunden: {os.path.basename(master_audio)}")
                     st_mt = int(os.path.getmtime(stitch_path))
                     final_out_url = (
                         f"/api/video/h3_scenes/file?project={urllib.parse.quote(_sanitize_h3sc_id(project_id))}&kind=final&name={urllib.parse.quote(stitch_name)}&v={st_mt}"

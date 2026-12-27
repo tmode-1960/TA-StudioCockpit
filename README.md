@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v4.86 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.87 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -200,6 +200,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v4.87:**
+  * **Fix — H3 Scene Manager Master Audio Validation & UI Warnings (`modules/video_maker.py`, `web/video_module.js`):** Added `_h3sc_validate_master_audio()` on H3 Scene Manager `render_draft`, `reroll_scene`, and `finalize` endpoints to fail fast (HTTP `400`) when a configured master audio file is missing or FFmpeg is unavailable, instead of silently rendering without audio. Added `active_job["warning"]` / `_h3sc_record_audio_warning()` and surfaced audio warnings in `_pollH3SceneChainJob()` (amber status + toast), plus an `error` listener on `#vm_obvpmMasterAudioPreview` so unreadable/missing master audio files warn immediately instead of sitting silently at `0:00 / 0:00`.
+
 * **v4.86:**
   * **Fix — Master Audio Preview Preload & Legacy Eclipse Cleanup (`web/index.html`, `web/video_module.js`, `modules/video_comfy.py`, `README.md`, `README.de.md`):** Added `preload="metadata"` to `#vm_obvpmMasterAudioPreview` and triggered `preview.load()` after setting `preview.src` in `updateObvpmAudioUi()` so the Master Audio player loads duration immediately instead of staying at `0:00 / 0:00`. Removed the remaining stale `ComfyUI_Eclipse` references from both READMEs and cleaned up the outdated legacy `'eclipse'` hint/docstring in `modules/video_comfy.py`.
 
@@ -212,11 +215,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v4.83:**
   * **VideoMaker — Unified Frame Dropzones in RefPacks Studio (`web/video_module.js`, `web/style.css`):** Replaced the custom upload boxes in the **RefPacks Studio** tab with the exact same `.frame-slots` / `.frame-box` / `.frame-dropzone` (`220px` height, `btn-remove-frame`, and `Browse` button) components used in **Quick Clip** and **Long Clip**, and removed the unused custom dropzone CSS.
 
+<details>
+<summary>Older releases (v1.21 – v4.82)</summary>
+
 * **v4.82:**
   * **VideoMaker — Dedicated RefPacks Tab, SVG Tab Bar & Storyboard Toolbar (`web/index.html`, `web/video_module.js`, `web/style.css`):** Added a dedicated **RefPacks** tab centralizing RefPack creation (main image + optional close-up dropzones, pack name, resolution, overwrite) and library management (usage badges + permanent delete), while slimming down inline panels in **Storyboard**, **Quick**, and **Long** to assignment + prompt chips + a `Manage` shortcut. Upgraded `#vm_tabs` to monochrome outline SVG icons with short labels (`Storyboard`, `Quick`, `Long`, `Lipsync`, `Morph`, `RefPacks`, `Player`), hover tooltips, and automatic collapse into a themed dropdown on narrow widths. Upgraded the **Timeline & Storyboard** action bar to grouped monochrome SVG icon buttons (`Save`, `Load`, `Scene`, `Reset`, `Clear` | `Animatic`, `Export`).
-
-<details>
-<summary>Older releases (v1.21 – v4.81)</summary>
 
 * **v4.81:**
   * **VideoMaker — Prompt-Based RefPack Filtering in H3 Scene Manager (`modules/video_comfy.py`, `modules/video_maker.py`, `tests/test_refpack_prompt_filter.py`):** Added `filter_refpacks_for_prompt()` and wired it into both `_h3sc_render_draft_worker()` and `_h3sc_finalize_worker()` so each scene only receives RefPacks whose `<role N>` tag (case-insensitive, incl. `character`/`subject` and `video`/`motion` aliases) actually appears in its prompt. Covered by 5 unit tests.
