@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v4.87 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.88 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -200,6 +200,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v4.88:**
+  * **Fix — Seitenleisten-Status für `PDD Acc` & Temporal De-Smear immer aktualisieren (`web/video_module.js`):** Ruft `refreshObvpmStatus()` nun beim Start, bei Sprachwechsel sowie beim Wechsel von ComfyUI auf online in `pollStatus()` immer auf (statt nur bei aktivierter OBVPM-Checkbox). Behebt, dass `Turbo (8 Steps — PDD Acc)` in der Seitenleiste unter dem standardmäßig aktiven H3 Scene Manager fälschlich auf `disabled` / „Node fehlt“ stehen blieb. OBVPM-spezifische Hinweise (`restartBanner` und `conflictBox`) bleiben auf `chkObvpmEnabled` begrenzt.
+
 * **v4.87:**
   * **Fix — H3 Scene Manager: Master-Audio-Validierung & sichtbare UI-Warnungen (`modules/video_maker.py`, `web/video_module.js`):** `_h3sc_validate_master_audio()` prüft in den H3-Scene-Manager-Endpoints `render_draft`, `reroll_scene` und `finalize` nun vor dem Start, ob die gesetzte Master-Audio-Datei existiert und FFmpeg verfügbar ist (HTTP `400` mit klarer Meldung statt leisem Render ohne Ton). Über `active_job["warning"]` / `_h3sc_record_audio_warning()` werden Audio-Slicing- und Muxing-Fehler in `_pollH3SceneChainJob()` sichtbar als Warnung + Toast angezeigt; ein `error`-Listener auf `#vm_obvpmMasterAudioPreview` warnt zudem sofort, falls eine Master-Audio-Datei nicht geladen werden kann (`0:00 / 0:00`).
 
@@ -212,11 +215,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v4.84:**
   * **Fix — HTTP-Range-Unterstützung für hochgeladene Audio-/Mediendateien (`modules/video_maker.py`):** Stellt `/api/video/uploads/` auf `_serve_file_with_range()` um (`Accept-Ranges: bytes` und `206 Partial Content`) und ergänzt die MIME-Types `.flac`, `.ogg` und `.m4a`, damit `<audio>`-Player wie das Master-Audio in Chromium/WebView2 Dauer, Seeking und Wiedergabe sauber laden statt ausgegraut bei `0:00 / 0:00` stehen zu bleiben.
 
+<details>
+<summary>Ältere Releases (v1.21 – v4.83)</summary>
+
 * **v4.83:**
   * **VideoMaker — Einheitliche Frame-Dropzones im RefPacks Studio (`web/video_module.js`, `web/style.css`):** Die eigenen Upload-Felder im **RefPacks Studio**-Tab wurden durch exakt dieselben `.frame-slots`- / `.frame-box`- / `.frame-dropzone`-Komponenten (`220px` Höhe, `btn-remove-frame` und `Durchsuchen`-Button) wie in **Quick Clip** und **Long Clip** ersetzt; das nicht mehr benötigte Dropzone-CSS wurde entfernt.
-
-<details>
-<summary>Ältere Releases (v1.21 – v4.82)</summary>
 
 * **v4.82:**
   * **VideoMaker — Eigener RefPacks-Tab, SVG-Tab-Leiste & Storyboard-Aktionsleiste (`web/index.html`, `web/video_module.js`, `web/style.css`):** Neuer zentraler **RefPacks**-Tab für Erstellung (Hauptbild + optionales Close-up per Drag & Drop, Pack-Name, Auflösung, Überschreiben) und Bibliotheksverwaltung (Nutzungs-Badges + dauerhaftes Löschen); die Inline-Panels in **Storyboard**, **Quick** und **Long** enthalten nur noch Zuweisung, Prompt-Chips und einen `Verwalten`-Sprungbutton. `#vm_tabs` wurde auf monochrome Outline-SVG-Icons mit Kurzlabels (`Storyboard`, `Quick`, `Long`, `Lipsync`, `Morph`, `RefPacks`, `Player`), Hover-Tooltips und automatisches Einklappen in ein themed Dropdown bei schmaler Spalte umgestellt. Die **Timeline-&-Storyboard**-Aktionsleiste nutzt nun gruppierte monochrome SVG-Icon-Buttons (`Speichern`, `Laden`, `Szene`, `Standard`, `Leeren` | `Animatic`, `Export`).

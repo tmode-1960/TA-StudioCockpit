@@ -2798,9 +2798,13 @@ async function pollStatus() {
     const res = await fetch("/api/video/status");
     if (!res.ok) throw new Error("Status failed");
     const data = await res.json();
+    const wasComfyConnected = Boolean(state.comfyConnected);
     
     state.comfyConnected = data.comfy_alive;
     state.hardware = data.hardware;
+    if (data.comfy_alive && !wasComfyConnected && typeof window._vmRefreshObvpmStatus === "function") {
+      window._vmRefreshObvpmStatus();
+    }
 
     const statusEl = vmGetEl("comfyStatus");
     const statusTextEl = vmGetEl("comfyStatusText");
@@ -8134,8 +8138,9 @@ async function renderMorphClip() {
       const r = await fetch("/api/video/obvpm/status");
       if (!r.ok) return;
       const d = await r.json();
+      const obvpmOn = Boolean(vmGetEl("chkObvpmEnabled")?.checked);
       const sc = d.session_conflict || {};
-      const restartReq = Boolean(d.comfy_online && sc.restart_required);
+      const restartReq = Boolean(obvpmOn && d.comfy_online && sc.restart_required);
       if (typeof window.setComfyRestartNeeded === "function") {
         window.setComfyRestartNeeded(restartReq, "video_obvpm");
       }
@@ -8230,6 +8235,10 @@ async function renderMorphClip() {
         }
       }
       if (conflictBox) {
+        if (!obvpmOn) {
+          conflictBox.style.display = "none";
+          conflictBox.innerHTML = "";
+        } else {
         let dismissed = [];
         try {
           const raw = localStorage.getItem("tavideomaker.dismissedObvpmNotices");
@@ -8274,6 +8283,7 @@ async function renderMorphClip() {
           conflictBox.style.display = "none";
           conflictBox.innerHTML = "";
         }
+        }
       }
       if (projSel) {
         const projects = Array.isArray(d.projects) ? d.projects : [];
@@ -8297,6 +8307,7 @@ async function renderMorphClip() {
     } catch (_) {}
   }
   window._vmRefreshObvpmStatus = refreshObvpmStatus;
+  refreshObvpmStatus();
 
   function applyObvpmI18n() {
     const de = currentLang !== "en";
@@ -8718,7 +8729,7 @@ async function renderMorphClip() {
     localStorage.setItem("tavideomaker.lang", currentLang);
     applyI18n();
     applyObvpmI18n();
-    if (obvpmEnabledEl?.checked) refreshObvpmStatus();
+    refreshObvpmStatus();
     if (typeof renderScenes === "function" && typeof state !== "undefined" && Array.isArray(state.scenes)) {
       renderScenes(true);
     }

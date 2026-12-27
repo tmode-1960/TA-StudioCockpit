@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v4.87 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.88 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -200,6 +200,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v4.88:**
+  * **Fix — Always Refresh Sidebar `PDD Acc` & Temporal De-Smear Availability (`web/video_module.js`):** Always calls `refreshObvpmStatus()` on startup, on language change, and when ComfyUI transitions online in `pollStatus()` (instead of only when OBVPM is checked), fixing `Turbo (8 Steps — PDD Acc)` staying stuck on `disabled` / `"Node missing"` in the sidebar under the default H3 Scene Manager. Keeps OBVPM-only `restartBanner` and `conflictBox` notices gated on `chkObvpmEnabled`.
+
 * **v4.87:**
   * **Fix — H3 Scene Manager Master Audio Validation & UI Warnings (`modules/video_maker.py`, `web/video_module.js`):** Added `_h3sc_validate_master_audio()` on H3 Scene Manager `render_draft`, `reroll_scene`, and `finalize` endpoints to fail fast (HTTP `400`) when a configured master audio file is missing or FFmpeg is unavailable, instead of silently rendering without audio. Added `active_job["warning"]` / `_h3sc_record_audio_warning()` and surfaced audio warnings in `_pollH3SceneChainJob()` (amber status + toast), plus an `error` listener on `#vm_obvpmMasterAudioPreview` so unreadable/missing master audio files warn immediately instead of sitting silently at `0:00 / 0:00`.
 
@@ -212,11 +215,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v4.84:**
   * **Fix — HTTP Range Support for Uploaded Audio/Media (`modules/video_maker.py`):** Switched `/api/video/uploads/` to `_serve_file_with_range()` (adding `Accept-Ranges: bytes` and `206 Partial Content` responses) and added `.flac`, `.ogg`, and `.m4a` MIME types so `<audio>` players like Master Audio load duration, seek, and play properly in Chromium/WebView2 instead of staying greyed out at `0:00 / 0:00`.
 
+<details>
+<summary>Older releases (v1.21 – v4.83)</summary>
+
 * **v4.83:**
   * **VideoMaker — Unified Frame Dropzones in RefPacks Studio (`web/video_module.js`, `web/style.css`):** Replaced the custom upload boxes in the **RefPacks Studio** tab with the exact same `.frame-slots` / `.frame-box` / `.frame-dropzone` (`220px` height, `btn-remove-frame`, and `Browse` button) components used in **Quick Clip** and **Long Clip**, and removed the unused custom dropzone CSS.
-
-<details>
-<summary>Older releases (v1.21 – v4.82)</summary>
 
 * **v4.82:**
   * **VideoMaker — Dedicated RefPacks Tab, SVG Tab Bar & Storyboard Toolbar (`web/index.html`, `web/video_module.js`, `web/style.css`):** Added a dedicated **RefPacks** tab centralizing RefPack creation (main image + optional close-up dropzones, pack name, resolution, overwrite) and library management (usage badges + permanent delete), while slimming down inline panels in **Storyboard**, **Quick**, and **Long** to assignment + prompt chips + a `Manage` shortcut. Upgraded `#vm_tabs` to monochrome outline SVG icons with short labels (`Storyboard`, `Quick`, `Long`, `Lipsync`, `Morph`, `RefPacks`, `Player`), hover tooltips, and automatic collapse into a themed dropdown on narrow widths. Upgraded the **Timeline & Storyboard** action bar to grouped monochrome SVG icon buttons (`Save`, `Load`, `Scene`, `Reset`, `Clear` | `Animatic`, `Export`).

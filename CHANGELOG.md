@@ -2,6 +2,12 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.88] – 2026-12-27
+### Fix — Always Refresh Sidebar `PDD Acc` & Temporal De-Smear Availability
+- **VideoMaker Sidebar Status Refresh (`web/video_module.js`):**
+  - Always called `refreshObvpmStatus()` on startup, on language change, and when ComfyUI transitions from offline to online (in `pollStatus()`), instead of only when the **OBVPM Timeline** checkbox is enabled. This fixes `Turbo (8 Steps — PDD Acc)` staying disabled with `"Node missing"` in the sidebar when **H3 Scene Manager** is active (default since `v4.80`).
+  - Gated the OBVPM-specific `restartBanner` / `setComfyRestartNeeded` and `conflictBox` warnings on `chkObvpmEnabled` so users with OBVPM disabled do not see spurious OBVPM notices.
+
 ## [v4.87] – 2026-12-27
 ### Fix — H3 Scene Manager Master Audio Validation & Visible UI Warnings
 - **Backend Validation & Warning Reporting (`modules/video_maker.py`):**
