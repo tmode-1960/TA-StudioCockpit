@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v4.81 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.82 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -200,6 +200,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v4.82:**
+  * **VideoMaker — Eigener RefPacks-Tab, SVG-Tab-Leiste & Storyboard-Aktionsleiste (`web/index.html`, `web/video_module.js`, `web/style.css`):** Neuer zentraler **RefPacks**-Tab für Erstellung (Hauptbild + optionales Close-up per Drag & Drop, Pack-Name, Auflösung, Überschreiben) und Bibliotheksverwaltung (Nutzungs-Badges + dauerhaftes Löschen); die Inline-Panels in **Storyboard**, **Quick** und **Long** enthalten nur noch Zuweisung, Prompt-Chips und einen `Verwalten`-Sprungbutton. `#vm_tabs` wurde auf monochrome Outline-SVG-Icons mit Kurzlabels (`Storyboard`, `Quick`, `Long`, `Lipsync`, `Morph`, `RefPacks`, `Player`), Hover-Tooltips und automatisches Einklappen in ein themed Dropdown bei schmaler Spalte umgestellt. Die **Timeline-&-Storyboard**-Aktionsleiste nutzt nun gruppierte monochrome SVG-Icon-Buttons (`Speichern`, `Laden`, `Szene`, `Standard`, `Leeren` | `Animatic`, `Export`).
+
 * **v4.81:**
   * **VideoMaker — Prompt-basierte RefPack-Filterung im H3 Scene Manager (`modules/video_comfy.py`, `modules/video_maker.py`, `tests/test_refpack_prompt_filter.py`):** `filter_refpacks_for_prompt()` ergänzt und in `_h3sc_render_draft_worker()` sowie `_h3sc_finalize_worker()` eingebunden, sodass jede Szene nur noch RefPacks erhält, deren `<role N>`-Tag (Groß-/Kleinschreibung egal, inkl. `character`/`subject`- und `video`/`motion`-Aliase) tatsächlich im Prompt vorkommt. Abgesichert durch 5 Unit-Tests.
 
@@ -214,11 +217,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v4.78:**
   * **Fix — MusicMaker `writer.model`-Validierung & saubere HTTP-Fehlermeldungen (`modules/music_maker/music_service.py`, `modules/music_maker/comfy_client.py`, `web/music/app.js`, `tests/test_music_writer_model.py`):** Der harte Fallback `"gemma4_e4b_it_fp8_scaled.safetensors"` bei nicht verfügbaren `PlenioWriterChoice`-Choices wurde entfernt (`workflow_defaults()` liefert dann `None` und `S.defaults` wird einmalig nachgeladen, sobald ComfyUI online geht). Zudem wird `writer.model` gegen die Plenio-v2-`minimax-song`-Feldauswahl validiert (inkl. einmaligem Retry ohne `writer.model` bei Ablehnung), damit reine GGUF-/Windows-Portable-Setups keinen HTTP-400-Fehler mehr bekommen; in `_format_http_error()` entfällt außerdem das angehängte `"None"` bei fehlenden Details.
 
+<details>
+<summary>Ältere Releases (v1.21 – v4.77)</summary>
+
 * **v4.77:**
   * **VideoMaker — Klarere Master-Audio-Beschriftung, Hilfe & DE/EN-Vollständigkeit (`web/index.html`, `web/video_module.js`):** Checkbox in **„Nach dem Rendern Original-Audio als Filmton setzen (ersetzt Szenen-Ton)“** / **„Set original audio as final track after rendering (replaces scene audio)“** samt klaren Tooltips umbenannt, aufklappbare **`?`-Hilfe-Box für Master-Audio** (`sbHelpMasterAudioHtml`) ergänzt, Storyboard-/OBVPM-/RefPacks-Hilfetexte aktualisiert, fehlende `resFormatHelpTitle`-/`resFormatHelpHtml`-Keys ergänzt, verbleibende fest verdrahtete Tooltips/Labels in Seitenleiste, Master-Audio-Karte, H3 Scene Manager und OBVPM-Leiste zweisprachig gemacht und `applyObvpmI18n()` sowie Plato's-Key-Standardtexte in `applyI18n()` eingebunden.
-
-<details>
-<summary>Ältere Releases (v1.21 – v4.76)</summary>
 
 * **v4.76:**
   * **VideoMaker — Portable H3-Scene-Manager-Metadaten & Auto-Erkennung (`modules/video_maker.py`, `web/video_module.js`):** Spiegelt `project_config.json` nach `<Projektordner>\` und `scene_XXX.meta.json` nach `<Projektordner>\latents\` (inkl. automatischem Backfill für bestehende Projekte sowie Pfad-Korrektur beim Verschieben von Projektordnern). `GET /api/video/h3_scenes/list` und `POST /api/video/h3_scenes/pick_folder` erkennen und importieren H3-Szenenketten jetzt automatisch aus einem gewählten Projektordner oder einer geladenen `.tav.json`-Datei; beim Projektwechsel bleibt der Projektordner synchron.

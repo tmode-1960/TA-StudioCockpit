@@ -2,6 +2,17 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.82] – 2026-12-27
+### VideoMaker — Dedicated RefPacks Tab, Monochrome SVG Tab Bar & Storyboard Toolbar
+- **Dedicated RefPacks Studio Tab (`web/index.html`, `web/video_module.js`, `web/style.css`):**
+  - Added a dedicated **RefPacks** tab (`#vm_tabContentRefpacks`) centralizing RefPack creation (free main image + optional close-up drag & drop/file pickers, pack name, resolution selector, overwrite toggle) and library management (saved pack list with active tab usage badges and permanent delete with confirmation).
+  - Streamlined the inline RefPacks panels inside **Storyboard**, **Quick**, and **Long** to assignment only (select existing pack + role, add/remove assignment, prompt chips, and a `Manage` shortcut that jumps to the RefPacks tab and pre-fills the current start frame when available).
+- **Monochrome SVG VideoMaker Tab Bar with Responsive Dropdown (`web/index.html`, `web/video_module.js`, `web/style.css`):**
+  - Replaced emoji tab labels in `#vm_tabs` with crisp monochrome outline SVG icons and compact labels (`Storyboard`, `Quick`, `Long`, `Lipsync`, `Morph`, `RefPacks`, `Player`) with full descriptions in hover tooltips (`data-video-i18n-title`).
+  - Added automatic collapse to a themed dropdown menu (`#vm_tabsDropdownWrap`, reusing the main header dropdown styles) via `ResizeObserver` when the right column becomes too narrow.
+- **Grouped Storyboard Action Toolbar (`web/index.html`, `web/video_module.js`, `web/style.css`):**
+  - Upgraded `.storyboard-header` action buttons to monochrome outline SVG icons + short labels (`Save`, `Load`, `Scene`, `Reset`, `Clear` | `Animatic`, `Export`), visually grouped with a subtle divider, danger hover styling on `Clear`, accent styling on `Export`, and full DE/EN hover tooltips.
+
 ## [v4.81] – 2026-12-27
 ### VideoMaker — Prompt-Based RefPack Filtering in H3 Scene Manager
 - **Per-Scene RefPack Filtering (`modules/video_comfy.py`, `modules/video_maker.py`, `tests/test_refpack_prompt_filter.py`):**

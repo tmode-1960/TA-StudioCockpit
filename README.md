@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v4.81 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.82 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -200,6 +200,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v4.82:**
+  * **VideoMaker — Dedicated RefPacks Tab, SVG Tab Bar & Storyboard Toolbar (`web/index.html`, `web/video_module.js`, `web/style.css`):** Added a dedicated **RefPacks** tab centralizing RefPack creation (main image + optional close-up dropzones, pack name, resolution, overwrite) and library management (usage badges + permanent delete), while slimming down inline panels in **Storyboard**, **Quick**, and **Long** to assignment + prompt chips + a `Manage` shortcut. Upgraded `#vm_tabs` to monochrome outline SVG icons with short labels (`Storyboard`, `Quick`, `Long`, `Lipsync`, `Morph`, `RefPacks`, `Player`), hover tooltips, and automatic collapse into a themed dropdown on narrow widths. Upgraded the **Timeline & Storyboard** action bar to grouped monochrome SVG icon buttons (`Save`, `Load`, `Scene`, `Reset`, `Clear` | `Animatic`, `Export`).
+
 * **v4.81:**
   * **VideoMaker — Prompt-Based RefPack Filtering in H3 Scene Manager (`modules/video_comfy.py`, `modules/video_maker.py`, `tests/test_refpack_prompt_filter.py`):** Added `filter_refpacks_for_prompt()` and wired it into both `_h3sc_render_draft_worker()` and `_h3sc_finalize_worker()` so each scene only receives RefPacks whose `<role N>` tag (case-insensitive, incl. `character`/`subject` and `video`/`motion` aliases) actually appears in its prompt. Covered by 5 unit tests.
 
@@ -214,11 +217,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v4.78:**
   * **Fix — MusicMaker `writer.model` Validation & Clean HTTP Errors (`modules/music_maker/music_service.py`, `modules/music_maker/comfy_client.py`, `web/music/app.js`, `tests/test_music_writer_model.py`):** Removed the hardcoded `"gemma4_e4b_it_fp8_scaled.safetensors"` fallback when `PlenioWriterChoice` choices are unavailable (returning `None` in `workflow_defaults()` and refreshing `S.defaults` once ComfyUI comes online). Validated `writer.model` against Plenio v2 `minimax-song` field choices (with a one-time retry without `writer.model` if rejected) so GGUF-only / Windows Portable setups no longer hit HTTP 400 errors, and omitted literal `"None"` details in `_format_http_error()`.
 
+<details>
+<summary>Older releases (v1.21 – v4.77)</summary>
+
 * **v4.77:**
   * **VideoMaker — Clearer Master Audio Label, Help & DE/EN Parity (`web/index.html`, `web/video_module.js`):** Renamed the Master Audio checkbox to **„Set original audio as final track after rendering (replaces scene audio)“** / **„Nach dem Rendern Original-Audio als Filmton setzen (ersetzt Szenen-Ton)“** with clear tooltips, added a collapsible **`?` Master Audio help box** (`sbHelpMasterAudioHtml`), refreshed Storyboard/OBVPM/RefPacks help texts, added the missing `resFormatHelpTitle` / `resFormatHelpHtml` keys, localized all remaining hardcoded tooltips/labels in the sidebar, Master Audio card, H3 Scene Manager, and OBVPM bar, and synced `applyObvpmI18n()` + Plato's Key defaults into `applyI18n()`.
-
-<details>
-<summary>Older releases (v1.21 – v4.76)</summary>
 
 * **v4.76:**
   * **VideoMaker — Portable H3 Scene Manager Metadata & Auto-Discovery (`modules/video_maker.py`, `web/video_module.js`):** Mirrored `project_config.json` to `<Project Folder>\` and `scene_XXX.meta.json` to `<Project Folder>\latents\` (with automatic backfill for existing projects and path relocation if a folder is moved). `GET /api/video/h3_scenes/list` and `POST /api/video/h3_scenes/pick_folder` now automatically discover and import H3 scene chain projects from a selected `Project Folder` or loaded `.tav.json` file, and switching projects keeps `Project Folder` in sync.

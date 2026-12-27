@@ -83,12 +83,23 @@ const I18N = {
     vramOptimizationTitle: "💡 VRAM Optimization",
 
     // Tabs
-    tabStoryboard: "🎬 Director & Storyboard",
-    tabQuick: "⚡ Quick Clip",
-    tabLongClip: "🎵 Long Clip",
-    tabLipsync: "🗣️ Lipsync Studio",
-    tabPlayer: "🎞️ Studio Player & Edit",
-    tabModels: "⚙️ Models & Status",
+    tabStoryboard: "Storyboard",
+    tabQuick: "Quick",
+    tabLongClip: "Long",
+    tabLipsync: "Lipsync",
+    tabMorph: "Morph",
+    tabRefpacks: "RefPacks",
+    tabPlayer: "Player",
+    tabModels: "Models",
+    tabStoryboardTip: "Director & Storyboard",
+    tabQuickTip: "Quick Clip (5–15 sec)",
+    tabLongClipTip: "Long Clip (continuous audio-synced)",
+    tabLipsyncTip: "Lipsync Studio",
+    tabMorphTip: "Morph & Transform",
+    tabRefpacksTip: "RefPacks Manager & Creator",
+    tabPlayerTip: "Studio Player & Edit",
+    refpacksManagerTitle: "RefPacks Studio",
+    refpacksRefreshBtn: "Refresh",
 
     // Storyboard
     storyboardTitle: "Timeline & Storyboard",
@@ -103,17 +114,20 @@ const I18N = {
     aiIdeaPlaceholder: "Describe your video story or concept (e.g. 'A futuristic cyberpunk chase through neon-lit streets with flying vehicles')...",
     generateStoryboard: "Draft Storyboard Scenes",
     drafting: "Drafting...",
-    addScene: "+ Add Scene",
-    saveProject: "💾 Save Project",
-    loadProject: "📂 Load Project",
+    addScene: "Scene",
+    addSceneTip: "Add a new scene to the storyboard",
+    saveProject: "Save",
+    loadProject: "Load",
     projectSavedToast: "Project file saved successfully!",
     projectLoadedToast: "Project loaded successfully!",
     projectLoadError: "Failed to load project file: ",
-    resetDefaultScenes: "↺ Reset Defaults",
-    clearAllScenes: "🗑️ Clear All",
-    emptyStoryboardHint: "No scenes in storyboard. Click '+ Add Scene', 'Reset Defaults' or add clips from Lipsync Studio.",
-    stitchAll: "🎞️ Stitch All Scenes (Export Film)",
-    btnAnimaticPreview: "🎬 Animatic Preview (Fast)",
+    resetDefaultScenes: "Reset",
+    clearAllScenes: "Clear",
+    emptyStoryboardHint: "No scenes in storyboard. Click '+ Scene', 'Reset' or add clips from Lipsync Studio.",
+    stitchAll: "Export",
+    stitchAllTip: "Stitch All Scenes (Export Film)",
+    btnAnimaticPreview: "Animatic",
+    btnAnimaticPreviewTip: "Animatic Preview (Fast)",
     renderAll: "✨ Render Full Storyboard (AI Film)",
     renderScene: "Render Scene",
     btnRenderScene: "🎬 Render Scene",
@@ -273,7 +287,6 @@ const I18N = {
     resFormatHelpTitle: "Resolution & Format Settings",
     resFormatHelpHtml: "<p><strong>Resolution &amp; Format</strong></p><ul><li><strong>Profile / VRAM:</strong> Presets tuned for your GPU memory (Eco, Balanced, Ultra).</li><li><strong>Resolution:</strong> Native render resolution in 16:9 landscape, 9:16 portrait, or 1:1 square.</li><li><strong>Auto-Upscale:</strong> Optional post-render upscale to 1080p, 2K, or 4K via FFmpeg, RelayVSR, or SeedVR2.</li><li><strong>Film LUT:</strong> Optional color grading look applied during export.</li><li><strong>Sampling / Steps:</strong> Switch between fast Turbo modes (4–8 steps) and 20-step Quality mode.</li><li><strong>CRF:</strong> Lower = sharper &amp; larger file (16 recommended).</li></ul>",
     modeMorph: "🌀 Morph & Transform",
-    tabMorph: "🌀 Morph & Transform",
     morphTitle: "🌀 Morph & Transformation",
     morphSubtitle: "Fluid, surreal morphing transitions between start and end frame (or purely from prompt).",
     morphPromptPlaceholder: "e.g. Seamless surreal morphing transformation, fluid environmental shift, dreamy evolving motion...",
@@ -569,12 +582,23 @@ const I18N = {
     vramOptimizationTitle: "💡 VRAM Optimierung",
 
     // Tabs
-    tabStoryboard: "🎬 Regie & Storyboard",
-    tabQuick: "⚡ Quick Clip",
-    tabLongClip: "🎵 Long Clip",
-    tabLipsync: "🗣️ Lipsync Studio",
-    tabPlayer: "🎞️ Studio Player & Schnitt",
-    tabModels: "⚙️ Modelle & Status",
+    tabStoryboard: "Storyboard",
+    tabQuick: "Quick",
+    tabLongClip: "Long",
+    tabLipsync: "Lipsync",
+    tabMorph: "Morph",
+    tabRefpacks: "RefPacks",
+    tabPlayer: "Player",
+    tabModels: "Modelle",
+    tabStoryboardTip: "Regie & Storyboard",
+    tabQuickTip: "Quick Clip (5–15 Sek.)",
+    tabLongClipTip: "Long Clip (kontinuierlich mit Audio-Sync)",
+    tabLipsyncTip: "Lipsync Studio",
+    tabMorphTip: "Morph & Transform",
+    tabRefpacksTip: "RefPacks verwalten & erstellen",
+    tabPlayerTip: "Studio Player & Schnitt",
+    refpacksManagerTitle: "RefPacks Studio",
+    refpacksRefreshBtn: "Aktualisieren",
 
     // Storyboard
     storyboardTitle: "Szenen-Ablauf & Regieplan",
@@ -589,17 +613,20 @@ const I18N = {
     aiIdeaPlaceholder: "Beschreibe die Story oder Video-Idee (z. B. 'Eine Cyberpunk-Verfolgungsjagd durch nächtliche Straßen mit schwebenden Autos')...",
     generateStoryboard: "Szenen automatisch entwerfen",
     drafting: "Entwerfe...",
-    addScene: "+ Neue Szene",
-    saveProject: "💾 Projekt speichern",
-    loadProject: "📂 Projekt laden",
+    addScene: "Szene",
+    addSceneTip: "Neue Szene zum Storyboard hinzufügen",
+    saveProject: "Speichern",
+    loadProject: "Laden",
     projectSavedToast: "Projektdatei erfolgreich gespeichert!",
     projectLoadedToast: "Projekt erfolgreich geladen!",
     projectLoadError: "Fehler beim Laden der Projektdatei: ",
-    resetDefaultScenes: "↺ Standard wiederherstellen",
-    clearAllScenes: "🗑️ Alle leeren",
-    emptyStoryboardHint: "Keine Szenen im Storyboard. Klicke auf '+ Neue Szene', 'Standard wiederherstellen' oder füge Clips aus dem Lipsync Studio hinzu.",
-    stitchAll: "🎞️ Alle Szenen zusammenfügen (Film exportieren)",
-    btnAnimaticPreview: "🎬 Animatic-Vorschau (Schnell)",
+    resetDefaultScenes: "Standard",
+    clearAllScenes: "Leeren",
+    emptyStoryboardHint: "Keine Szenen im Storyboard. Klicke auf '+ Szene', 'Standard' oder füge Clips aus dem Lipsync Studio hinzu.",
+    stitchAll: "Export",
+    stitchAllTip: "Alle Szenen zusammenfügen (Film exportieren)",
+    btnAnimaticPreview: "Animatic",
+    btnAnimaticPreviewTip: "Animatic-Vorschau (Schnell)",
     renderAll: "✨ Storyboard KI-Rendern (ComfyUI)",
     renderScene: "Szene rendern",
     btnRenderScene: "🎬 Szene Rendern",
@@ -759,7 +786,6 @@ const I18N = {
     resFormatHelpTitle: "Auflösung & Format-Einstellungen",
     resFormatHelpHtml: "<p><strong>Auflösung &amp; Format</strong></p><ul><li><strong>Profil / VRAM:</strong> Presets passend zu deinem Grafikspeicher (Eco, Balanced, Ultra).</li><li><strong>Auflösung:</strong> Native Render-Auflösung in 16:9 Querformat, 9:16 Hochformat oder 1:1 Quadrat.</li><li><strong>Auto-Upscale:</strong> Optionales Post-Render-Upscale auf 1080p, 2K oder 4K per FFmpeg, RelayVSR oder SeedVR2.</li><li><strong>Film-LUT:</strong> Optionaler Farblook beim Export.</li><li><strong>Sampling / Steps:</strong> Wechsel zwischen schnellen Turbo-Modi (4–8 Steps) und 20-Step-Qualität.</li><li><strong>CRF:</strong> Kleiner = schärfer &amp; größere Datei (16 empfohlen).</li></ul>",
     modeMorph: "🌀 Morph & Transform",
-    tabMorph: "🌀 Morph & Transform",
     morphTitle: "🌀 Morph & Transformation",
     morphSubtitle: "Fließende, surreale Verwandlungen zwischen Start- und Zielbild (oder rein aus dem Prompt).",
     morphPromptPlaceholder: "z. B. Nahtlose surreale Morphing-Verwandlung, fließende Übergänge, traumartige Bewegung...",
@@ -1049,6 +1075,12 @@ function applyI18n() {
   }
   if (typeof syncQuickAudioModeUI === "function") {
     syncQuickAudioModeUI();
+  }
+  if (typeof window._vmSyncTabsDropdown === "function") {
+    window._vmSyncTabsDropdown();
+  }
+  if (typeof renderRefPacksManagerTab === "function") {
+    renderRefPacksManagerTab();
   }
   if (typeof window._vmApplyObvpmI18n === "function") {
     window._vmApplyObvpmI18n();
@@ -2563,14 +2595,125 @@ function initTabs() {
         }
       }
 
+      if (tab === "refpacks") {
+        if (typeof window._vmRefreshRefPacks === "function") {
+          window._vmRefreshRefPacks();
+        }
+      }
+
       if (tab === "models") {
         checkModels(false);
         loadExtensions();
       }
 
+      if (typeof syncVmTabsDropdownActive === "function") syncVmTabsDropdownActive();
       saveUiState();
     });
   });
+
+  // Responsive dropdown fallback for #vm_tabs (mirrors main header dropdown)
+  const tabsBar = vmGetEl("tabsBar");
+  const tabsNav = vmGetEl("tabs");
+  const ddWrap = vmGetEl("tabsDropdownWrap");
+  const ddBtn = vmGetEl("tabsDropdownBtn");
+  const ddMenu = vmGetEl("tabsDropdownMenu");
+  const ddIcon = vmGetEl("tabsDropdownIcon");
+  const ddLabel = vmGetEl("tabsDropdownLabel");
+
+  function syncVmTabsDropdownActive() {
+    if (!tabsNav) return;
+    const activeBtn = tabsNav.querySelector("button.active");
+    if (!activeBtn) return;
+    const svg = activeBtn.querySelector("svg");
+    const lbl = activeBtn.querySelector(".vm-tab-label") || activeBtn.querySelector("span");
+    if (ddIcon) ddIcon.innerHTML = svg ? svg.outerHTML : "";
+    if (ddLabel && lbl) ddLabel.textContent = lbl.textContent;
+    if (ddMenu) {
+      const activeTab = activeBtn.getAttribute("data-tab");
+      ddMenu.querySelectorAll(".studio-nav-dropdown-item").forEach((item) => {
+        item.classList.toggle("active", item.dataset.tab === activeTab);
+      });
+    }
+  }
+
+  function rebuildVmTabsDropdownMenu() {
+    if (!ddMenu || !tabsNav) return;
+    ddMenu.innerHTML = "";
+    tabsNav.querySelectorAll("button[data-tab]").forEach((btn) => {
+      const tabId = btn.getAttribute("data-tab");
+      const item = document.createElement("button");
+      item.type = "button";
+      item.className = "studio-nav-dropdown-item" + (btn.classList.contains("active") ? " active" : "");
+      item.dataset.tab = tabId;
+      item.setAttribute("role", "option");
+      const svg = btn.querySelector("svg");
+      const lbl = btn.querySelector(".vm-tab-label") || btn.querySelector("span");
+      item.innerHTML = `${svg ? svg.outerHTML : ""}<span>${lbl ? lbl.textContent : tabId}</span>`;
+      item.title = btn.getAttribute("title") || "";
+      item.addEventListener("click", () => {
+        ddMenu.hidden = true;
+        if (ddBtn) ddBtn.setAttribute("aria-expanded", "false");
+        btn.click();
+      });
+      ddMenu.appendChild(item);
+    });
+    syncVmTabsDropdownActive();
+  }
+
+  if (ddBtn && ddMenu) {
+    ddBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const open = ddMenu.hidden;
+      if (open) rebuildVmTabsDropdownMenu();
+      ddMenu.hidden = !open;
+      ddBtn.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+    document.addEventListener("click", (e) => {
+      if (!ddMenu.hidden && ddWrap && !ddWrap.contains(e.target)) {
+        ddMenu.hidden = true;
+        ddBtn.setAttribute("aria-expanded", "false");
+      }
+    });
+  }
+
+  let _vmTabsFullWidth = 0;
+  function updateVmTabsCompact() {
+    if (!tabsBar || !tabsNav) return;
+    const avail = tabsBar.clientWidth;
+    if (!avail) return;
+    const isCompact = tabsBar.classList.contains("is-tabs-compact");
+    if (!isCompact) {
+      const needed = tabsNav.scrollWidth;
+      if (needed > avail + 1) {
+        _vmTabsFullWidth = needed;
+        tabsBar.classList.add("is-tabs-compact");
+      }
+    } else if (_vmTabsFullWidth === 0) {
+      tabsBar.classList.remove("is-tabs-compact");
+      const needed = tabsNav.scrollWidth;
+      _vmTabsFullWidth = needed;
+      if (needed > avail + 1) {
+        tabsBar.classList.add("is-tabs-compact");
+      }
+    } else if (avail >= _vmTabsFullWidth + 8) {
+      tabsBar.classList.remove("is-tabs-compact");
+    }
+    syncVmTabsDropdownActive();
+  }
+
+  window._vmSyncTabsDropdown = () => {
+    _vmTabsFullWidth = 0;
+    rebuildVmTabsDropdownMenu();
+    updateVmTabsCompact();
+  };
+
+  rebuildVmTabsDropdownMenu();
+  if (typeof ResizeObserver === "function" && tabsBar) {
+    const ro = new ResizeObserver(() => updateVmTabsCompact());
+    ro.observe(tabsBar);
+  }
+  window.addEventListener("resize", updateVmTabsCompact);
+  setTimeout(updateVmTabsCompact, 80);
 }
 
 // --- Mode Switch ---
@@ -7155,6 +7298,7 @@ async function renderMorphClip() {
     renderRefPacksPanel("quick");
     renderRefPacksPanel("long");
     renderRefPacksPanel("storyboard");
+    renderRefPacksManagerTab();
   }
 
   function _getRefPackTargetState(target) {
@@ -7309,12 +7453,309 @@ async function renderMorphClip() {
     return _refPackCreateState[target];
   }
 
+  const _refPackManagerState = {
+    mp: 1.0,
+    mainUrl: "",
+    mainName: "",
+    detailUrl: "",
+    detailName: "",
+    name: "",
+    overwrite: false,
+  };
+
+  function _getRefPackUsageLabels(fname) {
+    const used = [];
+    if (Array.isArray(state.storyboardRefpacks) && state.storyboardRefpacks.some((i) => i && i.filename === fname)) {
+      used.push("Storyboard");
+    }
+    if (Array.isArray(state.quickClip?.refpacks) && state.quickClip.refpacks.some((i) => i && i.filename === fname)) {
+      used.push("Quick");
+    }
+    if (Array.isArray(state.longClip?.refpacks) && state.longClip.refpacks.some((i) => i && i.filename === fname)) {
+      used.push("Long");
+    }
+    return used;
+  }
+
+  function renderRefPacksManagerTab() {
+    const body = vmGetEl("refpacksManagerBody");
+    const badge = vmGetEl("refpacksTabCountBadge");
+    if (!body) return;
+    if (badge) {
+      badge.textContent = _refPacksCatalog.loaded ? String(_refPacksCatalog.refpacks.length) : "…";
+    }
+    if (!_refPacksCatalog.loaded) {
+      body.innerHTML = `<div style="font-size:12px; color:var(--mute);">${currentLang === "de" ? "Prüfe RefPacks-Status..." : "Checking RefPacks status..."}</div>`;
+      return;
+    }
+    if (!_refPacksCatalog.installed) {
+      body.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+          <span style="font-size:12px; color:var(--mute); line-height:1.45;">
+            ${currentLang === "de"
+              ? "Optional: Installiere <b>BExplains RefPacks</b> &amp; <b>BExplains MiniMax H3 RefPacks</b> im Tab <i>Models &amp; Status → Extensions</i> (nutzt vorhandene H3-Modelle, keine neuen KI-Modelle nötig)."
+              : "Optional: Install <b>BExplains RefPacks</b> &amp; <b>BExplains MiniMax H3 RefPacks</b> in <i>Models &amp; Status → Extensions</i> (uses existing H3 models, no extra AI weights needed)."}
+          </span>
+          <button type="button" class="btn-mini" onclick="window._vmRefreshRefPacks()">↻ ${currentLang === "de" ? "Prüfen" : "Refresh"}</button>
+        </div>
+      `;
+      return;
+    }
+
+    const mpOptions = REFPACK_MP_OPTIONS.map((opt) => {
+      const lbl = currentLang === "de" ? opt.labelDe : opt.labelEn;
+      const sel = Math.abs(Number(_refPackManagerState.mp) - opt.value) < 0.01 ? " selected" : "";
+      return `<option value="${opt.value}"${sel}>${escapeHtml(lbl)}</option>`;
+    }).join("");
+
+    const mainZoneHtml = _refPackManagerState.mainUrl
+      ? `<div class="refpacks-dropzone" onclick="window._vmPickRefPackTabImage('main')" title="${escapeHtml(_refPackManagerState.mainName || "Main image")}">
+          <img src="${escapeHtml(_refPackManagerState.mainUrl)}" alt="">
+          <span style="font-size:10.5px; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(_refPackManagerState.mainName || "Main")}</span>
+          <button type="button" class="refpacks-dropzone-clear" onclick="event.stopPropagation(); window._vmClearRefPackTabImage('main')" title="${currentLang === "de" ? "Entfernen" : "Remove"}">✕</button>
+        </div>`
+      : `<div class="refpacks-dropzone" id="vm_refpacksMainDrop" onclick="window._vmPickRefPackTabImage('main')">
+          <svg class="vm-ui-icon" style="width:20px;height:20px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          <span style="font-weight:600; color:var(--text);">${currentLang === "de" ? "Hauptbild *" : "Main image *"}</span>
+          <span style="font-size:10px;">${currentLang === "de" ? "Klicken oder ablegen" : "Click or drag & drop"}</span>
+        </div>`;
+
+    const detailZoneHtml = _refPackManagerState.detailUrl
+      ? `<div class="refpacks-dropzone" onclick="window._vmPickRefPackTabImage('detail')" title="${escapeHtml(_refPackManagerState.detailName || "Close-up")}">
+          <img src="${escapeHtml(_refPackManagerState.detailUrl)}" alt="">
+          <span style="font-size:10.5px; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(_refPackManagerState.detailName || "Close-up")}</span>
+          <button type="button" class="refpacks-dropzone-clear" onclick="event.stopPropagation(); window._vmClearRefPackTabImage('detail')" title="${currentLang === "de" ? "Entfernen" : "Remove"}">✕</button>
+        </div>`
+      : `<div class="refpacks-dropzone" id="vm_refpacksDetailDrop" onclick="window._vmPickRefPackTabImage('detail')">
+          <svg class="vm-ui-icon" style="width:20px;height:20px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+          <span style="font-weight:600;">${currentLang === "de" ? "Close-up (optional)" : "Close-up (optional)"}</span>
+          <span style="font-size:10px;">${currentLang === "de" ? "z. B. Gesicht / Detail" : "e.g. face / detail shot"}</span>
+        </div>`;
+
+    const libRowsHtml = _refPacksCatalog.refpacks.length > 0
+      ? _refPacksCatalog.refpacks.map((fname) => {
+          const used = _getRefPackUsageLabels(fname);
+          const usageHtml = used.map((u) => `<span class="refpacks-lib-usage">${escapeHtml(u)}</span>`).join("");
+          const encoded = escapeHtml(fname).replace(/'/g, "&#39;");
+          return `
+            <div class="refpacks-lib-row">
+              <div style="display:flex; align-items:center; gap:6px; min-width:0; flex:1; flex-wrap:wrap;">
+                <span style="font-family:Consolas, monospace; color:var(--text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(fname)}</span>
+                ${usageHtml}
+              </div>
+              <button type="button" class="btn-mini" style="color:var(--danger); flex-shrink:0;" onclick="window._vmDeleteRefPackByName('${encoded}')" title="${currentLang === "de" ? "Dauerhaft von der Festplatte löschen" : "Permanently delete from disk"}">🗑️</button>
+            </div>
+          `;
+        }).join("")
+      : `<div style="font-size:11.5px; color:var(--mute); padding:10px 0;">${currentLang === "de" ? "Noch keine RefPacks in models/refpacks gespeichert." : "No RefPacks saved in models/refpacks yet."}</div>`;
+
+    body.innerHTML = `
+      <div class="refpacks-mgr-grid">
+        <div class="refpacks-mgr-section">
+          <div style="font-size:12px; font-weight:700; color:var(--text);">${currentLang === "de" ? "Neues RefPack erstellen" : "Create New RefPack"}</div>
+          <div class="refpacks-drop-row">
+            ${mainZoneHtml}
+            ${detailZoneHtml}
+          </div>
+          <input type="file" id="vm_refpacksMainInput" accept="image/*" style="display:none;">
+          <input type="file" id="vm_refpacksDetailInput" accept="image/*" style="display:none;">
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <input type="text" id="vm_refpacksNewName" value="${escapeHtml(_refPackManagerState.name)}" placeholder="${currentLang === "de" ? "Pack-Name (z.B. elena_look)" : "Pack name (e.g. elena_look)"}" style="flex:2; min-width:150px; font-size:12px; padding:6px 10px;">
+            <select id="vm_refpacksMp" style="flex:0 0 auto; font-size:12px; padding:6px 8px;" title="${currentLang === "de" ? "Encoding-Auflösung (reference_megapixels)" : "Encoding resolution (reference_megapixels)"}">${mpOptions}</select>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+            <label style="display:inline-flex; align-items:center; gap:6px; font-size:11.5px; color:var(--mute); cursor:pointer;">
+              <input type="checkbox" id="vm_refpacksOverwrite" ${_refPackManagerState.overwrite ? "checked" : ""}>
+              <span>${currentLang === "de" ? "Vorhandenes überschreiben" : "Overwrite existing"}</span>
+            </label>
+            <button type="button" class="primary" style="padding:7px 14px; font-size:12px;" onclick="window._vmCreateRefPackStandalone()">
+              ${currentLang === "de" ? "RefPack erstellen" : "Create RefPack"}
+            </button>
+          </div>
+        </div>
+
+        <div class="refpacks-mgr-section">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <span style="font-size:12px; font-weight:700; color:var(--text);">${currentLang === "de" ? "Gespeicherte RefPacks" : "Saved RefPacks"}</span>
+            <span style="font-size:11px; color:var(--mute);">models/refpacks</span>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:6px; max-height:360px; overflow-y:auto;">
+            ${libRowsHtml}
+          </div>
+          <div style="font-size:11px; color:var(--mute); line-height:1.4; margin-top:2px;">
+            ${currentLang === "de"
+              ? "Tipp: Weise deine erstellten RefPacks in <b>Storyboard</b>, <b>Quick</b> oder <b>Long</b> über das jeweilige RefPacks-Panel einer Rolle (Character, Outfit, Location, …) zu."
+              : "Tip: Assign saved RefPacks inside <b>Storyboard</b>, <b>Quick</b>, or <b>Long</b> via their RefPacks panel to a role (Character, Outfit, Location, …)."}
+          </div>
+        </div>
+      </div>
+    `;
+
+    const nameEl = vmGetEl("refpacksNewName");
+    if (nameEl) {
+      nameEl.addEventListener("input", () => { _refPackManagerState.name = nameEl.value; });
+    }
+    const mpEl = vmGetEl("refpacksMp");
+    if (mpEl) {
+      mpEl.addEventListener("change", () => { _refPackManagerState.mp = parseFloat(mpEl.value) || 1.0; });
+    }
+    const owEl = vmGetEl("refpacksOverwrite");
+    if (owEl) {
+      owEl.addEventListener("change", () => { _refPackManagerState.overwrite = !!owEl.checked; });
+    }
+    ["main", "detail"].forEach((slot) => {
+      const inp = vmGetEl(slot === "main" ? "refpacksMainInput" : "refpacksDetailInput");
+      if (inp) {
+        inp.addEventListener("change", async () => {
+          const file = inp.files?.[0];
+          inp.value = "";
+          if (file) await _handleRefPackTabFile(slot, file);
+        });
+      }
+      const dz = vmGetEl(slot === "main" ? "refpacksMainDrop" : "refpacksDetailDrop");
+      if (dz) {
+        dz.addEventListener("dragover", (ev) => {
+          ev.preventDefault();
+          dz.classList.add("is-dragover");
+        });
+        dz.addEventListener("dragleave", () => dz.classList.remove("is-dragover"));
+        dz.addEventListener("drop", async (ev) => {
+          ev.preventDefault();
+          dz.classList.remove("is-dragover");
+          const file = ev.dataTransfer?.files?.[0];
+          if (file) await _handleRefPackTabFile(slot, file);
+        });
+      }
+    });
+  }
+
+  async function _handleRefPackTabFile(slot, file) {
+    if (!file || !String(file.type || "").startsWith("image/")) {
+      showToast(currentLang === "de" ? "Bitte eine gültige Bilddatei wählen." : "Please select a valid image file.", "warning", 4000, { center: true });
+      return;
+    }
+    try {
+      const url = await uploadImageFile(file);
+      if (slot === "main") {
+        _refPackManagerState.mainUrl = url;
+        _refPackManagerState.mainName = file.name || "image.png";
+      } else {
+        _refPackManagerState.detailUrl = url;
+        _refPackManagerState.detailName = file.name || "closeup.png";
+      }
+      renderRefPacksManagerTab();
+    } catch (err) {
+      showToast(String(err || "Upload fehlgeschlagen"), "error", 5000, { center: true });
+    }
+  }
+
+  window._vmPickRefPackTabImage = function (slot) {
+    const inp = vmGetEl(slot === "main" ? "refpacksMainInput" : "refpacksDetailInput");
+    if (inp) inp.click();
+  };
+
+  window._vmClearRefPackTabImage = function (slot) {
+    if (slot === "main") {
+      _refPackManagerState.mainUrl = "";
+      _refPackManagerState.mainName = "";
+    } else {
+      _refPackManagerState.detailUrl = "";
+      _refPackManagerState.detailName = "";
+    }
+    renderRefPacksManagerTab();
+  };
+
+  window._vmOpenRefPacksTabWithFrame = function (target) {
+    const targetState = _getRefPackTargetState(target);
+    if (targetState?.first_frame) {
+      _refPackManagerState.mainUrl = targetState.first_frame;
+      _refPackManagerState.mainName = currentLang === "de" ? `Startbild (${target})` : `Start frame (${target})`;
+    }
+    const tabBtn = document.querySelector('#vm_tabs button[data-tab="refpacks"]');
+    if (tabBtn) tabBtn.click();
+    renderRefPacksManagerTab();
+  };
+
+  window._vmDeleteRefPackByName = async function (fname) {
+    const clean = String(fname || "").trim();
+    if (!clean) return;
+    const confirmed = await showConfirm({
+      title: currentLang === "de" ? "RefPack löschen" : "Delete RefPack",
+      message: currentLang === "de"
+        ? `RefPack '${clean}' wirklich dauerhaft von der Festplatte löschen?`
+        : `Permanently delete RefPack '${clean}' from disk?`,
+      confirmText: currentLang === "de" ? "Löschen" : "Delete",
+      cancelText: currentLang === "de" ? "Abbrechen" : "Cancel",
+      danger: true,
+      icon: "🗑️",
+    });
+    if (!confirmed) return;
+    try {
+      const res = await fetch("/api/video/refpacks/delete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ filename: clean }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        ["quick", "long", "storyboard"].forEach((t) => {
+          const st = _getRefPackTargetState(t);
+          if (Array.isArray(st.refpacks)) {
+            st.refpacks = st.refpacks.filter((item) => item.filename !== clean);
+          }
+        });
+        saveUiState();
+        showToast(currentLang === "de" ? `RefPack gelöscht: ${clean}` : `RefPack deleted: ${clean}`, "success", 4500, { center: true });
+        await refreshRefPacksCatalog();
+      } else {
+        showToast(data.error || (currentLang === "de" ? "RefPack konnte nicht gelöscht werden." : "Failed to delete RefPack."), "error", 5500, { center: true });
+      }
+    } catch (err) {
+      showToast(String(err), "error", 5500, { center: true });
+    }
+  };
+
+  window._vmCreateRefPackStandalone = async function () {
+    const imgUrl = _refPackManagerState.mainUrl;
+    if (!imgUrl) {
+      showToast(currentLang === "de" ? "Bitte zuerst ein Hauptbild auswählen oder ablegen." : "Please select or drop a main image first.", "warning", 4500, { center: true });
+      return;
+    }
+    const mp = parseFloat(_refPackManagerState.mp) || 1.0;
+    const images = [imgUrl];
+    if (_refPackManagerState.detailUrl) images.push(_refPackManagerState.detailUrl);
+    const name = (_refPackManagerState.name || "").trim() || `refpack_${Date.now()}`;
+    showToast(
+      currentLang === "de"
+        ? `Erstelle RefPack '${name}' (${mp} MP${images.length > 1 ? `, ${images.length} Bilder` : ""})...`
+        : `Encoding RefPack '${name}' (${mp} MP${images.length > 1 ? `, ${images.length} images` : ""})...`,
+      "info",
+      0,
+      { center: true, group: "refpack-status" }
+    );
+    try {
+      const res = await fetch("/api/video/refpacks/create", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, image: imgUrl, images, reference_megapixels: mp, overwrite: !!_refPackManagerState.overwrite }),
+      });
+      const data = await res.json();
+      if (data.ok && data.filename) {
+        showToast(currentLang === "de" ? `RefPack gespeichert: ${data.filename}` : `RefPack saved: ${data.filename}`, "success", 4000, { center: true, group: "refpack-status" });
+        _refPackManagerState.name = "";
+        await refreshRefPacksCatalog();
+      } else {
+        showToast(data.error || "RefPack-Erstellung fehlgeschlagen", "error", 5500, { center: true, group: "refpack-status" });
+      }
+    } catch (err) {
+      showToast(String(err), "error", 5500, { center: true, group: "refpack-status" });
+    }
+  };
+
   function renderRefPacksPanel(target) {
     const body = vmGetEl(_getRefPackElId(target, "RefPacksBody"));
     const badge = vmGetEl(_getRefPackElId(target, "RefPacksCountBadge"));
     if (!body) return;
-    const prevNameEl = vmGetEl(_getRefPackElId(target, "NewRefPackName"));
-    const prevDraftName = prevNameEl ? prevNameEl.value : "";
 
     const targetState = _getRefPackTargetState(target);
     if (!Array.isArray(targetState.refpacks)) targetState.refpacks = [];
@@ -7338,8 +7779,8 @@ async function renderMorphClip() {
         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
           <span style="font-size:11px; color:var(--mute);">
             ${currentLang === "de"
-              ? "Optional: Installiere <b>BExplains RefPacks</b> &amp; <b>BExplains MiniMax H3 RefPacks</b> im Tab <i>Models &amp; Status → Extensions</i> (nutzt vorhandene H3-Modelle, keine neuen KI-Modelle nötig)."
-              : "Optional: Install <b>BExplains RefPacks</b> &amp; <b>BExplains MiniMax H3 RefPacks</b> in <i>Models &amp; Status → Extensions</i> (uses existing H3 models, no extra AI weights needed)."}
+              ? "Optional: Installiere <b>BExplains RefPacks</b> &amp; <b>BExplains MiniMax H3 RefPacks</b> im Tab <i>Models &amp; Status → Extensions</i>."
+              : "Optional: Install <b>BExplains RefPacks</b> &amp; <b>BExplains MiniMax H3 RefPacks</b> in <i>Models &amp; Status → Extensions</i>."}
           </span>
           <button type="button" class="btn-mini" onclick="window._vmRefreshRefPacks()">↻ ${currentLang === "de" ? "Prüfen" : "Refresh"}</button>
         </div>
@@ -7349,7 +7790,7 @@ async function renderMorphClip() {
 
     const packOptions = _refPacksCatalog.refpacks.length > 0
       ? _refPacksCatalog.refpacks.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join("")
-      : `<option value="">${currentLang === "de" ? "(Noch keine RefPacks in models/refpacks)" : "(No RefPacks yet)"}</option>`;
+      : `<option value="">${currentLang === "de" ? "(Noch keine RefPacks)" : "(No RefPacks yet)"}</option>`;
 
     const supportsPic = _refPacksSupportsPicture();
     const roleOptions = REFPACK_ROLES
@@ -7368,7 +7809,7 @@ async function renderMorphClip() {
               <span style="background:rgba(99,102,241,0.18); color:var(--accent); padding:1px 6px; border-radius:4px; font-weight:600; margin-right:6px;">${escapeHtml(item.role)}</span>
               <span style="color:var(--text); font-family:Consolas, monospace;">${escapeHtml(item.filename)}</span>
             </div>
-            <button type="button" class="btn-mini" style="color:var(--danger);" onclick="window._vmRemoveRefPack('${target}', ${idx})">✕</button>
+            <button type="button" class="btn-mini" style="color:var(--danger);" onclick="window._vmRemoveRefPack('${target}', ${idx})" title="${currentLang === "de" ? "Zuweisung entfernen" : "Remove assignment"}">✕</button>
           </div>
         `).join("")
       : `<div style="font-size:11px; color:var(--mute); margin-top:6px;">${currentLang === "de" ? "Keine RefPacks aktiv — Standard-Workflow wird genutzt." : "No RefPacks active — using standard workflow."}</div>`;
@@ -7382,80 +7823,17 @@ async function renderMorphClip() {
         }</div>`
       : "";
 
-    const createState = _getRefPackCreateState(target);
-    const mpOptions = REFPACK_MP_OPTIONS.map((opt) => {
-      const lbl = currentLang === "de" ? opt.labelDe : opt.labelEn;
-      const sel = Math.abs(Number(createState.mp) - opt.value) < 0.01 ? " selected" : "";
-      return `<option value="${opt.value}"${sel}>${escapeHtml(lbl)}</option>`;
-    }).join("");
-    const hasDetail = !!createState.detailUrl;
-    const detailBtnHtml = hasDetail
-      ? `<div style="display:inline-flex; align-items:center; gap:5px; padding:2px 6px; border-radius:5px; background:rgba(99,102,241,0.12); border:1px solid rgba(99,102,241,0.35); font-size:11px; max-width:210px;" title="${escapeHtml(createState.detailName || (currentLang === "de" ? "Detail-/Close-up-Bild" : "Detail / close-up image"))}">
-          <img src="${escapeHtml(createState.detailUrl)}" alt="" style="width:18px; height:18px; object-fit:cover; border-radius:3px; flex-shrink:0;">
-          <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--text);">${escapeHtml(createState.detailName || "Close-up")}</span>
-          <button type="button" class="btn-mini" style="padding:0 4px; font-size:10px; color:var(--danger);" onclick="window._vmClearRefPackDetailImage('${target}')" title="${currentLang === "de" ? "Close-up-Bild entfernen" : "Remove close-up image"}">✕</button>
-        </div>`
-      : `<button type="button" id="vm_${target}RefPackDetailDrop" class="btn-mini" style="border-style:dashed;" onclick="window._vmPickRefPackDetailImage('${target}')" title="${currentLang === "de" ? "Optionales 2. Bild (z. B. enges Gesichts-/Stirn-Close-up) auswählen oder hierher ziehen" : "Optional 2nd image (e.g. tight face/forehead close-up) — click or drag & drop here"}">➕ ${currentLang === "de" ? "Close-up (optional)" : "Close-up (optional)"}</button>`;
-    const createBtnLabel = hasDetail
-      ? (currentLang === "de" ? "💾 Mit Close-up erstellen" : "💾 Create with Close-up")
-      : (currentLang === "de" ? "💾 Aus Startbild erstellen" : "💾 Create from Start Frame");
-    const createBtnTitle = hasDetail
-      ? (currentLang === "de" ? "Startbild + Close-up gemeinsam in ein RefPack encoden (natives Seitenverhältnis bleibt erhalten)" : "Encode Start Frame + Close-up into one RefPack (native aspect ratios preserved)")
-      : (currentLang === "de" ? "Startbild als RefPack speichern" : "Save Start Frame as RefPack");
-
     body.innerHTML = `
       <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
         <select id="vm_${target}RefPackSelect" style="flex:2; min-width:150px; font-size:11px; padding:5px 8px;">${packOptions}</select>
         <select id="vm_${target}RefPackRole" style="flex:1; min-width:130px; font-size:11px; padding:5px 8px;">${roleOptions}</select>
         <button type="button" class="btn-mini" onclick="window._vmAddRefPack('${target}')">+ ${currentLang === "de" ? "Hinzufügen" : "Add"}</button>
-        <button type="button" class="btn-mini" style="color:var(--danger);" onclick="window._vmDeleteRefPack('${target}')" title="${currentLang === "de" ? "Ausgewähltes RefPack dauerhaft löschen" : "Delete selected RefPack permanently"}" ${_refPacksCatalog.refpacks.length === 0 ? "disabled" : ""}>🗑️</button>
         <button type="button" class="btn-mini" onclick="window._vmRefreshRefPacks()" title="Refresh">↻</button>
+        <button type="button" class="btn-mini" style="margin-left:auto;" onclick="window._vmOpenRefPacksTabWithFrame('${target}')" title="${currentLang === "de" ? "Im RefPacks-Tab verwalten oder neues RefPack erstellen" : "Manage or create RefPacks in the RefPacks tab"}">＋ ${currentLang === "de" ? "Verwalten" : "Manage"}</button>
       </div>
       ${activeHtml}
       ${visionHintHtml}
-      <div style="margin-top:10px; padding-top:8px; border-top:1px dashed rgba(255,255,255,0.08); display:flex; flex-direction:column; gap:6px;">
-        <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
-          <input type="text" id="vm_${target}NewRefPackName" value="${escapeHtml(prevDraftName)}" placeholder="${currentLang === "de" ? "Neuer Pack-Name (z.B. elena_look)" : "New pack name (e.g. elena_look)"}" style="flex:2; min-width:140px; font-size:11px; padding:4px 8px;">
-          <select id="vm_${target}RefPackMp" style="flex:0 0 auto; font-size:11px; padding:4px 6px;" title="${currentLang === "de" ? "Encoding-Auflösung (reference_megapixels). Höher = schärfere Gesichts-/Stirn-Details, etwas mehr VRAM & Dateigröße." : "Encoding resolution (reference_megapixels). Higher = sharper face/forehead details, slightly more VRAM & file size."}">${mpOptions}</select>
-        </div>
-        <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
-          <input type="file" id="vm_${target}RefPackDetailInput" accept="image/*" style="display:none;">
-          ${detailBtnHtml}
-          <button type="button" class="btn-mini" style="margin-left:auto;" onclick="window._vmCreateRefPackFromFrame('${target}')" title="${escapeHtml(createBtnTitle)}">${createBtnLabel}</button>
-        </div>
-      </div>
     `;
-
-    const mpSel = vmGetEl(_getRefPackElId(target, "RefPackMp"));
-    if (mpSel) {
-      mpSel.addEventListener("change", () => {
-        createState.mp = parseFloat(mpSel.value) || 1.0;
-      });
-    }
-    const detailInput = vmGetEl(_getRefPackElId(target, "RefPackDetailInput"));
-    if (detailInput) {
-      detailInput.addEventListener("change", async () => {
-        const file = detailInput.files?.[0];
-        detailInput.value = "";
-        if (file) await _handleRefPackDetailFile(target, file);
-      });
-    }
-    const dropBtn = vmGetEl(_getRefPackElId(target, "RefPackDetailDrop"));
-    if (dropBtn) {
-      dropBtn.addEventListener("dragover", (ev) => {
-        ev.preventDefault();
-        dropBtn.style.borderColor = "var(--accent)";
-      });
-      dropBtn.addEventListener("dragleave", () => {
-        dropBtn.style.borderColor = "";
-      });
-      dropBtn.addEventListener("drop", async (ev) => {
-        ev.preventDefault();
-        dropBtn.style.borderColor = "";
-        const file = ev.dataTransfer?.files?.[0];
-        if (file) await _handleRefPackDetailFile(target, file);
-      });
-    }
   }
 
   async function _handleRefPackDetailFile(target, file) {

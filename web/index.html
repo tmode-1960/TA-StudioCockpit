@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>thomo.ART StudioCockpit v4.81 (FLEXMOD Edition)</title>
+  <title>thomo.ART StudioCockpit v4.82 (FLEXMOD Edition)</title>
   <link rel="icon" type="image/png" href="/logo.png?v=1.45">
   <link rel="icon" href="/favicon.ico?v=1.45">
   <script>
@@ -1700,14 +1700,46 @@
 
   <!-- Right Content Column -->
   <section class="col right">
-    <nav class="tabs" id="vm_tabs">
-      <button data-tab="storyboard" class="active" data-video-i18n="tabStoryboard"></button>
-      <button data-tab="quick" data-video-i18n="tabQuick"></button>
-      <button data-tab="longclip" data-video-i18n="tabLongClip"></button>
-      <button data-tab="lipsync" data-video-i18n="tabLipsync"></button>
-      <button data-tab="morph" data-video-i18n="tabMorph">🌀 Morph & Transform</button>
-      <button data-tab="player" data-video-i18n="tabPlayer"></button>
-    </nav>
+    <div class="vm-tabs-bar" id="vm_tabsBar">
+      <nav class="tabs" id="vm_tabs">
+        <button type="button" data-tab="storyboard" class="active" data-video-i18n-title="tabStoryboardTip" title="Director & Storyboard">
+          <svg class="vm-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3Z"/><path d="m6.2 5.3 3.1 3.9"/><path d="m12.4 3.4 3.1 4"/><path d="M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>
+          <span class="vm-tab-label" data-video-i18n="tabStoryboard">Storyboard</span>
+        </button>
+        <button type="button" data-tab="quick" data-video-i18n-title="tabQuickTip" title="Quick Clip">
+          <svg class="vm-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+          <span class="vm-tab-label" data-video-i18n="tabQuick">Quick</span>
+        </button>
+        <button type="button" data-tab="longclip" data-video-i18n-title="tabLongClipTip" title="Long Clip">
+          <svg class="vm-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M7 4v16"/><path d="M17 4v16"/><path d="M2 12h20"/><path d="M2 8h5"/><path d="M2 16h5"/><path d="M17 8h5"/><path d="M17 16h5"/></svg>
+          <span class="vm-tab-label" data-video-i18n="tabLongClip">Long</span>
+        </button>
+        <button type="button" data-tab="lipsync" data-video-i18n-title="tabLipsyncTip" title="Lipsync Studio">
+          <svg class="vm-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+          <span class="vm-tab-label" data-video-i18n="tabLipsync">Lipsync</span>
+        </button>
+        <button type="button" data-tab="morph" data-video-i18n-title="tabMorphTip" title="Morph & Transform">
+          <svg class="vm-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/><path d="M5 3v4"/><path d="M19 17v4"/><path d="M3 5h4"/><path d="M17 19h4"/></svg>
+          <span class="vm-tab-label" data-video-i18n="tabMorph">Morph</span>
+        </button>
+        <button type="button" data-tab="refpacks" data-video-i18n-title="tabRefpacksTip" title="RefPacks Manager & Creator">
+          <svg class="vm-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg>
+          <span class="vm-tab-label" data-video-i18n="tabRefpacks">RefPacks</span>
+        </button>
+        <button type="button" data-tab="player" data-video-i18n-title="tabPlayerTip" title="Studio Player & Edit">
+          <svg class="vm-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="m10 8 6 4-6 4V8z"/></svg>
+          <span class="vm-tab-label" data-video-i18n="tabPlayer">Player</span>
+        </button>
+      </nav>
+      <div class="studio-nav-dropdown-wrap vm-tabs-dropdown-wrap" id="vm_tabsDropdownWrap">
+        <button type="button" class="studio-nav-dropdown-btn" id="vm_tabsDropdownBtn" aria-haspopup="listbox" aria-expanded="false">
+          <span class="studio-nav-dropdown-icon" id="vm_tabsDropdownIcon"></span>
+          <span class="studio-nav-dropdown-label" id="vm_tabsDropdownLabel">Storyboard</span>
+          <span class="studio-nav-dropdown-caret" aria-hidden="true">▾</span>
+        </button>
+        <div class="studio-nav-dropdown-menu" id="vm_tabsDropdownMenu" hidden role="listbox"></div>
+      </div>
+    </div>
 
     <!-- Tab 1: Storyboard & Director (up to 5 min) -->
     <div id="vm_tabContentStoryboard" class="tab-pane">
@@ -1737,15 +1769,41 @@
           <button type="button" class="card-help-btn" data-help-target="helpSbControls" data-video-i18n-title="helpBtnTitle" title="Hilfe zu diesem Bereich ein-/ausblenden" aria-expanded="false" aria-controls="helpSbControls">?</button>
           <span id="vm_obvpmLastRenderBadge" style="display:none; font-size:11px; padding:2px 9px; border-radius:999px; border:1px solid rgba(167,139,250,0.35); background:rgba(167,139,250,0.10); color:var(--text); white-space:nowrap;"></span>
         </div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button class="secondary" id="vm_btnSaveProject" data-video-i18n="saveProject" data-video-i18n-title="saveProjectTip" title="Projekt als Datei speichern">💾 Projekt speichern</button>
-          <button class="secondary" id="vm_btnLoadProject" data-video-i18n="loadProject" data-video-i18n-title="loadProjectTip" title="Projekt aus Datei laden">📂 Projekt laden</button>
-          <input type="file" id="vm_projectFileInput" accept=".json,.tav" style="display:none;">
-          <button class="secondary" id="vm_btnAddScene" data-video-i18n="addScene"></button>
-          <button class="secondary" id="vm_btnResetScenes" data-video-i18n="resetDefaultScenes" data-video-i18n-title="resetDefaultScenesTip" title="Demo-Szenen wiederherstellen">↺ Standard</button>
-          <button class="secondary" id="vm_btnClearScenes" data-video-i18n="clearAllScenes" data-video-i18n-title="clearAllScenesTip" title="Alle Szenen im Storyboard leeren">🗑️ Alle leeren</button>
-          <button class="secondary" id="vm_btnAnimatic" data-video-i18n="btnAnimaticPreview"></button>
-          <button class="secondary" id="vm_btnStitch" data-video-i18n="stitchAll"></button>
+        <div class="sb-actions-toolbar">
+          <div class="sb-action-group">
+            <button type="button" class="secondary sb-action-btn" id="vm_btnSaveProject" data-video-i18n-title="saveProjectTip" title="Save project to file">
+              <svg class="vm-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+              <span data-video-i18n="saveProject">Save</span>
+            </button>
+            <button type="button" class="secondary sb-action-btn" id="vm_btnLoadProject" data-video-i18n-title="loadProjectTip" title="Load project from file">
+              <svg class="vm-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/></svg>
+              <span data-video-i18n="loadProject">Load</span>
+            </button>
+            <input type="file" id="vm_projectFileInput" accept=".json,.tav" style="display:none;">
+            <button type="button" class="secondary sb-action-btn" id="vm_btnAddScene" data-video-i18n-title="addSceneTip" title="Add a new scene">
+              <svg class="vm-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              <span data-video-i18n="addScene">Scene</span>
+            </button>
+            <button type="button" class="secondary sb-action-btn" id="vm_btnResetScenes" data-video-i18n-title="resetDefaultScenesTip" title="Restore demo scenes">
+              <svg class="vm-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+              <span data-video-i18n="resetDefaultScenes">Reset</span>
+            </button>
+            <button type="button" class="secondary sb-action-btn is-danger" id="vm_btnClearScenes" data-video-i18n-title="clearAllScenesTip" title="Clear all scenes and leave one empty scene">
+              <svg class="vm-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+              <span data-video-i18n="clearAllScenes">Clear</span>
+            </button>
+          </div>
+          <span class="sb-action-divider" aria-hidden="true"></span>
+          <div class="sb-action-group">
+            <button type="button" class="secondary sb-action-btn" id="vm_btnAnimatic" data-video-i18n-title="btnAnimaticPreviewTip" title="Animatic Preview (Fast)">
+              <svg class="vm-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m10 9 5 3-5 3V9Z"/></svg>
+              <span data-video-i18n="btnAnimaticPreview">Animatic</span>
+            </button>
+            <button type="button" class="secondary sb-action-btn is-accent" id="vm_btnStitch" data-video-i18n-title="stitchAllTip" title="Stitch All Scenes (Export Film)">
+              <svg class="vm-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <span data-video-i18n="stitchAll">Export</span>
+            </button>
+          </div>
         </div>
       </div>
       <div class="card-help-box" id="helpSbControls" hidden data-video-i18n-html="sbHelpControlsHtml" style="margin-bottom:8px;"></div>
@@ -2948,6 +3006,21 @@
           <button type="button" class="primary" id="vm_btnRunRetakeStitch" data-video-i18n="btnRunRetake">🎬 Bereich neu rendern (Retake)</button>
         </div>
         <div id="vm_retakeStatus" style="display:none; margin-top:8px; font-size:12px; color:var(--accent2);"></div>
+      </div>
+    </div>
+
+    <!-- Tab: RefPacks Manager & Creator -->
+    <div id="vm_tabContentRefpacks" class="tab-pane" style="display:none;">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
+          <div style="display:flex; align-items:center; gap:8px;">
+            <svg class="vm-ui-icon" style="color:var(--accent);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg>
+            <h2 style="margin:0;" data-video-i18n="refpacksManagerTitle">RefPacks Studio</h2>
+            <span id="vm_refpacksTabCountBadge" style="font-size:11px; color:var(--mute); padding:2px 8px; border-radius:999px; border:1px solid var(--line); background:var(--bg);">0</span>
+          </div>
+          <button type="button" class="btn-mini" onclick="window._vmRefreshRefPacks()">↻ <span data-video-i18n="refpacksRefreshBtn">Refresh</span></button>
+        </div>
+        <div id="vm_refpacksManagerBody"></div>
       </div>
     </div>
 
@@ -5112,7 +5185,7 @@
   <!-- Toast Notification Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="/app.js?v=4.81"></script>
+  <script src="/app.js?v=4.82"></script>
   <script src="/gif_module.js?v=0.79"></script>
   <script src="/gallery_module.js?v=6"></script>
   <script src="/video_module.js?v=4.97"></script>

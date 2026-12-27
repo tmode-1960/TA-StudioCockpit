@@ -5384,40 +5384,241 @@ header.is-nav-compact .studio-nav-dropdown-wrap {
 
 }
 
-.studio-layout-video .tabs {
+.vm-ui-icon {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  display: block;
+}
 
+.vm-tabs-bar {
   display: flex;
+  align-items: center;
+  justify-content: space-between;
   gap: 8px;
   border-bottom: 1px solid var(--line);
   padding-bottom: 10px;
   margin-bottom: 14px;
+  min-width: 0;
+}
 
+.studio-layout-video .tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: nowrap;
+  min-width: 0;
+  border-bottom: none;
+  padding-bottom: 0;
+  margin-bottom: 0;
 }
 
 .studio-layout-video .tabs button {
-
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
   background: transparent;
-  border: none;
+  border: 1px solid transparent;
   color: var(--mute);
   font-weight: 600;
-  font-size: 13px;
-  padding: 6px 14px;
+  font-size: 12.5px;
+  padding: 6px 11px;
   border-radius: 8px;
   cursor: pointer;
   transition: all .15s;
-
 }
 
 .studio-layout-video .tabs button:hover {
- color: var(--text); 
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.04);
 }
 
 .studio-layout-video .tabs button.active {
-
   background: var(--panel2);
   color: var(--accent);
-  border: 1px solid var(--line);
+  border-color: var(--line);
+}
 
+.vm-tabs-bar .vm-tabs-dropdown-wrap {
+  display: none;
+}
+
+.vm-tabs-bar.is-tabs-compact .tabs {
+  display: none;
+}
+
+.vm-tabs-bar.is-tabs-compact .vm-tabs-dropdown-wrap {
+  display: inline-flex;
+}
+
+.sb-actions-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.sb-action-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.sb-action-divider {
+  width: 1px;
+  height: 20px;
+  background: var(--line);
+  margin: 0 2px;
+  flex-shrink: 0;
+}
+
+.studio-layout-video button.sb-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 500;
+  border-radius: 8px;
+  white-space: nowrap;
+  color: var(--text);
+  background: var(--panel2);
+  border: 1px solid var(--line);
+  transition: all .15s;
+}
+
+.studio-layout-video button.sb-action-btn .vm-ui-icon {
+  color: var(--mute);
+  transition: color .15s;
+}
+
+.studio-layout-video button.sb-action-btn:hover {
+  border-color: var(--accent);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.studio-layout-video button.sb-action-btn:hover .vm-ui-icon {
+  color: var(--text);
+}
+
+.studio-layout-video button.sb-action-btn.is-danger:hover {
+  border-color: var(--danger);
+  color: var(--danger);
+  background: rgba(239, 68, 68, 0.10);
+}
+
+.studio-layout-video button.sb-action-btn.is-danger:hover .vm-ui-icon {
+  color: var(--danger);
+}
+
+.studio-layout-video button.sb-action-btn.is-accent {
+  border-color: rgba(139, 92, 246, 0.45);
+  background: rgba(139, 92, 246, 0.12);
+}
+
+.studio-layout-video button.sb-action-btn.is-accent .vm-ui-icon {
+  color: var(--accent);
+}
+
+.studio-layout-video button.sb-action-btn.is-accent:hover {
+  border-color: var(--accent);
+  background: rgba(139, 92, 246, 0.22);
+}
+
+.refpacks-mgr-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px;
+  align-items: start;
+}
+
+.refpacks-mgr-section {
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.refpacks-drop-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.refpacks-dropzone {
+  position: relative;
+  min-height: 112px;
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px;
+  text-align: center;
+  cursor: pointer;
+  color: var(--mute);
+  font-size: 11px;
+  transition: border-color .15s, background .15s;
+}
+
+.refpacks-dropzone:hover,
+.refpacks-dropzone.is-dragover {
+  border-color: var(--accent);
+  background: rgba(139, 92, 246, 0.06);
+  color: var(--text);
+}
+
+.refpacks-dropzone img {
+  max-width: 100%;
+  max-height: 108px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+
+.refpacks-dropzone-clear {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #fff;
+  font-size: 11px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.refpacks-lib-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.02);
+  font-size: 11.5px;
+}
+
+.refpacks-lib-usage {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(99, 102, 241, 0.15);
+  color: var(--accent);
+  border: 1px solid rgba(99, 102, 241, 0.25);
+  white-space: nowrap;
 }
 
 .studio-layout-video button.primary {
