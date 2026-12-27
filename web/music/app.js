@@ -349,6 +349,132 @@ function toast(msg, isErr) {
 }
 
 // ---------------------------------------------------------------- form
+const PLENIO_DEMO_PAGE = "https://jplenio.github.io/Plenio-Music-Production-System/";
+const PLENIO_SAMPLE_SPELLING = {
+  children: "Children's",
+  dnb: "DnB",
+  ebm: "EBM",
+  german: "German",
+  idm: "IDM",
+  jamaican: "Jamaican",
+  jrpg: "JRPG",
+  kpop: "K-pop",
+  norteno: "Norteño",
+  rnb: "R&B",
+  uk: "UK",
+};
+const _LOCAL_ONLY_STYLE_IDS = new Set(["folk/viking-dark-nordic-vocal"]);
+
+function canPreviewPlenioSample(opt) {
+  const s = String(opt || "").trim();
+  if (!s || s === "none" || s.startsWith("custom/") || _LOCAL_ONLY_STYLE_IDS.has(s)) return false;
+  return /^[a-z0-9-]+\/[a-z0-9-]+$/.test(s);
+}
+
+function formatPlenioStyleLabel(opt) {
+  const s = String(opt || "").trim();
+  if (!s || s === "none" || s.startsWith("custom/") || !s.includes("/")) {
+    return { text: s, tag: "", searchText: s.toLowerCase() };
+  }
+  const parts = s.split("/");
+  if (parts.length !== 2) return { text: s, tag: "", searchText: s.toLowerCase() };
+  const [groupRaw, slugRaw] = parts;
+  let tag = "";
+  let slug = slugRaw;
+  if (slug.endsWith("-instrumental")) {
+    tag = "inst";
+    slug = slug.slice(0, -"-instrumental".length);
+  } else if (slug.endsWith("-vocal")) {
+    tag = "vocal";
+    slug = slug.slice(0, -"-vocal".length);
+  }
+  const fmtWords = (raw) => raw
+    .split("-")
+    .filter(Boolean)
+    .map((w) => PLENIO_SAMPLE_SPELLING[w.toLowerCase()] || (w.charAt(0).toUpperCase() + w.slice(1)))
+    .join(" ");
+  const text = `${fmtWords(groupRaw)} / ${fmtWords(slug)}`;
+  const searchText = `${s} ${text} ${tag === "inst" ? "instrumental" : tag}`.toLowerCase();
+  return { text, tag, searchText };
+}
+
+let _styleSampleAudio = null;
+let _styleSampleState = { id: "", status: "idle" };
+const _styleSampleWatchers = new Set();
+
+function _notifyStyleSampleWatchers() {
+  for (const fn of [..._styleSampleWatchers]) {
+    try { fn(); } catch (_) {}
+  }
+}
+
+function _stopStyleSample() {
+  if (_styleSampleAudio) {
+    try {
+      _styleSampleAudio.pause();
+      _styleSampleAudio.removeAttribute("src");
+      _styleSampleAudio.load();
+    } catch (_) {}
+  }
+  _styleSampleState = { id: "", status: "idle" };
+  _notifyStyleSampleWatchers();
+}
+
+function toggleStyleSample(opt) {
+  const id = String(opt || "").trim();
+  if (!canPreviewPlenioSample(id)) return;
+  if (_styleSampleState.id === id && (_styleSampleState.status === "playing" || _styleSampleState.status === "loading")) {
+    _stopStyleSample();
+    return;
+  }
+  if (!_styleSampleAudio) {
+    _styleSampleAudio = new Audio();
+    _styleSampleAudio.preload = "none";
+    _styleSampleAudio.addEventListener("playing", () => {
+      if (_styleSampleState.id) {
+        _styleSampleState = { id: _styleSampleState.id, status: "playing" };
+        _notifyStyleSampleWatchers();
+      }
+    });
+    _styleSampleAudio.addEventListener("ended", () => _stopStyleSample());
+    _styleSampleAudio.addEventListener("pause", () => {
+      if (_styleSampleState.status === "playing") {
+        _styleSampleState = { id: "", status: "idle" };
+        _notifyStyleSampleWatchers();
+      }
+    });
+    _styleSampleAudio.addEventListener("error", () => {
+      const failedId = _styleSampleState.id;
+      _styleSampleState = { id: "", status: "idle" };
+      _notifyStyleSampleWatchers();
+      if (failedId) {
+        toast((t("sampleUnavailable") || "Hörprobe für „{name}“ nicht verfügbar.").replace("{name}", formatPlenioStyleLabel(failedId).text));
+      }
+    });
+  }
+  try { _styleSampleAudio.pause(); } catch (_) {}
+  _styleSampleState = { id, status: "loading" };
+  _notifyStyleSampleWatchers();
+  _styleSampleAudio.src = `${PLENIO_DEMO_PAGE}assets/samples/${id}.webm`;
+  _styleSampleAudio.play().catch(() => {
+    // Error listener already handles failed loads cleanly
+  });
+}
+
+function _applySampleBtnState(btn, id) {
+  if (!btn) return;
+  const ok = canPreviewPlenioSample(id);
+  btn.hidden = !ok;
+  if (!ok) return;
+  const active = _styleSampleState.id === id;
+  const status = active ? _styleSampleState.status : "idle";
+  btn.classList.toggle("playing", status === "playing" || status === "loading");
+  btn.textContent = status === "loading" ? "…" : (status === "playing" ? "⏹" : "▶");
+  btn.title = status === "playing"
+    ? (t("sampleStop") || "Hörprobe stoppen")
+    : (t("samplePlayHint") || "20-s-Hörprobe abspielen (lädt erst beim Klick von Plenio GitHub Pages)");
+}
+
 function buildCombobox(f, val) {
   const combo = document.createElement("div");
   combo.className = "combobox";
@@ -368,6 +494,20 @@ function buildCombobox(f, val) {
   const actions = document.createElement("div");
   actions.className = "combobox-actions";
 
+  const isTemplate = f.k === "template";
+  const sampleBtn = isTemplate ? document.createElement("button") : null;
+  if (sampleBtn) {
+    sampleBtn.type = "button";
+    sampleBtn.className = "combobox-preview";
+    sampleBtn.tabIndex = -1;
+    _applySampleBtnState(sampleBtn, input.value);
+    sampleBtn.addEventListener("mousedown", (e) => e.preventDefault());
+    sampleBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      toggleStyleSample(input.value);
+    });
+  }
+
   const clearBtn = document.createElement("button");
   clearBtn.type = "button";
   clearBtn.className = "combobox-clear";
@@ -382,7 +522,12 @@ function buildCombobox(f, val) {
   toggleBtn.tabIndex = -1;
   toggleBtn.innerHTML = `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8l4 4 4-4"/></svg>`;
 
-  actions.append(clearBtn, toggleBtn);
+  if (sampleBtn) {
+    actions.append(sampleBtn, clearBtn, toggleBtn);
+    combo.classList.add("has-preview");
+  } else {
+    actions.append(clearBtn, toggleBtn);
+  }
   inputWrap.append(input, actions);
 
   const menu = document.createElement("div");
@@ -395,6 +540,27 @@ function buildCombobox(f, val) {
   let activeIndex = -1;
   let filteredOptions = [];
 
+  function syncSampleButtons() {
+    if (!isTemplate) return;
+    _applySampleBtnState(sampleBtn, input.value);
+    if (isOpen) {
+      menu.querySelectorAll(".combobox-item-play").forEach((btn) => {
+        _applySampleBtnState(btn, btn.dataset.sampleId || "");
+      });
+    }
+  }
+
+  if (isTemplate) {
+    const watcher = () => {
+      if (!document.contains(combo)) {
+        _styleSampleWatchers.delete(watcher);
+        return;
+      }
+      syncSampleButtons();
+    };
+    _styleSampleWatchers.add(watcher);
+  }
+
   function getOptions() {
     return S.options[f.k] || f.fallback || [];
   }
@@ -403,7 +569,9 @@ function buildCombobox(f, val) {
     menu.innerHTML = "";
     const q = (filterQuery || "").trim().toLowerCase();
     const allOpts = getOptions();
-    filteredOptions = q ? allOpts.filter((o) => o.toLowerCase().includes(q)) : allOpts;
+    filteredOptions = q
+      ? allOpts.filter((o) => (isTemplate ? formatPlenioStyleLabel(o).searchText.includes(q) : o.toLowerCase().includes(q)))
+      : allOpts;
     activeIndex = -1;
 
     if (filteredOptions.length === 0) {
@@ -416,9 +584,44 @@ function buildCombobox(f, val) {
 
     filteredOptions.forEach((opt, idx) => {
       const item = document.createElement("div");
-      item.className = "combobox-item" + (opt === input.value ? " selected" : "");
+      item.className = "combobox-item" + (opt === input.value ? " selected" : "") + (isTemplate ? " with-preview" : "");
       item.dataset.index = idx;
-      item.textContent = opt;
+
+      if (isTemplate) {
+        const meta = formatPlenioStyleLabel(opt);
+        const lbl = document.createElement("span");
+        lbl.className = "combobox-item-label";
+        lbl.textContent = meta.text;
+        lbl.title = opt;
+        item.appendChild(lbl);
+
+        if (meta.tag) {
+          const badge = document.createElement("span");
+          badge.className = "combobox-item-tag";
+          badge.textContent = meta.tag === "inst" ? "inst" : "vocal";
+          item.appendChild(badge);
+        }
+
+        if (canPreviewPlenioSample(opt)) {
+          const pBtn = document.createElement("button");
+          pBtn.type = "button";
+          pBtn.className = "combobox-preview combobox-item-play";
+          pBtn.dataset.sampleId = opt;
+          pBtn.tabIndex = -1;
+          _applySampleBtnState(pBtn, opt);
+          pBtn.addEventListener("mousedown", (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+          });
+          pBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            toggleStyleSample(opt);
+          });
+          item.appendChild(pBtn);
+        }
+      } else {
+        item.textContent = opt;
+      }
 
       item.addEventListener("mousedown", (e) => {
         e.preventDefault();
@@ -455,6 +658,7 @@ function buildCombobox(f, val) {
     persist();
     closeMenu();
     if (f.k === "template") {
+      _applySampleBtnState(sampleBtn, opt);
       if ($("#btnDeleteTemplate")) $("#btnDeleteTemplate").hidden = !String(opt || "").startsWith("custom/");
       if (opt && opt !== "none") applyTemplateValues(opt, false);
     }
@@ -485,6 +689,7 @@ function buildCombobox(f, val) {
 
   input.addEventListener("input", () => {
     clearBtn.style.display = input.value ? "inline-flex" : "none";
+    if (sampleBtn) _applySampleBtnState(sampleBtn, input.value);
     S.brief[f.k] = input.value;
     persist();
     openMenu(input.value);
@@ -1662,6 +1867,51 @@ function _safeHref(url) {
 
 function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 
+function buildTimingsSummary(record) {
+  const tm = record && typeof record === "object" ? record.timings : null;
+  if (!tm || typeof tm !== "object") return null;
+  const slowest = Array.isArray(tm.slowest) ? tm.slowest.filter((x) => x && x.node) : [];
+  const totalSec = Number(tm.total_seconds);
+  const vram = Number(tm.peak_vram_gib);
+  if (!slowest.length && !(Number.isFinite(totalSec) && totalSec > 0)) return null;
+
+  const fmtSec = (sec) => {
+    const s = Number(sec);
+    if (!Number.isFinite(s) || s < 0) return "—";
+    return s >= 60 ? `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}` : `${s.toFixed(1)} s`;
+  };
+
+  const parts = [];
+  if (Number.isFinite(totalSec) && totalSec > 0) parts.push(`⏱ ${fmtSec(totalSec)}`);
+  if (Number.isFinite(vram) && vram > 0) parts.push(`VRAM ${vram.toFixed(1)} GiB`);
+  if (slowest.length) parts.push(`${slowest[0].node} (${fmtSec(slowest[0].seconds)})`);
+
+  const details = document.createElement("details");
+  details.className = "timings-box";
+  const summary = document.createElement("summary");
+  summary.textContent = `${t("timingsLabel") || "Laufzeit"}: ${parts.join(" · ")}`;
+  details.append(summary);
+
+  if (slowest.length) {
+    const list = document.createElement("div");
+    list.className = "timings-list";
+    slowest.forEach((entry) => {
+      const row = document.createElement("div");
+      row.className = "timings-row";
+      const left = el("span", "timings-node", String(entry.node || ""));
+      if (entry.stage) left.title = String(entry.stage);
+      const st = entry.stage ? el("span", "timings-stage", String(entry.stage)) : null;
+      const right = el("span", "timings-sec", fmtSec(entry.seconds));
+      row.append(left);
+      if (st) row.append(st);
+      row.append(right);
+      list.append(row);
+    });
+    details.append(list);
+  }
+  return details;
+}
+
 function renderResults(job) {
   const box = $("#resultBox"); box.innerHTML = ""; const wrap = el("div", "result");
   job.results.forEach((res) => {
@@ -1669,6 +1919,8 @@ function renderResults(job) {
     const songTitle = job.runs > 1 ? `Song ${res.run}` : $("#shTitle").value || t("result");
     item.append(el("h3", "", songTitle));
     mediaInto(item, res.media, { title: songTitle, lyrics: $("#shLyrics").value || "" });
+    const tmEl = buildTimingsSummary(res.record);
+    if (tmEl) item.append(tmEl);
     if (res.texts.length) item.append(el("div", "texts", res.texts.map((x) => x.text).join("\n")));
     wrap.append(item);
   });
@@ -4145,6 +4397,8 @@ async function loadHistory() {
     if (h.options?.imported) metaParts.push(t("importedBadge") || "Importiert");
     item.append(el("h3", "", title), el("div", "hint", metaParts.join(" · ")));
     mediaInto(item, h.media || [], { title, lyrics: (h.sheet && h.sheet.lyrics) || "" });
+    const tmEl = buildTimingsSummary(h.record);
+    if (tmEl) item.append(tmEl);
     const row = el("div", "actions");
     const btnPlayInTab = el("button", "accent", t("openInPlayer"));
     btnPlayInTab.onclick = () => {

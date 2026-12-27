@@ -387,6 +387,7 @@ active_job = {
     "output_file": None,
     "error": None,
     "cancel_requested": False,
+    "h3sc_rev": 0,
 }
 
 
@@ -815,7 +816,6 @@ def handle_get(handler, path: str, parsed) -> bool:
         has_h3_fused_mod = comfy.check_node_exists("MiniMaxH3FusedModulation") if alive else False
         has_temporal_upscaler = comfy.check_node_exists("MiniMaxH3TemporalUpscaler") if alive else False
         has_native_lipsync = comfy.check_node_exists("MiniMaxH3ReferenceToVideo") if alive else False
-        has_eclipse_lipsync = comfy.check_node_exists("MiniMax H3 Audio Timeline Planner V2 [Eclipse]") if alive else False
         ffmpeg_ok = is_ffmpeg_available()
 
         _send_json(handler, {
@@ -827,7 +827,6 @@ def handle_get(handler, path: str, parsed) -> bool:
             "has_h3_fused_mod": has_h3_fused_mod,
             "has_temporal_upscaler": has_temporal_upscaler,
             "has_native_lipsync": has_native_lipsync,
-            "has_eclipse_lipsync": has_eclipse_lipsync,
             "ffmpeg_available": ffmpeg_ok,
         })
         return True
@@ -1355,7 +1354,7 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
         if not img_paths:
             _send_json(handler, {"ok": False, "error": "Bitte zuerst ein gültiges Bild auswählen oder hochladen."}, status=400)
             return True
-        mp = float(body.get("reference_megapixels", 0.3) or 0.3)
+        mp = float(body.get("reference_megapixels", 1.0) or 1.0)
         overwrite = bool(body.get("overwrite", False))
         use_image_vae = bool(body.get("use_image_vae", False))
         ok, res = _get_comfy().encode_image_refpack(
@@ -2938,6 +2937,21 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
         _send_json(handler, {"ok": True, "project": project_id, "scene_index": scene_index, "deleted_take": take_id, "active_take": int(del_res.get("active_take") or 0), "meta": del_res})
         return True
 
+    elif path == "/api/video/h3_scenes/delete_scene":
+        project_id = _sanitize_h3sc_id(body.get("project") or "default")
+        scene_index = max(1, int(body.get("scene_index") or 0))
+        if scene_index <= 0:
+            _send_json(handler, {"ok": False, "error": "Ungültige scene_index."}, status=400)
+            return True
+        ok_del, del_res = _h3sc_delete_scene(project_id, scene_index)
+        if not ok_del:
+            err_msg = str(del_res)
+            status = 409 if "SCENE_APPROVED" in err_msg else (404 if "nicht gefunden" in err_msg else 400)
+            _send_json(handler, {"ok": False, "error": err_msg}, status=status)
+            return True
+        _send_json(handler, {"ok": True, **del_res})
+        return True
+
     elif path == "/api/video/h3_scenes/set_approved":
         project_id = _sanitize_h3sc_id(body.get("project") or "default")
         bulk_mode = str(body.get("mode") or "").strip().lower()
@@ -4399,8 +4413,8 @@ def _render_lipsync_worker(
             if not ok:
                 raise Exception(out_path)
 
-        # Optional caption burn-in via faster-whisper + FFmpeg subtitles= (native/animatic; Eclipse handles its own)
-        if use_captions and used_backend != "eclipse":
+        # Optional caption burn-in via faster-whisper + FFmpeg subtitles=
+        if use_captions:
             active_job["stage"] = "Erzeuge & brenne Untertitel ein..."
             srt_content = ""
             if (captions_text or "").strip():
@@ -7139,6 +7153,89 @@ def _h3sc_delete_take(project_id: str, scene_index: int, take_id: int) -> Tuple[
     return True, saved
 
 
+def _h3sc_delete_scene(project_id: str, scene_index: int) -> Tuple[bool, dict | str]:
+    safe_id = _sanitize_h3sc_id(project_id)
+    idx = max(1, int(scene_index or 1))
+    existing = _load_h3sc_scene_meta(safe_id, idx)
+    if not existing:
+        return False, f"Szene #{idx} nicht gefunden."
+    if existing.get("approved"):
+        return False, f"SCENE_APPROVED: Szene #{idx} ist freigegeben (erst entsperren)."
+
+    paths = _h3sc_paths(safe_id, create=False)
+    removed_files = 0
+    seen_paths = set()
+
+    def _safe_rm(fp: str, label: str) -> None:
+        nonlocal removed_files
+        raw_fp = str(fp or "").strip()
+        if not raw_fp:
+            return
+        norm_fp = os.path.abspath(raw_fp)
+        if norm_fp in seen_paths:
+            return
+        seen_paths.add(norm_fp)
+        if os.path.isfile(norm_fp):
+            try:
+                os.remove(norm_fp)
+                removed_files += 1
+            except Exception as ex_rm:
+                print(f"[H3SC] delete_scene remove warning ({label}): {ex_rm}")
+
+    for key in ("pass1_latent", "pass1_audio_latent"):
+        fp = str(existing.get(key) or "").strip()
+        if fp:
+            _safe_rm(fp, key)
+    prev_file = str(existing.get("preview_file") or "").strip()
+    if prev_file:
+        _safe_rm(os.path.join(paths["drafts"], os.path.basename(prev_file)), "preview")
+
+    norm = _h3sc_normalize_takes(dict(existing))
+    for t in norm.get("takes") or []:
+        for key in ("pass1_latent", "pass1_audio_latent"):
+            fp = str(t.get(key) or "").strip()
+            if fp:
+                _safe_rm(fp, f"take_{key}")
+        t_prev = str(t.get("preview_file") or "").strip()
+        if t_prev:
+            _safe_rm(os.path.join(paths["drafts"], os.path.basename(t_prev)), "take_preview")
+
+    prefix = f"scene_{idx:03d}."
+    for search_dir in (paths["latents"], _h3sc_project_dir(safe_id, create=False)):
+        if search_dir and os.path.isdir(search_dir):
+            for fn in list(os.listdir(search_dir)):
+                if fn.startswith(prefix):
+                    _safe_rm(os.path.join(search_dir, fn), fn)
+
+    mirror = _h3sc_mirror_info(safe_id, create=False)
+    if mirror:
+        for cand in _h3sc_folder_scene_meta_candidates(mirror["root"], idx):
+            _safe_rm(cand, "mirror_meta")
+
+    p_dir = paths["latents"]
+    trimmed_clips = []
+    if os.path.isdir(p_dir):
+        trimmed_clips = sorted(
+            os.path.join(p_dir, fn)
+            for fn in os.listdir(p_dir)
+            if re.match(r"^scene_\d{3}\.draft_trimmed\.mp4$", fn)
+        )
+    if len(trimmed_clips) >= 2:
+        _h3sc_rebuild_draft_chain(safe_id)
+    else:
+        stitch_name = sanitize_video_title(f"{safe_id}_draft_chain", default_prefix="h3sc_draft_chain")
+        stitch_path = os.path.join(paths["drafts"], stitch_name)
+        _safe_rm(stitch_path, "stale_draft_chain")
+
+    remaining = _list_h3sc_scenes(safe_id)
+    return True, {
+        "project": safe_id,
+        "deleted_scene": idx,
+        "removed_files": removed_files,
+        "remaining_scenes": len(remaining),
+    }
+
+
 def _list_h3sc_scenes(project_id: str) -> List[dict]:
     p_dir = _h3sc_project_dir(project_id, create=False)
     if not os.path.isdir(p_dir):
@@ -7731,6 +7828,7 @@ def _h3sc_render_draft_worker(
                     preview_paths.append(trimmed_path)
                 else:
                     preview_paths.append(preview_path)
+            active_job["h3sc_rev"] = int(active_job.get("h3sc_rev") or 0) + 1
 
         final_out_url = ""
         stitch_inputs: List[str] = list(preview_paths)
@@ -7933,11 +8031,13 @@ def _h3sc_finalize_worker(
             _save_h3sc_scene_meta(project_id, idx, {
                 "final_file": out_name,
                 "final_url": fin_url,
+                "final_take_id": int(meta.get("active_take") or 0),
                 "final_upscale_scale": upscale_scale,
                 "final_denoise": denoise,
                 "final_crf": crf,
                 "status": "finalized",
             })
+            active_job["h3sc_rev"] = int(active_job.get("h3sc_rev") or 0) + 1
             if os.path.isfile(out_path):
                 trimmed_fin = os.path.join(paths["latents"], f"scene_{idx:03d}.final_trimmed.mp4")
                 trim_start_fin = max(0.0, float(meta.get("trim_prefix_frames") or 0) / float(max(1, int(meta.get("fps") or 24))))

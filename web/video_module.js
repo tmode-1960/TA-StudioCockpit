@@ -333,12 +333,6 @@ const I18N = {
     lipsyncBgmLabel: "🎵 Optional Background Music (.mp3, .wav):",
     btnSelectBgm: "📂 Choose Music",
     bgmVolumePrefix: "🔊 Music Volume: {vol}%",
-    lipsyncBackendLabel: "Lipsync Backend:",
-    lipsyncBackendNative: "Native (MiniMax H3 – Recommended)",
-    lipsyncBackendEclipse: "ComfyUI_Eclipse (Legacy)",
-    lipsyncBackendOnlyEclipseHint: "Native MiniMaxH3ReferenceToVideo node not found – using legacy ComfyUI_Eclipse backend.",
-    lipsyncAlignPausesLabel: "✂️ Smart Camera Cut at Speech Pauses (Activity Gap)",
-    lipsyncDemucsLabel: "🎤 Isolate Vocals (Hybrid Demucs – recommended for songs with instruments)",
     lipsyncCaptionsLabel: "💬 Render Lyric / Speech Captions onto Video",
     lipsyncLyricsTextLabel: "Lyrics / Spoken Text (for on-screen captions):",
     lipsyncLyricsPlaceholder: "Paste spoken text or song lyrics here...",
@@ -825,12 +819,6 @@ const I18N = {
     lipsyncBgmLabel: "🎵 Optionale Hintergrundmusik (.mp3, .wav):",
     btnSelectBgm: "📂 Musik wählen",
     bgmVolumePrefix: "🔊 Musik-Lautstärke: {vol}%",
-    lipsyncBackendLabel: "Lipsync-Backend:",
-    lipsyncBackendNative: "Nativ (MiniMax H3 – Empfohlen)",
-    lipsyncBackendEclipse: "ComfyUI_Eclipse (Legacy)",
-    lipsyncBackendOnlyEclipseHint: "Nativer Node MiniMaxH3ReferenceToVideo fehlt – nutze Legacy-Backend ComfyUI_Eclipse.",
-    lipsyncAlignPausesLabel: "✂️ Intelligenter Schnitt bei Sprechpausen (Activity Gap)",
-    lipsyncDemucsLabel: "🎤 Stimme isolieren (Hybrid Demucs – empfohlen bei Songs mit Hintergrundmusik)",
     lipsyncCaptionsLabel: "💬 Untertitel / Songtext ins Video einblenden",
     lipsyncLyricsTextLabel: "Songtext / Gesprochener Text (für Untertitel im Video):",
     lipsyncLyricsPlaceholder: "Gesprochenen Text oder Lyrics hier einfügen...",
@@ -2611,56 +2599,6 @@ function initModeSwitch() {
   });
 }
 
-function _syncLipsyncEclipseOptionVisibility() {
-  const sel = vmGetEl("selLipsyncBackend");
-  const isEclipse = sel ? sel.value === "eclipse" : false;
-  const lblAlign = vmGetEl("vm_lblLipsyncAlignPauses") || vmGetEl("lblLipsyncAlignPauses");
-  const lblDemucs = vmGetEl("vm_lblLipsyncDemucs") || vmGetEl("lblLipsyncDemucs");
-  if (lblAlign) lblAlign.style.display = isEclipse ? "" : "none";
-  if (lblDemucs) lblDemucs.style.display = isEclipse ? "" : "none";
-}
-
-function updateLipsyncBackendUi(hasNative, hasEclipse) {
-  const nativeOk = Boolean(hasNative);
-  const eclipseOk = Boolean(hasEclipse);
-  const row = vmGetEl("lipsyncBackendRow");
-  const sel = vmGetEl("selLipsyncBackend");
-  const hint = vmGetEl("lipsyncBackendHint");
-  if (!row || !sel) return;
-
-  const optNative = sel.querySelector('option[value="native"]');
-  const optEclipse = sel.querySelector('option[value="eclipse"]');
-
-  if (eclipseOk && nativeOk) {
-    // Both backends installed -> show clean switcher, default to native
-    row.style.display = "flex";
-    row.style.flexDirection = "column";
-    if (optNative) optNative.disabled = false;
-    if (optEclipse) optEclipse.disabled = false;
-    if (sel.value !== "eclipse" && sel.value !== "native") sel.value = "native";
-    if (hint) hint.style.display = "none";
-  } else if (eclipseOk && !nativeOk) {
-    // Legacy-only ComfyUI installation -> auto-select eclipse with subtle note
-    row.style.display = "flex";
-    row.style.flexDirection = "column";
-    if (optNative) optNative.disabled = true;
-    if (optEclipse) optEclipse.disabled = false;
-    sel.value = "eclipse";
-    if (hint) {
-      hint.textContent = t("lipsyncBackendOnlyEclipseHint");
-      hint.style.display = "block";
-    }
-  } else {
-    // Native only (or Eclipse not installed) -> hide switcher completely
-    row.style.display = "none";
-    if (optNative) optNative.disabled = false;
-    if (optEclipse) optEclipse.disabled = true;
-    sel.value = "native";
-    if (hint) hint.style.display = "none";
-  }
-  _syncLipsyncEclipseOptionVisibility();
-}
-
 // --- Status & Hardware Polling ---
 function updateH3TemporalDesmearUi(desmearReady) {
   const de = currentLang !== "en";
@@ -2749,9 +2687,6 @@ async function pollStatus() {
       }
       if (typeof data.has_temporal_upscaler === "boolean") {
         updateH3TemporalDesmearUi(data.has_temporal_upscaler);
-      }
-      if (typeof data.has_native_lipsync === "boolean" || typeof data.has_eclipse_lipsync === "boolean") {
-        updateLipsyncBackendUi(data.has_native_lipsync, data.has_eclipse_lipsync);
       }
 
       if (data.minimax_node_installed === false && !state.autoFixAttempted) {
@@ -5874,11 +5809,7 @@ async function renderLipsyncVideo(engine = "comfyui") {
   const useDemucs = !!vmGetEl("chkLipsyncDemucs")?.checked;
   const useCaptions = !!vmGetEl("chkLipsyncCaptions")?.checked;
   const captionsText = (vmGetEl("lipsyncCaptionsText")?.value || "").trim();
-  const backendRow = vmGetEl("lipsyncBackendRow");
-  const backendSel = vmGetEl("selLipsyncBackend");
-  const lipsyncBackend = (backendRow && backendRow.style.display !== "none" && backendSel)
-    ? (backendSel.value || "auto")
-    : "auto";
+  const lipsyncBackend = "native";
 
   const resVal = vmGetEl("selResolution").value;
   const fpsVal = parseInt(vmGetEl("selFps").value) || 24;
@@ -6749,14 +6680,6 @@ function initEventListeners() {
     bgmVol.addEventListener("change", () => saveUiState());
   }
 
-  // Lipsync Backend switcher (native vs legacy Eclipse)
-  const selLsBackend = vmGetEl("selLipsyncBackend");
-  if (selLsBackend) {
-    selLsBackend.addEventListener("change", () => {
-      _syncLipsyncEclipseOptionVisibility();
-    });
-  }
-
   // Lipsync Captions checkbox toggle
   const chkLsCaptions = vmGetEl("chkLipsyncCaptions");
   const lsCaptionsBox = vmGetEl("lipsyncCaptionsBox");
@@ -7367,10 +7290,31 @@ async function renderMorphClip() {
     });
   }
 
+  const REFPACK_MP_OPTIONS = [
+    { value: 0.3, labelDe: "0.3 MP (kompakt)", labelEn: "0.3 MP (compact)" },
+    { value: 0.6, labelDe: "0.6 MP (mittel)", labelEn: "0.6 MP (medium)" },
+    { value: 1.0, labelDe: "1.0 MP (scharf ★)", labelEn: "1.0 MP (sharp ★)" },
+    { value: 1.2, labelDe: "1.2 MP", labelEn: "1.2 MP" },
+    { value: 1.5, labelDe: "1.5 MP (max Detail)", labelEn: "1.5 MP (max detail)" },
+  ];
+  const _refPackCreateState = {
+    quick: { mp: 1.0, detailUrl: "", detailName: "" },
+    long: { mp: 1.0, detailUrl: "", detailName: "" },
+    storyboard: { mp: 1.0, detailUrl: "", detailName: "" },
+  };
+  function _getRefPackCreateState(target) {
+    if (!_refPackCreateState[target]) {
+      _refPackCreateState[target] = { mp: 1.0, detailUrl: "", detailName: "" };
+    }
+    return _refPackCreateState[target];
+  }
+
   function renderRefPacksPanel(target) {
     const body = vmGetEl(_getRefPackElId(target, "RefPacksBody"));
     const badge = vmGetEl(_getRefPackElId(target, "RefPacksCountBadge"));
     if (!body) return;
+    const prevNameEl = vmGetEl(_getRefPackElId(target, "NewRefPackName"));
+    const prevDraftName = prevNameEl ? prevNameEl.value : "";
 
     const targetState = _getRefPackTargetState(target);
     if (!Array.isArray(targetState.refpacks)) targetState.refpacks = [];
@@ -7438,6 +7382,27 @@ async function renderMorphClip() {
         }</div>`
       : "";
 
+    const createState = _getRefPackCreateState(target);
+    const mpOptions = REFPACK_MP_OPTIONS.map((opt) => {
+      const lbl = currentLang === "de" ? opt.labelDe : opt.labelEn;
+      const sel = Math.abs(Number(createState.mp) - opt.value) < 0.01 ? " selected" : "";
+      return `<option value="${opt.value}"${sel}>${escapeHtml(lbl)}</option>`;
+    }).join("");
+    const hasDetail = !!createState.detailUrl;
+    const detailBtnHtml = hasDetail
+      ? `<div style="display:inline-flex; align-items:center; gap:5px; padding:2px 6px; border-radius:5px; background:rgba(99,102,241,0.12); border:1px solid rgba(99,102,241,0.35); font-size:11px; max-width:210px;" title="${escapeHtml(createState.detailName || (currentLang === "de" ? "Detail-/Close-up-Bild" : "Detail / close-up image"))}">
+          <img src="${escapeHtml(createState.detailUrl)}" alt="" style="width:18px; height:18px; object-fit:cover; border-radius:3px; flex-shrink:0;">
+          <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--text);">${escapeHtml(createState.detailName || "Close-up")}</span>
+          <button type="button" class="btn-mini" style="padding:0 4px; font-size:10px; color:var(--danger);" onclick="window._vmClearRefPackDetailImage('${target}')" title="${currentLang === "de" ? "Close-up-Bild entfernen" : "Remove close-up image"}">✕</button>
+        </div>`
+      : `<button type="button" id="vm_${target}RefPackDetailDrop" class="btn-mini" style="border-style:dashed;" onclick="window._vmPickRefPackDetailImage('${target}')" title="${currentLang === "de" ? "Optionales 2. Bild (z. B. enges Gesichts-/Stirn-Close-up) auswählen oder hierher ziehen" : "Optional 2nd image (e.g. tight face/forehead close-up) — click or drag & drop here"}">➕ ${currentLang === "de" ? "Close-up (optional)" : "Close-up (optional)"}</button>`;
+    const createBtnLabel = hasDetail
+      ? (currentLang === "de" ? "💾 Mit Close-up erstellen" : "💾 Create with Close-up")
+      : (currentLang === "de" ? "💾 Aus Startbild erstellen" : "💾 Create from Start Frame");
+    const createBtnTitle = hasDetail
+      ? (currentLang === "de" ? "Startbild + Close-up gemeinsam in ein RefPack encoden (natives Seitenverhältnis bleibt erhalten)" : "Encode Start Frame + Close-up into one RefPack (native aspect ratios preserved)")
+      : (currentLang === "de" ? "Startbild als RefPack speichern" : "Save Start Frame as RefPack");
+
     body.innerHTML = `
       <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
         <select id="vm_${target}RefPackSelect" style="flex:2; min-width:150px; font-size:11px; padding:5px 8px;">${packOptions}</select>
@@ -7448,12 +7413,78 @@ async function renderMorphClip() {
       </div>
       ${activeHtml}
       ${visionHintHtml}
-      <div style="margin-top:10px; padding-top:8px; border-top:1px dashed rgba(255,255,255,0.08); display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
-        <input type="text" id="vm_${target}NewRefPackName" placeholder="${currentLang === "de" ? "Neuer Pack-Name (z.B. elena_look)" : "New pack name (e.g. elena_look)"}" style="flex:1; min-width:150px; font-size:11px; padding:4px 8px;">
-        <button type="button" class="btn-mini" onclick="window._vmCreateRefPackFromFrame('${target}')" title="${currentLang === "de" ? "Startbild als RefPack speichern" : "Save Start Frame as RefPack"}">💾 ${currentLang === "de" ? "Aus Startbild erstellen" : "Create from Start Frame"}</button>
+      <div style="margin-top:10px; padding-top:8px; border-top:1px dashed rgba(255,255,255,0.08); display:flex; flex-direction:column; gap:6px;">
+        <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+          <input type="text" id="vm_${target}NewRefPackName" value="${escapeHtml(prevDraftName)}" placeholder="${currentLang === "de" ? "Neuer Pack-Name (z.B. elena_look)" : "New pack name (e.g. elena_look)"}" style="flex:2; min-width:140px; font-size:11px; padding:4px 8px;">
+          <select id="vm_${target}RefPackMp" style="flex:0 0 auto; font-size:11px; padding:4px 6px;" title="${currentLang === "de" ? "Encoding-Auflösung (reference_megapixels). Höher = schärfere Gesichts-/Stirn-Details, etwas mehr VRAM & Dateigröße." : "Encoding resolution (reference_megapixels). Higher = sharper face/forehead details, slightly more VRAM & file size."}">${mpOptions}</select>
+        </div>
+        <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+          <input type="file" id="vm_${target}RefPackDetailInput" accept="image/*" style="display:none;">
+          ${detailBtnHtml}
+          <button type="button" class="btn-mini" style="margin-left:auto;" onclick="window._vmCreateRefPackFromFrame('${target}')" title="${escapeHtml(createBtnTitle)}">${createBtnLabel}</button>
+        </div>
       </div>
     `;
+
+    const mpSel = vmGetEl(_getRefPackElId(target, "RefPackMp"));
+    if (mpSel) {
+      mpSel.addEventListener("change", () => {
+        createState.mp = parseFloat(mpSel.value) || 1.0;
+      });
+    }
+    const detailInput = vmGetEl(_getRefPackElId(target, "RefPackDetailInput"));
+    if (detailInput) {
+      detailInput.addEventListener("change", async () => {
+        const file = detailInput.files?.[0];
+        detailInput.value = "";
+        if (file) await _handleRefPackDetailFile(target, file);
+      });
+    }
+    const dropBtn = vmGetEl(_getRefPackElId(target, "RefPackDetailDrop"));
+    if (dropBtn) {
+      dropBtn.addEventListener("dragover", (ev) => {
+        ev.preventDefault();
+        dropBtn.style.borderColor = "var(--accent)";
+      });
+      dropBtn.addEventListener("dragleave", () => {
+        dropBtn.style.borderColor = "";
+      });
+      dropBtn.addEventListener("drop", async (ev) => {
+        ev.preventDefault();
+        dropBtn.style.borderColor = "";
+        const file = ev.dataTransfer?.files?.[0];
+        if (file) await _handleRefPackDetailFile(target, file);
+      });
+    }
   }
+
+  async function _handleRefPackDetailFile(target, file) {
+    if (!file || !String(file.type || "").startsWith("image/")) {
+      showToast(currentLang === "de" ? "Bitte eine gültige Bilddatei wählen." : "Please select a valid image file.", "warning", 4000, { center: true });
+      return;
+    }
+    try {
+      const url = await uploadImageFile(file);
+      const createState = _getRefPackCreateState(target);
+      createState.detailUrl = url;
+      createState.detailName = file.name || "closeup.png";
+      renderRefPacksPanel(target);
+    } catch (err) {
+      showToast(String(err || "Upload fehlgeschlagen"), "error", 5000, { center: true });
+    }
+  }
+
+  window._vmPickRefPackDetailImage = function (target) {
+    const inp = vmGetEl(_getRefPackElId(target, "RefPackDetailInput"));
+    if (inp) inp.click();
+  };
+
+  window._vmClearRefPackDetailImage = function (target) {
+    const createState = _getRefPackCreateState(target);
+    createState.detailUrl = "";
+    createState.detailName = "";
+    renderRefPacksPanel(target);
+  };
 
   window._vmRefreshRefPacks = refreshRefPacksCatalog;
   window._vmRenderRefPacksPanel = renderRefPacksPanel;
@@ -7544,14 +7575,27 @@ async function renderMorphClip() {
       showToast(currentLang === "de" ? "Bitte zuerst ein Startbild ablegen oder hochladen." : "Please drop or upload a Start Frame first.", "warning", 4500, { center: true });
       return;
     }
+    const createState = _getRefPackCreateState(target);
+    const mpSel = vmGetEl(_getRefPackElId(target, "RefPackMp"));
+    const mp = parseFloat(mpSel?.value ?? createState.mp) || 1.0;
+    createState.mp = mp;
+    const images = [imgUrl];
+    if (createState.detailUrl) images.push(createState.detailUrl);
     const nameInput = vmGetEl(_getRefPackElId(target, "NewRefPackName"));
     const name = (nameInput?.value || "").trim() || `refpack_${Date.now()}`;
-    showToast(currentLang === "de" ? `Erstelle RefPack '${name}'...` : `Encoding RefPack '${name}'...`, "info", 0, { center: true, group: "refpack-status" });
+    showToast(
+      currentLang === "de"
+        ? `Erstelle RefPack '${name}' (${mp} MP${images.length > 1 ? `, ${images.length} Bilder` : ""})...`
+        : `Encoding RefPack '${name}' (${mp} MP${images.length > 1 ? `, ${images.length} images` : ""})...`,
+      "info",
+      0,
+      { center: true, group: "refpack-status" }
+    );
     try {
       const res = await fetch("/api/video/refpacks/create", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, image: imgUrl, reference_megapixels: 0.3, overwrite: false }),
+        body: JSON.stringify({ name, image: imgUrl, images, reference_megapixels: mp, overwrite: false }),
       });
       const data = await res.json();
       if (data.ok && data.filename) {
@@ -9297,6 +9341,17 @@ async function renderMorphClip() {
       });
     }
 
+    let lastH3ScRev = null;
+    let lastStageSceneIdx = null;
+    let h3ScAutoRefreshing = false;
+    const _triggerLiveH3Refresh = () => {
+      if (h3ScAutoRefreshing) return;
+      h3ScAutoRefreshing = true;
+      Promise.resolve(refreshH3SceneChainPanel(false))
+        .catch(() => {})
+        .finally(() => { h3ScAutoRefreshing = false; });
+    };
+
     _h3ScPollTimer = setInterval(async () => {
       try {
         const resp = await fetch("/api/video/jobs/active");
@@ -9308,6 +9363,25 @@ async function renderMorphClip() {
           if (job.is_running) {
             runStatus.style.color = "var(--accent2)";
             runStatus.textContent = `⏳ ${pct}% · ${job.stage || "Rendere..."}`;
+            if (typeof job.h3sc_rev === "number") {
+              if (lastH3ScRev === null) {
+                lastH3ScRev = job.h3sc_rev;
+              } else if (job.h3sc_rev !== lastH3ScRev) {
+                lastH3ScRev = job.h3sc_rev;
+                _triggerLiveH3Refresh();
+              }
+            } else {
+              const mStage = String(job.stage || "").match(/Szene\s+#(\d+)/i);
+              if (mStage) {
+                const curIdx = Number(mStage[1]);
+                if (lastStageSceneIdx === null) {
+                  lastStageSceneIdx = curIdx;
+                } else if (curIdx !== lastStageSceneIdx) {
+                  lastStageSceneIdx = curIdx;
+                  _triggerLiveH3Refresh();
+                }
+              }
+            }
           } else if (job.error) {
             runStatus.style.color = "var(--danger)";
             runStatus.textContent = `❌ ${job.error}`;
@@ -9784,6 +9858,56 @@ async function renderMorphClip() {
     }
   }
 
+  async function deleteH3Scene(sceneIndex) {
+    const projectId = _getH3ScProjectId();
+    const en = _h3ScIsEn();
+    const idx = Math.max(1, parseInt(sceneIndex, 10) || 0);
+    if (idx <= 0) return;
+    const ok = await showConfirm({
+      icon: "🗑️",
+      title: en ? `Delete Scene #${idx}?` : `Szene #${idx} löschen?`,
+      message: en
+        ? `Scene #${idx} in '${projectId}' will be permanently deleted (including all takes, latents, and draft videos).`
+        : `Szene #${idx} in '${projectId}' wird endgültig gelöscht (inkl. aller Takes, Latents und Draft-Videos).`,
+      confirmText: en ? "Delete Scene" : "Szene löschen",
+      cancelText: en ? "Cancel" : "Abbrechen",
+      danger: true,
+    });
+    if (!ok) return;
+    try {
+      const resp = await fetch("/api/video/h3_scenes/delete_scene", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          project: projectId,
+          scene_index: idx,
+        }),
+      });
+      const res = await resp.json();
+      if (!res?.ok) {
+        showToast((en ? "Could not delete scene: " : "Szene konnte nicht gelöscht werden: ") + (res?.error || ""), "error");
+        return;
+      }
+      if (_h3ScActivePreviewScene === idx) {
+        _h3ScActivePreviewScene = 0;
+        const vid = vmGetEl("h3ScInlineVideo");
+        if (vid) {
+          vid.pause();
+          vid.removeAttribute("src");
+          vid.load();
+        }
+      }
+      showToast(
+        en ? `Scene #${idx} deleted.` : `Szene #${idx} gelöscht.`,
+        "success"
+      );
+      await refreshH3ScProjectsDropdown();
+      await refreshH3SceneChainPanel(false);
+    } catch (err) {
+      showToast((en ? "Delete scene error: " : "Fehler beim Löschen der Szene: ") + String(err), "error");
+    }
+  }
+
   async function rerollH3SceneTake(sceneIndex) {
     const projectId = _getH3ScProjectId();
     const en = _h3ScIsEn();
@@ -9925,6 +10049,19 @@ async function renderMorphClip() {
             ? `<span style="color:var(--mute);">No saved per-scene latents under <code>${escapeHtml(res.project)}</code>. Click <b>Pass 1: Render Draft Chain</b> above.</span>`
             : `<span style="color:var(--mute);">Keine gespeicherten Per-Scene-Latents unter <code>${escapeHtml(res.project)}</code>. Klicke oben auf <b>Pass 1: Draft-Kette rendern</b>.</span>`;
         } else {
+          const resolveScenePreview = (m) => {
+            const idx = Number(m?.scene_index || 0);
+            const activeTake = Number(m?.active_take || 0);
+            const isFinalCurrent = !!(m?.final_url && m?.status === "finalized");
+            const finTakeId = Number(m?.final_take_id || 0);
+            const draftLbl = `${en ? "Scene" : "Szene"} #${idx}${activeTake ? ` · Take ${activeTake}` : ""} · Draft`;
+            const finLbl = isFinalCurrent
+              ? `${en ? "Scene" : "Szene"} #${idx}${activeTake ? ` · Take ${activeTake}` : ""} · Final`
+              : `${en ? "Scene" : "Szene"} #${idx}${finTakeId ? ` · Take ${finTakeId}` : ""} · ${en ? "Final (old)" : "Final (alt)"}`;
+            const primaryUrl = isFinalCurrent ? m.final_url : (m?.preview_url || m?.final_url || "");
+            const primaryLbl = isFinalCurrent ? finLbl : (m?.preview_url ? draftLbl : finLbl);
+            return { isFinalCurrent, draftLbl, finLbl, primaryUrl, primaryLbl };
+          };
           const cards = list.map((m) => {
             const idx = Number(m.scene_index || 0);
             const ok = m.predecessor_ok !== false;
@@ -9935,8 +10072,7 @@ async function renderMorphClip() {
             const isAct = idx === _h3ScActivePreviewScene;
             const borderCol = isAct ? "var(--accent2)" : (approved ? "rgba(74,222,128,0.38)" : "rgba(255,255,255,0.09)");
             const bgCol = isAct ? "rgba(74,222,128,0.08)" : (approved ? "rgba(74,222,128,0.03)" : "rgba(255,255,255,0.03)");
-            const draftLbl = `${en ? "Scene" : "Szene"} #${idx}${activeTake ? ` · Take ${activeTake}` : ""} · Draft`;
-            const finLbl = `${en ? "Scene" : "Szene"} #${idx}${activeTake ? ` · Take ${activeTake}` : ""} · Final`;
+            const { isFinalCurrent, draftLbl, finLbl, primaryUrl, primaryLbl } = resolveScenePreview(m);
             const approveTitle = approved
               ? (en ? "Approved & locked — click to unlock" : "Freigegeben & gesperrt — klicken zum Entsperren")
               : (en ? "Approve scene & lock against accidental reroll" : "Szene freigeben & vor versehentlichem Reroll schützen");
@@ -9946,6 +10082,16 @@ async function renderMorphClip() {
               ? `<button type="button" onclick="event.stopPropagation(); previewH3SceneSeam(${idx})" style="flex:0 0 26px;width:26px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;padding:2px 0;margin:0;border-radius:5px;border:1px solid rgba(56,189,248,0.45);background:rgba(56,189,248,0.14);color:#bae6fd;cursor:pointer;white-space:nowrap;" title="${escapeHtml(en ? `Load 3 s seam preview (#${idx - 1} → #${idx})` : `3-s-Übergang in Vorschau laden (#${idx - 1} → #${idx})`)}">⟐</button>`
               : `<span aria-hidden="true" style="flex:0 0 26px;width:26px;display:inline-block;"></span>`;
             let takeSel = "";
+            const deleteWholeScene = !(takes.length > 1 && activeTake > 0);
+            const canDel = !approved;
+            const delTitle = approved
+              ? (en ? "Unlock scene first to delete" : "Szene erst entsperren, um zu löschen")
+              : (deleteWholeScene
+                ? (en ? `Delete Scene #${idx}` : `Szene #${idx} löschen`)
+                : (en ? `Delete Take ${activeTake}` : `Take ${activeTake} löschen`));
+            const delAction = deleteWholeScene
+              ? `deleteH3Scene(${idx})`
+              : `deleteH3SceneTake(${idx}, ${activeTake})`;
             if (takes.length > 0) {
               const opts = takes.map((t) => {
                 const tid = Number(t.take_id || 0);
@@ -9954,22 +10100,20 @@ async function renderMorphClip() {
                 return `<option value="${tid}"${sel} title="${escapeHtml(`Take ${tid}${seedHint}`)}">Take ${tid}</option>`;
               }).join("");
               takeSel = `<select onclick="event.stopPropagation();" onchange="selectH3SceneTake(${idx}, this.value)" style="width:auto;min-width:74px;max-width:110px;flex:0 0 auto;font-size:11px;padding:2px 6px;margin:0;border-radius:5px;border:1px solid rgba(255,255,255,0.2);background:rgba(0,0,0,0.32);color:var(--text);cursor:pointer;" title="${escapeHtml(en ? "Select active take for this scene" : "Aktiven Take für diese Szene wählen")}">${opts}</select>`;
-              const canDelTake = !approved && takes.length > 1 && activeTake > 0;
-              const delTitle = approved
-                ? (en ? "Unlock scene first to delete a take" : "Szene erst entsperren, um einen Take zu löschen")
-                : (takes.length <= 1
-                  ? (en ? "Last remaining take cannot be deleted" : "Letzter verbleibender Take kann nicht gelöscht werden")
-                  : (en ? `Delete Take ${activeTake}` : `Take ${activeTake} löschen`));
-              takeSel += `<button type="button"${canDelTake ? "" : " disabled"} onclick="event.stopPropagation(); deleteH3SceneTake(${idx}, ${activeTake})" style="flex:0 0 auto;font-size:11px;padding:2px 5px;margin:0;border-radius:5px;border:1px solid rgba(248,113,113,0.4);background:rgba(248,113,113,0.12);color:#fca5a5;cursor:${canDelTake ? "pointer" : "not-allowed"};opacity:${canDelTake ? "1" : "0.4"};line-height:1.2;" title="${escapeHtml(delTitle)}">🗑️</button>`;
             }
+            takeSel += `<button type="button"${canDel ? "" : " disabled"} onclick="event.stopPropagation(); ${delAction}" style="flex:0 0 auto;font-size:11px;padding:2px 5px;margin:0;border-radius:5px;border:1px solid rgba(248,113,113,0.4);background:rgba(248,113,113,0.12);color:#fca5a5;cursor:${canDel ? "pointer" : "not-allowed"};opacity:${canDel ? "1" : "0.4"};line-height:1.2;" title="${escapeHtml(delTitle)}">🗑️</button>`;
             const rerollTitle = approved
               ? (en ? "Unlock scene first to reroll" : "Szene erst entsperren, um neu zu rendern")
               : (en ? "Render a new take for this scene only (keeps previous takes)" : "Nur diese Szene als neuen Take rendern (alte Takes bleiben erhalten)");
             const rerollBtn = `<button type="button"${approved ? " disabled" : ""} onclick="event.stopPropagation(); rerollH3SceneTake(${idx})" style="flex:0 0 auto;font-size:11px;padding:2px 7px;margin:0;border-radius:5px;border:1px solid rgba(168,85,247,0.45);background:rgba(168,85,247,0.16);color:var(--text);cursor:${approved ? "not-allowed" : "pointer"};opacity:${approved ? "0.45" : "1"};white-space:nowrap;" title="${escapeHtml(rerollTitle)}">🔄 Reroll</button>`;
             const draftLink = m.preview_url ? `<a href="#" onclick="event.stopPropagation(); previewH3SceneInline(${idx}, ${escapeHtml(JSON.stringify(m.preview_url))}, ${escapeHtml(JSON.stringify(draftLbl))}, false); return false;" style="color:var(--accent);text-decoration:none;white-space:nowrap;" title="${escapeHtml(en ? "Load draft take in preview" : "Draft-Take in Vorschau laden")}">Draft</a>` : "";
-            const finLink = m.final_url ? `<a href="#" onclick="event.stopPropagation(); previewH3SceneInline(${idx}, ${escapeHtml(JSON.stringify(m.final_url))}, ${escapeHtml(JSON.stringify(finLbl))}, false); return false;" style="color:var(--accent2);text-decoration:none;white-space:nowrap;" title="${escapeHtml(en ? "Load final clip in preview" : "Final-Clip in Vorschau laden")}">Final</a>` : "";
-            const primaryUrl = m.final_url || m.preview_url || "";
-            const primaryLbl = m.final_url ? finLbl : draftLbl;
+            const finLinkTitle = isFinalCurrent
+              ? (en ? "Load final clip in preview" : "Final-Clip in Vorschau laden")
+              : (en ? "Load previous final clip (outdated after take change/reroll)" : "Alten Final-Clip laden (veraltet nach Take-Wechsel/Reroll)");
+            const finLinkStyle = isFinalCurrent
+              ? "color:var(--accent2);text-decoration:none;white-space:nowrap;"
+              : "color:var(--mute);text-decoration:none;white-space:nowrap;opacity:0.7;";
+            const finLink = m.final_url ? `<a href="#" onclick="event.stopPropagation(); previewH3SceneInline(${idx}, ${escapeHtml(JSON.stringify(m.final_url))}, ${escapeHtml(JSON.stringify(finLbl))}, false); return false;" style="${finLinkStyle}" title="${escapeHtml(finLinkTitle)}">Final</a>` : "";
             const cardClick = primaryUrl ? ` onclick="previewH3SceneInline(${idx}, ${escapeHtml(JSON.stringify(primaryUrl))}, ${escapeHtml(JSON.stringify(primaryLbl))}, false)"` : "";
             const err = ok ? "" : `<div style="width:100%;font-size:10px;color:#fbbf24;margin-top:2px;">${escapeHtml(m.predecessor_error || (en ? "predecessor missing" : "Vorgänger fehlt"))}</div>`;
             const statusCol = m.status === "finalized" ? "#4ade80" : (approved ? "#86efac" : "var(--mute)");
@@ -10024,13 +10168,11 @@ async function renderMorphClip() {
             : null;
           if (forcedScene) {
             const fIdx = Number(forcedScene.scene_index || 0);
-            const fTake = Number(forcedScene.active_take || 0);
-            const fUrl = forcedScene.final_url || forcedScene.preview_url;
-            const fKind = forcedScene.final_url ? "Final" : "Draft";
+            const fPrev = resolveScenePreview(forcedScene);
             previewH3SceneInline(
               fIdx,
-              fUrl,
-              `${en ? "Scene" : "Szene"} #${fIdx}${fTake ? ` · Take ${fTake}` : ""} · ${fKind}`,
+              fPrev.primaryUrl,
+              fPrev.primaryLbl,
               false
             );
           } else {
@@ -10038,13 +10180,11 @@ async function renderMorphClip() {
             const firstAvail = currentActive || list.find((m) => m.final_url || m.preview_url);
             if (firstAvail && (!vid || !vid.getAttribute("src"))) {
               const fIdx = Number(firstAvail.scene_index || 0);
-              const fTake = Number(firstAvail.active_take || 0);
-              const fUrl = firstAvail.final_url || firstAvail.preview_url;
-              const fKind = firstAvail.final_url ? "Final" : "Draft";
+              const fPrev = resolveScenePreview(firstAvail);
               previewH3SceneInline(
                 fIdx,
-                fUrl,
-                `${en ? "Scene" : "Szene"} #${fIdx}${fTake ? ` · Take ${fTake}` : ""} · ${fKind}`,
+                fPrev.primaryUrl,
+                fPrev.primaryLbl,
                 false
               );
             }
@@ -10415,6 +10555,7 @@ async function renderMorphClip() {
     closeH3SceneLightbox,
     selectH3SceneTake,
     deleteH3SceneTake,
+    deleteH3Scene,
     rerollH3SceneTake,
     toggleH3SceneApproved,
     setH3ScenesApprovedBulk,

@@ -208,7 +208,7 @@ class ComfyClient:
     def check_online(self, retries: int = 3, timeout: float = 3.5) -> bool:
         for attempt in range(retries):
             try:
-                req = urllib.request.Request(f"{self.base_url}/system_stats", headers={"User-Agent": "tA-StudioCockpit"})
+                req = urllib.request.Request(f"{self.base_url}/api/system_stats", headers={"User-Agent": "tA-StudioCockpit"})
                 with urllib.request.urlopen(req, timeout=timeout) as resp:
                     if resp.status == 200:
                         return True
@@ -225,7 +225,7 @@ class ComfyClient:
             payload["extra_data"] = {"extra_pnginfo": {"workflow": {}}}
         data = json.dumps(payload).encode("utf-8")
         req = urllib.request.Request(
-            f"{self.base_url}/prompt",
+            f"{self.base_url}/api/prompt",
             data=data,
             headers={"Content-Type": "application/json", "User-Agent": "tA-StudioCockpit"}
         )
@@ -262,7 +262,7 @@ class ComfyClient:
     def interrupt(self) -> bool:
         """Interrupts currently executing prompt in ComfyUI."""
         try:
-            req = urllib.request.Request(f"{self.base_url}/interrupt", data=b"", method="POST")
+            req = urllib.request.Request(f"{self.base_url}/api/interrupt", data=b"", method="POST")
             with urllib.request.urlopen(req, timeout=3.0) as resp:
                 return resp.status == 200
         except Exception:
@@ -272,7 +272,7 @@ class ComfyClient:
         """Clears pending prompt queue in ComfyUI."""
         try:
             req = urllib.request.Request(
-                f"{self.base_url}/queue",
+                f"{self.base_url}/api/queue",
                 data=json.dumps({"clear": True}).encode("utf-8"),
                 headers={"Content-Type": "application/json"},
                 method="POST"
@@ -286,7 +286,7 @@ class ComfyClient:
         start_t = time.time()
         while time.time() - start_t < timeout:
             try:
-                req = urllib.request.Request(f"{self.base_url}/history/{prompt_id}")
+                req = urllib.request.Request(f"{self.base_url}/api/history/{prompt_id}")
                 with urllib.request.urlopen(req, timeout=3.0) as resp:
                     if resp.status == 200:
                         data = json.loads(resp.read().decode("utf-8"))

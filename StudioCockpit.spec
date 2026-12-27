@@ -43,7 +43,6 @@ a = Analysis(
         ('data/styles_builtin.json', 'data'),
         ('data/prompt_packs/*.json', 'data/prompt_packs'),
         ('modules/music_maker/wsl_vocal_align.py', 'modules/music_maker'),
-        ('media/minimaxH3Lipsync_v41.json', 'media'),
         ('media/luts/*.cube', 'media/luts'),
         ('media/sounds/*', 'media/sounds'),
         ('app.ico', '.'),

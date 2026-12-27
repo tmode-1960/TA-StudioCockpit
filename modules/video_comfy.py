@@ -744,7 +744,7 @@ class ComfyClient:
         attempts = max(1, int(retries or 1))
         for attempt in range(attempts):
             try:
-                self._request("/system_stats", timeout=timeout)
+                self._request("/api/system_stats", timeout=timeout)
                 return True
             except Exception:
                 if attempt + 1 < attempts:
@@ -752,7 +752,7 @@ class ComfyClient:
         return False
 
     def system_stats(self) -> dict:
-        return self._request("/system_stats", timeout=5)
+        return self._request("/api/system_stats", timeout=5)
 
     def get_hardware_profile(self) -> dict:
         """Determines GPU name, total VRAM and selects the appropriate profile (eco/balanced/ultra)."""
@@ -1162,7 +1162,7 @@ class ComfyClient:
         """Checks if a specific node class is registered in ComfyUI."""
         try:
             encoded_name = urllib.parse.quote(node_name, safe="")
-            res = self._request(f"/object_info/{encoded_name}", timeout=3)
+            res = self._request(f"/api/object_info/{encoded_name}", timeout=3)
             return bool(res and isinstance(res, dict) and node_name in res and res[node_name].get("input"))
         except Exception:
             return False
@@ -1179,15 +1179,6 @@ class ComfyClient:
                 "repo_url": "https://github.com/Kosinkadink/ComfyUI-VideoHelperSuite.git",
                 "description": "Video combination, audio multiplexing and H.264/MP4 export" if is_en else "Video-Kombinierung, Audio-Multiplexing und H.264/MP4 Export",
                 "check_node": "VHS_VideoCombine",
-                "required": True,
-            },
-            {
-                "id": "eclipse",
-                "folder": "ComfyUI_Eclipse",
-                "title": "ComfyUI Eclipse (MiniMax H3 Lipsync Suite)",
-                "repo_url": "https://github.com/tmode-1960/ComfyUI_Eclipse.git",
-                "description": "MiniMax H3 Audio Timeline Planner V2, Demucs Isolation, Lyric Captions & Lipsync" if is_en else "MiniMax H3 Audio Timeline Planner V2, Demucs Isolation, Lyric Captions & Lipsync",
-                "check_node": "MiniMax H3 Audio Timeline Planner V2 [Eclipse]",
                 "required": True,
             },
             {
@@ -1628,7 +1619,7 @@ class ComfyClient:
             return {}
 
     def queue_prompt(self, prompt: dict) -> str:
-        res = self._request("/prompt", {"prompt": prompt, "client_id": self.client_id}, timeout=30)
+        res = self._request("/api/prompt", {"prompt": prompt, "client_id": self.client_id}, timeout=30)
         node_errors = res.get("node_errors")
         if isinstance(node_errors, dict) and len(node_errors) > 0:
             self.interrupt()
@@ -1647,18 +1638,18 @@ class ComfyClient:
 
     def interrupt(self) -> None:
         try:
-            self._request("/interrupt", data={}, timeout=5)
+            self._request("/api/interrupt", data={}, timeout=5)
         except Exception:
             pass
         try:
-            self._request("/queue", data={"clear": True}, timeout=5)
+            self._request("/api/queue", data={"clear": True}, timeout=5)
         except Exception:
             pass
 
     def clear_cache(self) -> None:
         """Triggers torch empty cache if supported endpoint exists."""
         try:
-            self._request("/free", data={"unload_models": False, "free_memory": True}, timeout=5)
+            self._request("/api/free", data={"unload_models": False, "free_memory": True}, timeout=5)
         except Exception:
             pass
 
@@ -1692,7 +1683,7 @@ class ComfyClient:
 
         payload = b"".join(parts)
         req = urllib.request.Request(
-            f"{self.base_url}/upload/image",
+            f"{self.base_url}/api/upload/image",
             data=payload,
             headers={
                 "Content-Type": f"multipart/form-data; boundary={boundary}",
@@ -1741,7 +1732,7 @@ class ComfyClient:
 
         payload = b"".join(parts)
         req = urllib.request.Request(
-            f"{self.base_url}/upload/image",
+            f"{self.base_url}/api/upload/image",
             data=payload,
             headers={
                 "Content-Type": f"multipart/form-data; boundary={boundary}",
@@ -1758,7 +1749,7 @@ class ComfyClient:
 
     def get_history(self, prompt_id: str, timeout: float = 30) -> dict:
         """Fetches status and outputs of a queued prompt."""
-        return self._request(f"/history/{prompt_id}", timeout=timeout)
+        return self._request(f"/api/history/{prompt_id}", timeout=timeout)
 
     def extract_outputs_from_history(self, prompt_entry: dict) -> List[dict]:
         """Extracts list of video/image artifacts from a single prompt's history object."""
@@ -1836,7 +1827,7 @@ class ComfyClient:
     def download_file(self, filename: str, subfolder: str = "", folder_type: str = "output", dest_path: str = "") -> str:
         """Downloads an output artifact from ComfyUI /view endpoint."""
         params = urllib.parse.urlencode({"filename": filename, "subfolder": subfolder, "type": folder_type})
-        url = f"{self.base_url}/view?{params}"
+        url = f"{self.base_url}/api/view?{params}"
         req = urllib.request.Request(url, headers={"User-Agent": "tA-VideoMaker"})
         max_bytes = 2 * (1024 ** 3)  # 2 GB safety cap
         copied = 0
@@ -2129,35 +2120,35 @@ class ComfyClient:
         with automatic disk scan fallback for arbitrary user-defined subfolder structures."""
         res = {"unets": [], "clips": [], "vaes": [], "loras": [], "audio_encoders": []}
         try:
-            u_info = self._request("/object_info/UNETLoader", timeout=8)
+            u_info = self._request("/api/object_info/UNETLoader", timeout=8)
             spec = u_info.get("UNETLoader", {}).get("input", {}).get("required", {}).get("unet_name")
             res["unets"] = _extract_combo_options(spec) or []
             if not res["unets"]:
-                d_info = self._request("/object_info/DiffusionModelLoader", timeout=8)
+                d_info = self._request("/api/object_info/DiffusionModelLoader", timeout=8)
                 spec = d_info.get("DiffusionModelLoader", {}).get("input", {}).get("required", {}).get("model_name")
                 res["unets"] = _extract_combo_options(spec) or []
         except Exception:
             pass
         try:
-            c_info = self._request("/object_info/CLIPLoader", timeout=8)
+            c_info = self._request("/api/object_info/CLIPLoader", timeout=8)
             spec = c_info.get("CLIPLoader", {}).get("input", {}).get("required", {}).get("clip_name")
             res["clips"] = _extract_combo_options(spec) or []
         except Exception:
             pass
         try:
-            v_info = self._request("/object_info/VAELoader", timeout=8)
+            v_info = self._request("/api/object_info/VAELoader", timeout=8)
             spec = v_info.get("VAELoader", {}).get("input", {}).get("required", {}).get("vae_name")
             res["vaes"] = _extract_combo_options(spec) or []
         except Exception:
             pass
         try:
-            l_info = self._request("/object_info/LoraLoader", timeout=8)
+            l_info = self._request("/api/object_info/LoraLoader", timeout=8)
             spec = l_info.get("LoraLoader", {}).get("input", {}).get("required", {}).get("lora_name")
             res["loras"] = _extract_combo_options(spec) or []
         except Exception:
             pass
         try:
-            a_info = self._request("/object_info/AudioEncoderLoader", timeout=8)
+            a_info = self._request("/api/object_info/AudioEncoderLoader", timeout=8)
             spec = a_info.get("AudioEncoderLoader", {}).get("input", {}).get("required", {}).get("audio_encoder_name")
             res["audio_encoders"] = _extract_combo_options(spec) or []
         except Exception:
@@ -2543,7 +2534,7 @@ class ComfyClient:
 
         if downloaded_any:
             try:
-                self._request("/object_info/VAELoader", timeout=10)
+                self._request("/api/object_info/VAELoader", timeout=10)
             except Exception:
                 pass
             if progress_callback:
@@ -3082,7 +3073,7 @@ class ComfyClient:
         if not self.is_alive():
             return []
         try:
-            info = self._request("/object_info/BExplainsAddRefPack", timeout=10)
+            info = self._request("/api/object_info/BExplainsAddRefPack", timeout=10)
             node_info = info.get("BExplainsAddRefPack", {}) if isinstance(info, dict) else {}
             req = node_info.get("input", {}).get("required", {})
             opts = _extract_combo_options(req.get("role"))
@@ -3101,7 +3092,7 @@ class ComfyClient:
 
         if self.is_alive():
             try:
-                info = self._request("/object_info/BExplainsLoadRefPack", timeout=10)
+                info = self._request("/api/object_info/BExplainsLoadRefPack", timeout=10)
                 node_info = info.get("BExplainsLoadRefPack", {}) if isinstance(info, dict) else {}
                 req = node_info.get("input", {}).get("required", {})
                 opts = _extract_combo_options(req.get("filename"))
@@ -3110,7 +3101,7 @@ class ComfyClient:
             except Exception:
                 pass
             try:
-                b_info = self._request("/object_info/BExplainsLoadRefPacksReferences", timeout=10)
+                b_info = self._request("/api/object_info/BExplainsLoadRefPacksReferences", timeout=10)
                 b_node = b_info.get("BExplainsLoadRefPacksReferences", {}) if isinstance(b_info, dict) else {}
                 b_req = b_node.get("input", {}).get("required", {})
                 b_opts = _extract_combo_options(b_req.get("filename"))
@@ -3151,7 +3142,7 @@ class ComfyClient:
         self,
         image_paths: List[str],
         pack_name: str,
-        reference_megapixels: float = 0.3,
+        reference_megapixels: float = 1.0,
         overwrite: bool = False,
         use_image_vae: bool = False,
     ) -> Tuple[bool, str]:
@@ -3195,26 +3186,52 @@ class ComfyClient:
             wf[nid] = {"class_type": "LoadImage", "inputs": {"image": up_name}}
             img_refs.append([nid, 0])
 
-        images_out = img_refs[0]
-        if len(img_refs) > 1 and self.check_node_exists("ImageBatch"):
-            cur = img_refs[0]
-            for idx, nxt in enumerate(img_refs[1:]):
-                bid = f"batch_{idx}"
-                wf[bid] = {
-                    "class_type": "ImageBatch",
-                    "inputs": {"image1": cur, "image2": nxt},
-                }
-                cur = [bid, 0]
-            images_out = cur
+        # Prefer BExplainsH3EncodeImages' separate sockets (images, image_2, image_3, ...)
+        # so differently sized images (e.g. Character Sheet + Face Close-up) preserve their
+        # native framing and aspect ratio instead of being cropped/stretched by ImageBatch.
+        encode_inputs: dict = {
+            "vae": ["1", 0],
+            "name": clean_name,
+            "reference_megapixels": max(0.05, min(4.0, float(reference_megapixels))),
+        }
+        supports_multi_sockets = False
+        max_socket = 1
+        if len(img_refs) > 1:
+            try:
+                info = self._request("/api/object_info/BExplainsH3EncodeImages", timeout=10)
+                node_info = info.get("BExplainsH3EncodeImages", {}) if isinstance(info, dict) else {}
+                opt_inputs = node_info.get("input", {}).get("optional", {})
+                if isinstance(opt_inputs, dict) and "image_2" in opt_inputs:
+                    supports_multi_sockets = True
+                    max_socket = 2
+                    for k in opt_inputs.keys():
+                        m = re.fullmatch(r"image_(\d+)", str(k))
+                        if m:
+                            max_socket = max(max_socket, int(m.group(1)))
+            except Exception:
+                supports_multi_sockets = False
+
+        if supports_multi_sockets:
+            for idx, ref in enumerate(img_refs[:max_socket]):
+                socket_name = "images" if idx == 0 else f"image_{idx + 1}"
+                encode_inputs[socket_name] = ref
+        else:
+            images_out = img_refs[0]
+            if len(img_refs) > 1 and self.check_node_exists("ImageBatch"):
+                cur = img_refs[0]
+                for idx, nxt in enumerate(img_refs[1:]):
+                    bid = f"batch_{idx}"
+                    wf[bid] = {
+                        "class_type": "ImageBatch",
+                        "inputs": {"image1": cur, "image2": nxt},
+                    }
+                    cur = [bid, 0]
+                images_out = cur
+            encode_inputs["images"] = images_out
 
         wf["2"] = {
             "class_type": "BExplainsH3EncodeImages",
-            "inputs": {
-                "vae": ["1", 0],
-                "images": images_out,
-                "name": clean_name,
-                "reference_megapixels": max(0.05, min(4.0, float(reference_megapixels))),
-            },
+            "inputs": encode_inputs,
         }
         wf["3"] = {
             "class_type": "BExplainsSaveRefPack",
@@ -4611,119 +4628,6 @@ class ComfyClient:
             cancel_check=cancel_check,
         )
 
-    def _resolve_workflow_template_path(self, rel_path: str = "media/minimaxH3Lipsync_v41.json") -> Optional[str]:
-        """Finds a bundled or workspace workflow JSON file."""
-        candidates = []
-        if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
-            candidates.append(os.path.join(sys._MEIPASS, rel_path))
-        base_dir = os.path.dirname(os.path.abspath(__file__))
-        candidates.append(os.path.join(os.path.dirname(base_dir), rel_path))
-        candidates.append(os.path.join(base_dir, rel_path))
-        candidates.append(os.path.abspath(rel_path))
-        for cand in candidates:
-            if os.path.isfile(cand):
-                return cand
-        return None
-
-    _RETIRED_ECLIPSE_LOADER_NODES = (
-        "Smart Model Loader [Eclipse]",
-        "IO Checkpoint Loader [Eclipse]",
-        "Lora Stack [Eclipse]",
-        "Lora Stack apply [Eclipse]",
-    )
-
-    @staticmethod
-    def _patch_retired_eclipse_loaders(
-        api_prompt: dict,
-        chosen_unet: str,
-        chosen_clip: str,
-        chosen_vae: str,
-        chosen_audio_vae: str,
-        chosen_lora: str = "None",
-        turbo: bool = True,
-    ) -> list:
-        """Replace retired ComfyUI_Eclipse v4.4.x+ loader/LoRA nodes in an API prompt with stable ComfyUI core nodes.
-
-        Returns the [node_id, slot] reference pointing to the active CLIP output so downstream patches
-        (e.g. PlatosKeyPatchCLIP) chain cleanly regardless of whether legacy loaders were used.
-        """
-        retired = set(ComfyClient._RETIRED_ECLIPSE_LOADER_NODES)
-        present = {nid for nid, node in api_prompt.items() if isinstance(node, dict) and node.get("class_type") in retired}
-        if not present:
-            return ["1", 1]
-
-        model_ref = ["h3_core_unet", 0]
-        api_prompt["h3_core_unet"] = {
-            "class_type": "UNETLoader",
-            "inputs": {
-                "unet_name": chosen_unet,
-                "weight_dtype": "default",
-            },
-        }
-        use_lora = bool(turbo and chosen_lora and str(chosen_lora).lower() != "none")
-        if use_lora:
-            api_prompt["h3_core_lora"] = {
-                "class_type": "LoraLoaderModelOnly",
-                "inputs": {
-                    "model": model_ref,
-                    "lora_name": chosen_lora,
-                    "strength_model": 1.0,
-                },
-            }
-            lora_model_ref = ["h3_core_lora", 0]
-        else:
-            lora_model_ref = model_ref
-
-        api_prompt["h3_core_clip"] = {
-            "class_type": "CLIPLoader",
-            "inputs": {
-                "clip_name": chosen_clip,
-                "type": "minimax_h3",
-            },
-        }
-        api_prompt["h3_core_vae"] = {
-            "class_type": "VAELoader",
-            "inputs": {"vae_name": chosen_vae},
-        }
-        api_prompt["h3_core_audio_vae"] = {
-            "class_type": "VAELoader",
-            "inputs": {"vae_name": chosen_audio_vae},
-        }
-
-        clip_ref = ["h3_core_clip", 0]
-        steps_val = 8 if turbo else 20
-        sampler_val = "euler" if turbo else "res_multistep"
-        scheduler_val = "simple"
-
-        ref_map = {
-            ("1", 1): clip_ref,
-            ("3", 1): model_ref,
-            ("3", 2): clip_ref,
-            ("3", 3): ["h3_core_vae", 0],
-            ("3", 4): ["h3_core_audio_vae", 0],
-            ("3", 6): steps_val,
-            ("3", 8): sampler_val,
-            ("3", 9): scheduler_val,
-            ("4", 0): lora_model_ref,
-        }
-
-        for nid in list(api_prompt.keys()):
-            if nid in present:
-                del api_prompt[nid]
-
-        for node_obj in api_prompt.values():
-            inps = node_obj.get("inputs") if isinstance(node_obj, dict) else None
-            if not isinstance(inps, dict):
-                continue
-            for k, v in list(inps.items()):
-                if isinstance(v, list) and len(v) == 2:
-                    key = (str(v[0]), v[1])
-                    if key in ref_map:
-                        mapped = ref_map[key]
-                        inps[k] = list(mapped) if isinstance(mapped, list) else mapped
-
-        return list(clip_ref)
-
     @staticmethod
     def align_h3_frame_count(duration: float, fps: int = 24) -> int:
         """Align requested clip duration (seconds) to the MiniMax H3 17k+5 frame grid."""
@@ -4751,16 +4655,7 @@ class ComfyClient:
         return segments
 
     def resolve_lipsync_backend(self, lipsync_backend: str = "auto") -> str:
-        """Resolve lipsync execution backend: 'native' (MiniMaxH3ReferenceToVideo) or 'eclipse' (legacy)."""
-        mode = (lipsync_backend or "auto").strip().lower()
-        if mode == "native":
-            return "native"
-        if mode == "eclipse":
-            return "eclipse"
-        if self.check_node_exists("MiniMaxH3ReferenceToVideo"):
-            return "native"
-        if self.check_node_exists("MiniMax H3 Audio Timeline Planner V2 [Eclipse]"):
-            return "eclipse"
+        """Always resolves to the native MiniMaxH3ReferenceToVideo lipsync backend (ComfyUI_Eclipse removed)."""
         return "native"
 
     def build_native_lipsync_workflow(
@@ -5031,258 +4926,24 @@ class ComfyClient:
         plato_key: str = "",
         lipsync_backend: str = "auto",
     ) -> dict:
-        """Builds the headless API prompt for MiniMax H3 Lipsync (native Ref2V or legacy Eclipse)."""
-        backend = self.resolve_lipsync_backend(lipsync_backend)
-        if backend == "native":
-            return self.build_native_lipsync_workflow(
-                portrait_image_path=portrait_image_path,
-                audio_path=audio_path,
-                prompt=prompt,
-                cut_instruction=cut_instruction,
-                duration=duration,
-                width=width,
-                height=height,
-                fps=fps,
-                seed=seed,
-                second_image_path=second_image_path,
-                subject_name=subject_name,
-                dialogue_text=dialogue_text,
-                dialogue_lang=dialogue_lang,
-                music_style=music_style,
-                camera_preset=camera_preset,
-                turbo=turbo,
-                plato_key=plato_key,
-            )
-
-        if not os.path.isfile(portrait_image_path):
-            raise ComfyError(f"Porträtbild nicht gefunden: {portrait_image_path}")
-        if not os.path.isfile(audio_path):
-            raise ComfyError(f"Audiodatei nicht gefunden: {audio_path}")
-
-        comfy_img1 = self.upload_image(portrait_image_path)
-        comfy_img2 = None
-        if second_image_path and os.path.isfile(second_image_path):
-            comfy_img2 = self.upload_image(second_image_path)
-        comfy_audio = self.upload_audio(audio_path)
-
-        w = max(256, (int(width) // 16) * 16)
-        h = max(256, (int(height) // 16) * 16)
-        dur = max(1.0, float(duration))
-        start_sec = max(0.0, float(start_time))
-        vis_str = max(0.1, min(1.0, float(visual_strength)))
-
-        preset_cam = H3_CAMERA_PRESETS.get((camera_preset or "").strip(), "")
-        effective_cam = (cut_instruction or "").strip() or preset_cam or "Medium close-up portrait shot, steady camera."
-
-        structured_scene_prompt = format_h3_structured_prompt(
-            visual_prompt=prompt,
+        """Builds the headless API prompt for native MiniMax H3 Lipsync (Ref2V)."""
+        return self.build_native_lipsync_workflow(
+            portrait_image_path=portrait_image_path,
+            audio_path=audio_path,
+            prompt=prompt,
+            cut_instruction=cut_instruction,
+            duration=duration,
+            width=width,
+            height=height,
+            fps=fps,
+            seed=seed,
+            second_image_path=second_image_path,
             subject_name=subject_name,
-            has_first_image=True,
-            has_second_image=bool(comfy_img2),
             dialogue_text=dialogue_text,
             dialogue_lang=dialogue_lang,
-            camera_instruction="",
             music_style=music_style,
-        )
-
-        resolved = self.resolve_minimax_models(plato_key=plato_key)
-        chosen_unet = resolved["unet"]
-        chosen_clip = resolved["clip"]
-        chosen_vae = resolved["vae"]
-        chosen_audio_vae = resolved["audio_vae"]
-        chosen_lora = resolved["lora"]
-        chosen_audio_enc = resolved["audio_encoder"]
-
-        # Check if the Eclipse H3 Lipsync workflow template is available.
-        # Newer tmode-1960/ComfyUI_Eclipse v4.4.x+ releases retired the 4 loader/LoRA nodes;
-        # when those are absent we still run the full Eclipse Lipsync graph by patching them to ComfyUI core nodes.
-        wf_path = self._resolve_workflow_template_path("media/minimaxH3Lipsync_v41.json")
-        has_eclipse_h3 = self.check_node_exists("MiniMax H3 Audio Timeline Planner V2 [Eclipse]")
-        has_legacy_eclipse_loaders = all(
-            self.check_node_exists(n) for n in self._RETIRED_ECLIPSE_LOADER_NODES
-        )
-
-        if wf_path and has_eclipse_h3:
-            try:
-                object_info = self._request("/object_info", timeout=15)
-            except Exception:
-                object_info = {}
-
-            with open(wf_path, "r", encoding="utf-8") as f:
-                wf_json = json.load(f)
-
-            scene_prompt = structured_scene_prompt
-            cam_cuts = effective_cam
-
-            modes = {
-                32: 4,   # Bypass interactive Image Selector [Eclipse]
-                71: 2,   # Mute YuE2 Music Generation subgraph
-                101: 4,  # Bypass intermediate Base Task Preview Video [Eclipse]
-                178: 4,  # Bypass intermediate Loop Preview Video [Eclipse]
-                89: 0 if use_demucs else 2,
-                91: 0 if use_demucs else 2,
-                200: 0 if use_captions else 2,
-                203: 0 if use_captions else 2,
-                205: 0 if use_captions else 2,
-            }
-
-            overrides = {
-                1: {
-                    "unet_name": chosen_unet,
-                    "clip_name1": chosen_clip,
-                    "vae_name": chosen_vae,
-                    "audio_vae_name": chosen_audio_vae,
-                },
-                2: {
-                    "lora_name_1": chosen_lora if turbo else "None",
-                    "lora_name_2": "None",
-                    "lora_name_3": "None",
-                },
-                12: {
-                    "audio_encoder_name": chosen_audio_enc,
-                },
-                25: {
-                    "width": w,
-                    "height": h,
-                    "video_width": w,
-                    "video_height": h,
-                    "frame_rate": float(fps),
-                },
-                81: {
-                    "align_to_activity_gap": bool(align_to_activity_gap),
-                    "max_render_frames": 17 * max(7, min(21, int(math.ceil((int(round(dur * fps)) - 5) / 17.0)))) + 5,
-                    "reset_anchor": "first_only",
-                    "technical_split_source": "generated_continuation",
-                    "technical_seam_style": "plain_reset",
-                },
-                197: {
-                    "value": round(start_sec, 2),
-                },
-                196: {
-                    "source": "Selected file",
-                    "audio": comfy_audio,
-                    "start_time": 0.0,
-                    "duration": 0.0,
-                    "stop_review": False,
-                },
-                76: {
-                    "audio": comfy_audio,
-                    "duration": round(dur, 2),
-                    "stop_review": False,
-                },
-                96: {
-                    "string": scene_prompt,
-                },
-                86: {
-                    "wildcard_text": cam_cuts,
-                },
-                93: {
-                    "value": round(vis_str, 2),
-                },
-                98: {
-                    "seed": int(seed),
-                },
-                208: {
-                    "filename_prefix": f"tA_Lipsync_H3_{uuid.uuid4().hex[:8]}",
-                },
-            }
-
-            if use_captions:
-                effective_lyrics = (captions_text or "").strip() or (dialogue_text or "").strip()
-                lang_code = "de" if str(dialogue_lang).lower().startswith(("de", "ger")) else "en"
-                overrides[200] = {"string": effective_lyrics}
-                overrides[66] = {"string": effective_lyrics}
-                overrides[203] = {
-                    "language": lang_code,
-                    "width": w,
-                    "height": h,
-                    "fps": int(fps),
-                }
-
-            conv = EclipseWorkflowConverter(wf_json, object_info=object_info)
-            api_prompt = conv.convert(
-                modes=modes,
-                overrides=overrides,
-                unlinks={196: ["audio_in"]},
-                outputs=[208],
-            )
-
-            # Replace Node 31 ("Load Batch From Folder") with standard LoadImage (or ImageBatch of 2 LoadImages)
-            if comfy_img2:
-                api_prompt["31_img1"] = {
-                    "class_type": "LoadImage",
-                    "inputs": {"image": comfy_img1},
-                }
-                api_prompt["31_img2"] = {
-                    "class_type": "LoadImage",
-                    "inputs": {"image": comfy_img2},
-                }
-                api_prompt["31"] = {
-                    "class_type": "ImageBatch",
-                    "inputs": {
-                        "image1": ["31_img1", 0],
-                        "image2": ["31_img2", 0],
-                    },
-                }
-            else:
-                api_prompt["31"] = {
-                    "class_type": "LoadImage",
-                    "inputs": {"image": comfy_img1},
-                }
-
-            active_clip_ref = ["1", 1]
-            if not has_legacy_eclipse_loaders:
-                print("[Lipsync] Retired ComfyUI_Eclipse loader/LoRA nodes not found — patching to ComfyUI core nodes.")
-                active_clip_ref = self._patch_retired_eclipse_loaders(
-                    api_prompt=api_prompt,
-                    chosen_unet=chosen_unet,
-                    chosen_clip=chosen_clip,
-                    chosen_vae=chosen_vae,
-                    chosen_audio_vae=chosen_audio_vae,
-                    chosen_lora=chosen_lora,
-                    turbo=turbo,
-                )
-
-            pk_file = self._normalize_h3_plato_key(plato_key)
-            if pk_file:
-                for node_obj in api_prompt.values():
-                    inps = node_obj.get("inputs") if isinstance(node_obj, dict) else None
-                    if not isinstance(inps, dict):
-                        continue
-                    for k, v in list(inps.items()):
-                        if isinstance(v, list) and len(v) == 2 and str(v[0]) == str(active_clip_ref[0]) and v[1] == active_clip_ref[1]:
-                            inps[k] = ["h3_plato_key", 0]
-                api_prompt["h3_plato_key"] = {
-                    "class_type": "PlatosKeyPatchCLIP",
-                    "inputs": {
-                        "clip": list(active_clip_ref),
-                        "key_file": pk_file,
-                        "strength": 1.0,
-                        "inject_token0_sink": True,
-                    },
-                }
-
-            return api_prompt
-
-        # Fallback: MiniMax H3 Director with uploaded portrait + audio reference
-        scenes = [{
-            "duration": dur,
-            "prompt": prompt,
-            "first_frame": portrait_image_path,
-            "last_frame": second_image_path,
-            "subject_name": subject_name,
-            "dialogue": dialogue_text,
-            "dialogue_lang": dialogue_lang,
-            "camera_preset": camera_preset,
-            "camera_instruction": effective_cam,
-        }]
-        return self.build_director_storyboard_workflow(
-            scenes=scenes,
-            width=w,
-            height=h,
-            seed=seed,
-            steps=12,
-            music_style=music_style,
+            camera_preset=camera_preset,
+            turbo=turbo,
             plato_key=plato_key,
         )
 
@@ -5630,96 +5291,30 @@ class ComfyClient:
         }
         w, h = res_map.get(resolution, (864, 496))
 
-        backend = self.resolve_lipsync_backend(lipsync_backend)
-        if backend == "native":
-            return self._render_lipsync_native(
-                portrait_image_path=portrait_image_path,
-                audio_path=audio_path,
-                prompt=prompt,
-                cut_instruction=cut_instruction,
-                start_time=start_time,
-                duration=duration,
-                width=w,
-                height=h,
-                fps=fps,
-                seed=seed,
-                dest_path=dest_path,
-                second_image_path=second_image_path,
-                subject_name=subject_name,
-                dialogue_text=dialogue_text,
-                dialogue_lang=dialogue_lang,
-                music_style=music_style,
-                camera_preset=camera_preset,
-                turbo=turbo,
-                plato_key=plato_key,
-                max_segment_sec=max_segment_sec,
-                progress_callback=progress_callback,
-                cancel_check=cancel_check,
-            )
-
-        if not self.check_node_exists("MiniMax H3 Audio Timeline Planner V2 [Eclipse]"):
-            return False, (
-                "Legacy-Backend 'ComfyUI_Eclipse' fehlt (Node 'MiniMax H3 Audio Timeline Planner V2 [Eclipse]'). "
-                "Empfohlen: natives Lipsync-Backend ('MiniMaxH3ReferenceToVideo') nutzen oder "
-                "'ComfyUI_Eclipse' im ComfyUI-'custom_nodes'-Ordner installieren."
-            )
-
-        if progress_callback:
-            progress_callback(5, "Lade Porträtbild & Audio in ComfyUI hoch...")
-
-        try:
-            workflow = self.build_lipsync_workflow(
-                portrait_image_path=portrait_image_path,
-                audio_path=audio_path,
-                prompt=prompt,
-                cut_instruction=cut_instruction,
-                start_time=start_time,
-                duration=duration,
-                width=w,
-                height=h,
-                fps=fps,
-                seed=seed,
-                visual_strength=visual_strength,
-                use_demucs=use_demucs,
-                use_captions=use_captions,
-                turbo=turbo,
-                captions_text=captions_text,
-                second_image_path=second_image_path,
-                subject_name=subject_name,
-                dialogue_text=dialogue_text,
-                dialogue_lang=dialogue_lang,
-                music_style=music_style,
-                camera_preset=camera_preset,
-                align_to_activity_gap=align_to_activity_gap,
-                plato_key=plato_key,
-                lipsync_backend="eclipse",
-            )
-        except Exception as ex:
-            return False, f"Fehler beim Erstellen des Lipsync-Workflows: {ex}"
-
-        if progress_callback:
-            progress_callback(10, "Starte MiniMax H3 Lipsync-Pipeline (Legacy Eclipse) in ComfyUI...")
-
-        run_start_time = time.time()
-        try:
-            prompt_id = self.queue_prompt(workflow)
-        except Exception as ex:
-            return False, f"ComfyUI Prompt-Validierung fehlgeschlagen: {ex}"
-
-        try:
-            outputs = self.wait_for_completion(
-                prompt_id=prompt_id,
-                timeout=3600,
-                progress_callback=progress_callback,
-                cancel_check=cancel_check,
-            )
-        except Exception as ex:
-            return False, f"ComfyUI Lipsync-Rendering fehlgeschlagen: {ex}"
-
-        if progress_callback:
-            progress_callback(95, "Lade fertiges Lipsync-Video herunter...")
-
-        return self._save_comfy_video_output(outputs, run_start_time, dest_path)
+        return self._render_lipsync_native(
+            portrait_image_path=portrait_image_path,
+            audio_path=audio_path,
+            prompt=prompt,
+            cut_instruction=cut_instruction,
+            start_time=start_time,
+            duration=duration,
+            width=w,
+            height=h,
+            fps=fps,
+            seed=seed,
+            dest_path=dest_path,
+            second_image_path=second_image_path,
+            subject_name=subject_name,
+            dialogue_text=dialogue_text,
+            dialogue_lang=dialogue_lang,
+            music_style=music_style,
+            camera_preset=camera_preset,
+            turbo=turbo,
+            plato_key=plato_key,
+            max_segment_sec=max_segment_sec,
+            progress_callback=progress_callback,
+            cancel_check=cancel_check,
+        )
 
     def resolve_minimax_image_models(self, plato_key: str = "") -> dict:
         """Resolves UNet, CLIP, VAE, and optional Seedream style LoRA for MiniMax H3 Image."""
@@ -6487,14 +6082,14 @@ class ComfyClient:
         vae_models: List[str] = []
         attn_modes: List[str] = []
         try:
-            dit_info = self._request("/object_info/SeedVR2LoadDiTModel", timeout=5)
+            dit_info = self._request("/api/object_info/SeedVR2LoadDiTModel", timeout=5)
             node_dit = dit_info.get("SeedVR2LoadDiTModel", {})
             dit_models = self._extract_combo_choices(node_dit, "model")
             attn_modes = self._extract_combo_choices(node_dit, "attention_mode")
         except Exception:
             pass
         try:
-            vae_info = self._request("/object_info/SeedVR2LoadVAEModel", timeout=5)
+            vae_info = self._request("/api/object_info/SeedVR2LoadVAEModel", timeout=5)
             node_vae = vae_info.get("SeedVR2LoadVAEModel", {})
             vae_models = self._extract_combo_choices(node_vae, "model")
         except Exception:
@@ -6728,7 +6323,7 @@ class ComfyClient:
         """Read-only check of ComfyUI's in-memory /history for tritant extender nodes run in this session."""
         history = None
         history_checked = False
-        for endpoint in ("/history?max_items=200", "/history"):
+        for endpoint in ("/api/history?max_items=200", "/api/history"):
             try:
                 resp = self._request(endpoint, timeout=5)
                 if isinstance(resp, dict):
@@ -6850,7 +6445,7 @@ class ComfyClient:
     def _get_pdd_acc_node_info(self) -> dict:
         """Fetches live /object_info/MiniMaxH3PDDAccApply schema from ComfyUI."""
         try:
-            data = self._obvpm_http_json("GET", "/object_info/MiniMaxH3PDDAccApply", timeout=6.0)
+            data = self._obvpm_http_json("GET", "/api/object_info/MiniMaxH3PDDAccApply", timeout=6.0)
             if isinstance(data, dict) and isinstance(data.get("MiniMaxH3PDDAccApply"), dict):
                 return data["MiniMaxH3PDDAccApply"]
         except Exception:
@@ -7487,7 +7082,7 @@ class ComfyClient:
             )
         ):
             try:
-                tu_info = self._request("/object_info/MiniMaxH3TemporalUpscaler", timeout=5)
+                tu_info = self._request("/api/object_info/MiniMaxH3TemporalUpscaler", timeout=5)
                 tu_node = tu_info.get("MiniMaxH3TemporalUpscaler", {}) if isinstance(tu_info, dict) else {}
                 tu_opts = self._extract_combo_choices(tu_node, "checkpoint")
                 for pref in ("minimax_h3_temporal_upscaler_4x_desmear_v2_bf16.safetensors", "desmear_v2", "temporal_upscaler"):
@@ -7619,7 +7214,7 @@ class ComfyClient:
 
         # 1. Inspect /history/{prompt_id} for H3ResultPreview UI output
         try:
-            hist = self._obvpm_http_json("GET", f"/history/{prompt_id}", timeout=15.0)
+            hist = self._obvpm_http_json("GET", f"/api/history/{prompt_id}", timeout=15.0)
             entry = hist.get(prompt_id) if isinstance(hist, dict) else None
             outputs = (entry or {}).get("outputs") or {}
             for node_out in outputs.values():
@@ -8130,7 +7725,7 @@ class ComfyClient:
             ]
             body = b"".join(parts)
             req = urllib.request.Request(
-                f"{self.base_url}/upload/image",
+                f"{self.base_url}/api/upload/image",
                 data=body,
                 headers={
                     "Content-Type": f"multipart/form-data; boundary={boundary}",
@@ -8679,7 +8274,7 @@ class ComfyClient:
             elif self.check_node_exists("MinimaxH3LatentUpscaler3D"):
                 upscaler_model = "minimax_h3/minimax_h3_latent_upscaler_3d_conv_v1_fp16.safetensors"
                 try:
-                    info = self._request("/object_info/MinimaxH3LatentUpscaler3D", timeout=3)
+                    info = self._request("/api/object_info/MinimaxH3LatentUpscaler3D", timeout=3)
                     node_info = info.get("MinimaxH3LatentUpscaler3D", {}) if isinstance(info, dict) else {}
                     model_opts = (
                         node_info.get("input", {})
@@ -9224,7 +8819,7 @@ class ComfyClient:
         """Selects the first available H3 latent upscale model exposed by ComfyUI."""
         default_model = "minimax_h3/minimax_h3_latent_upscaler_3d_conv_v1_fp16.safetensors"
         try:
-            info = self._request(f"/object_info/{loader_node}", timeout=3)
+            info = self._request(f"/api/object_info/{loader_node}", timeout=3)
             node_info = info.get(loader_node, {}) if isinstance(info, dict) else {}
             model_opts = (
                 node_info.get("input", {})
@@ -9279,7 +8874,7 @@ class ComfyClient:
         """Fetches a ComfyUI node's object_info schema entry, or None if unavailable."""
         try:
             encoded_name = urllib.parse.quote(node_name, safe="")
-            res = self._request(f"/object_info/{encoded_name}", timeout=3)
+            res = self._request(f"/api/object_info/{encoded_name}", timeout=3)
             if res and isinstance(res, dict) and node_name in res:
                 return res[node_name]
         except Exception:
@@ -10033,7 +9628,7 @@ class ComfyClient:
         melband_model = ""
         if has_melband:
             try:
-                oi = self._request("/object_info/MelBandRoFormerModelLoader", timeout=15) or {}
+                oi = self._request("/api/object_info/MelBandRoFormerModelLoader", timeout=15) or {}
                 spec = (((oi.get("MelBandRoFormerModelLoader") or {}).get("input") or {}).get("required") or {}).get("model_name")
                 models: List[str] = []
                 if isinstance(spec, list) and spec and isinstance(spec[0], list):
@@ -10126,7 +9721,7 @@ class ComfyClient:
         melband_model = ""
         if has_melband:
             try:
-                oi = self._request("/object_info/MelBandRoFormerModelLoader", timeout=15) or {}
+                oi = self._request("/api/object_info/MelBandRoFormerModelLoader", timeout=15) or {}
                 spec = (((oi.get("MelBandRoFormerModelLoader") or {}).get("input") or {}).get("required") or {}).get("model_name")
                 models: List[str] = []
                 if isinstance(spec, list) and spec and isinstance(spec[0], list):

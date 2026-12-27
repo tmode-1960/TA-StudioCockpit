@@ -956,7 +956,7 @@ def check_comfyui_status(comfy_url: str = "") -> dict:
         "workflows": get_workflows_list(),
     }
     try:
-        req = urllib.request.Request(f"{url}/system_stats", headers={"User-Agent": "tA-StudioCockpit"})
+        req = urllib.request.Request(f"{url}/api/system_stats", headers={"User-Agent": "tA-StudioCockpit"})
         with urllib.request.urlopen(req, timeout=1.5) as resp:
             data = json.loads(resp.read().decode("utf-8"))
             result["online"] = True
@@ -974,7 +974,7 @@ def check_comfyui_status(comfy_url: str = "") -> dict:
         ("LoraLoader", "lora_name", "loras"),
     ]:
         try:
-            req_ckpt = urllib.request.Request(f"{url}/object_info/{loader}", headers={"User-Agent": "tA-StudioCockpit"})
+            req_ckpt = urllib.request.Request(f"{url}/api/object_info/{loader}", headers={"User-Agent": "tA-StudioCockpit"})
             with urllib.request.urlopen(req_ckpt, timeout=1.8) as resp_ckpt:
                 info = json.loads(resp_ckpt.read().decode("utf-8"))
                 ckpts = info.get(loader, {}).get("input", {}).get("required", {}).get(param, [[]])[0]
@@ -1004,7 +1004,7 @@ def comfy_upload_image(comfy_url: str, img_bytes: bytes, filename: str) -> str:
         b"--" + boundary.encode("ascii") + b"--" + crlf,
     ])
     req = urllib.request.Request(
-        f"{comfy_url.rstrip('/')}/upload/image",
+        f"{comfy_url.rstrip('/')}/api/upload/image",
         data=body,
         headers={"Content-Type": f"multipart/form-data; boundary={boundary}", "User-Agent": "tA-StudioCockpit"},
         method="POST",
@@ -1080,7 +1080,7 @@ def _format_comfy_validation_error(err_body: str) -> str:
 def comfy_queue_prompt(comfy_url: str, workflow_dict: dict, client_id: str) -> str:
     payload = json.dumps({"prompt": workflow_dict, "client_id": client_id}).encode("utf-8")
     req = urllib.request.Request(
-        f"{comfy_url.rstrip('/')}/prompt",
+        f"{comfy_url.rstrip('/')}/api/prompt",
         data=payload,
         headers={"Content-Type": "application/json", "User-Agent": "tA-StudioCockpit"},
         method="POST",
@@ -1096,7 +1096,7 @@ def comfy_queue_prompt(comfy_url: str, workflow_dict: dict, client_id: str) -> s
 def comfy_interrupt(comfy_url: str) -> bool:
     try:
         req = urllib.request.Request(
-            f"{comfy_url.rstrip('/')}/interrupt",
+            f"{comfy_url.rstrip('/')}/api/interrupt",
             data=b"{}",
             headers={"Content-Type": "application/json", "User-Agent": "tA-StudioCockpit"},
             method="POST",
@@ -1466,7 +1466,7 @@ def _run_ai_generation_thread(params: dict) -> None:
             AI_STATE["progress"] = 25
             AI_STATE["status_text"] = _srv_t("ComfyUI rendert Video-Frames...", "ComfyUI is rendering video frames...")
 
-        history_url = f"{comfy_url}/history/{prompt_id}"
+        history_url = f"{comfy_url}/api/history/{prompt_id}"
         poll_start = time.time()
         max_wait_sec = 600
         output_images = []
@@ -1513,7 +1513,7 @@ def _run_ai_generation_thread(params: dict) -> None:
             fn = img_info.get("filename")
             subf = img_info.get("subfolder", "")
             img_type = img_info.get("type", "output")
-            view_url = f"{comfy_url}/view?filename={urllib.parse.quote(fn)}&subfolder={urllib.parse.quote(subf)}&type={img_type}"
+            view_url = f"{comfy_url}/api/view?filename={urllib.parse.quote(fn)}&subfolder={urllib.parse.quote(subf)}&type={img_type}"
             dest_frame = os.path.join(temp_frames_dir, f"frame_{idx:05d}.png")
             req_v = urllib.request.Request(view_url, headers={"User-Agent": "tA-StudioCockpit"})
             with urllib.request.urlopen(req_v, timeout=15) as resp_v, open(dest_frame, "wb") as out_f:

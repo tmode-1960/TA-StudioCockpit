@@ -43,7 +43,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, image_edit_presets, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "4.79"
+APP_VERSION = "4.89"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -751,19 +751,6 @@ OPTIONAL_NODE_PACKS = [
         "nodes": ["PlenioLoudness", "PlenioSongBrief", "PlenioEngine", "PlenioAudioModelLoader"],
     },
     {
-        "id": "ComfyUI_Eclipse",
-        "name": "ComfyUI_Eclipse (tmode-1960 Fork · Lipsync)",
-        "repo": "https://github.com/tmode-1960/ComfyUI_Eclipse",
-        "required": False,
-        "required_for_de": "Pflicht für VideoMaker Lipsync & Avatar",
-        "required_for_en": "Required for VideoMaker Lipsync & Avatar",
-        "feature_de": "Video · Lipsync / Eclipse",
-        "feature_en": "Video · Lipsync / Eclipse",
-        "description_de": "Fork für MiniMax H3 Lipsync, Audio Timeline Planner V2, Demucs-Isolation & Lyric-Captions",
-        "description_en": "Fork for MiniMax H3 Lipsync, Audio Timeline Planner V2, Demucs isolation & lyric captions",
-        "nodes": ["MiniMax H3 Audio Timeline Planner V2 [Eclipse]"],
-    },
-    {
         "id": "ComfyUI-MelBandRoFormer",
         "name": "ComfyUI-MelBandRoFormer (Vocal-Isolation · Lipsync-Guide)",
         "repo": "https://github.com/kijai/ComfyUI-MelBandRoFormer",
@@ -1440,7 +1427,7 @@ def extract_image_metadata(img_path: str) -> dict:
                     if preset_name:
                         sp_data = None
                         try:
-                            with urllib.request.urlopen(f"{COMFY_URL.rstrip('/')}/ta_sampler_presets/list", timeout=1.5) as resp:
+                            with urllib.request.urlopen(f"{COMFY_URL.rstrip('/')}/api/ta_sampler_presets/list", timeout=1.5) as resp:
                                 sp_list = json.loads(resp.read().decode("utf-8"))
                             if isinstance(sp_list, list):
                                 for sp in sp_list:
@@ -1963,7 +1950,7 @@ def _resolve_model_filename_from_image(img_path: str, meta: dict) -> str:
             return ""
 
         try:
-            with urllib.request.urlopen(f"{COMFY_URL.rstrip('/')}/ta_model_presets/list", timeout=1.5) as resp:
+            with urllib.request.urlopen(f"{COMFY_URL.rstrip('/')}/api/ta_model_presets/list", timeout=1.5) as resp:
                 live_list = json.loads(resp.read().decode("utf-8"))
             if isinstance(live_list, list):
                 hit = _extract_from_preset_list(live_list)
@@ -2643,7 +2630,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
     def _sanitize_smart_llm_nodes(self, prompt_dict: dict) -> None:
         """Ensure TASmartLLM (1878/1879) model inputs match ComfyUI's live enum list."""
         try:
-            data = self._fetch_comfy_json(f"{COMFY_URL}/object_info/TASmartLLM", timeout=2.5)
+            data = self._fetch_comfy_json(f"{COMFY_URL}/api/object_info/TASmartLLM", timeout=2.5)
         except Exception:
             return
         if not isinstance(data, dict):
@@ -2728,7 +2715,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
         file_keys = ("unet_name", "ckpt_name", "model_name", "gguf_name", "diffusion_model")
         for node_name in loader_nodes:
             try:
-                data = self._fetch_comfy_json(f"{comfy_url}/object_info/{node_name}", timeout=2.5)
+                data = self._fetch_comfy_json(f"{comfy_url}/api/object_info/{node_name}", timeout=2.5)
                 if not isinstance(data, dict):
                     continue
                 node_info = data.get(node_name, {}).get("input", {})
@@ -2749,7 +2736,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
         if not installed_paths:
             for folder in ("diffusion_models", "unet", "checkpoints"):
                 try:
-                    data = self._fetch_comfy_json(f"{comfy_url}/models/{folder}", timeout=2.5)
+                    data = self._fetch_comfy_json(f"{comfy_url}/api/models/{folder}", timeout=2.5)
                     if isinstance(data, list):
                         for entry in data:
                             _add_entry(entry)
@@ -2820,7 +2807,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
         nodes_ok: bool | None = None
         warnings: list[str] = []
         try:
-            cl = self._fetch_comfy_json(f"{comfy_url}/object_info/CLIPLoader", timeout=2.5)
+            cl = self._fetch_comfy_json(f"{comfy_url}/api/object_info/CLIPLoader", timeout=2.5)
             types = cl.get("CLIPLoader", {}).get("input", {}).get("required", {}).get("type", [[]])[0] if isinstance(cl, dict) else None
             if isinstance(types, list) and types:
                 comfy_ok = "krea2" in types
@@ -2829,7 +2816,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
         except Exception:
             pass
         try:
-            opts = self._fetch_comfy_json(f"{comfy_url}/ta_model_presets/options", timeout=2.5)
+            opts = self._fetch_comfy_json(f"{comfy_url}/api/ta_model_presets/options", timeout=2.5)
             ct = opts.get("clip_types") if isinstance(opts, dict) else None
             if isinstance(ct, list) and ct:
                 nodes_ok = "krea2" in ct
@@ -2889,7 +2876,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                 continue
             try:
                 self._post_comfy_json(
-                    f"{comfy_url}/ta_sampler_presets/save",
+                    f"{comfy_url}/api/ta_sampler_presets/save",
                     {"name": s_name, "data": dict(s_data)},
                 )
                 samplers_dict[s_name] = dict(s_data)
@@ -2908,7 +2895,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
         if models_dirty:
             try:
                 res = self._post_comfy_json(
-                    f"{comfy_url}/ta_model_presets/save",
+                    f"{comfy_url}/api/ta_model_presets/save",
                     {"presets": models_list},
                 )
                 if isinstance(res, dict) and res.get("ok") is False:
@@ -3081,7 +3068,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
         nynxz_keys: list[str] = []
 
         try:
-            h3_info = self._fetch_comfy_json(f"{comfy_url}/object_info/PlatosKeyPatchCLIP", timeout=2.5)
+            h3_info = self._fetch_comfy_json(f"{comfy_url}/api/object_info/PlatosKeyPatchCLIP", timeout=2.5)
             if isinstance(h3_info, dict) and "PlatosKeyPatchCLIP" in h3_info:
                 h3_installed = True
                 req = h3_info["PlatosKeyPatchCLIP"].get("input", {}).get("required", {})
@@ -3090,14 +3077,14 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
             pass
 
         try:
-            h3_dir_info = self._fetch_comfy_json(f"{comfy_url}/object_info/MiniMaxH3ChunkFeedForward", timeout=2.5)
+            h3_dir_info = self._fetch_comfy_json(f"{comfy_url}/api/object_info/MiniMaxH3ChunkFeedForward", timeout=2.5)
             if isinstance(h3_dir_info, dict) and "MiniMaxH3ChunkFeedForward" in h3_dir_info:
                 h3_director_installed = True
         except Exception:
             pass
 
         try:
-            nynxz_info = self._fetch_comfy_json(f"{comfy_url}/object_info/plato_keys.Load", timeout=2.5)
+            nynxz_info = self._fetch_comfy_json(f"{comfy_url}/api/object_info/plato_keys.Load", timeout=2.5)
             if isinstance(nynxz_info, dict) and "plato_keys.Load" in nynxz_info:
                 nynxz_installed = True
                 req = nynxz_info["plato_keys.Load"].get("input", {}).get("required", {})
@@ -3278,7 +3265,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
             for _ in range(120):
                 time.sleep(1.0)
                 try:
-                    stats = self._fetch_comfy_json(f"{comfy_url}/system_stats", timeout=2.0)
+                    stats = self._fetch_comfy_json(f"{comfy_url}/api/system_stats", timeout=2.0)
                     if isinstance(stats, dict):
                         time.sleep(1.0)
                         with COMFY_RESTART_LOCK:
@@ -3426,7 +3413,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
         raw_samplers = {}
 
         try:
-            m_data = self._fetch_comfy_json(f"{comfy_url}/ta_model_presets/list", timeout=3.0)
+            m_data = self._fetch_comfy_json(f"{comfy_url}/api/ta_model_presets/list", timeout=3.0)
             if m_data is not None:
                 comfy_online = True
                 raw_models = m_data if isinstance(m_data, list) else m_data.get("presets", [])
@@ -3434,7 +3421,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
             pass
 
         try:
-            s_data = self._fetch_comfy_json(f"{comfy_url}/ta_sampler_presets/list", timeout=3.0)
+            s_data = self._fetch_comfy_json(f"{comfy_url}/api/ta_sampler_presets/list", timeout=3.0)
             if isinstance(s_data, dict):
                 comfy_online = True
                 raw_samplers = s_data
@@ -3542,7 +3529,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
             "LMStudio/qwen3.8-27b",
         ]
         try:
-            req = urllib.request.Request(f"{COMFY_URL}/object_info/TASmartLLM", headers={"User-Agent": "tA-StudioCockpit"})
+            req = urllib.request.Request(f"{COMFY_URL}/api/object_info/TASmartLLM", headers={"User-Agent": "tA-StudioCockpit"})
             with urllib.request.urlopen(req, timeout=3.0) as resp:
                 if resp.status == 200:
                     data = json.loads(resp.read().decode("utf-8"))
@@ -3590,7 +3577,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
             pass
 
         try:
-            data = self._fetch_comfy_json(f"{comfy_url}/object_info/TASmartLLM", timeout=1.5)
+            data = self._fetch_comfy_json(f"{comfy_url}/api/object_info/TASmartLLM", timeout=1.5)
             if isinstance(data, dict):
                 fetched = data.get("TASmartLLM", {}).get("input", {}).get("required", {}).get("model", [[]])[0]
                 if isinstance(fetched, list):
@@ -3702,7 +3689,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
             for nc in node_candidates:
                 try:
                     req = urllib.request.Request(
-                        f"{comfy_url}/object_info/{nc}",
+                        f"{comfy_url}/api/object_info/{nc}",
                         headers={"User-Agent": "tA-StudioCockpit"}
                     )
                     with urllib.request.urlopen(req, timeout=2.5) as resp:
@@ -3918,7 +3905,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                 ("LoraLoaderModelOnly", "lora_name", "loras"),
             ]
             for node_name, field_name, subdir in mapping:
-                req = urllib.request.Request(f"{comfy_url}/object_info/{node_name}")
+                req = urllib.request.Request(f"{comfy_url}/api/object_info/{node_name}")
                 with urllib.request.urlopen(req, timeout=5.0) as resp:
                     info = json.loads(resp.read().decode("utf-8"))
                 vals = (
@@ -4118,7 +4105,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                 f"Content-Type: image/png\r\n\r\n"
             ).encode("utf-8") + img_bytes + f"\r\n--{boundary}--\r\n".encode("utf-8")
             req = urllib.request.Request(
-                f"{comfy_url}/upload/image",
+                f"{comfy_url}/api/upload/image",
                 data=body,
                 headers={"Content-Type": f"multipart/form-data; boundary={boundary}"},
                 method="POST",
@@ -4335,7 +4322,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                                 import urllib.parse
                                 import urllib.request
                                 lqs = urllib.parse.urlencode({"filename": logo_fn, "type": "input"})
-                                with urllib.request.urlopen(f"{comfy_url}/view?{lqs}", timeout=10) as lresp:
+                                with urllib.request.urlopen(f"{comfy_url}/api/view?{lqs}", timeout=10) as lresp:
                                     logo_bytes = lresp.read()
                                 logo_im = Image.open(io.BytesIO(logo_bytes)).convert("RGBA")
                                 scale = max(0.05, min(0.50, float(ov.get("scale") or 0.25)))
@@ -4515,7 +4502,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                                 "subfolder": info.get("subfolder", ""),
                                 "type": info.get("type", "output"),
                             })
-                            with urllib.request.urlopen(f"{comfy_url}/view?{qs}", timeout=20) as resp:
+                            with urllib.request.urlopen(f"{comfy_url}/api/view?{qs}", timeout=20) as resp:
                                 out_bytes = resp.read()
                             if signature_overlays:
                                 out_bytes = _apply_signature(out_bytes, signature_overlays)
@@ -4611,7 +4598,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                     resolved_sampler_cfg = None
             sampler_map = dict(DEFAULT_SAMPLER_PRESETS)
             try:
-                live_samplers = self._fetch_comfy_json(f"{COMFY_URL}/ta_sampler_presets/list", timeout=1.5)
+                live_samplers = self._fetch_comfy_json(f"{COMFY_URL}/api/ta_sampler_presets/list", timeout=1.5)
                 if isinstance(live_samplers, dict) and live_samplers:
                     sampler_map.update(live_samplers)
                     live_sampler_names = [str(k) for k in live_samplers.keys()]
@@ -4643,7 +4630,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
             is_ideogram_preset = "ideogram" in str(sel_model_name).lower()
             if not is_ideogram_preset:
                 try:
-                    m_data = self._fetch_comfy_json(f"{COMFY_URL}/ta_model_presets/list", timeout=1.5)
+                    m_data = self._fetch_comfy_json(f"{COMFY_URL}/api/ta_model_presets/list", timeout=1.5)
                     m_list = m_data if isinstance(m_data, list) else (m_data.get("presets", []) if isinstance(m_data, dict) else [])
                     for mp in m_list:
                         if isinstance(mp, dict) and mp.get("name") == sel_model_name:
@@ -4999,7 +4986,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
             matched_p = None
             m_list = []
             try:
-                m_data = self._fetch_comfy_json(f"{comfy_url_base}/ta_model_presets/list", timeout=2.5)
+                m_data = self._fetch_comfy_json(f"{comfy_url_base}/api/ta_model_presets/list", timeout=2.5)
                 m_list = m_data if isinstance(m_data, list) else (m_data.get("presets", []) if isinstance(m_data, dict) else [])
                 target_name = str(params.get("model_preset", "")).strip().lower()
                 matched_p = next((p for p in m_list if isinstance(p, dict) and str(p.get("name", "")).strip().lower() == target_name), None)
@@ -5029,7 +5016,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                     if matched_p is not None:
                         if matched_p.get("clip_type") != "krea2":
                             matched_p["clip_type"] = "krea2"
-                            self._post_comfy_json(f"{comfy_url_base}/ta_model_presets/save", {"presets": m_list})
+                            self._post_comfy_json(f"{comfy_url_base}/api/ta_model_presets/save", {"presets": m_list})
                         c1 = str(matched_p.get("clip_name_1", "")).lower()
                         if not c1:
                             self.send_json({
@@ -5054,14 +5041,14 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                 try:
                     vae_files = None
                     try:
-                        vl = self._fetch_comfy_json(f"{comfy_url_base}/object_info/VAELoader", timeout=2.0)
+                        vl = self._fetch_comfy_json(f"{comfy_url_base}/api/object_info/VAELoader", timeout=2.0)
                         vl_list = vl.get("VAELoader", {}).get("input", {}).get("required", {}).get("vae_name", [[]])[0] if isinstance(vl, dict) else None
                         if isinstance(vl_list, list) and vl_list:
                             vae_files = vl_list
                     except Exception:
                         pass
                     if not vae_files:
-                        vae_files = self._fetch_comfy_json(f"{comfy_url_base}/models/vae", timeout=2.0)
+                        vae_files = self._fetch_comfy_json(f"{comfy_url_base}/api/models/vae", timeout=2.0)
                     if isinstance(vae_files, list) and vae_files:
                         norm_vaes = {str(v).strip().lower().replace("\\", "/") for v in vae_files if isinstance(v, str)}
                         norm_target = vae_name.lower().replace("\\", "/")
@@ -5078,14 +5065,14 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
 
             pk_val = str(params.get("plato_key", "") or "").strip()
             if pk_val.startswith("h3:"):
-                h3_info = self._fetch_comfy_json(f"{comfy_url_base}/object_info/PlatosKeyPatchCLIP", timeout=2.5)
+                h3_info = self._fetch_comfy_json(f"{comfy_url_base}/api/object_info/PlatosKeyPatchCLIP", timeout=2.5)
                 if not (isinstance(h3_info, dict) and "PlatosKeyPatchCLIP" in h3_info):
                     self.send_json({
                         "error": "Plato's Key (H3) ist gewählt, aber die ComfyUI Custom Node 'ComfyUI-H3-Text-Encoders' (PlatosKeyPatchCLIP) ist nicht installiert."
                     }, status=400)
                     return
             elif pk_val.startswith("nynxz:"):
-                nynxz_info = self._fetch_comfy_json(f"{comfy_url_base}/object_info/plato_keys.PatchCLIP", timeout=2.5)
+                nynxz_info = self._fetch_comfy_json(f"{comfy_url_base}/api/object_info/plato_keys.PatchCLIP", timeout=2.5)
                 if not (isinstance(nynxz_info, dict) and "plato_keys.PatchCLIP" in nynxz_info):
                     self.send_json({
                         "error": "Plato's Key (Nynxz) ist gewählt, aber die ComfyUI Custom Node 'ComfyUI-PlatoKeys' (plato_keys.PatchCLIP) ist nicht installiert."
@@ -5344,7 +5331,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                                             if not synced:
                                                 try:
                                                     view_url = (
-                                                        f"{COMFY_URL.rstrip('/')}/view"
+                                                        f"{COMFY_URL.rstrip('/')}/api/view"
                                                         f"?filename={urllib.parse.quote(fname)}"
                                                         f"&subfolder={urllib.parse.quote(sub)}"
                                                         f"&type={urllib.parse.quote(img_type)}"
@@ -6512,7 +6499,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
         comfy_online = False
         for attempt in range(2):
             try:
-                stats = self._fetch_comfy_json(f"{comfy_url}/system_stats", timeout=6.0)
+                stats = self._fetch_comfy_json(f"{comfy_url}/api/system_stats", timeout=6.0)
                 if isinstance(stats, dict):
                     comfy_online = True
                     break
@@ -6557,7 +6544,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
             for attempt in range(2):
                 try:
                     data = self._fetch_comfy_json(
-                        f"{comfy_url}/object_info/{encoded}", timeout=5.0
+                        f"{comfy_url}/api/object_info/{encoded}", timeout=5.0
                     )
                     if isinstance(data, dict):
                         return (node_name, node_name in data, True)
@@ -6678,7 +6665,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
     def _detect_bg_remove_node(self, comfy_url: str) -> tuple[bool, str | None, dict | None, str | None]:
         """Return (comfy_online, node_type, node_info, pack_label)."""
         try:
-            stats = self._fetch_comfy_json(f"{comfy_url}/system_stats", timeout=3.0)
+            stats = self._fetch_comfy_json(f"{comfy_url}/api/system_stats", timeout=3.0)
             if not isinstance(stats, dict):
                 return False, None, None, None
         except Exception:
@@ -6687,7 +6674,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
         for node_name, pack_label in self._BG_REMOVE_CANDIDATES:
             try:
                 encoded = urllib.parse.quote(node_name, safe="")
-                data = self._fetch_comfy_json(f"{comfy_url}/object_info/{encoded}", timeout=3.0)
+                data = self._fetch_comfy_json(f"{comfy_url}/api/object_info/{encoded}", timeout=3.0)
                 if isinstance(data, dict) and node_name in data and isinstance(data[node_name], dict):
                     return True, node_name, data[node_name], pack_label
             except Exception:
@@ -6959,7 +6946,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                         "type": out_img_info.get("type", "output"),
                     })
                     view_req = urllib.request.Request(
-                        f"{comfy_url}/view?{view_qs}",
+                        f"{comfy_url}/api/view?{view_qs}",
                         headers={"User-Agent": "tA-StudioCockpit", "Host": urllib.parse.urlparse(comfy_url).netloc},
                     )
                     with urllib.request.urlopen(view_req, timeout=20.0) as resp:
@@ -8089,6 +8076,13 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
             self.send_json({"error": "Ungültiger Proxy-Zielpfad."}, status=400)
             return
 
+        if (
+            clean_target == "view"
+            or clean_target.startswith("ta_model_presets/")
+            or clean_target.startswith("ta_sampler_presets/")
+        ):
+            clean_target = f"api/{clean_target}"
+
         target_url = f"{comfy_base.rstrip('/')}/{clean_target}"
         if query:
             target_url += f"?{query}"
@@ -8140,7 +8134,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
 
         try:
             req = urllib.request.Request(
-                f"{COMFY_URL}/system_stats",
+                f"{COMFY_URL}/api/system_stats",
                 headers={"User-Agent": "tA-StudioCockpit", "Host": parsed_comfy.netloc}
             )
             with urllib.request.urlopen(req, timeout=6.0) as resp:
@@ -8193,7 +8187,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
         try:
             payload = json.dumps({"unload_models": True, "free_memory": True}).encode("utf-8")
             req = urllib.request.Request(
-                f"{COMFY_URL}/free",
+                f"{COMFY_URL}/api/free",
                 data=payload,
                 method="POST",
                 headers={
@@ -8355,7 +8349,7 @@ def _collect_hw_monitor() -> dict:
 
     try:
         req = urllib.request.Request(
-            f"{COMFY_URL}/system_stats",
+            f"{COMFY_URL}/api/system_stats",
             headers={"User-Agent": "tA-StudioCockpit", "Host": urllib.parse.urlparse(COMFY_URL).netloc},
         )
         with urllib.request.urlopen(req, timeout=3.0) as resp:
