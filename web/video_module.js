@@ -7948,7 +7948,8 @@ async function renderMorphClip() {
   loadSavedLastRenderPill();
   if (obvpmEnabledEl && obvpmOptsEl) {
     const savedObvpmOn = localStorage.getItem("tavideomaker.obvpmEnabled") === "1";
-    const savedH3On = localStorage.getItem("tavideomaker.h3ScEnabled") === "1";
+    const savedH3Raw = localStorage.getItem("tavideomaker.h3ScEnabled");
+    const savedH3On = savedH3Raw === null ? !savedObvpmOn : savedH3Raw === "1";
     if (savedH3On) {
       onH3ScEnabledChange(true, { skipSave: true, syncPanel: true });
     } else {
@@ -9062,6 +9063,12 @@ async function renderMorphClip() {
       drSel.options[1].textContent = en ? "544p (Balanced · 960×544)" : "544p (Balance · 960×544)";
       drSel.options[2].textContent = en ? "720p (High · 1280×704)" : "720p (Hoch · 1280×704)";
     }
+    const dtSel = vmGetEl("h3ScDraftTurboMode");
+    if (dtSel && dtSel.options.length >= 3) {
+      dtSel.options[0].textContent = "PDD Acc (8 Steps)";
+      dtSel.options[1].textContent = "Turbo (8 Steps LoRA)";
+      dtSel.options[2].textContent = en ? "Quality (20 Steps)" : "Qualität (20 Steps)";
+    }
     const feSel = vmGetEl("h3ScFinalExport");
     if (feSel && feSel.options.length >= 2) {
       feSel.options[0].textContent = en ? "Original (Pass 2 res)" : "Original (Pass-2-Auflösung)";
@@ -9436,7 +9443,12 @@ async function renderMorphClip() {
       })
       .filter((sc) => sc.enabled !== false && String(sc.prompt || "").trim());
     if (!enabledScenes.length) {
-      showToast("Keine aktivierten Szenen mit Prompt gefunden.", "warning");
+      showToast(
+        _h3ScIsEn()
+          ? "No enabled scenes with a prompt found."
+          : "Keine aktivierten Szenen mit Prompt gefunden.",
+        "warning"
+      );
       return;
     }
     const resolution = String(vmGetEl("h3ScDraftRes")?.value || "480p");
@@ -9477,13 +9489,21 @@ async function renderMorphClip() {
       });
       const res = await resp.json();
       if (!res?.ok) {
-        showToast("Pass 1 Draft fehlgeschlagen: " + (res?.error || "Unbekannter Fehler"), "error");
+        showToast(
+          (_h3ScIsEn() ? "Pass 1 Draft failed: " : "Pass 1 Draft fehlgeschlagen: ") + (res?.error || (_h3ScIsEn() ? "Unknown error" : "Unbekannter Fehler")),
+          "error"
+        );
         return;
       }
-      showToast(`Pass 1 Draft gestartet (${enabledScenes.length} Szenen, ${resolution}).`, "success");
-      _pollH3SceneChainJob(`Pass 1 Draft (${enabledScenes.length} Szenen · ${resolution})`);
+      showToast(
+        _h3ScIsEn()
+          ? `Pass 1 Draft started (${enabledScenes.length} scenes, ${resolution}).`
+          : `Pass 1 Draft gestartet (${enabledScenes.length} Szenen, ${resolution}).`,
+        "success"
+      );
+      _pollH3SceneChainJob(`Pass 1 Draft (${enabledScenes.length} ${_h3ScIsEn() ? "scenes" : "Szenen"} · ${resolution})`);
     } catch (err) {
-      showToast("Pass 1 Fehler: " + String(err), "error");
+      showToast((_h3ScIsEn() ? "Pass 1 error: " : "Pass 1 Fehler: ") + String(err), "error");
     }
   }
 
@@ -10267,13 +10287,23 @@ async function renderMorphClip() {
     const sc = state.scenes[idx];
     const prev = idx > 0 ? state.scenes[idx - 1] : null;
     if (!sc || !prev) {
-      showToast("Für Continuity wird eine Vorgänger-Szene benötigt.", "warning");
+      showToast(
+        _h3ScIsEn()
+          ? "A previous scene is required for continuity."
+          : "Für Continuity wird eine Vorgänger-Szene benötigt.",
+        "warning"
+      );
       return;
     }
     const videoUrl = prev.video_url || "";
     const imageUrl = (!videoUrl && (prev.last_frame || prev.first_frame)) ? (prev.last_frame || prev.first_frame) : "";
     if (!videoUrl && !imageUrl) {
-      showToast("Vorgänger-Szene hat noch kein Video und kein Referenzbild.", "warning");
+      showToast(
+        _h3ScIsEn()
+          ? "Previous scene has no video or reference image yet."
+          : "Vorgänger-Szene hat noch kein Video und kein Referenzbild.",
+        "warning"
+      );
       return;
     }
     const orig = btnEl ? btnEl.textContent : "";
@@ -10289,16 +10319,26 @@ async function renderMorphClip() {
         holdSeconds: 0.5,
       });
       if (!res?.ok || !res.prompt) {
-        showToast("Continuity-Prompt fehlgeschlagen: " + (res?.error || "Kein Vision-LLM verfügbar"), "error");
+        showToast(
+          (_h3ScIsEn() ? "Continuity prompt failed: " : "Continuity-Prompt fehlgeschlagen: ") + (res?.error || (_h3ScIsEn() ? "No Vision LLM available" : "Kein Vision-LLM verfügbar")),
+          "error"
+        );
         return;
       }
       sc.prompt = res.prompt;
       sc.from_prev = true;
       renderScenes();
-      const tagNote = res.tag_preservation?.preserved ? "Tags erhalten" : "Tags geprüft";
-      showToast(`Continuity-Prompt erstellt (${res.provider || "Vision"}, ${tagNote}).`, "success");
+      const tagNote = _h3ScIsEn()
+        ? (res.tag_preservation?.preserved ? "tags preserved" : "tags checked")
+        : (res.tag_preservation?.preserved ? "Tags erhalten" : "Tags geprüft");
+      showToast(
+        _h3ScIsEn()
+          ? `Continuity prompt created (${res.provider || "Vision"}, ${tagNote}).`
+          : `Continuity-Prompt erstellt (${res.provider || "Vision"}, ${tagNote}).`,
+        "success"
+      );
     } catch (err) {
-      showToast("Continuity-Fehler: " + String(err), "error");
+      showToast((_h3ScIsEn() ? "Continuity error: " : "Continuity-Fehler: ") + String(err), "error");
     } finally {
       if (btnEl) {
         btnEl.disabled = false;
@@ -10310,7 +10350,12 @@ async function renderMorphClip() {
   async function describeSceneReferenceImage(idx, btnEl) {
     const sc = state.scenes[idx];
     if (!sc || !sc.first_frame) {
-      showToast("Bitte zuerst ein Start-/Referenzbild für diese Szene laden.", "warning");
+      showToast(
+        _h3ScIsEn()
+          ? "Please load a start/reference image for this scene first."
+          : "Bitte zuerst ein Start-/Referenzbild für diese Szene laden.",
+        "warning"
+      );
       return;
     }
     const orig = btnEl ? btnEl.textContent : "";
@@ -10321,15 +10366,23 @@ async function renderMorphClip() {
     try {
       const res = await aiReferenceDescribe(sc.first_frame);
       if (!res?.ok || !res.description) {
-        showToast("Referenz-Beschreibung fehlgeschlagen: " + (res?.error || "Kein Vision-LLM verfügbar"), "error");
+        showToast(
+          (_h3ScIsEn() ? "Reference description failed: " : "Referenz-Beschreibung fehlgeschlagen: ") + (res?.error || (_h3ScIsEn() ? "No Vision LLM available" : "Kein Vision-LLM verfügbar")),
+          "error"
+        );
         return;
       }
       try {
         if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(res.description);
       } catch (_e) {}
-      showToast(`Referenz-Beschreibung kopiert (${res.provider || "Vision"}).`, "success");
+      showToast(
+        _h3ScIsEn()
+          ? `Reference description copied (${res.provider || "Vision"}).`
+          : `Referenz-Beschreibung kopiert (${res.provider || "Vision"}).`,
+        "success"
+      );
     } catch (err) {
-      showToast("Referenz-Fehler: " + String(err), "error");
+      showToast((_h3ScIsEn() ? "Reference error: " : "Referenz-Fehler: ") + String(err), "error");
     } finally {
       if (btnEl) {
         btnEl.disabled = false;

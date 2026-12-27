@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v4.79 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.80 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -200,6 +200,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v4.80:**
+  * **VideoMaker — H3 Scene Manager standardmäßig aktiv & volle DE/EN-Parität (`web/index.html`, `web/video_module.js`):** Aktiviert die Checkbox **H3 Scene Manager** standardmäßig, sofern noch keine Präferenz gespeichert ist (und OBVPM nicht explizit aktiv ist), bestätigt 457/457 synchrone `I18N`-Keys, übersetzt die Option `Qualität`/`Quality` im Draft-Steps-Menü sowie die verbleibenden 15 fest verdrahteten deutschen Toast-/Statusmeldungen im H3 Scene Manager (`startH3SceneChainDraft`, `generateSceneContinuityPrompt`, `describeSceneReferenceImage`).
+
 * **v4.79:**
   * **VideoMaker — H3 Two-Pass, Szene löschen & RefPack-Close-up-Encoding (`modules/video_comfy.py`, `modules/video_maker.py`, `web/video_module.js`, `web/index.html`, `tests/test_h3_twopass.py`, `tests/test_refpacks_encode.py`):** Ergänzt H3 Two-Pass PDD-Fallback, `17k + 5`-Raster-Snap, Bulk-Approve, Finalize-Chain-Rebuild, `POST /api/video/h3_scenes/delete_scene`, Standard-RefPack-Auflösung `reference_megapixels = 1.0`, optionales Close-up-Bild über separate `BExplainsH3EncodeImages`-Sockets sowie Theme-Variablen für Textareas.
   * **Core — ComfyUI-`/api/*`-Präfix & Entfernung des Eclipse-Legacy-Backends (`comfy_client.py`, `server.py`, `modules/discord_gif.py`, `modules/prompt_library.py`, `modules/video_comfy.py`, `modules/music_maker/comfy_client.py`, `StudioCockpit.spec`, `tests/test_lipsync_compat.py`):** Stellt direkte ComfyUI-HTTP-Aufrufe auf den `/api/`-Präfix um und entfernt das veraltete Legacy-Backend `ComfyUI_Eclipse` (`minimaxH3Lipsync_v41.json`, Backend-Umschalter und Legacy-Checkboxen).
@@ -214,13 +217,13 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v4.76:**
   * **VideoMaker — Portable H3-Scene-Manager-Metadaten & Auto-Erkennung (`modules/video_maker.py`, `web/video_module.js`):** Spiegelt `project_config.json` nach `<Projektordner>\` und `scene_XXX.meta.json` nach `<Projektordner>\latents\` (inkl. automatischem Backfill für bestehende Projekte sowie Pfad-Korrektur beim Verschieben von Projektordnern). `GET /api/video/h3_scenes/list` und `POST /api/video/h3_scenes/pick_folder` erkennen und importieren H3-Szenenketten jetzt automatisch aus einem gewählten Projektordner oder einer geladenen `.tav.json`-Datei; beim Projektwechsel bleibt der Projektordner synchron.
 
+<details>
+<summary>Ältere Releases (v1.21 – v4.75)</summary>
+
 * **v4.75:**
   * **VideoMaker — Natives MiniMax-H3-Lipsync & Backend-Auswahl (`modules/video_comfy.py`, `modules/video_maker.py`, `web/video_module.js`, `web/index.html`, `tests/test_lipsync_compat.py`):** Neue native Pipeline (`build_native_lipsync_workflow()`) mit Backend-Auswahl (`auto` / `native` / `eclipse`), SRT-Untertitel-Rendering und erweiterten Kompatibilitätstests.
   * **VideoMaker — H3 Scene Manager / Scene Continuation (`modules/video_comfy.py`, `modules/video_maker.py`, `modules/video_models.py`, `web/video_module.js`, `web/index.html`, `tests/test_h3_scene_continuation.py`):** Optionale AV-Latent-Tail-Continuation (`ComfyUI-Minimax-H3-Continuation`, `17k + 5` / `17k`-Raster), Multi-Take-Verwaltung, Seam-Preview, Lyrics-Timeline-Abgleich, optionale Vocal-Isolation (`ComfyUI-MelBandRoFormer` / `MelBandRoformer_fp16.safetensors`) sowie Galerie-Ordner-Ausschlüsse.
   * **Test-Build Auto-Update-Schutz (`modules/updater.py`, `build_dist.bat`, `tests/test_updater.py`):** Markiert Builds aus Nicht-`main`/`master`-Branches (oder mit `--test`) automatisch per `.test_build` und deaktiviert Auto-Update-Checks und Installationen.
-
-<details>
-<summary>Ältere Releases (v1.21 – v4.74)</summary>
 
 * **v4.74:**
   * **Image Edit — Wiederverwendbare Prompt-Presets mit Vorschaubildern (`modules/image_edit_presets.py`, `server.py`, `web/index.html`, `web/ie_presets.js`, `web/style.css`, `StudioCockpit.spec`):** Getrennte Preset-Ablage (`data/image_edit_presets.json` + WebP-Vorschaubilder in `data/image_edit_previews/`) mit `/api/image_edit_presets/*`-Endpoints (inkl. **JSON-Import & -Export** mit eingebetteten Vorschaubildern) und kompakter **Library**- & **Speichern**-Leiste direkt in **Edit-Anweisung** (**Library**-Modal im Styles-Design ohne AI/Mix sowie **Speichern/Bearbeiten**-Modal mit Bildupload oder Übernahme aus dem aktuellen Edit-Ergebnisviewer).

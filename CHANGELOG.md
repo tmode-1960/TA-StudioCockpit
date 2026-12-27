@@ -2,6 +2,15 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.80] – 2026-12-27
+### VideoMaker — H3 Scene Manager Enabled by Default & Full DE/EN Bilingual Parity
+- **H3 Scene Manager Default On (`web/index.html`, `web/video_module.js`):**
+  - Enabled the **H3 Scene Manager** checkbox (`#vm_h3ScEnabled`) by default in markup and startup initialization (when `tavideomaker.h3ScEnabled` is unset in `localStorage` and OBVPM is not explicitly enabled).
+  - Existing user choices (`"0"` / `"1"`) and explicit OBVPM setups continue to be respected.
+- **Bilingual DE/EN Toast & Label Audit (`web/video_module.js`):**
+  - Verified full 457/457 key parity across `I18N.en` and `I18N.de`.
+  - Localized the remaining 15 hardcoded German toast/status strings in `startH3SceneChainDraft()`, `generateSceneContinuityPrompt()`, and `describeSceneReferenceImage()`, as well as the `Quality (20 Steps)` / `Qualität (20 Steps)` option in `applyH3ScAndCompactI18n()`.
+
 ## [v4.79] – 2026-12-27
 ### VideoMaker, MusicMaker & Core — H3 Two-Pass PDD Fallback, Scene Delete, RefPack Close-Up Encode, `/api/*` ComfyUI Prefix & Eclipse Removal
 - **H3 Scene Continuation & Two-Pass Enhancements (`modules/video_comfy.py`, `modules/video_maker.py`, `web/index.html`, `web/video_module.js`, `tests/test_h3_twopass.py`, `tests/test_h3_scene_continuation.py`):**
