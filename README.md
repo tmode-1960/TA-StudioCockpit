@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v4.89 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.79 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -200,6 +200,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v4.79:**
+  * **VideoMaker — H3 Two-Pass, Scene Delete & RefPack Close-Up Encode (`modules/video_comfy.py`, `modules/video_maker.py`, `web/video_module.js`, `web/index.html`, `tests/test_h3_twopass.py`, `tests/test_refpacks_encode.py`):** Added H3 Two-Pass PDD fallback, `17k + 5` grid snap, bulk approve, finalize chain rebuild, `POST /api/video/h3_scenes/delete_scene`, default RefPack `reference_megapixels = 1.0`, optional close-up image encoding via separate `BExplainsH3EncodeImages` sockets, and themed textarea styling.
+  * **Core — ComfyUI `/api/*` Prefix & Eclipse Legacy Removal (`comfy_client.py`, `server.py`, `modules/discord_gif.py`, `modules/prompt_library.py`, `modules/video_comfy.py`, `modules/music_maker/comfy_client.py`, `StudioCockpit.spec`, `tests/test_lipsync_compat.py`):** Migrated direct ComfyUI HTTP calls to the `/api/` prefix and removed the retired legacy `ComfyUI_Eclipse` lipsync backend (`minimaxH3Lipsync_v41.json`, backend switcher, and legacy checkboxes).
+  * **MusicMaker — Plenio Style Previews & Timings (`web/music/app.js`, `web/music/i18n.js`, `web/music/style.css`, `modules/music_maker/music_service.py`, `modules/music_maker/srt_translate.py`, `tests/test_music_writer_model.py`):** Added on-click 20 s Plenio style sample previews and a `buildTimingsSummary()` readout.
+
 * **v4.78:**
   * **Fix — MusicMaker `writer.model` Validation & Clean HTTP Errors (`modules/music_maker/music_service.py`, `modules/music_maker/comfy_client.py`, `web/music/app.js`, `tests/test_music_writer_model.py`):** Removed the hardcoded `"gemma4_e4b_it_fp8_scaled.safetensors"` fallback when `PlenioWriterChoice` choices are unavailable (returning `None` in `workflow_defaults()` and refreshing `S.defaults` once ComfyUI comes online). Validated `writer.model` against Plenio v2 `minimax-song` field choices (with a one-time retry without `writer.model` if rejected) so GGUF-only / Windows Portable setups no longer hit HTTP 400 errors, and omitted literal `"None"` details in `_format_http_error()`.
 
@@ -214,11 +219,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
   * **VideoMaker — H3 Scene Manager / Scene Continuation (`modules/video_comfy.py`, `modules/video_maker.py`, `modules/video_models.py`, `web/video_module.js`, `web/index.html`, `tests/test_h3_scene_continuation.py`):** Added optional AV-latent tail continuation (`ComfyUI-Minimax-H3-Continuation`, `17k + 5` / `17k` grid snapping), multi-take management, seam preview, lyrics timeline alignment, optional vocal isolation (`ComfyUI-MelBandRoFormer` / `MelBandRoformer_fp16.safetensors`), and gallery folder exclusions.
   * **Test-Build Auto-Update Protection (`modules/updater.py`, `build_dist.bat`, `tests/test_updater.py`):** Automatically marks builds from non-`main`/`master` branches (or `--test`) with `.test_build`, disabling auto-update checks and installs.
 
+<details>
+<summary>Older releases (v1.21 – v4.74)</summary>
+
 * **v4.74:**
   * **Image Edit — Reusable Prompt Presets with Preview Images (`modules/image_edit_presets.py`, `server.py`, `web/index.html`, `web/ie_presets.js`, `web/style.css`, `StudioCockpit.spec`):** Added a separate preset store (`data/image_edit_presets.json` + `data/image_edit_previews/` WebP thumbnails) with `/api/image_edit_presets/*` endpoints (incl. **JSON Import & Export** with embedded previews) and a compact **Library** + **Save** bar inside **Edit Instruction** (**Library** modal in the Styles layout without AI/Mix, plus **Save/Edit** modal with image upload or grab from the current Edit result viewer).
-
-<details>
-<summary>Older releases (v1.21 – v4.73)</summary>
 
 * **v4.73:**
   * **Fix — Native Clipboard Paste Without Browser Permission Prompt (`server.py`, `web/gif_module.js`, `web/music/app.js`):** Added `POST /api/clipboard/read` using native Win32 `CF_UNICODETEXT` clipboard reading via `ctypes` and updated the right-click **Paste** handlers in both Studio and MusicMaker to use it first, eliminating WebView2/Chromium's clipboard permission prompt.

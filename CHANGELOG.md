@@ -2,6 +2,22 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.79] – 2026-12-27
+### VideoMaker, MusicMaker & Core — H3 Two-Pass PDD Fallback, Scene Delete, RefPack Close-Up Encode, `/api/*` ComfyUI Prefix & Eclipse Removal
+- **H3 Scene Continuation & Two-Pass Enhancements (`modules/video_comfy.py`, `modules/video_maker.py`, `web/index.html`, `web/video_module.js`, `tests/test_h3_twopass.py`, `tests/test_h3_scene_continuation.py`):**
+  - Added H3 Two-Pass PDD fallback, `17k + 5` grid snapping, bulk approve, and finalize chain rebuild (with full unit test coverage in `tests/test_h3_twopass.py`).
+  - Added `POST /api/video/h3_scenes/delete_scene` / `_h3sc_delete_scene()` to cleanly remove unapproved scenes along with associated latents, drafts, mirror metadata, and `h3sc_rev` revision tracking.
+- **Improved RefPack Encoding (`modules/video_comfy.py`, `modules/video_maker.py`, `web/video_module.js`, `tests/test_refpacks_encode.py`):**
+  - Raised default `reference_megapixels` from `0.3` to `1.0`, added UI controls for resolution selection and an optional second close-up image, and switched to `BExplainsH3EncodeImages`' separate sockets (`images`, `image_2`, `image_3`, ...) so mixed aspect ratios are preserved instead of cropped/stretched by `ImageBatch`.
+- **ComfyUI `/api/*` Endpoint Prefix Migration (`comfy_client.py`, `server.py`, `modules/discord_gif.py`, `modules/prompt_library.py`, `modules/video_comfy.py`, `modules/music_maker/comfy_client.py`):**
+  - Updated direct ComfyUI HTTP calls (`/system_stats`, `/prompt`, `/interrupt`, `/queue`, `/history`, `/upload/image`, `/object_info`, `/free`, `/view`, `/plenio/api/*`) to use the `/api/` prefix.
+- **Removed Legacy `ComfyUI_Eclipse` Lipsync Backend (`StudioCockpit.spec`, `modules/video_comfy.py`, `modules/video_maker.py`, `server.py`, `web/index.html`, `web/video_module.js`, `tests/test_lipsync_compat.py`):**
+  - Removed `media/minimaxH3Lipsync_v41.json` bundling, Eclipse node-pack registration, and legacy backend switcher/checkboxes (`Align Pauses`, `Demucs`) in favor of the native MiniMax H3 Lipsync pipeline.
+- **MusicMaker Plenio Sample Previews & Timings (`web/music/app.js`, `web/music/i18n.js`, `web/music/style.css`, `modules/music_maker/music_service.py`, `modules/music_maker/srt_translate.py`, `tests/test_music_writer_model.py`):**
+  - Added on-click 20 s Plenio style sample previews (loaded from Plenio GitHub Pages), a `buildTimingsSummary()` readout, and updated HQ Regen timing copy (`~2×` → `~1.5×`).
+- **VideoMaker UI Polish (`web/style.css`):**
+  - Switched `.studio-layout-video .ai-box textarea` to theme CSS variables (`--panel`, `--text`, `--line`).
+
 ## [v4.78] – 2026-12-26
 ### MusicMaker — Safe `writer.model` Validation for Plenio v2 & Clean HTTP Error Formatting
 - **Removed Hardcoded Writer Fallback (`modules/music_maker/music_service.py`):**
