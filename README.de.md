@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v4.88 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.89 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -200,6 +200,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v4.89:**
+  * **Fix — H3 Scene Manager: Audio-Latent-Längenkonflikt behoben (`modules/video_maker.py`):** Richtet `slice_dur` in `_h3sc_render_draft_worker()` bei Szenen ohne Continuation auf das MiniMax-H3-`17k + 5`-Raster aus (`audio_cursor_sec` läuft weiter um `duration` mit) und polstert Slices in `_slice_audio_segment()` per `-af apad=whole_dur=...` exakt auf Länge auf. Behebt den Fehler `previous_av_latent audio temporal length must be 603 for 362 frames, got 600` in `MiniMaxH3GuidedContinuationWindow` bei Szenendauern ungleich `8 s` (z. B. `5 s`, `10 s`, `15 s`) mit Master-Audio.
+
 * **v4.88:**
   * **Fix — Seitenleisten-Status für `PDD Acc` & Temporal De-Smear immer aktualisieren (`web/video_module.js`):** Ruft `refreshObvpmStatus()` nun beim Start, bei Sprachwechsel sowie beim Wechsel von ComfyUI auf online in `pollStatus()` immer auf (statt nur bei aktivierter OBVPM-Checkbox). Behebt, dass `Turbo (8 Steps — PDD Acc)` in der Seitenleiste unter dem standardmäßig aktiven H3 Scene Manager fälschlich auf `disabled` / „Node fehlt“ stehen blieb. OBVPM-spezifische Hinweise (`restartBanner` und `conflictBox`) bleiben auf `chkObvpmEnabled` begrenzt.
 
@@ -212,11 +215,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v4.85:**
   * **Fix — `ComfyUI-MiniMaxH3-Director`-Erkennung & H3-Audio-Muxing (`server.py`, `modules/video_maker.py`):** Korrigiert `handle_plato_keys()`, das fälschlich auf `MiniMaxH3ChunkFeedForward` statt `NGContextConnector` / `NGH3Director` prüfte (sodass die **Modelle**-Seite bei installiertem Pack nicht mehr **Install Node** anzeigt), und gleicht `OPTIONAL_NODE_PACKS` auf `["NGH3Director", "NGContextConnector"]` an. Ergänzt `/uploads/`-Legacy-Unterstützung in `resolve_audio_file()`, erhöht das FFmpeg-Timeout in `mix_audio_to_quick_clip()` von `60s` auf `300s` und loggt Audio-Mux-Fehler sowie nicht aufgelöste `master_audio`-Pfade in den H3-Scene-Manager-Workern statt sie still zu ignorieren.
 
+<details>
+<summary>Ältere Releases (v1.21 – v4.84)</summary>
+
 * **v4.84:**
   * **Fix — HTTP-Range-Unterstützung für hochgeladene Audio-/Mediendateien (`modules/video_maker.py`):** Stellt `/api/video/uploads/` auf `_serve_file_with_range()` um (`Accept-Ranges: bytes` und `206 Partial Content`) und ergänzt die MIME-Types `.flac`, `.ogg` und `.m4a`, damit `<audio>`-Player wie das Master-Audio in Chromium/WebView2 Dauer, Seeking und Wiedergabe sauber laden statt ausgegraut bei `0:00 / 0:00` stehen zu bleiben.
-
-<details>
-<summary>Ältere Releases (v1.21 – v4.83)</summary>
 
 * **v4.83:**
   * **VideoMaker — Einheitliche Frame-Dropzones im RefPacks Studio (`web/video_module.js`, `web/style.css`):** Die eigenen Upload-Felder im **RefPacks Studio**-Tab wurden durch exakt dieselben `.frame-slots`- / `.frame-box`- / `.frame-dropzone`-Komponenten (`220px` Höhe, `btn-remove-frame` und `Durchsuchen`-Button) wie in **Quick Clip** und **Long Clip** ersetzt; das nicht mehr benötigte Dropzone-CSS wurde entfernt.

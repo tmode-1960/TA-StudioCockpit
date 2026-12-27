@@ -5718,12 +5718,14 @@ def _slice_audio_segment(src_path: str, dst_path: str, start_sec: float, duratio
     if not is_ffmpeg_available():
         return False, "FFmpeg ist nicht verfügbar."
     try:
+        dur_s = max(0.5, float(duration_sec))
         cmd = [
             "ffmpeg", "-y",
             "-ss", f"{max(0.0, float(start_sec)):.3f}",
-            "-t", f"{max(0.5, float(duration_sec)):.3f}",
             "-i", src_path,
+            "-t", f"{dur_s:.3f}",
             "-vn",
+            "-af", f"apad=whole_dur={dur_s:.3f}",
             "-acodec", "pcm_s16le",
             "-ar", "32000",
             "-ac", "2",
@@ -7697,7 +7699,19 @@ def _h3sc_render_draft_worker(
                     slice_start = max(0.0, float(sc.get("audio_start") or 0.0))
                 else:
                     slice_start = max(0.0, audio_cursor_sec)
-                slice_dur = duration
+                if not continue_from_prev:
+                    # Match audio slice length to MiniMax H3's 17k+5 video grid so
+                    # audio_latent_lock produces the exact temporal length required by
+                    # MiniMaxH3GuidedContinuationWindow in the following scene.
+                    # audio_cursor_sec still advances strictly by `duration`.
+                    _safe_fps = max(1, int(fps or 24))
+                    _raw_req = max(1, int(round(max(0.5, duration) * _safe_fps)))
+                    _rem4 = (_raw_req - 1) % 4
+                    _al4 = _raw_req if _rem4 == 0 else _raw_req + (4 - _rem4)
+                    _h3_fr = 5 if _al4 <= 5 else ((_al4 - 5 + 16) // 17) * 17 + 5
+                    slice_dur = max(duration, _h3_fr / float(_safe_fps))
+                else:
+                    slice_dur = duration
                 slice_path = os.path.join(p_dir, f"scene_{idx:03d}.audio_slice.wav")
                 try:
                     ok_sl, sl_msg = _slice_audio_segment(resolved_master_audio, slice_path, slice_start, slice_dur)

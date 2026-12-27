@@ -2,6 +2,12 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.89] – 2026-12-27
+### Fix — H3 Scene Manager Audio Latent Length Mismatch (`MiniMaxH3GuidedContinuationWindow`)
+- **Audio Slice Grid Alignment (`modules/video_maker.py`):**
+  - Aligned `slice_dur` in `_h3sc_render_draft_worker()` to MiniMax H3's `17k + 5` video frame grid (`max(duration, aligned_frames / fps)`) for non-continuation scenes (e.g., Scene #1) while keeping `audio_cursor_sec` advancing strictly by `duration`. This prevents `ValueError: previous_av_latent audio temporal length must be 603 for 362 frames, got 600` when `audio_latent_lock` replaces Scene #1's audio latent before Scene #2 runs `MiniMaxH3GuidedContinuationWindow`.
+  - Updated `_slice_audio_segment()` to place `-t` after `-i` and apply `-af apad=whole_dur=...` so slices reaching the end of a track are padded with silence to the exact requested length.
+
 ## [v4.88] – 2026-12-27
 ### Fix — Always Refresh Sidebar `PDD Acc` & Temporal De-Smear Availability
 - **VideoMaker Sidebar Status Refresh (`web/video_module.js`):**
