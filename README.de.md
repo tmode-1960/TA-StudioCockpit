@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v4.89 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.90 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -200,6 +200,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v4.90:**
+  * **Modelle-Manager — BExplains RefPacks in *Modelle → Nodes* ergänzt (`server.py`):** `ComfyUI-RefPacks` (`BExplainsLoadRefPack`) und `ComfyUI-MiniMax-H3-RefPacks` (`BExplainsRefPackToH3`) in `OPTIONAL_NODE_PACKS` aufgenommen, sodass beide Packs jetzt direkt unter **Modelle → Nodes** erkannt und per 1-Klick installiert werden können.
+
 * **v4.89:**
   * **Fix — H3 Scene Manager: Audio-Latent-Längenkonflikt behoben (`modules/video_maker.py`):** Richtet `slice_dur` in `_h3sc_render_draft_worker()` bei Szenen ohne Continuation auf das MiniMax-H3-`17k + 5`-Raster aus (`audio_cursor_sec` läuft weiter um `duration` mit) und polstert Slices in `_slice_audio_segment()` per `-af apad=whole_dur=...` exakt auf Länge auf. Behebt den Fehler `previous_av_latent audio temporal length must be 603 for 362 frames, got 600` in `MiniMaxH3GuidedContinuationWindow` bei Szenendauern ungleich `8 s` (z. B. `5 s`, `10 s`, `15 s`) mit Master-Audio.
 
@@ -212,11 +215,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v4.86:**
   * **Fix — Master-Audio-Vorschau-Preload & Bereinigung alter Eclipse-Reste (`web/index.html`, `web/video_module.js`, `modules/video_comfy.py`, `README.md`, `README.de.md`):** Ergänzt `preload="metadata"` an `#vm_obvpmMasterAudioPreview` und ruft `preview.load()` nach dem Setzen von `preview.src` in `updateObvpmAudioUi()` auf, damit der Master-Audio-Player die Dauer direkt lädt statt bei `0:00 / 0:00` stehen zu bleiben. Entfernt die letzten veralteten `ComfyUI_Eclipse`-Verweise aus beiden READMEs sowie den alten `'eclipse'`-Fallback-Hinweis/Docstring in `modules/video_comfy.py`.
 
+<details>
+<summary>Ältere Releases (v1.21 – v4.85)</summary>
+
 * **v4.85:**
   * **Fix — `ComfyUI-MiniMaxH3-Director`-Erkennung & H3-Audio-Muxing (`server.py`, `modules/video_maker.py`):** Korrigiert `handle_plato_keys()`, das fälschlich auf `MiniMaxH3ChunkFeedForward` statt `NGContextConnector` / `NGH3Director` prüfte (sodass die **Modelle**-Seite bei installiertem Pack nicht mehr **Install Node** anzeigt), und gleicht `OPTIONAL_NODE_PACKS` auf `["NGH3Director", "NGContextConnector"]` an. Ergänzt `/uploads/`-Legacy-Unterstützung in `resolve_audio_file()`, erhöht das FFmpeg-Timeout in `mix_audio_to_quick_clip()` von `60s` auf `300s` und loggt Audio-Mux-Fehler sowie nicht aufgelöste `master_audio`-Pfade in den H3-Scene-Manager-Workern statt sie still zu ignorieren.
-
-<details>
-<summary>Ältere Releases (v1.21 – v4.84)</summary>
 
 * **v4.84:**
   * **Fix — HTTP-Range-Unterstützung für hochgeladene Audio-/Mediendateien (`modules/video_maker.py`):** Stellt `/api/video/uploads/` auf `_serve_file_with_range()` um (`Accept-Ranges: bytes` und `206 Partial Content`) und ergänzt die MIME-Types `.flac`, `.ogg` und `.m4a`, damit `<audio>`-Player wie das Master-Audio in Chromium/WebView2 Dauer, Seeking und Wiedergabe sauber laden statt ausgegraut bei `0:00 / 0:00` stehen zu bleiben.

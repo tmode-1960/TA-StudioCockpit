@@ -2,6 +2,11 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.90] – 2026-12-27
+### Models Manager — Add BExplains RefPacks to **Models → Nodes**
+- **Optional Node Packs (`server.py`):**
+  - Registered `ComfyUI-RefPacks` (`BExplains/ComfyUI-RefPacks`, checking `BExplainsLoadRefPack`) and `ComfyUI-MiniMax-H3-RefPacks` (`BExplains/ComfyUI-MiniMax-H3-RefPacks`, checking `BExplainsRefPackToH3`) in `OPTIONAL_NODE_PACKS`, so both RefPack extensions can now be detected and installed with one click directly from **Models → Nodes**.
+
 ## [v4.89] – 2026-12-27
 ### Fix — H3 Scene Manager Audio Latent Length Mismatch (`MiniMaxH3GuidedContinuationWindow`)
 - **Audio Slice Grid Alignment (`modules/video_maker.py`):**

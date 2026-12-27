@@ -43,7 +43,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, image_edit_presets, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "4.89"
+APP_VERSION = "4.90"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -736,6 +736,28 @@ OPTIONAL_NODE_PACKS = [
         "description_de": "Optionaler PDD-Acc-Loader für offizielle Alibaba-PAI MiniMax-H3 8-Step LoRAs (FL2VA & Ref2VA inkl. Head-Bank; Dateien unter ComfyUI/models/pdd_acc/)",
         "description_en": "Optional PDD-Acc loader for official Alibaba-PAI MiniMax-H3 8-step LoRAs (FL2VA & Ref2VA incl. head bank; files under ComfyUI/models/pdd_acc/)",
         "nodes": ["MiniMaxH3PDDAccApply"],
+    },
+    {
+        "id": "ComfyUI-RefPacks",
+        "name": "BExplains RefPacks (Optional Core)",
+        "repo": "https://github.com/BExplains/ComfyUI-RefPacks",
+        "required": False,
+        "feature_de": "Video · RefPacks (Core)",
+        "feature_en": "Video · RefPacks (Core)",
+        "description_de": "Optional: VAE-gecachte Charakter-, Outfit-, Location- & Stil-Packs (.safetensors) speichern und wiederverwenden",
+        "description_en": "Optional: Save & reuse VAE-cached character, outfit, location and style packs (.safetensors)",
+        "nodes": ["BExplainsLoadRefPack"],
+    },
+    {
+        "id": "ComfyUI-MiniMax-H3-RefPacks",
+        "name": "BExplains MiniMax H3 RefPacks (Optional)",
+        "repo": "https://github.com/BExplains/ComfyUI-MiniMax-H3-RefPacks",
+        "required": False,
+        "feature_de": "Video · MiniMax H3 RefPacks",
+        "feature_en": "Video · MiniMax H3 RefPacks",
+        "description_de": "Optional: Rollenbasiertes <Character>/<Outfit>/<Style>-Prompting & RefPack-Conditioning für vorhandene MiniMax-H3-Modelle",
+        "description_en": "Optional: Role-aware <Character>/<Outfit>/<Style> prompting & RefPack conditioning for existing MiniMax H3 models",
+        "nodes": ["BExplainsRefPackToH3"],
     },
     {
         "id": "Plenio-Music-Production-System",
