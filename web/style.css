@@ -5522,16 +5522,32 @@ header.is-nav-compact .studio-nav-dropdown-wrap {
   color: var(--accent);
 }
 
-.studio-layout-video button.sb-action-btn.is-accent:hover {
+.studio-layout-video button.sb-action-btn.is-accent:hover:not(:disabled) {
   border-color: var(--accent);
   background: rgba(139, 92, 246, 0.22);
 }
 
+.studio-layout-video button.sb-action-btn:disabled,
+.studio-layout-video button.sb-action-btn.is-disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+  border-color: var(--line);
+  background: var(--panel2);
+  color: var(--mute);
+}
+
+.studio-layout-video button.sb-action-btn:disabled .vm-ui-icon,
+.studio-layout-video button.sb-action-btn.is-disabled .vm-ui-icon {
+  color: var(--mute);
+}
+
 .refpacks-mgr-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
   gap: 14px;
   align-items: start;
+  width: 100%;
+  min-width: 0;
 }
 
 .refpacks-mgr-section {
@@ -5542,6 +5558,10 @@ header.is-nav-compact .studio-nav-dropdown-wrap {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
 }
 
 .refpacks-drop-row {
@@ -5609,6 +5629,18 @@ header.is-nav-compact .studio-nav-dropdown-wrap {
   border: 1px solid var(--line);
   background: rgba(255, 255, 255, 0.02);
   font-size: 11.5px;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.refpacks-lib-row > div {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.refpacks-lib-row span:first-child {
+  max-width: 100%;
 }
 
 .refpacks-lib-usage {

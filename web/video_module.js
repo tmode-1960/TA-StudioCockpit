@@ -1082,6 +1082,9 @@ function applyI18n() {
   if (typeof renderRefPacksManagerTab === "function") {
     renderRefPacksManagerTab();
   }
+  if (typeof syncRenderAllButtonState === "function") {
+    syncRenderAllButtonState();
+  }
   if (typeof window._vmApplyObvpmI18n === "function") {
     window._vmApplyObvpmI18n();
   }
@@ -1254,10 +1257,22 @@ function onH3ScEnabledChange(enabled, options = {}) {
 function syncRenderAllButtonState() {
   const btn = vmGetEl("btnRenderAll");
   const textEl = vmGetEl("btnRenderAllText");
-  if (!btn || !textEl) return;
-  if (btn.classList.contains("generating")) return;
   const h3Active = isH3SceneManagerActive();
   const en = currentLang === "en";
+
+  const stitchBtn = vmGetEl("btnStitch");
+  if (stitchBtn) {
+    stitchBtn.disabled = h3Active;
+    stitchBtn.classList.toggle("is-disabled", h3Active);
+    stitchBtn.title = h3Active
+      ? (en
+          ? "H3 Scene Manager is active — export via Pass 2 / Finalize in the H3 Scene Manager (or uncheck it for classic stitching)."
+          : "H3 Scene Manager ist aktiv — Export erfolgt über Pass 2 / Finalisieren im H3 Scene Manager (oder Haken entfernen für klassisches Stitching).")
+      : t("stitchAllTip");
+  }
+
+  if (!btn || !textEl) return;
+  if (btn.classList.contains("generating")) return;
   if (h3Active) {
     btn.disabled = true;
     btn.classList.add("h3sc-progress-only");
