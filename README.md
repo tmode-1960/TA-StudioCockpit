@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v4.90 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.91 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -200,6 +200,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v4.91:**
+  * **MusicMaker — Quality Presets for MiniMax Music 3 & ACE Flash (`modules/music_maker/music_service.py`, `web/music/app.js`):** Wired `PLENIO_QUALITY_PRESETS` into `_build_plenio_v2_song_fields()` so MiniMax Music 3 honors `lyrics_fidelity` (best of 2/3 takes on `high`/`ultra`) and `finish.hq_mastering` (UniverSR on `ultra`). Added `ACE_FLASH_QUALITY_PRESETS` in `_build_ace_flash_prompt()` to control `KSampler.steps` and `loop_depth` (`draft`: 12/1+1, `standard`: 20/3+2, `high`: 32/4+3, `ultra`: 48/5+4). Re-enabled `#qualityPresetField` for all Song Engines with dynamic engine-specific tooltips.
+
 * **v4.90:**
   * **Models Manager — Add BExplains RefPacks to Models → Nodes (`server.py`):** Registered `ComfyUI-RefPacks` (`BExplainsLoadRefPack`) and `ComfyUI-MiniMax-H3-RefPacks` (`BExplainsRefPackToH3`) in `OPTIONAL_NODE_PACKS` for 1-click detection and installation directly under **Models → Nodes**.
 
@@ -212,11 +215,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v4.87:**
   * **Fix — H3 Scene Manager Master Audio Validation & UI Warnings (`modules/video_maker.py`, `web/video_module.js`):** Added `_h3sc_validate_master_audio()` on H3 Scene Manager `render_draft`, `reroll_scene`, and `finalize` endpoints to fail fast (HTTP `400`) when a configured master audio file is missing or FFmpeg is unavailable, instead of silently rendering without audio. Added `active_job["warning"]` / `_h3sc_record_audio_warning()` and surfaced audio warnings in `_pollH3SceneChainJob()` (amber status + toast), plus an `error` listener on `#vm_obvpmMasterAudioPreview` so unreadable/missing master audio files warn immediately instead of sitting silently at `0:00 / 0:00`.
 
+<details>
+<summary>Older releases (v1.21 – v4.86)</summary>
+
 * **v4.86:**
   * **Fix — Master Audio Preview Preload & Legacy Eclipse Cleanup (`web/index.html`, `web/video_module.js`, `modules/video_comfy.py`, `README.md`, `README.de.md`):** Added `preload="metadata"` to `#vm_obvpmMasterAudioPreview` and triggered `preview.load()` after setting `preview.src` in `updateObvpmAudioUi()` so the Master Audio player loads duration immediately instead of staying at `0:00 / 0:00`. Removed the remaining stale `ComfyUI_Eclipse` references from both READMEs and cleaned up the outdated legacy `'eclipse'` hint/docstring in `modules/video_comfy.py`.
-
-<details>
-<summary>Older releases (v1.21 – v4.85)</summary>
 
 * **v4.85:**
   * **Fix — `ComfyUI-MiniMaxH3-Director` Detection & H3 Audio Muxing (`server.py`, `modules/video_maker.py`):** Fixed `handle_plato_keys()` checking `MiniMaxH3ChunkFeedForward` instead of `NGContextConnector` / `NGH3Director` (so the **Models** view no longer shows **Install Node** when already installed) and aligned `OPTIONAL_NODE_PACKS` to `["NGH3Director", "NGContextConnector"]`. Added legacy `/uploads/` support to `resolve_audio_file()`, raised the `mix_audio_to_quick_clip()` FFmpeg timeout from `60s` to `300s`, and logged audio mux failures/unresolved `master_audio` paths in H3 Scene Manager workers instead of silently ignoring them.

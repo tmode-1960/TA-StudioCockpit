@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v4.90 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.91 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -200,6 +200,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v4.91:**
+  * **MusicMaker — Quality Presets für MiniMax Music 3 & ACE Flash (`modules/music_maker/music_service.py`, `web/music/app.js`):** Bindet `PLENIO_QUALITY_PRESETS` in `_build_plenio_v2_song_fields()` ein, sodass MiniMax Music 3 nun `lyrics_fidelity` (Best of 2/3 Takes bei `high`/`ultra`) und `finish.hq_mastering` (UniverSR bei `ultra`) übernimmt. Ergänzt `ACE_FLASH_QUALITY_PRESETS` in `_build_ace_flash_prompt()` zur Steuerung von `KSampler.steps` und `loop_depth` (`draft`: 12/1+1, `standard`: 20/3+2, `high`: 32/4+3, `ultra`: 48/5+4). Blendet `#qualityPresetField` wieder für alle Song-Engines ein, inkl. dynamischer Engine-spezifischer Tooltips.
+
 * **v4.90:**
   * **Modelle-Manager — BExplains RefPacks in *Modelle → Nodes* ergänzt (`server.py`):** `ComfyUI-RefPacks` (`BExplainsLoadRefPack`) und `ComfyUI-MiniMax-H3-RefPacks` (`BExplainsRefPackToH3`) in `OPTIONAL_NODE_PACKS` aufgenommen, sodass beide Packs jetzt direkt unter **Modelle → Nodes** erkannt und per 1-Klick installiert werden können.
 
@@ -212,11 +215,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v4.87:**
   * **Fix — H3 Scene Manager: Master-Audio-Validierung & sichtbare UI-Warnungen (`modules/video_maker.py`, `web/video_module.js`):** `_h3sc_validate_master_audio()` prüft in den H3-Scene-Manager-Endpoints `render_draft`, `reroll_scene` und `finalize` nun vor dem Start, ob die gesetzte Master-Audio-Datei existiert und FFmpeg verfügbar ist (HTTP `400` mit klarer Meldung statt leisem Render ohne Ton). Über `active_job["warning"]` / `_h3sc_record_audio_warning()` werden Audio-Slicing- und Muxing-Fehler in `_pollH3SceneChainJob()` sichtbar als Warnung + Toast angezeigt; ein `error`-Listener auf `#vm_obvpmMasterAudioPreview` warnt zudem sofort, falls eine Master-Audio-Datei nicht geladen werden kann (`0:00 / 0:00`).
 
+<details>
+<summary>Ältere Releases (v1.21 – v4.86)</summary>
+
 * **v4.86:**
   * **Fix — Master-Audio-Vorschau-Preload & Bereinigung alter Eclipse-Reste (`web/index.html`, `web/video_module.js`, `modules/video_comfy.py`, `README.md`, `README.de.md`):** Ergänzt `preload="metadata"` an `#vm_obvpmMasterAudioPreview` und ruft `preview.load()` nach dem Setzen von `preview.src` in `updateObvpmAudioUi()` auf, damit der Master-Audio-Player die Dauer direkt lädt statt bei `0:00 / 0:00` stehen zu bleiben. Entfernt die letzten veralteten `ComfyUI_Eclipse`-Verweise aus beiden READMEs sowie den alten `'eclipse'`-Fallback-Hinweis/Docstring in `modules/video_comfy.py`.
-
-<details>
-<summary>Ältere Releases (v1.21 – v4.85)</summary>
 
 * **v4.85:**
   * **Fix — `ComfyUI-MiniMaxH3-Director`-Erkennung & H3-Audio-Muxing (`server.py`, `modules/video_maker.py`):** Korrigiert `handle_plato_keys()`, das fälschlich auf `MiniMaxH3ChunkFeedForward` statt `NGContextConnector` / `NGH3Director` prüfte (sodass die **Modelle**-Seite bei installiertem Pack nicht mehr **Install Node** anzeigt), und gleicht `OPTIONAL_NODE_PACKS` auf `["NGH3Director", "NGContextConnector"]` an. Ergänzt `/uploads/`-Legacy-Unterstützung in `resolve_audio_file()`, erhöht das FFmpeg-Timeout in `mix_audio_to_quick_clip()` von `60s` auf `300s` und loggt Audio-Mux-Fehler sowie nicht aufgelöste `master_audio`-Pfade in den H3-Scene-Manager-Workern statt sie still zu ignorieren.

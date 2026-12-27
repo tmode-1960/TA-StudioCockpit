@@ -1605,7 +1605,8 @@ function restore(fromStartup = false) {
   $$("#engineSeg button").forEach((b) => b.classList.toggle("active", b.dataset.engine === savedEng));
   const savedPreset = ["draft", "standard", "high", "ultra"].includes(saved.opts?.quality_preset) ? saved.opts.quality_preset : "standard";
   $$("#qualityPresetSeg button").forEach((b) => b.classList.toggle("active", b.dataset.preset === savedPreset));
-  if ($("#qualityPresetField")) $("#qualityPresetField").hidden = !["yue2", "yue2_ace"].includes(savedEng);
+  if ($("#qualityPresetField")) $("#qualityPresetField").hidden = false;
+  updateQualityPresetTooltips(savedEng);
   $("#optCover").checked = !!saved.opts?.cover; $("#optStems").checked = !!saved.opts?.stems; $("#optRefine").checked = !!saved.opts?.refine;
   $("#optVoiceSwap").checked = !!saved.opts?.voice_swap;
   $("#voiceSwapOptions").hidden = !$("#optVoiceSwap").checked;
@@ -1767,6 +1768,35 @@ function updateActiveModelInfo(overrideText = "") {
   }
   el.textContent = `🎧 ${t("activeModelPrefix")}: ${txt}`;
   el.hidden = false;
+}
+
+function updateQualityPresetTooltips(engine) {
+  const eng = engine || $("#engineSeg button.active")?.dataset?.engine || "yue2";
+  const de = LANG === "de";
+  const tips = eng === "minimax"
+    ? {
+        draft: de ? "Standard · 1 Take" : "Standard · 1 take",
+        standard: de ? "Standard · 1 Take" : "Standard · 1 take",
+        high: de ? "Hohe Treue · Best of 2 Takes" : "High fidelity · best of 2 takes",
+        ultra: de ? "Höchste Treue · Best of 3 Takes + UniverSR HQ Mastering" : "Highest fidelity · best of 3 takes + UniverSR HQ mastering",
+      }
+    : eng === "ace_flash"
+      ? {
+          draft: de ? "Schnell · 12 Steps · Loop-Tiefe 1/1" : "Fast · 12 steps · loop depth 1/1",
+          standard: de ? "Standard · 20 Steps · Loop-Tiefe 3/2" : "Standard · 20 steps · loop depth 3/2",
+          high: de ? "Hoch · 32 Steps · Loop-Tiefe 4/3" : "High · 32 steps · loop depth 4/3",
+          ultra: de ? "Ultra · 48 Steps · Loop-Tiefe 5/4" : "Ultra · 48 steps · loop depth 5/4",
+        }
+      : {
+          draft: de ? "16 Steps · ABC-Loop 1 · 1 Take" : "16 steps · ABC loop 1 · 1 take",
+          standard: de ? "32 Steps · ABC-Loop 3 · 1 Take" : "32 steps · ABC loop 3 · 1 take",
+          high: de ? "48 Steps · ABC-Loop 3 · Best of 2 Takes" : "48 steps · ABC loop 3 · best of 2 takes",
+          ultra: de ? "64 Steps · ABC-Loop 4 · Best of 3 Takes + UniverSR HQ Mastering" : "64 steps · ABC loop 4 · best of 3 takes + UniverSR HQ mastering",
+        };
+  $$("#qualityPresetSeg button").forEach((b) => {
+    const p = b.dataset.preset;
+    b.title = tips[p] || "";
+  });
 }
 
 function busy(on) {
@@ -4465,7 +4495,8 @@ function loadSongIntoEditor(songData) {
   $$("#engineSeg button").forEach((b) => b.classList.toggle("active", b.dataset.engine === targetEng));
   const targetPreset = ["draft", "standard", "high", "ultra"].includes(songData.options?.quality_preset) ? songData.options.quality_preset : "standard";
   $$("#qualityPresetSeg button").forEach((b) => b.classList.toggle("active", b.dataset.preset === targetPreset));
-  if ($("#qualityPresetField")) $("#qualityPresetField").hidden = !["yue2", "yue2_ace"].includes(targetEng);
+  if ($("#qualityPresetField")) $("#qualityPresetField").hidden = false;
+  updateQualityPresetTooltips(targetEng);
 
   const s = songData.sheet || {};
   const rec = songData.record || {};
@@ -4929,8 +4960,9 @@ async function init() {
       if (btn.disabled) return;
       $$("#engineSeg button").forEach((b) => b.classList.toggle("active", b === btn));
       if ($("#qualityPresetField")) {
-        $("#qualityPresetField").hidden = !["yue2", "yue2_ace"].includes(btn.dataset.engine);
+        $("#qualityPresetField").hidden = false;
       }
+      updateQualityPresetTooltips(btn.dataset.engine);
       updateActiveModelInfo();
       persist();
     });

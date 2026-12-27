@@ -1220,6 +1220,13 @@ PLENIO_QUALITY_PRESETS: dict[str, dict[str, Any]] = {
     "ultra": {"abc_loop": 4, "yue2_steps": 64, "lyrics_fidelity": "highest - best of 3 takes", "hq_mastering": True},
 }
 
+ACE_FLASH_QUALITY_PRESETS: dict[str, dict[str, int]] = {
+    "draft": {"steps": 12, "abc_loop_depth": 1, "enc_loop_depth": 1},
+    "standard": {"steps": 20, "abc_loop_depth": 3, "enc_loop_depth": 2},
+    "high": {"steps": 32, "abc_loop_depth": 4, "enc_loop_depth": 3},
+    "ultra": {"steps": 48, "abc_loop_depth": 5, "enc_loop_depth": 4},
+}
+
 
 def _coerce_brief(brief: dict) -> dict:
     out = {}
@@ -2319,8 +2326,17 @@ def _build_plenio_v2_song_fields(req: dict) -> dict:
         if val not in (None, ""):
             fields[v2_key] = val
 
+    quality_preset = str(options.get("quality_preset") or "").strip().lower()
+    preset_cfg = PLENIO_QUALITY_PRESETS.get(quality_preset)
+    if preset_cfg:
+        fields["lyrics_fidelity"] = preset_cfg["lyrics_fidelity"]
+
     fields["finish.cover_art"] = bool(options.get("cover", True))
-    fields["finish.hq_mastering"] = bool(audio_hq.get("regen_enabled") or options.get("refine", False))
+    fields["finish.hq_mastering"] = bool(
+        audio_hq.get("regen_enabled")
+        or options.get("refine", False)
+        or (preset_cfg and preset_cfg.get("hq_mastering", False))
+    )
     writer_model = options.get("writer_model")
     if isinstance(writer_model, str) and writer_model.strip():
         writer_model = writer_model.strip()
@@ -3426,6 +3442,13 @@ def _build_ace_flash_prompt(req: dict, auto: bool) -> dict:
 
     prompt["4"]["inputs"]["seconds"] = duration
     prompt["6"]["inputs"]["seed"] = seed
+
+    quality_preset = str(options.get("quality_preset") or "").strip().lower()
+    ace_preset = ACE_FLASH_QUALITY_PRESETS.get(quality_preset)
+    if ace_preset:
+        prompt["2"]["inputs"]["loop_depth"] = ace_preset["abc_loop_depth"]
+        prompt["3"]["inputs"]["loop_depth"] = ace_preset["enc_loop_depth"]
+        prompt["6"]["inputs"]["steps"] = ace_preset["steps"]
 
     export_opts = options.get("export") or {}
     want_flac = bool(export_opts.get("flac"))

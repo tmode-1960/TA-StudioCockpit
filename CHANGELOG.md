@@ -2,6 +2,15 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.91] – 2026-12-27
+### MusicMaker — Quality Presets for MiniMax Music 3 & ACE Flash
+- **Backend Preset Wiring (`modules/music_maker/music_service.py`):**
+  - Applied `PLENIO_QUALITY_PRESETS` in `_build_plenio_v2_song_fields()` so **MiniMax Music 3** (`minimax-song`) now honors `lyrics_fidelity` (`standard`, `high - best of 2 takes`, `highest - best of 3 takes`) and `finish.hq_mastering` (UniverSR HQ Mastering on `ultra`).
+  - Added `ACE_FLASH_QUALITY_PRESETS` and wired it into `_build_ace_flash_prompt()` to control `KSampler.steps` and `loop_depth` on `AceMusicFlashGenerateABC` / `TextEncodeAceMusicFlash` (`draft`: 12 steps, 1/1; `standard`: 20 steps, 3/2; `high`: 32 steps, 4/3; `ultra`: 48 steps, 5/4).
+- **Frontend UI & Tooltips (`web/music/app.js`):**
+  - Kept `#qualityPresetField` visible across all Song Engines (`yue2`, `yue2_ace`, `minimax`, `ace_flash`).
+  - Added `updateQualityPresetTooltips()` to show engine-specific tooltips describing what each preset adjusts.
+
 ## [v4.90] – 2026-12-27
 ### Models Manager — Add BExplains RefPacks to **Models → Nodes**
 - **Optional Node Packs (`server.py`):**
