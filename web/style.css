@@ -5564,61 +5564,6 @@ header.is-nav-compact .studio-nav-dropdown-wrap {
   overflow: hidden;
 }
 
-.refpacks-drop-row {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-
-.refpacks-dropzone {
-  position: relative;
-  min-height: 112px;
-  border: 1px dashed var(--line);
-  border-radius: 8px;
-  background: var(--bg);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 10px;
-  text-align: center;
-  cursor: pointer;
-  color: var(--mute);
-  font-size: 11px;
-  transition: border-color .15s, background .15s;
-}
-
-.refpacks-dropzone:hover,
-.refpacks-dropzone.is-dragover {
-  border-color: var(--accent);
-  background: rgba(139, 92, 246, 0.06);
-  color: var(--text);
-}
-
-.refpacks-dropzone img {
-  max-width: 100%;
-  max-height: 108px;
-  border-radius: 6px;
-  object-fit: cover;
-}
-
-.refpacks-dropzone-clear {
-  position: absolute;
-  top: 5px;
-  right: 5px;
-  width: 20px;
-  height: 20px;
-  padding: 0;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  color: #fff;
-  font-size: 11px;
-  line-height: 1;
-  cursor: pointer;
-}
-
 .refpacks-lib-row {
   display: flex;
   justify-content: space-between;

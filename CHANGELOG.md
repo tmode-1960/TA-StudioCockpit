@@ -2,6 +2,11 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.83] – 2026-12-27
+### VideoMaker — Unified Frame Dropzones in RefPacks Studio
+- **RefPacks Image Slots (`web/video_module.js`, `web/style.css`):**
+  - Replaced the custom `.refpacks-dropzone` upload boxes in the **RefPacks Studio** tab with the same `.frame-slots` / `.frame-box` / `.frame-dropzone` (`220px` height, `has-image`, `dragover`, `.btn-remove-frame`, and `Browse` / `Durchsuchen` button) components used in **Quick Clip** and **Long Clip**, and removed the now-unused custom dropzone CSS rules.
+
 ## [v4.82] – 2026-12-27
 ### VideoMaker — Dedicated RefPacks Tab, Monochrome SVG Tab Bar & Storyboard Toolbar
 - **Dedicated RefPacks Studio Tab (`web/index.html`, `web/video_module.js`, `web/style.css`):**

@@ -7523,29 +7523,37 @@ async function renderMorphClip() {
       return `<option value="${opt.value}"${sel}>${escapeHtml(lbl)}</option>`;
     }).join("");
 
-    const mainZoneHtml = _refPackManagerState.mainUrl
-      ? `<div class="refpacks-dropzone" onclick="window._vmPickRefPackTabImage('main')" title="${escapeHtml(_refPackManagerState.mainName || "Main image")}">
-          <img src="${escapeHtml(_refPackManagerState.mainUrl)}" alt="">
-          <span style="font-size:10.5px; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(_refPackManagerState.mainName || "Main")}</span>
-          <button type="button" class="refpacks-dropzone-clear" onclick="event.stopPropagation(); window._vmClearRefPackTabImage('main')" title="${currentLang === "de" ? "Entfernen" : "Remove"}">✕</button>
-        </div>`
-      : `<div class="refpacks-dropzone" id="vm_refpacksMainDrop" onclick="window._vmPickRefPackTabImage('main')">
-          <svg class="vm-ui-icon" style="width:20px;height:20px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-          <span style="font-weight:600; color:var(--text);">${currentLang === "de" ? "Hauptbild *" : "Main image *"}</span>
-          <span style="font-size:10px;">${currentLang === "de" ? "Klicken oder ablegen" : "Click or drag & drop"}</span>
-        </div>`;
+    const dropPrompt = escapeHtml(t("dropImagePrompt") || (currentLang === "de" ? "Bild hier ablegen" : "Drop image here"));
+    const browseLabel = escapeHtml(t("btnBrowseImage") || (currentLang === "de" ? "📂 Durchsuchen" : "📂 Browse"));
+    const browseTip = escapeHtml(t("btnBrowseImageTip") || (currentLang === "de" ? "Bilddatei von Festplatte auswählen" : "Select an image file from disk"));
 
-    const detailZoneHtml = _refPackManagerState.detailUrl
-      ? `<div class="refpacks-dropzone" onclick="window._vmPickRefPackTabImage('detail')" title="${escapeHtml(_refPackManagerState.detailName || "Close-up")}">
-          <img src="${escapeHtml(_refPackManagerState.detailUrl)}" alt="">
-          <span style="font-size:10.5px; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(_refPackManagerState.detailName || "Close-up")}</span>
-          <button type="button" class="refpacks-dropzone-clear" onclick="event.stopPropagation(); window._vmClearRefPackTabImage('detail')" title="${currentLang === "de" ? "Entfernen" : "Remove"}">✕</button>
-        </div>`
-      : `<div class="refpacks-dropzone" id="vm_refpacksDetailDrop" onclick="window._vmPickRefPackTabImage('detail')">
-          <svg class="vm-ui-icon" style="width:20px;height:20px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
-          <span style="font-weight:600;">${currentLang === "de" ? "Close-up (optional)" : "Close-up (optional)"}</span>
-          <span style="font-size:10px;">${currentLang === "de" ? "z. B. Gesicht / Detail" : "e.g. face / detail shot"}</span>
-        </div>`;
+    const mainZoneHtml = `
+      <div class="frame-box">
+        <div class="frame-box-label">
+          <span>${currentLang === "de" ? "Hauptbild *" : "Main image *"}</span>
+        </div>
+        <div class="frame-dropzone${_refPackManagerState.mainUrl ? " has-image" : ""}" id="vm_refpacksMainDrop" style="height:220px;" title="${escapeHtml(_refPackManagerState.mainName || (currentLang === "de" ? "Hauptbild" : "Main image"))}">
+          ${_refPackManagerState.mainUrl
+            ? `<img src="${escapeHtml(_refPackManagerState.mainUrl)}" alt="">
+               <button type="button" class="btn-remove-frame" onclick="event.stopPropagation(); window._vmClearRefPackTabImage('main')" title="${currentLang === "de" ? "Entfernen" : "Remove"}">✕</button>`
+            : `<span style="font-size:11px; color:var(--mute);">${dropPrompt}</span>`}
+        </div>
+        <button type="button" class="btn-mini" style="margin-top:6px; align-self:flex-start; padding:3px 10px; font-size:11px;" onclick="window._vmPickRefPackTabImage('main')" title="${browseTip}">${browseLabel}</button>
+      </div>`;
+
+    const detailZoneHtml = `
+      <div class="frame-box">
+        <div class="frame-box-label">
+          <span>${currentLang === "de" ? "Close-up (optional)" : "Close-up (optional)"}</span>
+        </div>
+        <div class="frame-dropzone${_refPackManagerState.detailUrl ? " has-image" : ""}" id="vm_refpacksDetailDrop" style="height:220px;" title="${escapeHtml(_refPackManagerState.detailName || (currentLang === "de" ? "Close-up (optional)" : "Close-up (optional)"))}">
+          ${_refPackManagerState.detailUrl
+            ? `<img src="${escapeHtml(_refPackManagerState.detailUrl)}" alt="">
+               <button type="button" class="btn-remove-frame" onclick="event.stopPropagation(); window._vmClearRefPackTabImage('detail')" title="${currentLang === "de" ? "Entfernen" : "Remove"}">✕</button>`
+            : `<span style="font-size:11px; color:var(--mute);">${dropPrompt}</span>`}
+        </div>
+        <button type="button" class="btn-mini" style="margin-top:6px; align-self:flex-start; padding:3px 10px; font-size:11px;" onclick="window._vmPickRefPackTabImage('detail')" title="${browseTip}">${browseLabel}</button>
+      </div>`;
 
     const libRowsHtml = _refPacksCatalog.refpacks.length > 0
       ? _refPacksCatalog.refpacks.map((fname) => {
@@ -7568,7 +7576,7 @@ async function renderMorphClip() {
       <div class="refpacks-mgr-grid">
         <div class="refpacks-mgr-section">
           <div style="font-size:12px; font-weight:700; color:var(--text);">${currentLang === "de" ? "Neues RefPack erstellen" : "Create New RefPack"}</div>
-          <div class="refpacks-drop-row">
+          <div class="frame-slots" style="max-width:540px;">
             ${mainZoneHtml}
             ${detailZoneHtml}
           </div>
@@ -7629,14 +7637,18 @@ async function renderMorphClip() {
       }
       const dz = vmGetEl(slot === "main" ? "refpacksMainDrop" : "refpacksDetailDrop");
       if (dz) {
+        dz.addEventListener("click", (ev) => {
+          if (ev.target && ev.target.closest(".btn-remove-frame")) return;
+          window._vmPickRefPackTabImage(slot);
+        });
         dz.addEventListener("dragover", (ev) => {
           ev.preventDefault();
-          dz.classList.add("is-dragover");
+          dz.classList.add("dragover");
         });
-        dz.addEventListener("dragleave", () => dz.classList.remove("is-dragover"));
+        dz.addEventListener("dragleave", () => dz.classList.remove("dragover"));
         dz.addEventListener("drop", async (ev) => {
           ev.preventDefault();
-          dz.classList.remove("is-dragover");
+          dz.classList.remove("dragover");
           const file = ev.dataTransfer?.files?.[0];
           if (file) await _handleRefPackTabFile(slot, file);
         });
