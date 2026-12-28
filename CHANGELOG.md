@@ -2,6 +2,11 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.98] – 2026-12-28
+### Fix — Prevent HTTP 404 on Cached ComfyUI Artifact Re-Runs
+- **Keep Cached ComfyUI Output Files Intact (`modules/video_comfy.py`):**
+  - Removed the `os.remove(cand)` calls in `_download_comfy_artifact()` (both local-copy and HTTP-download paths). Previously, deleting ComfyUI's output file after copying caused subsequent identical runs (ComfyUI execution cache hits with the same prompt/seed) to return `HTTP Error 404: Not Found` when fetching artifacts via `/api/view`.
+
 ## [v4.97] – 2026-12-28
 ### Fix — Player Tab Upscale & Retake for H3 Scene Manager Custom Project Folders
 - **Resolve `/api/video/h3_scenes/file?...` URLs (`modules/video_maker.py`, `web/video_module.js`):**

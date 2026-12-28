@@ -7887,21 +7887,11 @@ class ComfyClient:
             cand = os.path.join(c_dir, sub, fname) if sub else os.path.join(c_dir, fname)
             if os.path.isfile(cand):
                 shutil.copyfile(cand, dest_path)
-                try:
-                    if os.path.isfile(dest_path) and os.path.getsize(dest_path) > 0:
-                        os.remove(cand)
-                except Exception:
-                    pass
-                return True
+                # Keep the file in ComfyUI's output directory so repeated identical
+                # runs (ComfyUI execution cache hits) do not fail with HTTP 404.
+                return os.path.isfile(dest_path) and os.path.getsize(dest_path) > 0
 
         self.download_file(filename=fname, subfolder=sub, folder_type=ftype, dest_path=dest_path)
-        if c_dir and ftype == "output":
-            cand = os.path.join(c_dir, sub, fname) if sub else os.path.join(c_dir, fname)
-            if os.path.isfile(cand):
-                try:
-                    os.remove(cand)
-                except Exception:
-                    pass
         return os.path.isfile(dest_path) and os.path.getsize(dest_path) > 0
 
     def _build_h3_twopass_conditioning_graph(

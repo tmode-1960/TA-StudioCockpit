@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v4.97 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.98 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -200,6 +200,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v4.98:**
+  * **Fix — HTTP-404 bei wiederholten ComfyUI-Cache-Läufen behoben (`modules/video_comfy.py`):** Entfernt `os.remove(cand)` aus `_download_comfy_artifact()`, damit ComfyUI-Cache-Treffer (erneuter Lauf mit gleichem Prompt/Seed) weiterhin auf ihre gespeicherten Output-Dateien zugreifen können statt mit `HTTP Error 404: Not Found` abzubrechen.
+
 * **v4.97:**
   * **Fix — Player-Tab-Upscale & Retake für benutzerdefinierte H3-Scene-Manager-Projektordner (`modules/video_maker.py`, `web/video_module.js`):** Ergänzt `_resolve_video_url_to_path()`, um neben `/api/video/output/*` und vollständigen URLs nun auch `/api/video/h3_scenes/file?project=...&kind=...&name=...` (inkl. Path-Traversal-Schutz) in `/api/video/upscale`, `/api/video/retake` und der Continuity-Prompt-Extraktion aufzulösen. Behält in `btnRunPostUpscale` und `btnRunRetakeStitch` den Query-String für `/api/video/h3_scenes/file?...` bei, statt ihn per `.split("?")[0]` abzuschneiden. Behebt *„Quellvideo wurde nicht gefunden.“* beim Upscalen von H3-**Full-Video** / Szenen im **Player**-Tab.
 
@@ -212,11 +215,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v4.94:**
   * **Fix — H3 Scene Manager: Einzelszenen-Sperre, Speichern im `Project Folder` & RefPack-Bereinigung (`modules/video_maker.py`, `modules/video_comfy.py`, `web/video_module.js`):** Sperrt den kleinen Button **`Render Scene`** pro Szene, solange der H3 Scene Manager aktiv ist (wie `btnRenderAll`, mit Tooltip-Hinweis auf **Pass 1 / Reroll**). Neuer Endpunkt `POST /api/video/project/save`: **Speichern** schreibt `.tav.json` direkt in den eingestellten **`Project Folder`** (Browser-Download nur noch als Fallback ohne Ordner). Gleicht `list_refpacks()` gegen tatsächlich existierende Dateien in `models/refpacks` ab, damit gelöschte RefPacks nicht als Geister-Einträge aus ComfyUIs Cache stehen bleiben.
 
+<details>
+<summary>Ältere Releases (v1.21 – v4.92)</summary>
+
 * **v4.92:**
   * **MusicMaker — Globaler Fortschrittsbalken & `✕`-Abbrechen-Button im VideoMaker-Stil (`web/music/index.html`, `web/music/style.css`, `web/music/app.js`):** Ergänzt `#mmGlobalJobBar` direkt unter der MusicMaker-Tab-Leiste, damit laufende Jobs auch in **AI Cover** und allen anderen Tabs sichtbar bleiben (`#btnRunCover` wird währenddessen deaktiviert). Ersetzt den breiten roten `Cancel`-Button darunter durch den kompakten `.vm-btn-cancel-gen`-Button (`✕`) im VideoMaker-Stil direkt rechts neben dem Fortschrittsbalken.
-
-<details>
-<summary>Ältere Releases (v1.21 – v4.91)</summary>
 
 * **v4.91:**
   * **MusicMaker — Quality Presets für MiniMax Music 3 & ACE Flash (`modules/music_maker/music_service.py`, `web/music/app.js`):** Bindet `PLENIO_QUALITY_PRESETS` in `_build_plenio_v2_song_fields()` ein, sodass MiniMax Music 3 nun `lyrics_fidelity` (Best of 2/3 Takes bei `high`/`ultra`) und `finish.hq_mastering` (UniverSR bei `ultra`) übernimmt. Ergänzt `ACE_FLASH_QUALITY_PRESETS` in `_build_ace_flash_prompt()` zur Steuerung von `KSampler.steps` und `loop_depth` (`draft`: 12/1+1, `standard`: 20/3+2, `high`: 32/4+3, `ultra`: 48/5+4). Blendet `#qualityPresetField` wieder für alle Song-Engines ein, inkl. dynamischer Engine-spezifischer Tooltips.
