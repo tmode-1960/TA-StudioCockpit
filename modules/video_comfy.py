@@ -3176,13 +3176,20 @@ class ComfyClient:
                         disk_packs.append(rel)
             disk_packs_set = set(disk_packs)
             disk_bundles_set = set(disk_bundles)
-            # Filter out stale ComfyUI /object_info entries for deleted files on disk.
+            deleted = getattr(self, "_deleted_refpacks", None)
+            if not isinstance(deleted, set):
+                deleted = set()
+                self._deleted_refpacks = deleted
+            # If a previously deleted pack reappears on disk, un-suppress it.
+            deleted -= disk_packs_set
+            deleted -= disk_bundles_set
             if packs:
-                packs = sorted(p for p in packs if p.replace("\\", "/") in disk_packs_set)
+                # Never drop ComfyUI entries purely because rp_dir differs (e.g. extra_model_paths.yaml).
+                packs = sorted(p for p in packs if p.replace("\\", "/") not in deleted)
             else:
                 packs = sorted(disk_packs_set)
             if bundles:
-                bundles = sorted(b for b in bundles if b.replace("\\", "/") in disk_bundles_set)
+                bundles = sorted(b for b in bundles if b.replace("\\", "/") not in deleted)
             else:
                 bundles = sorted(disk_bundles_set)
 
@@ -3318,6 +3325,9 @@ class ComfyClient:
                 if not os.path.isfile(expected):
                     return False, f"RefPack wurde von ComfyUI gemeldet, aber nicht auf der Festplatte gefunden: {saved}"
 
+            deleted = getattr(self, "_deleted_refpacks", None)
+            if isinstance(deleted, set):
+                deleted.discard(saved.replace("\\", "/"))
             return True, saved
         except Exception as ex:
             return False, f"RefPack-Encoding fehlgeschlagen: {ex}"
@@ -3343,6 +3353,11 @@ class ComfyClient:
             return False, f"RefPack nicht gefunden: {raw_name}"
         try:
             os.remove(target_abs)
+            deleted = getattr(self, "_deleted_refpacks", None)
+            if not isinstance(deleted, set):
+                deleted = set()
+                self._deleted_refpacks = deleted
+            deleted.add(raw_name)
             return True, raw_name
         except Exception as ex:
             return False, f"Löschen fehlgeschlagen: {ex}"

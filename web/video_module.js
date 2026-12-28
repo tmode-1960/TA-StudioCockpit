@@ -9565,6 +9565,10 @@ async function renderMorphClip() {
     setTxt("h3ScApproveFromLabel", en ? "From" : "Von");
     setTxt("h3ScApproveToLabel", en ? "to" : "bis");
     setTxt("btnH3ScApproveApply", en ? "Apply" : "Übernehmen");
+    setTxt("btnH3ScRebuildDraft", en ? "🎞️ Stitch Drafts" : "🎞️ Draft-Vorschau bauen");
+    setTitle("btnH3ScRebuildDraft", en
+      ? "Rebuild the combined draft preview video (draft_chain.mp4) from the currently active takes"
+      : "Draft-Gesamtvideo (draft_chain.mp4) aus den aktuell gewählten Takes neu zusammenfügen");
     if (typeof syncRenderAllButtonState === "function") syncRenderAllButtonState();
     if (typeof renderSceneCompactOverview === "function") renderSceneCompactOverview();
   }
@@ -11055,11 +11059,15 @@ async function renderMorphClip() {
       });
       const data = await res.json();
       if (!data.ok) {
-        showToast(data.error || "Draft-Kette konnte nicht gebaut werden.", "error", 5000);
+        showToast(
+          data.error || (currentLang === "en" ? "Could not rebuild draft preview." : "Draft-Vorschau konnte nicht gebaut werden."),
+          "error",
+          5000
+        );
         return;
       }
       showToast(
-        currentLang === "en" ? "Draft chain rebuilt from active takes." : "Draft-Kette aus den aktiven Takes neu gebaut.",
+        currentLang === "en" ? "Draft preview rebuilt from active takes." : "Draft-Vorschau aus den aktiven Takes neu zusammengefügt.",
         "success",
         4000
       );

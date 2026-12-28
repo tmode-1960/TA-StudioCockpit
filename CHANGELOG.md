@@ -2,6 +2,14 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.95] – 2026-12-28
+### Hotfix — Restore RefPacks List with `extra_model_paths.yaml` & Localize `Stitch Drafts`
+- **RefPacks Listing Hotfix (`modules/video_comfy.py`):**
+  - Fixed a `v4.94` regression where filtering ComfyUI's `/api/object_info/BExplainsLoadRefPack` entries strictly against `get_refpacks_dir()` hid saved RefPacks when ComfyUI stored `models/refpacks` elsewhere (e.g., via `extra_model_paths.yaml`).
+  - Now tracks explicitly deleted RefPack filenames in `self._deleted_refpacks` (removing them on re-creation or if they reappear on disk) while preserving all other ComfyUI entries.
+- **H3 Scene Manager `Stitch Drafts` Localization (`web/index.html`, `web/video_module.js`):**
+  - Renamed and localized `#vm_btnH3ScRebuildDraft` (label, tooltip, and toasts) to **„Draft-Vorschau bauen“** (DE) / **„Stitch Drafts“** (EN) so its purpose is clear in both languages.
+
 ## [v4.94] – 2026-12-28
 ### Fix — H3 Scene Manager Single-Scene Guard, Project Folder Save & RefPack Ghost Cleanup
 - **Disable Single-Scene Render Button in H3 Scene Manager (`web/video_module.js`):**

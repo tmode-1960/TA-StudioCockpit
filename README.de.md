@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v4.94 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.95 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -200,6 +200,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v4.95:**
+  * **Hotfix — RefPacks-Anzeige wiederhergestellt & `Draft-Vorschau bauen` lokalisiert (`modules/video_comfy.py`, `web/index.html`, `web/video_module.js`):** Behebt eine `v4.94`-Regression, bei der der strenge Abgleich von `list_refpacks()` gegen `get_refpacks_dir()` RefPacks ausblendete, wenn `models/refpacks` über `extra_model_paths.yaml` anderswo liegt; `delete_refpack()` blendet nun gezielt nur gelöschte Dateinamen über `self._deleted_refpacks` aus. `#vm_btnH3ScRebuildDraft` wurde zweisprachig in **„Draft-Vorschau bauen“** / **„Stitch Drafts“** umbenannt (inkl. Tooltip und Toasts).
+
 * **v4.94:**
   * **Fix — H3 Scene Manager: Einzelszenen-Sperre, Speichern im `Project Folder` & RefPack-Bereinigung (`modules/video_maker.py`, `modules/video_comfy.py`, `web/video_module.js`):** Sperrt den kleinen Button **`Render Scene`** pro Szene, solange der H3 Scene Manager aktiv ist (wie `btnRenderAll`, mit Tooltip-Hinweis auf **Pass 1 / Reroll**). Neuer Endpunkt `POST /api/video/project/save`: **Speichern** schreibt `.tav.json` direkt in den eingestellten **`Project Folder`** (Browser-Download nur noch als Fallback ohne Ordner). Gleicht `list_refpacks()` gegen tatsächlich existierende Dateien in `models/refpacks` ab, damit gelöschte RefPacks nicht als Geister-Einträge aus ComfyUIs Cache stehen bleiben.
 
@@ -212,11 +215,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v4.90:**
   * **Modelle-Manager — BExplains RefPacks in *Modelle → Nodes* ergänzt (`server.py`):** `ComfyUI-RefPacks` (`BExplainsLoadRefPack`) und `ComfyUI-MiniMax-H3-RefPacks` (`BExplainsRefPackToH3`) in `OPTIONAL_NODE_PACKS` aufgenommen, sodass beide Packs jetzt direkt unter **Modelle → Nodes** erkannt und per 1-Klick installiert werden können.
 
+<details>
+<summary>Ältere Releases (v1.21 – v4.89)</summary>
+
 * **v4.89:**
   * **Fix — H3 Scene Manager: Audio-Latent-Längenkonflikt behoben (`modules/video_maker.py`):** Richtet `slice_dur` in `_h3sc_render_draft_worker()` bei Szenen ohne Continuation auf das MiniMax-H3-`17k + 5`-Raster aus (`audio_cursor_sec` läuft weiter um `duration` mit) und polstert Slices in `_slice_audio_segment()` per `-af apad=whole_dur=...` exakt auf Länge auf. Behebt den Fehler `previous_av_latent audio temporal length must be 603 for 362 frames, got 600` in `MiniMaxH3GuidedContinuationWindow` bei Szenendauern ungleich `8 s` (z. B. `5 s`, `10 s`, `15 s`) mit Master-Audio.
-
-<details>
-<summary>Ältere Releases (v1.21 – v4.88)</summary>
 
 * **v4.88:**
   * **Fix — Seitenleisten-Status für `PDD Acc` & Temporal De-Smear immer aktualisieren (`web/video_module.js`):** Ruft `refreshObvpmStatus()` nun beim Start, bei Sprachwechsel sowie beim Wechsel von ComfyUI auf online in `pollStatus()` immer auf (statt nur bei aktivierter OBVPM-Checkbox). Behebt, dass `Turbo (8 Steps — PDD Acc)` in der Seitenleiste unter dem standardmäßig aktiven H3 Scene Manager fälschlich auf `disabled` / „Node fehlt“ stehen blieb. OBVPM-spezifische Hinweise (`restartBanner` und `conflictBox`) bleiben auf `chkObvpmEnabled` begrenzt.
