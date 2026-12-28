@@ -7752,7 +7752,11 @@ def _h3sc_render_draft_worker(
                     _rem4 = (_raw_req - 1) % 4
                     _al4 = _raw_req if _rem4 == 0 else _raw_req + (4 - _rem4)
                     _h3_fr = 5 if _al4 <= 5 else ((_al4 - 5 + 16) // 17) * 17 + 5
-                    slice_dur = max(duration, _h3_fr / float(_safe_fps))
+                    # VAEEncodeAudio floors at 40 Hz, whereas MiniMaxH3GuidedContinuationWindow
+                    # expects round(frames * 40 / fps). Using exact target/40.0 hits both
+                    # .333 (e.g. 362fr -> 603/40 = 15.075s) and .667 (328fr -> 547/40 = 13.675s).
+                    _expected_aud_steps = int(round(_h3_fr * 40.0 / float(_safe_fps)))
+                    slice_dur = _expected_aud_steps / 40.0
                 else:
                     slice_dur = duration
                 slice_path = os.path.join(p_dir, f"scene_{idx:03d}.audio_slice.wav")

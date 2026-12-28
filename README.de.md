@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v4.95 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.96 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -200,6 +200,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v4.96:**
+  * **Fix — Exakte 40-Hz-Rundung beim Audio-Slice für H3 Scene Continuation (`modules/video_maker.py`):** Setzt `slice_dur` in `_h3sc_render_draft_worker()` nun exakt auf `round(_h3_fr * 40 / fps) / 40.0` und behebt den letzten 1-Schritt-Rundungsfehler bei `.667`-Dauern (z. B. `13 s` → `328 fr` → `got 546` statt `547`), weil `VAEEncodeAudio` abrundet, während `.000`- und `.333`-Dauern exakt bleiben.
+
 * **v4.95:**
   * **Hotfix — RefPacks-Anzeige wiederhergestellt & `Draft-Vorschau bauen` lokalisiert (`modules/video_comfy.py`, `web/index.html`, `web/video_module.js`):** Behebt eine `v4.94`-Regression, bei der der strenge Abgleich von `list_refpacks()` gegen `get_refpacks_dir()` RefPacks ausblendete, wenn `models/refpacks` über `extra_model_paths.yaml` anderswo liegt; `delete_refpack()` blendet nun gezielt nur gelöschte Dateinamen über `self._deleted_refpacks` aus. `#vm_btnH3ScRebuildDraft` wurde zweisprachig in **„Draft-Vorschau bauen“** / **„Stitch Drafts“** umbenannt (inkl. Tooltip und Toasts).
 
@@ -212,11 +215,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v4.91:**
   * **MusicMaker — Quality Presets für MiniMax Music 3 & ACE Flash (`modules/music_maker/music_service.py`, `web/music/app.js`):** Bindet `PLENIO_QUALITY_PRESETS` in `_build_plenio_v2_song_fields()` ein, sodass MiniMax Music 3 nun `lyrics_fidelity` (Best of 2/3 Takes bei `high`/`ultra`) und `finish.hq_mastering` (UniverSR bei `ultra`) übernimmt. Ergänzt `ACE_FLASH_QUALITY_PRESETS` in `_build_ace_flash_prompt()` zur Steuerung von `KSampler.steps` und `loop_depth` (`draft`: 12/1+1, `standard`: 20/3+2, `high`: 32/4+3, `ultra`: 48/5+4). Blendet `#qualityPresetField` wieder für alle Song-Engines ein, inkl. dynamischer Engine-spezifischer Tooltips.
 
+<details>
+<summary>Ältere Releases (v1.21 – v4.90)</summary>
+
 * **v4.90:**
   * **Modelle-Manager — BExplains RefPacks in *Modelle → Nodes* ergänzt (`server.py`):** `ComfyUI-RefPacks` (`BExplainsLoadRefPack`) und `ComfyUI-MiniMax-H3-RefPacks` (`BExplainsRefPackToH3`) in `OPTIONAL_NODE_PACKS` aufgenommen, sodass beide Packs jetzt direkt unter **Modelle → Nodes** erkannt und per 1-Klick installiert werden können.
-
-<details>
-<summary>Ältere Releases (v1.21 – v4.89)</summary>
 
 * **v4.89:**
   * **Fix — H3 Scene Manager: Audio-Latent-Längenkonflikt behoben (`modules/video_maker.py`):** Richtet `slice_dur` in `_h3sc_render_draft_worker()` bei Szenen ohne Continuation auf das MiniMax-H3-`17k + 5`-Raster aus (`audio_cursor_sec` läuft weiter um `duration` mit) und polstert Slices in `_slice_audio_segment()` per `-af apad=whole_dur=...` exakt auf Länge auf. Behebt den Fehler `previous_av_latent audio temporal length must be 603 for 362 frames, got 600` in `MiniMaxH3GuidedContinuationWindow` bei Szenendauern ungleich `8 s` (z. B. `5 s`, `10 s`, `15 s`) mit Master-Audio.

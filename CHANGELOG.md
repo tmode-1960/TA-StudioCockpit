@@ -2,6 +2,11 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.96] – 2026-12-28
+### Fix — Exact 40 Hz Audio Slice Rounding for H3 Scene Continuation
+- **Audio Slice Precision (`modules/video_maker.py`):**
+  - Updated `slice_dur` in `_h3sc_render_draft_worker()` to `round(_h3_fr * 40 / fps) / 40.0` (instead of `_h3_fr / fps`). This fixes the remaining 1-step off-by-one error where `VAEEncodeAudio` floored `.667` durations (e.g., `13 s` → `328 fr` → `546.667` → `got 546` instead of `547`) while keeping `.000` and `.333` durations exact (e.g., `15 s` → `603 / 40 = 15.075 s`, `8 s` → `320 / 40 = 8.000 s`).
+
 ## [v4.95] – 2026-12-28
 ### Hotfix — Restore RefPacks List with `extra_model_paths.yaml` & Localize `Stitch Drafts`
 - **RefPacks Listing Hotfix (`modules/video_comfy.py`):**
