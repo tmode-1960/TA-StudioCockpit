@@ -3174,10 +3174,17 @@ class ComfyClient:
                         disk_bundles.append(rel_b)
                     else:
                         disk_packs.append(rel)
-            if not packs:
-                packs = sorted(set(disk_packs))
-            if not bundles:
-                bundles = sorted(set(disk_bundles))
+            disk_packs_set = set(disk_packs)
+            disk_bundles_set = set(disk_bundles)
+            # Filter out stale ComfyUI /object_info entries for deleted files on disk.
+            if packs:
+                packs = sorted(p for p in packs if p.replace("\\", "/") in disk_packs_set)
+            else:
+                packs = sorted(disk_packs_set)
+            if bundles:
+                bundles = sorted(b for b in bundles if b.replace("\\", "/") in disk_bundles_set)
+            else:
+                bundles = sorted(disk_bundles_set)
 
         return {
             "installed": installed,

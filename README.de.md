@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v4.92 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.94 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -200,6 +200,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v4.94:**
+  * **Fix — H3 Scene Manager: Einzelszenen-Sperre, Speichern im `Project Folder` & RefPack-Bereinigung (`modules/video_maker.py`, `modules/video_comfy.py`, `web/video_module.js`):** Sperrt den kleinen Button **`Render Scene`** pro Szene, solange der H3 Scene Manager aktiv ist (wie `btnRenderAll`, mit Tooltip-Hinweis auf **Pass 1 / Reroll**). Neuer Endpunkt `POST /api/video/project/save`: **Speichern** schreibt `.tav.json` direkt in den eingestellten **`Project Folder`** (Browser-Download nur noch als Fallback ohne Ordner). Gleicht `list_refpacks()` gegen tatsächlich existierende Dateien in `models/refpacks` ab, damit gelöschte RefPacks nicht als Geister-Einträge aus ComfyUIs Cache stehen bleiben.
+
 * **v4.92:**
   * **MusicMaker — Globaler Fortschrittsbalken & `✕`-Abbrechen-Button im VideoMaker-Stil (`web/music/index.html`, `web/music/style.css`, `web/music/app.js`):** Ergänzt `#mmGlobalJobBar` direkt unter der MusicMaker-Tab-Leiste, damit laufende Jobs auch in **AI Cover** und allen anderen Tabs sichtbar bleiben (`#btnRunCover` wird währenddessen deaktiviert). Ersetzt den breiten roten `Cancel`-Button darunter durch den kompakten `.vm-btn-cancel-gen`-Button (`✕`) im VideoMaker-Stil direkt rechts neben dem Fortschrittsbalken.
 
@@ -212,11 +215,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v4.89:**
   * **Fix — H3 Scene Manager: Audio-Latent-Längenkonflikt behoben (`modules/video_maker.py`):** Richtet `slice_dur` in `_h3sc_render_draft_worker()` bei Szenen ohne Continuation auf das MiniMax-H3-`17k + 5`-Raster aus (`audio_cursor_sec` läuft weiter um `duration` mit) und polstert Slices in `_slice_audio_segment()` per `-af apad=whole_dur=...` exakt auf Länge auf. Behebt den Fehler `previous_av_latent audio temporal length must be 603 for 362 frames, got 600` in `MiniMaxH3GuidedContinuationWindow` bei Szenendauern ungleich `8 s` (z. B. `5 s`, `10 s`, `15 s`) mit Master-Audio.
 
+<details>
+<summary>Ältere Releases (v1.21 – v4.88)</summary>
+
 * **v4.88:**
   * **Fix — Seitenleisten-Status für `PDD Acc` & Temporal De-Smear immer aktualisieren (`web/video_module.js`):** Ruft `refreshObvpmStatus()` nun beim Start, bei Sprachwechsel sowie beim Wechsel von ComfyUI auf online in `pollStatus()` immer auf (statt nur bei aktivierter OBVPM-Checkbox). Behebt, dass `Turbo (8 Steps — PDD Acc)` in der Seitenleiste unter dem standardmäßig aktiven H3 Scene Manager fälschlich auf `disabled` / „Node fehlt“ stehen blieb. OBVPM-spezifische Hinweise (`restartBanner` und `conflictBox`) bleiben auf `chkObvpmEnabled` begrenzt.
-
-<details>
-<summary>Ältere Releases (v1.21 – v4.87)</summary>
 
 * **v4.87:**
   * **Fix — H3 Scene Manager: Master-Audio-Validierung & sichtbare UI-Warnungen (`modules/video_maker.py`, `web/video_module.js`):** `_h3sc_validate_master_audio()` prüft in den H3-Scene-Manager-Endpoints `render_draft`, `reroll_scene` und `finalize` nun vor dem Start, ob die gesetzte Master-Audio-Datei existiert und FFmpeg verfügbar ist (HTTP `400` mit klarer Meldung statt leisem Render ohne Ton). Über `active_job["warning"]` / `_h3sc_record_audio_warning()` werden Audio-Slicing- und Muxing-Fehler in `_pollH3SceneChainJob()` sichtbar als Warnung + Toast angezeigt; ein `error`-Listener auf `#vm_obvpmMasterAudioPreview` warnt zudem sofort, falls eine Master-Audio-Datei nicht geladen werden kann (`0:00 / 0:00`).

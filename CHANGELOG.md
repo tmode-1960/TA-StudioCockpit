@@ -2,6 +2,15 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.94] – 2026-12-28
+### Fix — H3 Scene Manager Single-Scene Guard, Project Folder Save & RefPack Ghost Cleanup
+- **Disable Single-Scene Render Button in H3 Scene Manager (`web/video_module.js`):**
+  - Disabled per-scene `#vm_btnRenderScene_<idx>` buttons whenever H3 Scene Manager is active (matching `#vm_btnRenderAll`), with a tooltip directing users to **Pass 1 / Reroll** inside the H3 Scene Manager so classic Storyboard rendering cannot bypass Master Audio slicing or RefPacks.
+- **Save `.tav.json` Directly into `Project Folder` (`modules/video_maker.py`, `web/video_module.js`):**
+  - Added `POST /api/video/project/save` and updated `saveProjectFile()` so clicking **Save** writes `<safeTitle>_<date>.tav.json` directly into the configured `Project Folder` (showing the saved path in the toast), falling back to a browser download only when no `Project Folder` is set.
+- **Filter Stale RefPack Entries After Deletion (`modules/video_comfy.py`):**
+  - Filtered ComfyUI `/api/object_info/BExplainsLoadRefPack` and `BExplainsLoadRefPacksReferences` listings against files that actually exist in `models/refpacks`, preventing deleted `.safetensors` packs from lingering as ghost entries.
+
 ## [v4.92] – 2026-12-27
 ### MusicMaker — Global Progress Bar & VideoMaker-Style Inline `✕` Cancel Button
 - **Cross-Tab Job Progress Bar (`web/music/index.html`, `web/music/style.css`, `web/music/app.js`):**

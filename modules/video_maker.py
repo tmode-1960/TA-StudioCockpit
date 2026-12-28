@@ -1391,6 +1391,30 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
         _send_json(handler, {"ok": ok, "filename": res if ok else None, "error": None if ok else res}, status=200 if ok else 400)
         return True
 
+    elif path == "/api/video/project/save":
+        project_dir = str(body.get("project_dir") or "").strip()
+        raw_name = os.path.basename(str(body.get("filename") or "").strip())
+        project_data = body.get("project_data")
+        if not project_dir:
+            _send_json(handler, {"ok": False, "error": "Kein Project Folder angegeben."}, status=400)
+            return True
+        if not isinstance(project_data, dict):
+            _send_json(handler, {"ok": False, "error": "Ungültige Projektdaten."}, status=400)
+            return True
+        safe_name = re.sub(r"[^a-zA-Z0-9_\-\.\u00C0-\u017F]+", "_", raw_name).strip("._") or "video_project.tav.json"
+        if not safe_name.lower().endswith(".tav.json"):
+            safe_name = safe_name + ".tav.json"
+        try:
+            abs_dir = os.path.abspath(project_dir)
+            os.makedirs(abs_dir, exist_ok=True)
+            dest_path = os.path.join(abs_dir, safe_name)
+            with open(dest_path, "w", encoding="utf-8") as f:
+                json.dump(project_data, f, indent=2, ensure_ascii=False)
+            _send_json(handler, {"ok": True, "path": dest_path, "filename": safe_name})
+        except Exception as ex:
+            _send_json(handler, {"ok": False, "error": f"Projekt konnte nicht gespeichert werden: {ex}"}, status=500)
+        return True
+
     elif path == "/api/video/stitch":
         clips = body.get("clips", [])
         raw_out = os.path.basename(str(body.get("output_name") or "").strip())
@@ -2934,6 +2958,25 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
             _send_json(handler, {"ok": False, "error": str(sel_res)}, status=404)
             return True
         _send_json(handler, {"ok": True, "project": project_id, "scene_index": scene_index, "active_take": take_id, "meta": sel_res})
+        return True
+
+    elif path == "/api/video/h3_scenes/rebuild_draft_chain":
+        project_id = _sanitize_h3sc_id(body.get("project") or "default")
+        master_audio = str(body.get("master_audio") or "").strip()
+        master_audio_start = float(body.get("master_audio_start", 0.0) or 0.0)
+        out_path = _h3sc_rebuild_draft_chain(project_id, master_audio=master_audio, master_audio_start=master_audio_start)
+        if not out_path or not os.path.isfile(out_path):
+            _send_json(handler, {"ok": False, "error": "Mindestens 2 getrimmte Draft-Clips erforderlich."}, status=400)
+            return True
+        name = os.path.basename(out_path)
+        mt = int(os.path.getmtime(out_path))
+        paths = _h3sc_paths(project_id, create=False)
+        url = (
+            f"/api/video/h3_scenes/file?project={urllib.parse.quote(project_id)}&kind=draft&name={urllib.parse.quote(name)}&v={mt}"
+            if bool(paths.get("custom"))
+            else f"/api/video/output/{urllib.parse.quote(name)}?v={mt}"
+        )
+        _send_json(handler, {"ok": True, "project": project_id, "output_file": name, "draft_chain_url": url})
         return True
 
     elif path == "/api/video/h3_scenes/delete_take":

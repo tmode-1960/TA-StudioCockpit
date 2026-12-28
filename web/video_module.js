@@ -1288,6 +1288,17 @@ function syncRenderAllButtonState() {
     textEl.textContent = t("renderAll") || "";
     btn.title = "";
   }
+  document.querySelectorAll('[id^="vm_btnRenderScene_"], [id^="btnRenderScene_"]').forEach((scBtn) => {
+    if (h3Active) {
+      scBtn.disabled = true;
+      scBtn.title = en
+        ? "H3 Scene Manager is active — render via Pass 1 / Reroll inside the H3 Scene Manager."
+        : "H3 Scene Manager ist aktiv — bitte über Pass 1 / Reroll im H3 Scene Manager rendern.";
+    } else {
+      scBtn.disabled = false;
+      scBtn.title = "";
+    }
+  });
 }
 
 function beginVmButtonProgress({ btnId, fillId, textId, cancelId, labelKey, initialStage = "" }) {
@@ -2482,7 +2493,7 @@ function restoreUiState(customUi = null) {
 }
 
 // --- Project File Save & Load ---
-function saveProjectFile() {
+async function saveProjectFile() {
   try {
     const projectData = {
       app: "tA-VideoMaker",
@@ -2497,6 +2508,39 @@ function saveProjectFile() {
     const safeTitle = title.replace(/[^a-zA-Z0-9_\-\u00C0-\u017F]+/g, "_").substring(0, 50);
     const dateStr = new Date().toISOString().slice(0, 10);
     const filename = `${safeTitle}_${dateStr}.tav.json`;
+    const projectDir = (vmGetEl("h3ScProjectDir")?.value || "").trim();
+
+    if (projectDir) {
+      try {
+        const resp = await fetch("/api/video/project/save", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            project_dir: projectDir,
+            filename,
+            project_data: projectData,
+          }),
+        });
+        const data = await resp.json();
+        if (resp.ok && data && data.ok) {
+          showToast(
+            currentLang === "en"
+              ? `Project saved to: ${data.path}`
+              : `Projekt gespeichert unter: ${data.path}`,
+            "success",
+            5500
+          );
+          return;
+        }
+        showToast(
+          (currentLang === "en" ? "Save to Project Folder failed (using browser download): " : "Speichern im Project Folder fehlgeschlagen (nutze Browser-Download): ") + (data?.error || ""),
+          "warning",
+          5500
+        );
+      } catch (_saveErr) {
+        // Fall through to browser download fallback.
+      }
+    }
 
     const blob = new Blob([JSON.stringify(projectData, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
@@ -3604,7 +3648,7 @@ function renderScenes(skipSave = false) {
           <span id="sceneGrossHint_${idx}" class="scene-gross-hint" style="font-size:10.5px; color:var(--accent2); white-space:nowrap; display:${(idx > 0 && isObvpmNetDurationsActive()) ? "inline" : "none"};" title="${currentLang === "en" ? "Gross clip duration including OBVPM overlap" : "Brutto-Clipdauer inkl. OBVPM-Overlap"}">${idx > 0 ? formatSceneGrossHint(sc.duration) : ""}</span>
           ${sc.video_url ? `<button class="secondary scene-standalone-clip-ui" id="btnRetakeScene_${idx}" style="padding:4px 8px; font-size:11px; display:${isObvpmUi ? "none" : "inline-flex"};" onclick="retakeSingleScene(${idx})" title="Segment mit neuem Seed neu rendern">🔄 Retake</button>` : ""}
           ${idx > 0 ? `<button class="secondary btn-obvpm-from-here" id="btnFromHere_${idx}" style="padding:4px 8px; font-size:11px; display:${vmGetEl("obvpmEnabled")?.checked ? "inline-flex" : "none"};" onclick="resumeObvpmFromScene(${idx})" title="${currentLang === "en" ? `Re-render OBVPM chain from scene ${idx + 1} onward (scenes 1–${idx} stay intact)` : `OBVPM-Kette ab Szene ${idx + 1} neu rendern (Szenen 1–${idx} bleiben erhalten)`}">${currentLang === "en" ? "🔁 From here" : "🔁 Ab hier"}</button>` : ""}
-          <button class="primary" id="btnRenderScene_${idx}" style="padding:4px 10px; font-size:11px;" onclick="renderSingleScene(${idx})">${sc.status === 'rendering' ? '⏳ Rendering...' : t("renderScene")}</button>
+          <button class="primary" id="btnRenderScene_${idx}" style="padding:4px 10px; font-size:11px;" ${isH3SceneManagerActive() ? `disabled title="${currentLang === "en" ? "H3 Scene Manager is active — render via Pass 1 / Reroll inside the H3 Scene Manager." : "H3 Scene Manager ist aktiv — bitte über Pass 1 / Reroll im H3 Scene Manager rendern."}"` : ""} onclick="renderSingleScene(${idx})">${sc.status === 'rendering' ? '⏳ Rendering...' : t("renderScene")}</button>
         </div>
       </div>
     `;
@@ -10991,9 +11035,47 @@ async function renderMorphClip() {
   }
   setTimeout(_initH3Sc, 1200);
 
+  async function rebuildH3SceneDraftChain() {
+    const project = (vmGetEl("h3ScProject")?.value || vmGetEl("h3ScProjectSelect")?.value || "").trim();
+    if (!project) {
+      showToast(currentLang === "en" ? "Please select or enter a chain project." : "Bitte zuerst ein Chain-Projekt auswählen oder eingeben.", "warn", 4000);
+      return;
+    }
+    const btn = vmGetEl("btnH3ScRebuildDraft");
+    if (btn) btn.disabled = true;
+    try {
+      const res = await fetch("/api/video/h3_scenes/rebuild_draft_chain", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          project,
+          master_audio: state.obvpmAudio?.file || "",
+          master_audio_start: parseFloat(vmGetEl("obvpmAudioStartInput")?.value || "0") || 0,
+        }),
+      });
+      const data = await res.json();
+      if (!data.ok) {
+        showToast(data.error || "Draft-Kette konnte nicht gebaut werden.", "error", 5000);
+        return;
+      }
+      showToast(
+        currentLang === "en" ? "Draft chain rebuilt from active takes." : "Draft-Kette aus den aktiven Takes neu gebaut.",
+        "success",
+        4000
+      );
+      if (typeof refreshH3SceneChainPanel === "function") await refreshH3SceneChainPanel(true);
+      if (data.draft_chain_url) playClip(data.draft_chain_url, false);
+    } catch (err) {
+      showToast(String(err), "error", 5000);
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
   // Expose inline HTML onclick/onchange handlers from IIFE scope to window
   Object.assign(window, {
     onH3ScEnabledChange,
+    rebuildH3SceneDraftChain,
     syncRenderAllButtonState,
     deleteScene,
     clearSceneVideo,
