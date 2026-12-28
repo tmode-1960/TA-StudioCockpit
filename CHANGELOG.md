@@ -2,6 +2,13 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.97] – 2026-12-28
+### Fix — Player Tab Upscale & Retake for H3 Scene Manager Custom Project Folders
+- **Resolve `/api/video/h3_scenes/file?...` URLs (`modules/video_maker.py`, `web/video_module.js`):**
+  - Added `_resolve_video_url_to_path()` supporting `/api/video/h3_scenes/file?project=...&kind=...&name=...`, `/api/video/output/*` (including subdirectories and ComfyUI's output folder), and full URLs with origin, with `os.path.commonpath` traversal protection.
+  - Wired `_resolve_video_url_to_path()` into `/api/video/upscale`, `/api/video/retake`, and continuity prompt extraction.
+  - Updated `btnRunPostUpscale` and `btnRunRetakeStitch` in `web/video_module.js` to preserve the query string for `/api/video/h3_scenes/file?...` URLs instead of stripping it with `.split("?")[0]`, fixing *"Source video not found."* / *"Quellvideo wurde nicht gefunden."* when opening an H3 **Full Video** or scene in the **Player** tab from a custom project folder.
+
 ## [v4.96] – 2026-12-28
 ### Fix — Exact 40 Hz Audio Slice Rounding for H3 Scene Continuation
 - **Audio Slice Precision (`modules/video_maker.py`):**

@@ -734,6 +734,65 @@ def _download_worker(missing_models: List[dict], target_dir: str, comfy_base_dir
 
 
 
+def _resolve_video_url_to_path(video_url: str) -> Optional[str]:
+    """Resolve a /api/video/output/*, /api/video/h3_scenes/file?*, or local file reference to an existing file path."""
+    raw = str(video_url or "").strip()
+    if not raw:
+        return None
+
+    parsed_url = urllib.parse.urlparse(raw)
+    url_path = parsed_url.path or raw
+
+    if url_path == "/api/video/h3_scenes/file":
+        qs = urllib.parse.parse_qs(parsed_url.query or "")
+        project_id = (qs.get("project") or ["default"])[0]
+        kind = (qs.get("kind") or ["draft"])[0].strip().lower()
+        name = os.path.basename(urllib.parse.unquote((qs.get("name") or [""])[0]))
+        if not name or kind not in ("draft", "final"):
+            return None
+        paths = _h3sc_paths(project_id, create=False)
+        base_dir = paths["drafts"] if kind == "draft" else paths["finals"]
+        base_abs = os.path.abspath(base_dir)
+        target_abs = os.path.abspath(os.path.join(base_abs, name))
+        try:
+            if os.path.commonpath([base_abs, target_abs]) == base_abs and os.path.isfile(target_abs):
+                return target_abs
+        except ValueError:
+            return None
+        return None
+
+    if url_path.startswith("/api/video/output/"):
+        rel = urllib.parse.unquote(url_path[len("/api/video/output/"):].lstrip("/\\"))
+        candidate_dirs = [get_output_dir(), DEFAULT_OUTPUT_DIR]
+        try:
+            c_out = _get_comfy().get_comfy_output_dir()
+            if c_out and c_out not in candidate_dirs:
+                candidate_dirs.append(c_out)
+        except Exception:
+            pass
+        for d in candidate_dirs:
+            abs_base = os.path.abspath(d)
+            for sub in (rel, os.path.basename(rel)):
+                if not sub:
+                    continue
+                cand = os.path.abspath(os.path.join(abs_base, sub))
+                try:
+                    if os.path.commonpath([cand, abs_base]) == abs_base and os.path.isfile(cand):
+                        return cand
+                except ValueError:
+                    continue
+        return None
+
+    if os.path.isfile(raw):
+        return os.path.abspath(raw)
+
+    if not url_path.startswith("/api/"):
+        cand = os.path.abspath(os.path.join(get_output_dir(), os.path.basename(url_path)))
+        if os.path.isfile(cand):
+            return cand
+    return None
+
+
 def handle_get(handler, path: str, parsed) -> bool:
     if not path.startswith("/api/video/"):
         return False
@@ -1500,14 +1559,7 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
             return True
 
         video_url = (body.get("video_url") or "").strip()
-        base_video_path = None
-        if video_url.startswith("/api/video/output/"):
-            rel = urllib.parse.unquote(video_url[len("/api/video/output/"):].lstrip("/\\"))
-            cand = os.path.join(get_output_dir(), os.path.basename(rel))
-            if os.path.isfile(cand):
-                base_video_path = cand
-        elif video_url and os.path.isfile(video_url):
-            base_video_path = video_url
+        base_video_path = _resolve_video_url_to_path(video_url)
 
         if not base_video_path:
             _send_json(handler, {"ok": False, "error": "Basis-Video nicht gefunden."}, status=400)
@@ -2477,20 +2529,7 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
         batch_size = int(body.get("batch_size", 5))
 
         # Resolve source video path
-        src_path = None
-        if video_url.startswith("/api/video/output/"):
-            rel = urllib.parse.unquote(video_url[len("/api/video/output/"):].lstrip("/\\"))
-            for d in [get_output_dir(), DEFAULT_OUTPUT_DIR]:
-                cand = os.path.abspath(os.path.join(d, os.path.basename(rel)))
-                if os.path.isfile(cand):
-                    src_path = cand
-                    break
-        elif video_url and os.path.isfile(video_url):
-            src_path = os.path.abspath(video_url)
-        elif video_url:
-            cand = os.path.abspath(os.path.join(get_output_dir(), os.path.basename(video_url)))
-            if os.path.isfile(cand):
-                src_path = cand
+        src_path = _resolve_video_url_to_path(video_url)
 
         if not src_path or not os.path.isfile(src_path):
             _send_json(handler, {"ok": False, "error": "Quellvideo wurde nicht gefunden."}, status=404)
@@ -3398,12 +3437,7 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
             if img_ref:
                 frame_path = resolve_image_file(img_ref) or ""
             elif video_ref:
-                video_path = ""
-                if video_ref.startswith("/api/video/output/"):
-                    fname = os.path.basename(urllib.parse.unquote(video_ref.replace("/api/video/output/", "")))
-                    video_path = os.path.join(get_output_dir(), fname)
-                elif os.path.isfile(video_ref):
-                    video_path = video_ref
+                video_path = _resolve_video_url_to_path(video_ref) or ""
                 if not video_path or not os.path.isfile(video_path):
                     _send_json(handler, {"ok": False, "error": "Quellvideo nicht gefunden."}, status=400)
                     return True

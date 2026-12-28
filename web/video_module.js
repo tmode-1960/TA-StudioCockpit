@@ -6286,11 +6286,15 @@ function initEventListeners() {
       }, 1000);
 
       try {
+        const rawVideoUrl = src.replace(window.location.origin, "");
+        const videoUrlForApi = rawVideoUrl.includes("/api/video/h3_scenes/file?")
+          ? rawVideoUrl
+          : rawVideoUrl.split("?")[0];
         const res = await fetch("/api/video/upscale", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            video_url: src.replace(window.location.origin, "").split("?")[0],
+            video_url: videoUrlForApi,
             upscale_engine: upscaleEngine,
             upscale_target: upscaleTarget,
           }),
@@ -6374,11 +6378,15 @@ function initEventListeners() {
         statusEl.textContent = currentLang === "de" ? "⏳ Retake Stitch läuft..." : "⏳ Running Retake Stitch...";
       }
       try {
+        const rawVideoUrl = src.replace(window.location.origin, "");
+        const videoUrlForApi = rawVideoUrl.includes("/api/video/h3_scenes/file?")
+          ? rawVideoUrl
+          : rawVideoUrl.split("?")[0];
         const res = await fetch("/api/video/retake", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            video_url: src.replace(window.location.origin, "").split("?")[0],
+            video_url: videoUrlForApi,
             start_sec: startSec,
             end_sec: endSec,
             prompt,

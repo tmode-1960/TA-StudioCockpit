@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v4.96 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v4.97 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -200,6 +200,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v4.97:**
+  * **Fix — Player Tab Upscale & Retake for H3 Scene Manager Custom Project Folders (`modules/video_maker.py`, `web/video_module.js`):** Added `_resolve_video_url_to_path()` to resolve `/api/video/h3_scenes/file?project=...&kind=...&name=...` (with path-traversal protection) alongside `/api/video/output/*` and full URLs in `/api/video/upscale`, `/api/video/retake`, and continuity prompt extraction. Preserved the query string for `/api/video/h3_scenes/file?...` in `btnRunPostUpscale` and `btnRunRetakeStitch` instead of stripping it with `.split("?")[0]`, fixing *"Source video not found."* when upscaling H3 **Full Video** / scenes from the **Player** tab.
+
 * **v4.96:**
   * **Fix — Exact 40 Hz Audio Slice Rounding for H3 Scene Continuation (`modules/video_maker.py`):** Changed `slice_dur` in `_h3sc_render_draft_worker()` to `round(_h3_fr * 40 / fps) / 40.0`, fixing the 1-step off-by-one error on `.667` durations (e.g. `13 s` → `328 fr` → `got 546` instead of `547`) caused by `VAEEncodeAudio` flooring while keeping `.000` and `.333` durations exact.
 
@@ -212,11 +215,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v4.92:**
   * **MusicMaker — Global Progress Bar & VideoMaker-Style Inline `✕` Cancel Button (`web/music/index.html`, `web/music/style.css`, `web/music/app.js`):** Added `#mmGlobalJobBar` below the MusicMaker tab bar so active jobs remain visible on **AI Cover** and all other tabs (and disables `#btnRunCover` while running). Replaced the full-width red `Cancel` button below the bar with the compact VideoMaker-style `.vm-btn-cancel-gen` (`✕`) button placed directly beside the progress bar.
 
+<details>
+<summary>Older releases (v1.21 – v4.91)</summary>
+
 * **v4.91:**
   * **MusicMaker — Quality Presets for MiniMax Music 3 & ACE Flash (`modules/music_maker/music_service.py`, `web/music/app.js`):** Wired `PLENIO_QUALITY_PRESETS` into `_build_plenio_v2_song_fields()` so MiniMax Music 3 honors `lyrics_fidelity` (best of 2/3 takes on `high`/`ultra`) and `finish.hq_mastering` (UniverSR on `ultra`). Added `ACE_FLASH_QUALITY_PRESETS` in `_build_ace_flash_prompt()` to control `KSampler.steps` and `loop_depth` (`draft`: 12/1+1, `standard`: 20/3+2, `high`: 32/4+3, `ultra`: 48/5+4). Re-enabled `#qualityPresetField` for all Song Engines with dynamic engine-specific tooltips.
-
-<details>
-<summary>Older releases (v1.21 – v4.90)</summary>
 
 * **v4.90:**
   * **Models Manager — Add BExplains RefPacks to Models → Nodes (`server.py`):** Registered `ComfyUI-RefPacks` (`BExplainsLoadRefPack`) and `ComfyUI-MiniMax-H3-RefPacks` (`BExplainsRefPackToH3`) in `OPTIONAL_NODE_PACKS` for 1-click detection and installation directly under **Models → Nodes**.
