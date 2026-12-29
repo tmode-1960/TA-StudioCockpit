@@ -8392,10 +8392,12 @@ def _h3sc_finalize_worker(
                 turbo_mode=str(meta.get("turbo_mode") or ""),
                 extra_lora=str(meta.get("extra_lora") or "") or None,
                 extra_lora_strength=float(meta.get("extra_lora_strength") if meta.get("extra_lora_strength") is not None else 0.85),
-                refpacks=__import__("modules.video_comfy", fromlist=["filter_refpacks_for_prompt"]).filter_refpacks_for_prompt(
-                    refpacks if refpacks else (meta.get("refpacks") or []),
-                    str(meta.get("prompt") or ""),
-                ) or None,
+                refpacks=None if (dp_cfg_sc and float(denoise) <= 0.35) else (
+                    __import__("modules.video_comfy", fromlist=["filter_refpacks_for_prompt"]).filter_refpacks_for_prompt(
+                        refpacks if refpacks else (meta.get("refpacks") or []),
+                        str(meta.get("prompt") or ""),
+                    ) or None
+                ),
                 plato_key=plato_key or str(meta.get("plato_key") or ""),
                 image_mode=str(meta.get("image_mode") or "first_frame"),
                 crf=crf,
