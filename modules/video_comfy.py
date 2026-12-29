@@ -7894,6 +7894,306 @@ class ComfyClient:
         self.download_file(filename=fname, subfolder=sub, folder_type=ftype, dest_path=dest_path)
         return os.path.isfile(dest_path) and os.path.getsize(dest_path) > 0
 
+    # =========================================================================
+    # D-Premium Profiles (MiniMax H3 Ref2VA Two-Pass, optional & non-breaking)
+    # =========================================================================
+    H3_D_PREMIUM_PROFILES: Dict[str, dict] = {
+        "d_premium": {
+            "label": "D Premium (8+3)",
+            "pass1_steps": 8,
+            "pass1_denoise": 1.0,
+            "pass1_turbo_strength": 1.0,
+            "pass2_steps": 3,
+            "pass2_denoise": 0.20,
+            "pass2_refiner_strength": 0.70,
+            "ref_image_size": "max",
+            "crf": 15,
+            "upscale_scale": 2.0,
+            "upscaler_precision": "bf16",
+            "pass1_lora_preferred": "minimax_h3_ref2v_turbo_8step_v1.0_768p_comfyui_bf16.safetensors",
+            "pass2_lora_preferred": "minimax_h3_open_regenerate_2k_refiner_rank_16_bf16.safetensors",
+            "upscaler_model_preferred": "minimax_h3_latent_upscaler_3d_bf16.safetensors",
+            "chunking_min_seconds": 5.0,
+            "window_positions": 22,
+            "window_stride": 10,
+            "open_edge_positions": 5,
+            "tail_trim_seconds": 0.7,
+            "audio_ticks_per_sec": 40,
+        },
+        "d_premium_plus": {
+            "label": "D Premium Plus (8+4)",
+            "pass1_steps": 8,
+            "pass1_denoise": 1.0,
+            "pass1_turbo_strength": 1.0,
+            "pass2_steps": 4,
+            "pass2_denoise": 0.25,
+            "pass2_refiner_strength": 0.70,
+            "ref_image_size": "max",
+            "crf": 15,
+            "upscale_scale": 2.0,
+            "upscaler_precision": "bf16",
+            "pass1_lora_preferred": "minimax_h3_ref2v_turbo_8step_v1.0_768p_comfyui_bf16.safetensors",
+            "pass2_lora_preferred": "minimax_h3_open_regenerate_2k_refiner_rank_16_bf16.safetensors",
+            "upscaler_model_preferred": "minimax_h3_latent_upscaler_3d_bf16.safetensors",
+            "chunking_min_seconds": 5.0,
+            "window_positions": 22,
+            "window_stride": 10,
+            "open_edge_positions": 5,
+            "tail_trim_seconds": 0.7,
+            "audio_ticks_per_sec": 40,
+        },
+        "d_premium_detail": {
+            "label": "D Premium Detail (8+5)",
+            "pass1_steps": 8,
+            "pass1_denoise": 1.0,
+            "pass1_turbo_strength": 1.0,
+            "pass2_steps": 5,
+            "pass2_denoise": 0.30,
+            "pass2_refiner_strength": 0.85,
+            "ref_image_size": "max",
+            "crf": 15,
+            "upscale_scale": 2.0,
+            "upscaler_precision": "bf16",
+            "pass1_lora_preferred": "minimax_h3_ref2v_turbo_8step_v1.0_768p_comfyui_bf16.safetensors",
+            "pass2_lora_preferred": "minimax_h3_open_regenerate_2k_refiner_rank_16_bf16.safetensors",
+            "upscaler_model_preferred": "minimax_h3_latent_upscaler_3d_bf16.safetensors",
+            "chunking_min_seconds": 5.0,
+            "window_positions": 22,
+            "window_stride": 10,
+            "open_edge_positions": 5,
+            "tail_trim_seconds": 0.7,
+            "audio_ticks_per_sec": 40,
+        },
+    }
+
+    @classmethod
+    def normalize_h3_d_premium_profile(cls, profile: str) -> str:
+        raw = str(profile or "").strip().lower().replace("-", "_").replace(" ", "_")
+        if raw in ("", "standard", "default", "none", "off"):
+            return ""
+        aliases = {
+            "dpremium": "d_premium",
+            "d_premium_standard": "d_premium",
+            "dpremium_plus": "d_premium_plus",
+            "dpremiumplus": "d_premium_plus",
+            "dpremium_detail": "d_premium_detail",
+            "dpremiumdetail": "d_premium_detail",
+        }
+        key = aliases.get(raw, raw)
+        return key if key in cls.H3_D_PREMIUM_PROFILES else ""
+
+    @classmethod
+    def get_h3_d_premium_profile(cls, profile: str) -> Optional[dict]:
+        key = cls.normalize_h3_d_premium_profile(profile)
+        return dict(cls.H3_D_PREMIUM_PROFILES[key]) if key else None
+
+    @staticmethod
+    def compute_h3_d_premium_pass1_dims(target_w: int, target_h: int) -> Tuple[int, int]:
+        """Divide each target edge by 2 and round UP to a multiple of 32 (e.g. 1920x1088 -> 960x544)."""
+        def _round_up_32(val: int) -> int:
+            half = max(64, int(math.ceil(max(1, int(val)) / 2.0)))
+            return ((half + 31) // 32) * 32
+        return _round_up_32(target_w), _round_up_32(target_h)
+
+    @staticmethod
+    def compute_h3_temporal_window_plan(
+        duration: float,
+        fps: int = 24,
+        min_seconds: float = 5.0,
+        window_positions: int = 22,
+        stride: int = 10,
+        open_edge: int = 5,
+        base_seed: int = 30121926,
+        audio_ticks_per_sec: int = 40,
+    ) -> dict:
+        """Compute exact H3 17k+5 temporal grid and Pass-2 sliding window plan.
+
+        For 8.0s @ 24fps: n=192, N=192, total_positions=57 -> 5 windows:
+        [0..22], [10..32], [20..42], [30..52], [40..57].
+        """
+        safe_fps = max(1, int(fps or 24))
+        safe_dur = max(0.25, float(duration or 4.0))
+        n = max(5, int(round(safe_dur * safe_fps)))
+        grid_n = n + ((5 - (n % 17)) % 17)
+        total_positions = 5 * ((grid_n - 5) // 17) + 2
+        grid_seconds = grid_n / float(safe_fps)
+        total_audio_ticks = int(round(grid_seconds * audio_ticks_per_sec))
+
+        def _pos_to_audio_tick(pos: int) -> int:
+            if total_positions <= 0:
+                return 0
+            return int(round((pos / float(total_positions)) * total_audio_ticks))
+
+        if grid_seconds <= float(min_seconds):
+            return {
+                "requested_frames": n,
+                "grid_frames": grid_n,
+                "grid_seconds": round(grid_seconds, 4),
+                "total_positions": total_positions,
+                "total_audio_ticks": total_audio_ticks,
+                "chunked": False,
+                "windows": [
+                    {
+                        "index": 0,
+                        "start_pos": 0,
+                        "end_pos": total_positions,
+                        "length": total_positions,
+                        "locked_prefix": 0,
+                        "open_tail": 0,
+                        "audio_start_tick": 0,
+                        "audio_end_tick": total_audio_ticks,
+                        "seed": int(base_seed) % (2**64),
+                    }
+                ],
+            }
+
+        win_len = max(2, int(window_positions or 22))
+        step = max(1, int(stride or 10))
+        edge = max(0, int(open_edge or 5))
+        windows: List[dict] = []
+        start = 0
+        prev_end = 0
+        idx = 0
+        while start < total_positions:
+            end = min(total_positions, start + win_len)
+            is_last = end >= total_positions
+            locked_prefix = 0 if idx == 0 else max(0, prev_end - start - edge)
+            open_tail = 0 if is_last else edge
+            windows.append(
+                {
+                    "index": idx,
+                    "start_pos": start,
+                    "end_pos": end,
+                    "length": end - start,
+                    "locked_prefix": locked_prefix,
+                    "open_tail": open_tail,
+                    "audio_start_tick": _pos_to_audio_tick(start),
+                    "audio_end_tick": _pos_to_audio_tick(end),
+                    "seed": (int(base_seed) + start) % (2**64),
+                }
+            )
+            if is_last:
+                break
+            prev_end = end
+            start += step
+            idx += 1
+
+        return {
+            "requested_frames": n,
+            "grid_frames": grid_n,
+            "grid_seconds": round(grid_seconds, 4),
+            "total_positions": total_positions,
+            "total_audio_ticks": total_audio_ticks,
+            "chunked": len(windows) > 1,
+            "windows": windows,
+        }
+
+    def _list_available_comfy_loras(self) -> List[str]:
+        for node_name in ("LoraLoaderModelOnly", "LoraLoader"):
+            try:
+                info = self._request(f"/api/object_info/{node_name}", timeout=3)
+                node_info = info.get(node_name, {}) if isinstance(info, dict) else {}
+                spec = node_info.get("input", {}).get("required", {}).get("lora_name", [])
+                if isinstance(spec, list) and spec and isinstance(spec[0], list):
+                    return [str(x) for x in spec[0] if isinstance(x, str) and x]
+            except Exception:
+                continue
+        return []
+
+    def _resolve_h3_d_premium_lora(self, kind: str, preferred_name: str) -> Tuple[Optional[str], bool]:
+        """Resolve exact D-Premium LoRA for pass1 (turbo) or pass2 (refiner).
+
+        Returns (lora_path_or_none, is_exact_match).
+        """
+        available = self._list_available_comfy_loras()
+        if not available:
+            return None, False
+        pref_low = preferred_name.lower()
+        for entry in available:
+            norm = entry.replace("\\", "/").lower()
+            if norm.endswith("/" + pref_low) or norm == pref_low:
+                return entry, True
+        if kind == "pass1":
+            for needle in ("ref2v_turbo_8step", "ref2v_turbo_4step", "fl2v_turbo_8step"):
+                for entry in available:
+                    if needle in entry.lower():
+                        return entry, False
+        elif kind == "pass2":
+            for needle in ("open_regenerate_2k_refiner", "regenerate_2k_refiner", "2k_refiner"):
+                for entry in available:
+                    if needle in entry.lower():
+                        return entry, False
+        return None, False
+
+    def _append_basic_guider_sampler(
+        self,
+        wf: dict,
+        node_id: str,
+        model_ref: list,
+        pos_cond: list,
+        neg_cond: list,
+        latent_in: list,
+        seed: int,
+        steps: int,
+        denoise: float = 1.0,
+        sampler_name: str = "res_multistep",
+        scheduler: str = "simple",
+        prefix: str = "dp",
+    ) -> None:
+        """Attach BasicGuider + SamplerCustomAdvanced when available, else KSampler fallback."""
+        has_adv = all(
+            self.check_node_exists(n)
+            for n in ("RandomNoise", "BasicGuider", "KSamplerSelect", "BasicScheduler", "SamplerCustomAdvanced")
+        )
+        if has_adv:
+            wf[f"{prefix}_noise"] = {
+                "class_type": "RandomNoise",
+                "inputs": {"noise_seed": int(seed) % (2**64)},
+            }
+            wf[f"{prefix}_guider"] = {
+                "class_type": "BasicGuider",
+                "inputs": {"model": model_ref, "conditioning": pos_cond},
+            }
+            wf[f"{prefix}_sampler"] = {
+                "class_type": "KSamplerSelect",
+                "inputs": {"sampler_name": sampler_name},
+            }
+            wf[f"{prefix}_scheduler"] = {
+                "class_type": "BasicScheduler",
+                "inputs": {
+                    "model": model_ref,
+                    "scheduler": scheduler,
+                    "steps": int(steps),
+                    "denoise": float(denoise),
+                },
+            }
+            wf[node_id] = {
+                "class_type": "SamplerCustomAdvanced",
+                "inputs": {
+                    "noise": [f"{prefix}_noise", 0],
+                    "guider": [f"{prefix}_guider", 0],
+                    "sampler": [f"{prefix}_sampler", 0],
+                    "sigmas": [f"{prefix}_scheduler", 0],
+                    "latent_image": latent_in,
+                },
+            }
+        else:
+            wf[node_id] = {
+                "class_type": "KSampler",
+                "inputs": {
+                    "model": model_ref,
+                    "seed": int(seed) % (2**64),
+                    "steps": int(steps),
+                    "cfg": 1.0,
+                    "sampler_name": sampler_name,
+                    "scheduler": scheduler,
+                    "positive": pos_cond,
+                    "negative": neg_cond,
+                    "latent_image": latent_in,
+                    "denoise": float(denoise),
+                },
+            }
+
     def _build_h3_twopass_conditioning_graph(
         self,
         prompt: str,
@@ -7915,6 +8215,8 @@ class ComfyClient:
         denoise: float = 1.0,
         overlap_frames: int = 0,
         snap_h3_grid: bool = False,
+        profile: str = "",
+        pass_role: str = "",
     ) -> Tuple[dict, list, list, list, list, list, list, int, int]:
         """Builds shared MiniMax H3 loader + conditioning + sampler model nodes.
 
@@ -7983,36 +8285,81 @@ class ComfyClient:
             },
         }
 
+        dp_key = self.normalize_h3_d_premium_profile(profile)
+        dp_cfg = self.H3_D_PREMIUM_PROFILES[dp_key] if dp_key else None
         model_out: list = ["1", 0]
         clip_out: list = ["2", 0]
-        if use_turbo_lora:
-            wf["1_lora"] = {
-                "class_type": "LoraLoader",
-                "inputs": {
+        if dp_cfg:
+            eff_role = (pass_role or "pass1").strip().lower()
+            if eff_role == "pass2":
+                refiner_lora, is_exact = self._resolve_h3_d_premium_lora("pass2", dp_cfg["pass2_lora_preferred"])
+                if not refiner_lora:
+                    raise RuntimeError(
+                        f"D-Premium Pass 2 benötigt die Refiner-LoRA "
+                        f"'{dp_cfg['pass2_lora_preferred']}' in ComfyUI/models/loras/."
+                    )
+                if not is_exact:
+                    print(f"[VideoMaker] D-Premium Pass 2 nutzt kompatible Refiner-LoRA: {refiner_lora}")
+                lora_node_cls = "LoraLoaderModelOnly" if self.check_node_exists("LoraLoaderModelOnly") else "LoraLoader"
+                lora_inputs: dict = {
                     "model": model_out,
-                    "clip": clip_out,
-                    "lora_name": chosen_lora,
-                    "strength_model": 1.0,
-                    "strength_clip": 1.0,
-                },
-            }
-            model_out = ["1_lora", 0]
-            clip_out = ["1_lora", 1]
+                    "lora_name": refiner_lora,
+                    "strength_model": float(dp_cfg["pass2_refiner_strength"]),
+                }
+                if lora_node_cls == "LoraLoader":
+                    lora_inputs["clip"] = clip_out
+                    lora_inputs["strength_clip"] = 0.0
+                wf["1_dp_refiner"] = {"class_type": lora_node_cls, "inputs": lora_inputs}
+                model_out = ["1_dp_refiner", 0]
+                steps = int(dp_cfg["pass2_steps"])
+            else:
+                turbo_lora_dp, is_exact = self._resolve_h3_d_premium_lora("pass1", dp_cfg["pass1_lora_preferred"])
+                if not turbo_lora_dp and use_turbo_lora and chosen_lora:
+                    turbo_lora_dp = chosen_lora
+                if turbo_lora_dp:
+                    if not is_exact:
+                        print(f"[VideoMaker] D-Premium Pass 1 nutzt Fallback-Turbo-LoRA: {turbo_lora_dp}")
+                    lora_node_cls = "LoraLoaderModelOnly" if self.check_node_exists("LoraLoaderModelOnly") else "LoraLoader"
+                    lora_inputs = {
+                        "model": model_out,
+                        "lora_name": turbo_lora_dp,
+                        "strength_model": float(dp_cfg["pass1_turbo_strength"]),
+                    }
+                    if lora_node_cls == "LoraLoader":
+                        lora_inputs["clip"] = clip_out
+                        lora_inputs["strength_clip"] = 0.0
+                    wf["1_dp_turbo"] = {"class_type": lora_node_cls, "inputs": lora_inputs}
+                    model_out = ["1_dp_turbo", 0]
+                steps = int(dp_cfg["pass1_steps"])
+        else:
+            if use_turbo_lora:
+                wf["1_lora"] = {
+                    "class_type": "LoraLoader",
+                    "inputs": {
+                        "model": model_out,
+                        "clip": clip_out,
+                        "lora_name": chosen_lora,
+                        "strength_model": 1.0,
+                        "strength_clip": 1.0,
+                    },
+                }
+                model_out = ["1_lora", 0]
+                clip_out = ["1_lora", 1]
 
-        if extra_lora and extra_lora != "None":
-            strength = max(0.0, min(1.5, float(extra_lora_strength)))
-            wf["1_extra_lora"] = {
-                "class_type": "LoraLoader",
-                "inputs": {
-                    "model": model_out,
-                    "clip": clip_out,
-                    "lora_name": extra_lora,
-                    "strength_model": strength,
-                    "strength_clip": strength,
-                },
-            }
-            model_out = ["1_extra_lora", 0]
-            clip_out = ["1_extra_lora", 1]
+            if extra_lora and extra_lora != "None":
+                strength = max(0.0, min(1.5, float(extra_lora_strength)))
+                wf["1_extra_lora"] = {
+                    "class_type": "LoraLoader",
+                    "inputs": {
+                        "model": model_out,
+                        "clip": clip_out,
+                        "lora_name": extra_lora,
+                        "strength_model": strength,
+                        "strength_clip": strength,
+                    },
+                }
+                model_out = ["1_extra_lora", 0]
+                clip_out = ["1_extra_lora", 1]
 
         clip_out = self._inject_h3_plato_key_patch(wf, clip_out, plato_key=plato_key)
 
@@ -8047,7 +8394,7 @@ class ComfyClient:
                 "width": w,
                 "height": h,
                 "length": length,
-                "ref_image_size": "match",
+                "ref_image_size": dp_cfg["ref_image_size"] if dp_cfg else "match",
             }
             ref_idx = 0
             if has_ff_file:
@@ -8103,10 +8450,11 @@ class ComfyClient:
             pos_cond, neg_cond, lat_out, vae_out = ["7", 0], ["7", 0], ["7", 1], ["3", 0]
 
         sigma_node = None
-        if self.check_node_exists("MiniMaxH3SigmaShift"):
-            sigma_node = "MiniMaxH3SigmaShift"
-        elif self.check_node_exists("ModelSamplingMiniMaxH3"):
-            sigma_node = "ModelSamplingMiniMaxH3"
+        if not dp_cfg:
+            if self.check_node_exists("MiniMaxH3SigmaShift"):
+                sigma_node = "MiniMaxH3SigmaShift"
+            elif self.check_node_exists("ModelSamplingMiniMaxH3"):
+                sigma_node = "ModelSamplingMiniMaxH3"
 
         if sigma_node:
             wf["8"] = {
@@ -8121,9 +8469,10 @@ class ComfyClient:
         else:
             sampler_model = model_out
 
-        sampler_model = self._inject_h3_memory_patches(
-            wf, sampler_model, chunk_ffn=h3_chunk_ffn, fused_mod=h3_fused_mod
-        )
+        if not dp_cfg:
+            sampler_model = self._inject_h3_memory_patches(
+                wf, sampler_model, chunk_ffn=h3_chunk_ffn, fused_mod=h3_fused_mod
+            )
         return wf, sampler_model, pos_cond, neg_cond, lat_out, vae_out, ["4", 0], steps, length
 
     def build_h3_twopass_draft_workflow(
@@ -8148,9 +8497,12 @@ class ComfyClient:
         draft_id: str = "",
         preview_crf: int = 26,
         steps_override: Optional[int] = None,
+        profile: str = "",
     ) -> dict:
         """Pass 1 (draft): Samples H3 latent, persists it via SaveLatent, and exports a fast preview MP4."""
         safe_id = re.sub(r"[^A-Za-z0-9_-]", "_", draft_id or uuid.uuid4().hex[:10])
+        dp_key = self.normalize_h3_d_premium_profile(profile)
+        dp_cfg = self.H3_D_PREMIUM_PROFILES[dp_key] if dp_key else None
         wf, sampler_model, pos_cond, neg_cond, lat_out, video_vae, audio_vae, steps, _length = (
             self._build_h3_twopass_conditioning_graph(
                 prompt=prompt,
@@ -8169,24 +8521,43 @@ class ComfyClient:
                 h3_fused_mod=h3_fused_mod,
                 plato_key=plato_key,
                 image_mode=image_mode,
+                snap_h3_grid=bool(dp_cfg),
+                profile=dp_key,
+                pass_role="pass1",
             )
         )
         eff_steps = max(1, min(100, int(steps_override))) if steps_override else steps
-        wf["9"] = {
-            "class_type": "KSampler",
-            "inputs": {
-                "model": sampler_model,
-                "seed": int(seed),
-                "steps": eff_steps,
-                "cfg": 1.0,
-                "sampler_name": "res_multistep",
-                "scheduler": "simple",
-                "positive": pos_cond,
-                "negative": neg_cond,
-                "latent_image": lat_out,
-                "denoise": 1.0,
-            },
-        }
+        if dp_cfg:
+            self._append_basic_guider_sampler(
+                wf=wf,
+                node_id="9",
+                model_ref=sampler_model,
+                pos_cond=pos_cond,
+                neg_cond=neg_cond,
+                latent_in=lat_out,
+                seed=int(seed),
+                steps=eff_steps,
+                denoise=float(dp_cfg["pass1_denoise"]),
+                sampler_name="res_multistep",
+                scheduler="simple",
+                prefix="dp1",
+            )
+        else:
+            wf["9"] = {
+                "class_type": "KSampler",
+                "inputs": {
+                    "model": sampler_model,
+                    "seed": int(seed),
+                    "steps": eff_steps,
+                    "cfg": 1.0,
+                    "sampler_name": "res_multistep",
+                    "scheduler": "simple",
+                    "positive": pos_cond,
+                    "negative": neg_cond,
+                    "latent_image": lat_out,
+                    "denoise": 1.0,
+                },
+            }
         # MiniMax H3 outputs a joint AV NestedTensor((video, audio)).
         # Built-in SaveLatent calls samples["samples"].contiguous() which crashes on NestedTensor.
         # Split video/audio with core LTXVSeparateAVLatent before saving.
@@ -8273,13 +8644,19 @@ class ComfyClient:
         audio_latent_filename: str = "",
         audio_ref_filename: str = "",
         overlap_frames: int = 0,
+        profile: str = "",
     ) -> dict:
         """Pass 2 (finalize): Loads saved Pass-1 latent, optionally upscales it, refines via KSampler, and exports MP4."""
         safe_id = re.sub(r"[^A-Za-z0-9_-]", "_", draft_id or uuid.uuid4().hex[:10])
-        scale = max(1.0, min(2.0, float(upscale_scale or 1.0)))
+        dp_key = self.normalize_h3_d_premium_profile(profile)
+        dp_cfg = self.H3_D_PREMIUM_PROFILES[dp_key] if dp_key else None
+        scale = float(dp_cfg["upscale_scale"]) if (dp_cfg and float(upscale_scale or 1.0) <= 1.01) else max(1.0, min(2.0, float(upscale_scale or 1.0)))
         eff_w = max(64, (int(round(width * scale)) // 32) * 32) if scale > 1.01 else max(64, (int(width) // 32) * 32)
         eff_h = max(64, (int(round(height * scale)) // 32) * 32) if scale > 1.01 else max(64, (int(height) // 32) * 32)
-        eff_denoise = max(0.05, min(1.0, float(denoise)))
+        eff_denoise = max(0.05, min(1.0, float(dp_cfg["pass2_denoise"] if (dp_cfg and denoise is None) else denoise)))
+        eff_crf = int(crf) if (crf is not None and not dp_cfg) else int(dp_cfg["crf"] if dp_cfg else 19)
+        if dp_cfg and crf not in (None, 18, 19):
+            eff_crf = int(crf)
 
         wf, sampler_model, pos_cond, neg_cond, empty_lat, video_vae, audio_vae, steps, _length = (
             self._build_h3_twopass_conditioning_graph(
@@ -8302,6 +8679,8 @@ class ComfyClient:
                 denoise=eff_denoise,
                 overlap_frames=overlap_frames,
                 snap_h3_grid=True,
+                profile=dp_key,
+                pass_role="pass2",
             )
         )
 
@@ -8316,7 +8695,9 @@ class ComfyClient:
                 self.check_node_exists("LatentUpscaleModelLoader")
                 and self.check_node_exists("MiniMaxH3LatentUpscaleWithModel")
             ):
-                native_model = self._resolve_latent_upscale_model("LatentUpscaleModelLoader")
+                native_model = self._resolve_latent_upscale_model(
+                    "LatentUpscaleModelLoader", prefer_bf16=bool(dp_cfg)
+                )
                 wf["tp_latent_up_loader"] = {
                     "class_type": "LatentUpscaleModelLoader",
                     "inputs": {
@@ -8335,6 +8716,7 @@ class ComfyClient:
                 latent_in = ["tp_latent_up", 0]
             elif self.check_node_exists("MinimaxH3LatentUpscaler3D"):
                 upscaler_model = "minimax_h3/minimax_h3_latent_upscaler_3d_conv_v1_fp16.safetensors"
+                upscaler_precision = "fp16"
                 try:
                     info = self._request("/api/object_info/MinimaxH3LatentUpscaler3D", timeout=3)
                     node_info = info.get("MinimaxH3LatentUpscaler3D", {}) if isinstance(info, dict) else {}
@@ -8350,7 +8732,12 @@ class ComfyClient:
                         opts_list = model_opts[0]
                     valid_opts = [m for m in opts_list if isinstance(m, str) and m and not m.startswith("(")]
                     if valid_opts:
-                        upscaler_model = valid_opts[0]
+                        if dp_cfg:
+                            bf16_opts = [m for m in valid_opts if "bf16" in m.lower() and "h3" in m.lower()]
+                            upscaler_model = bf16_opts[0] if bf16_opts else valid_opts[0]
+                            upscaler_precision = "bf16" if ("bf16" in upscaler_model.lower()) else "fp16"
+                        else:
+                            upscaler_model = valid_opts[0]
                 except Exception:
                     pass
                 wf["tp_latent_up"] = {
@@ -8364,7 +8751,7 @@ class ComfyClient:
                         "enable_temporal_chunking": True,
                         "force_unload": True,
                         "device": "cuda",
-                        "precision": "fp16",
+                        "precision": upscaler_precision,
                     },
                 }
                 latent_in = ["tp_latent_up", 0]
@@ -8395,6 +8782,20 @@ class ComfyClient:
                 }
                 audio_lat_ref = ["tp_sep_empty_av", 1]
             if audio_lat_ref:
+                if (
+                    dp_cfg
+                    and self.check_node_exists("SetLatentNoiseMask")
+                    and self.check_node_exists("SolidMask")
+                ):
+                    wf["tp_aud_lock_mask"] = {
+                        "class_type": "SolidMask",
+                        "inputs": {"value": 0.0, "width": 64, "height": 64},
+                    }
+                    wf["tp_lock_audio"] = {
+                        "class_type": "SetLatentNoiseMask",
+                        "inputs": {"samples": audio_lat_ref, "mask": ["tp_aud_lock_mask", 0]},
+                    }
+                    audio_lat_ref = ["tp_lock_audio", 0]
                 wf["tp_concat_av"] = {
                     "class_type": "LTXVConcatAVLatent",
                     "inputs": {
@@ -8423,21 +8824,37 @@ class ComfyClient:
                 pos_cond = ["tp_add_guide_audio", 0]
 
         eff_steps = max(1, min(100, int(steps_override))) if steps_override else steps
-        wf["9"] = {
-            "class_type": "KSampler",
-            "inputs": {
-                "model": sampler_model,
-                "seed": int(seed),
-                "steps": eff_steps,
-                "cfg": 1.0,
-                "sampler_name": "res_multistep",
-                "scheduler": "simple",
-                "positive": pos_cond,
-                "negative": neg_cond,
-                "latent_image": latent_in,
-                "denoise": eff_denoise,
-            },
-        }
+        if dp_cfg:
+            self._append_basic_guider_sampler(
+                wf=wf,
+                node_id="9",
+                model_ref=sampler_model,
+                pos_cond=pos_cond,
+                neg_cond=neg_cond,
+                latent_in=latent_in,
+                seed=int(seed),
+                steps=eff_steps,
+                denoise=eff_denoise,
+                sampler_name="res_multistep",
+                scheduler="simple",
+                prefix="dp2",
+            )
+        else:
+            wf["9"] = {
+                "class_type": "KSampler",
+                "inputs": {
+                    "model": sampler_model,
+                    "seed": int(seed),
+                    "steps": eff_steps,
+                    "cfg": 1.0,
+                    "sampler_name": "res_multistep",
+                    "scheduler": "simple",
+                    "positive": pos_cond,
+                    "negative": neg_cond,
+                    "latent_image": latent_in,
+                    "denoise": eff_denoise,
+                },
+            }
         wf["10"] = {
             "class_type": "VAEDecode",
             "inputs": {
@@ -8462,7 +8879,7 @@ class ComfyClient:
             fps=float(fps),
             filename_prefix=f"tA_H3TwoPass/{safe_id}_final_{uuid.uuid4().hex[:6]}",
             audio_ref=audio_ref,
-            crf=crf,
+            crf=eff_crf,
             prefix_id="tp_final",
         )
         return wf
@@ -8558,6 +8975,7 @@ class ComfyClient:
         image_mode: str = "first_frame",
         preview_crf: int = 26,
         steps_override: Optional[int] = None,
+        profile: str = "",
         progress_callback: Optional[Callable[[int, str], None]] = None,
         cancel_check: Optional[Callable[[], bool]] = None,
     ) -> Tuple[bool, str]:
@@ -8600,6 +9018,7 @@ class ComfyClient:
                 draft_id=draft_id,
                 preview_crf=preview_crf,
                 steps_override=steps_override,
+                profile=profile,
             )
         except Exception as ex:
             return False, f"Fehler beim Erstellen des Draft-Workflows: {ex}"
@@ -8681,6 +9100,7 @@ class ComfyClient:
         audio_path: Optional[str] = None,
         audio_latent_path: str = "",
         overlap_frames: int = 0,
+        profile: str = "",
         configured_comfy_dir: str = "",
         progress_callback: Optional[Callable[[int, str], None]] = None,
         cancel_check: Optional[Callable[[], bool]] = None,
@@ -8757,12 +9177,34 @@ class ComfyClient:
                 audio_latent_filename=staged_audio_name,
                 audio_ref_filename=uploaded_audio_name,
                 overlap_frames=overlap_frames,
+                profile=profile,
             )
+            wf.pop("_dp_window_plan", None)
         except Exception as ex:
             return False, f"Fehler beim Erstellen des Finalize-Workflows: {ex}"
 
         if progress_callback:
-            progress_callback(10, "Reiht Pass-2-Finalize in ComfyUI ein...")
+            dp_cfg_now = self.get_h3_d_premium_profile(profile)
+            if dp_cfg_now:
+                plan = self.compute_h3_temporal_window_plan(
+                    duration=duration,
+                    fps=fps,
+                    min_seconds=float(dp_cfg_now["chunking_min_seconds"]),
+                    window_positions=int(dp_cfg_now["window_positions"]),
+                    stride=int(dp_cfg_now["window_stride"]),
+                    open_edge=int(dp_cfg_now["open_edge_positions"]),
+                    base_seed=int(seed),
+                    audio_ticks_per_sec=int(dp_cfg_now["audio_ticks_per_sec"]),
+                )
+                if plan.get("chunked"):
+                    progress_callback(
+                        10,
+                        f"Reiht Pass-2-Finalize ({dp_cfg_now['label']}, {len(plan['windows'])} Fenster) in ComfyUI ein...",
+                    )
+                else:
+                    progress_callback(10, f"Reiht Pass-2-Finalize ({dp_cfg_now['label']}) in ComfyUI ein...")
+            else:
+                progress_callback(10, "Reiht Pass-2-Finalize in ComfyUI ein...")
         try:
             prompt_id = self.queue_prompt(wf)
             outputs = self.wait_for_completion(
@@ -8877,9 +9319,17 @@ class ComfyClient:
     # Clean-Room Per-Scene AV-Latent Continuation (Native ComfyUI Core Nodes)
     # =========================================================================
 
-    def _resolve_latent_upscale_model(self, loader_node: str = "LatentUpscaleModelLoader") -> str:
+    def _resolve_latent_upscale_model(
+        self,
+        loader_node: str = "LatentUpscaleModelLoader",
+        prefer_bf16: bool = False,
+    ) -> str:
         """Selects the first available H3 latent upscale model exposed by ComfyUI."""
-        default_model = "minimax_h3/minimax_h3_latent_upscaler_3d_conv_v1_fp16.safetensors"
+        default_model = (
+            "minimax_h3/minimax_h3_latent_upscaler_3d_bf16.safetensors"
+            if prefer_bf16
+            else "minimax_h3/minimax_h3_latent_upscaler_3d_conv_v1_fp16.safetensors"
+        )
         try:
             info = self._request(f"/api/object_info/{loader_node}", timeout=3)
             node_info = info.get(loader_node, {}) if isinstance(info, dict) else {}
@@ -8896,6 +9346,10 @@ class ComfyClient:
             valid_opts = [m for m in opts_list if isinstance(m, str) and m and not m.startswith("(")]
             if valid_opts:
                 h3_opts = [m for m in valid_opts if "h3" in m.lower() or "minimax" in m.lower()]
+                if prefer_bf16:
+                    bf16_opts = [m for m in h3_opts if "bf16" in m.lower()]
+                    if bf16_opts:
+                        return bf16_opts[0]
                 return h3_opts[0] if h3_opts else valid_opts[0]
         except Exception:
             pass
@@ -9120,6 +9574,7 @@ class ComfyClient:
         denoise: float = 1.0,
         audio_ref_filename: str = "",
         use_target_duration_latent: bool = False,
+        profile: str = "",
     ) -> dict:
         """Clean-Room per-scene AV-latent continuation workflow using ComfyUI core nodes.
 
@@ -9168,6 +9623,8 @@ class ComfyClient:
                 h3_fused_mod=h3_fused_mod,
                 plato_key=plato_key,
                 image_mode=image_mode,
+                profile=profile,
+                pass_role="pass1",
             )
         )
 
@@ -9496,6 +9953,7 @@ class ComfyClient:
         denoise: float = 1.0,
         audio_path: Optional[str] = None,
         configured_comfy_dir: str = "",
+        profile: str = "",
         progress_callback: Optional[Callable[[int, str], None]] = None,
         cancel_check: Optional[Callable[[], bool]] = None,
     ) -> Tuple[bool, dict | str]:
@@ -9610,6 +10068,7 @@ class ComfyClient:
                 denoise=denoise,
                 audio_ref_filename=uploaded_audio_name,
                 use_target_duration_latent=(not use_tail_guide),
+                profile=profile,
             )
         except Exception as ex:
             return False, f"Fehler beim Erstellen des H3 Scene Manager-Workflows: {ex}"

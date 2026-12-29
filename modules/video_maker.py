@@ -2762,6 +2762,17 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
         audio_start = max(0.0, float(body.get("audio_start") or 0.0))
         audio_volume = max(0.0, min(2.0, float(body.get("audio_volume") if body.get("audio_volume") is not None else 1.0)))
         audio_mode = str(body.get("audio_mode") or "native").strip().lower()
+        profile = str(body.get("profile") or "").strip().lower()
+        dp_cfg_draft = _get_comfy().get_h3_d_premium_profile(profile)
+        if dp_cfg_draft:
+            profile = _get_comfy().normalize_h3_d_premium_profile(profile)
+            if resolution.lower() in ("2k", "1080p", "fhd") or (width >= 1280 and height >= 704):
+                width, height = _get_comfy().compute_h3_d_premium_pass1_dims(width, height)
+            elif width < 960 and height < 544:
+                width, height = 960, 544
+            if steps_override is None:
+                steps_override = int(dp_cfg_draft["pass1_steps"])
+            turbo = True
 
         extra_lora = None
         if morph_mode:
@@ -2819,6 +2830,7 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
                 "audio_start": audio_start,
                 "audio_volume": audio_volume,
                 "audio_mode": audio_mode,
+                "profile": profile,
             },
             daemon=True,
         ).start()
@@ -2853,6 +2865,18 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
         seed = int(body.get("seed") if body.get("seed") not in (None, "") else meta.get("seed", 424242))
         prompt = str(body.get("prompt") if body.get("prompt") not in (None, "") else meta.get("prompt", "")).strip()
         plato_key = str(body.get("plato_key") if body.get("plato_key") is not None else meta.get("plato_key", "")).strip()
+        profile = str(body.get("profile") if body.get("profile") is not None else meta.get("profile", "")).strip().lower()
+        dp_cfg_fin = _get_comfy().get_h3_d_premium_profile(profile)
+        if dp_cfg_fin:
+            profile = _get_comfy().normalize_h3_d_premium_profile(profile)
+            if body.get("denoise") in (None, ""):
+                denoise = float(dp_cfg_fin["pass2_denoise"])
+            if body.get("upscale_scale") in (None, ""):
+                upscale_scale = float(dp_cfg_fin["upscale_scale"])
+            if body.get("crf") in (None, ""):
+                crf = int(dp_cfg_fin["crf"])
+            if steps_override is None:
+                steps_override = int(dp_cfg_fin["pass2_steps"])
 
         active_job["is_running"] = True
         active_job["type"] = "h3_twopass_finalize"
@@ -2880,6 +2904,7 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
                 "crf": crf,
                 "keep_draft_audio": keep_draft_audio,
                 "plato_key": plato_key,
+                "profile": profile,
             },
             daemon=True,
         ).start()
@@ -3177,6 +3202,13 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
         master_audio = str(body.get("master_audio") or "").strip()
         master_audio_start = float(body.get("master_audio_start", 0.0) or 0.0)
         master_audio_isolate_vocals = bool(body.get("master_audio_isolate_vocals", False))
+        profile_sc_draft = str(body.get("profile") or "").strip().lower()
+        dp_cfg_sc_draft = _get_comfy().get_h3_d_premium_profile(profile_sc_draft)
+        if dp_cfg_sc_draft:
+            profile_sc_draft = _get_comfy().normalize_h3_d_premium_profile(profile_sc_draft)
+            if steps_override is None:
+                steps_override = int(dp_cfg_sc_draft["pass1_steps"])
+            turbo = True
         ok_ma, ma_err = _h3sc_validate_master_audio(master_audio)
         if not ok_ma:
             _send_json(handler, {"ok": False, "error": ma_err}, status=400)
@@ -3224,6 +3256,7 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
                 "master_audio_start": master_audio_start,
                 "master_audio_isolate_vocals": master_audio_isolate_vocals,
                 "project_dir": project_dir,
+                "profile": profile_sc_draft,
             },
             daemon=True,
         ).start()
@@ -3298,6 +3331,13 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
         master_audio = str(body.get("master_audio") or "").strip()
         master_audio_start = float(body.get("master_audio_start", 0.0) or 0.0)
         master_audio_isolate_vocals = bool(body.get("master_audio_isolate_vocals", False))
+        profile_sc_draft = str(body.get("profile") or "").strip().lower()
+        dp_cfg_sc_draft = _get_comfy().get_h3_d_premium_profile(profile_sc_draft)
+        if dp_cfg_sc_draft:
+            profile_sc_draft = _get_comfy().normalize_h3_d_premium_profile(profile_sc_draft)
+            if steps_override is None:
+                steps_override = int(dp_cfg_sc_draft["pass1_steps"])
+            turbo = True
         ok_ma, ma_err = _h3sc_validate_master_audio(master_audio)
         if not ok_ma:
             _send_json(handler, {"ok": False, "error": ma_err}, status=400)
@@ -3345,6 +3385,7 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
                 "master_audio_start": master_audio_start,
                 "master_audio_isolate_vocals": master_audio_isolate_vocals,
                 "project_dir": project_dir,
+                "profile": profile_sc_draft,
             },
             daemon=True,
         ).start()
@@ -3373,6 +3414,18 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
             return True
         final_export = str(body.get("final_export") or "original").strip().lower()
         final_upscale_1080p = final_export in ("1080p", "fhd")
+        profile_sc_fin = str(body.get("profile") or "").strip().lower()
+        dp_cfg_sc_fin = _get_comfy().get_h3_d_premium_profile(profile_sc_fin)
+        if dp_cfg_sc_fin:
+            profile_sc_fin = _get_comfy().normalize_h3_d_premium_profile(profile_sc_fin)
+            if body.get("denoise") in (None, ""):
+                denoise = float(dp_cfg_sc_fin["pass2_denoise"])
+            if body.get("upscale_scale") in (None, ""):
+                upscale_scale = float(dp_cfg_sc_fin["upscale_scale"])
+            if body.get("crf") in (None, ""):
+                crf = int(dp_cfg_sc_fin["crf"])
+            if steps_override is None:
+                steps_override = int(dp_cfg_sc_fin["pass2_steps"])
         refpacks_fin = _normalize_refpacks(body.get("refpacks") or []) if callable(globals().get("_normalize_refpacks")) else (body.get("refpacks") if isinstance(body.get("refpacks"), list) else [])
         project_dir_fin = str(body.get("project_dir") or "").strip()
         if project_dir_fin:
@@ -3419,6 +3472,7 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
                 "final_upscale_1080p": final_upscale_1080p,
                 "refpacks": refpacks_fin,
                 "project_dir": project_dir_fin,
+                "profile": profile_sc_fin,
             },
             daemon=True,
         ).start()
@@ -6394,6 +6448,7 @@ def _h3tp_draft_worker(
     audio_start: float = 0.0,
     audio_volume: float = 1.0,
     audio_mode: str = "native",
+    profile: str = "",
 ) -> None:
     t_start = time.time()
     try:
@@ -6430,6 +6485,7 @@ def _h3tp_draft_worker(
             image_mode=image_mode,
             preview_crf=preview_crf,
             steps_override=steps_override,
+            profile=profile,
             progress_callback=_prog,
             cancel_check=lambda: bool(active_job.get("cancel_requested")),
         )
@@ -6480,6 +6536,7 @@ def _h3tp_draft_worker(
             "audio_start": audio_start,
             "audio_volume": audio_volume,
             "plato_key": plato_key,
+            "profile": profile,
             "preview_crf": preview_crf,
             "preview_file": preview_name,
             "preview_url": f"/api/video/output/{preview_name}",
@@ -6516,6 +6573,7 @@ def _h3tp_finalize_worker(
     crf: int,
     keep_draft_audio: bool,
     plato_key: str,
+    profile: str = "",
 ) -> None:
     t_start = time.time()
     try:
@@ -6551,6 +6609,7 @@ def _h3tp_finalize_worker(
             image_mode=str(meta.get("image_mode") or "first_frame"),
             crf=crf,
             decode_audio=(not keep_draft_audio),
+            profile=profile,
             configured_comfy_dir=str(cfg_now.get("comfy_dir") or ""),
             progress_callback=_prog,
             cancel_check=lambda: bool(active_job.get("cancel_requested")),
@@ -7677,6 +7736,7 @@ def _h3sc_render_draft_worker(
     master_audio_start: float = 0.0,
     master_audio_isolate_vocals: bool = False,
     project_dir: str = "",
+    profile: str = "",
 ) -> None:
     t_start = time.time()
     try:
@@ -7873,6 +7933,7 @@ def _h3sc_render_draft_worker(
                 steps_override=steps_override,
                 audio_path=(scene_guide_audio_path or scene_audio_path or None),
                 configured_comfy_dir=str(cfg_now.get("comfy_dir") or ""),
+                profile=profile,
                 progress_callback=_prog,
                 cancel_check=lambda: bool(active_job.get("cancel_requested")),
             )
@@ -8093,6 +8154,7 @@ def _h3sc_finalize_worker(
     final_upscale_1080p: bool = False,
     refpacks: Optional[List[dict]] = None,
     project_dir: str = "",
+    profile: str = "",
 ) -> None:
     t_start = time.time()
     try:
@@ -8156,6 +8218,7 @@ def _h3sc_finalize_worker(
                 audio_path=(str(meta.get("audio_slice_path") or "") or None),
                 audio_latent_path=str(meta.get("pass1_audio_latent") or ""),
                 overlap_frames=int(meta.get("overlap_frames") or 0),
+                profile=profile,
                 configured_comfy_dir=str(cfg_now.get("comfy_dir") or ""),
                 progress_callback=_prog,
                 cancel_check=lambda: bool(active_job.get("cancel_requested")),

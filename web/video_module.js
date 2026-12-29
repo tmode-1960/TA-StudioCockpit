@@ -9195,9 +9195,53 @@ async function renderMorphClip() {
     };
   }
 
+  const _H3_DP_PRESETS = {
+    d_premium: { pass1Steps: 8, pass2Steps: 3, denoise: 0.20, crf: 15, scale: "2.0" },
+    d_premium_plus: { pass1Steps: 8, pass2Steps: 4, denoise: 0.25, crf: 15, scale: "2.0" },
+    d_premium_detail: { pass1Steps: 8, pass2Steps: 5, denoise: 0.30, crf: 15, scale: "2.0" },
+  };
+
+  function onH3tpProfileChange() {
+    const key = String(vmGetEl("h3tpProfile")?.value || "");
+    const p = _H3_DP_PRESETS[key];
+    if (!p) return;
+    const scaleEl = vmGetEl("h3tpScale");
+    if (scaleEl) scaleEl.value = p.scale;
+    const denEl = vmGetEl("h3tpDenoise");
+    if (denEl) denEl.value = p.denoise.toFixed(2);
+    const stepsEl = vmGetEl("h3tpSteps");
+    if (stepsEl) stepsEl.value = String(p.pass2Steps);
+    const crfEl = vmGetEl("h3tpCrf");
+    if (crfEl) crfEl.value = String(p.crf);
+    const keepAudEl = vmGetEl("h3tpKeepDraftAudio");
+    if (keepAudEl) keepAudEl.checked = true;
+    if (typeof _h3tpUpdateScaleTarget === "function") _h3tpUpdateScaleTarget();
+  }
+  window.onH3tpProfileChange = onH3tpProfileChange;
+
+  function onH3ScProfileChange() {
+    const key = String(vmGetEl("h3ScProfile")?.value || "");
+    const p = _H3_DP_PRESETS[key];
+    if (!p) return;
+    const resEl = vmGetEl("h3ScDraftRes");
+    if (resEl) resEl.value = "544p";
+    const turboEl = vmGetEl("h3ScDraftTurboMode");
+    if (turboEl) turboEl.value = "turbo";
+    const scaleEl = vmGetEl("h3ScUpscaleScale");
+    if (scaleEl) scaleEl.value = p.scale;
+    const denEl = vmGetEl("h3ScDenoise");
+    if (denEl) denEl.value = p.denoise.toFixed(2);
+    const crfEl = vmGetEl("h3ScFinalCrf");
+    if (crfEl) crfEl.value = String(p.crf);
+    if (typeof updateH3ScUpscaleLabels === "function") updateH3ScUpscaleLabels();
+  }
+  window.onH3ScProfileChange = onH3ScProfileChange;
+
   async function h3tpRunDraft() {
     if (_h3tpBusy) return;
     const payload = _h3tpBuildDraftPayload();
+    const profileKey = String(vmGetEl("h3tpProfile")?.value || "");
+    if (profileKey) payload.profile = profileKey;
     if (!payload.prompt && !payload.first_frame) {
       showToast(t("h3tpPromptOrImageRequired"), "warning");
       return;
@@ -9227,6 +9271,7 @@ async function renderMorphClip() {
     const crf = parseInt(vmGetEl("h3tpCrf")?.value || "18", 10);
     const keepDraftAudio = !!vmGetEl("h3tpKeepDraftAudio")?.checked;
     const useQuickOverrides = !!vmGetEl("h3tpUseQuickPromptSeed")?.checked;
+    const profileKey = String(vmGetEl("h3tpProfile")?.value || "");
     const bodyPayload = {
       draft_id: draftId,
       upscale_scale: scale,
@@ -9235,6 +9280,7 @@ async function renderMorphClip() {
       crf: Number.isFinite(crf) ? crf : 18,
       keep_draft_audio: keepDraftAudio,
       use_latent_upscaler: true,
+      profile: profileKey,
     };
     if (useQuickOverrides) {
       const qPrompt = (vmGetEl("quickPrompt")?.value || "").trim();
@@ -9977,6 +10023,7 @@ async function renderMorphClip() {
           h3_fused_mod: h3FusedMod,
           refpacks,
           stitch_preview: true,
+          profile: String(vmGetEl("h3ScProfile")?.value || ""),
           master_audio: state.obvpmAudio?.replaceFinal ? String(state.obvpmAudio?.file || "") : "",
           master_audio_start: parseFloat(state.obvpmAudio?.startSec || "0") || 0,
           master_audio_isolate_vocals: vmGetEl("obvpmAudioIsolateVocals") ? Boolean(vmGetEl("obvpmAudioIsolateVocals").checked) : !!state.obvpmAudio?.isolateVocals,
@@ -10060,6 +10107,7 @@ async function renderMorphClip() {
         master_audio: masterAudio,
         master_audio_start: masterAudioStart,
         project_dir: _getH3ScProjectDir(),
+        profile: String(vmGetEl("h3ScProfile")?.value || ""),
       };
       if (sceneIndices.length) {
         payload.scene_indices = sceneIndices;
@@ -10469,6 +10517,7 @@ async function renderMorphClip() {
           h3_chunk_ffn: h3ChunkFfn,
           h3_fused_mod: h3FusedMod,
           refpacks,
+          profile: String(vmGetEl("h3ScProfile")?.value || ""),
           master_audio: state.obvpmAudio?.replaceFinal ? String(state.obvpmAudio?.file || "") : "",
           master_audio_start: parseFloat(state.obvpmAudio?.startSec || "0") || 0,
           master_audio_isolate_vocals: vmGetEl("obvpmAudioIsolateVocals") ? Boolean(vmGetEl("obvpmAudioIsolateVocals").checked) : !!state.obvpmAudio?.isolateVocals,
