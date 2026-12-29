@@ -2327,6 +2327,7 @@
             <details id="vm_quickTwoPassDetails" style="margin:0; background:var(--panel2); border:1px solid var(--line); border-radius:8px; padding:8px 12px;">
           <summary style="cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:8px;">
             <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <input type="checkbox" id="vm_h3tpEnabled" onclick="event.stopPropagation();" onchange="onH3tpEnabledChange()" title="Two-Pass aktivieren (deaktiviert den normalen Render-Button)">
               <span style="font-size:12px; font-weight:600; color:var(--accent);" data-video-i18n="h3tpHeading">🔁 H3 Two-Pass (Draft → Finalize / Redecode)</span>
               <span id="vm_h3tpNodeBadge" style="font-size:10.5px; padding:2px 7px; border-radius:10px; background:rgba(148,163,184,0.16); color:var(--mute);" data-video-i18n="h3tpChecking">Prüfe...</span>
             </div>
@@ -2336,6 +2337,9 @@
             </div>
           </summary>
           <div style="margin-top:10px; padding-top:10px; border-top:1px solid rgba(255,255,255,0.06); display:flex; flex-direction:column; gap:10px;">
+            <div id="vm_h3tpActiveHint" style="display:none; font-size:11px; color:#c4b5fd; background:rgba(139,92,246,0.12); border:1px solid rgba(139,92,246,0.35); border-radius:6px; padding:6px 9px; line-height:1.4;">
+              🔁 <b>Two-Pass aktiv:</b> Der normale Render-Button ist gesperrt und dient nur noch als Fortschrittsanzeige. Starte <b>Pass 1</b> über <b>Draft (Pass 1)</b> und danach <b>Pass 2</b> beim fertigen Draft.
+            </div>
             <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
               <label style="display:flex; align-items:center; gap:8px; font-size:11.5px; color:var(--mute); flex:1; min-width:200px;">
                 <span data-video-i18n="h3tpProfileLabel" style="white-space:nowrap; font-weight:600;">Profil</span>

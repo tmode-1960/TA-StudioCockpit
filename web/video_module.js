@@ -9205,10 +9205,66 @@ async function renderMorphClip() {
     d_premium_detail: { pass1Steps: 8, pass2Steps: 5, denoise: 0.30, crf: 15, scale: "2.0" },
   };
 
+  function onH3tpEnabledChange() {
+    const enabled = Boolean(vmGetEl("h3tpEnabled")?.checked);
+    const hint = vmGetEl("h3tpActiveHint");
+    if (hint) hint.style.display = enabled ? "block" : "none";
+    const en = typeof isEn === "function" ? isEn() : false;
+    const renderBtnPairs = [
+      ["btnRenderQuick", "btnRenderQuickText"],
+      ["btnRenderMorph", "btnRenderMorphText"],
+      ["btnRenderLong", "btnRenderLongText"],
+    ];
+    for (const [btnId, txtId] of renderBtnPairs) {
+      const btn = vmGetEl(btnId);
+      const txt = vmGetEl(txtId);
+      if (!btn) continue;
+      if (enabled) {
+        if (txt && !txt.dataset.origH3tpText) {
+          txt.dataset.origH3tpText = txt.textContent || "";
+        }
+        if (!_h3tpBusy) {
+          btn.disabled = true;
+          btn.style.opacity = "0.55";
+          btn.style.cursor = "not-allowed";
+          btn.title = en
+            ? "Two-Pass is active — use 'Draft (Pass 1)' and 'Finalize (Pass 2)'"
+            : "Two-Pass ist aktiv — bitte 'Draft (Pass 1)' und 'Finalize (Pass 2)' nutzen";
+          if (txt) {
+            txt.textContent = en
+              ? "Two-Pass active — use Draft (Pass 1) → Finalize (Pass 2)"
+              : "Two-Pass aktiv — bitte Draft (Pass 1) → Finalize (Pass 2) nutzen";
+          }
+        }
+      } else {
+        if (!_h3tpBusy) {
+          btn.disabled = false;
+          btn.style.opacity = "";
+          btn.style.cursor = "";
+          btn.title = "";
+          if (txt && txt.dataset.origH3tpText !== undefined) {
+            txt.textContent = txt.dataset.origH3tpText;
+            delete txt.dataset.origH3tpText;
+          }
+        }
+      }
+    }
+    if (enabled) {
+      const det = vmGetEl("quickTwoPassDetails");
+      if (det) det.open = true;
+    }
+  }
+  window.onH3tpEnabledChange = onH3tpEnabledChange;
+
   function onH3tpProfileChange() {
     const key = String(vmGetEl("h3tpProfile")?.value || "");
     const p = _H3_DP_PRESETS[key];
     if (!p) return;
+    const enChk = vmGetEl("h3tpEnabled");
+    if (enChk && !enChk.checked) {
+      enChk.checked = true;
+      onH3tpEnabledChange();
+    }
     const scaleEl = vmGetEl("h3tpScale");
     if (scaleEl) scaleEl.value = p.scale;
     const denEl = vmGetEl("h3tpDenoise");
@@ -9219,7 +9275,7 @@ async function renderMorphClip() {
     if (crfEl) crfEl.value = String(p.crf);
     const keepAudEl = vmGetEl("h3tpKeepDraftAudio");
     if (keepAudEl) keepAudEl.checked = true;
-    if (typeof _h3tpUpdateScaleTarget === "function") _h3tpUpdateScaleTarget();
+    _h3tpUpdateScaleTargetLabel(true);
   }
   window.onH3tpProfileChange = onH3tpProfileChange;
 
