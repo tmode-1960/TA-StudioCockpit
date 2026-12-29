@@ -10867,10 +10867,10 @@ async function renderMorphClip() {
             const statusCol = m.status === "finalized" ? "#4ade80" : (approved ? "#86efac" : "var(--mute)");
             const durNum = Number(m.duration || 0);
             const durLbl = durNum > 0 ? `${Number.isInteger(durNum) ? durNum : durNum.toFixed(1)}s` : "";
-            const durSpan = durLbl ? ` <span style="color:var(--accent2);font-size:10.5px;font-variant-numeric:tabular-nums;">${durLbl}</span>` : "";
+            const durSpan = durLbl ? ` <span style="color:var(--mute);font-size:11px;font-variant-numeric:tabular-nums;">${durLbl}</span>` : "";
             return `<div data-h3sc-card="${idx}"${cardClick} style="display:flex;flex-direction:column;justify-content:space-between;gap:6px;padding:7px 9px;border-radius:6px;border:1px solid ${borderCol};background:${bgCol};min-width:0;cursor:${primaryUrl ? "pointer" : "default"};">` +
               `<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0;">` +
-                `<span style="display:flex;align-items:center;gap:5px;white-space:nowrap;min-width:0;">${approveBtn}<span style="width:16px;flex:0 0 16px;display:inline-flex;align-items:center;justify-content:center;">${icon}</span><b style="color:var(--text);min-width:24px;">#${idx}</b> <span style="color:var(--mute);font-size:11px;">${escapeHtml(m.resolution || "?")}</span>${durSpan} <span style="color:${statusCol};font-size:10px;">${escapeHtml(m.status || "draft")}</span></span>` +
+                `<span style="display:flex;align-items:center;gap:5px;white-space:nowrap;min-width:0;">${approveBtn}<span style="width:16px;flex:0 0 16px;display:inline-flex;align-items:center;justify-content:center;">${icon}</span><b style="color:var(--text);min-width:24px;">#${idx}</b> <span style="color:var(--mute);font-size:11px;">${escapeHtml(m.resolution || "?")}</span>${durSpan} <span style="color:${statusCol};font-size:11px;">${escapeHtml(m.status || "draft")}</span></span>` +
                 `<span style="display:flex;align-items:center;gap:8px;white-space:nowrap;font-size:11px;">${draftLink}${finLink}</span>` +
               `</div>` +
               `<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0;">` +
