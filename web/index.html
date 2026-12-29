@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>thomo.ART StudioCockpit v5.01 (FLEXMOD Edition)</title>
+  <title>thomo.ART StudioCockpit v5.10 (FLEXMOD Edition)</title>
   <link rel="icon" type="image/png" href="/logo.png?v=1.45">
   <link rel="icon" href="/favicon.ico?v=1.45">
   <script>
@@ -1849,6 +1849,7 @@
             <span id="vm_obvpmMasterAudioBadge" style="display:none; font-size:11px; padding:2px 8px; border-radius:12px; background:rgba(34,197,94,0.15); color:#4ade80; font-weight:600;"></span>
           </div>
           <div style="display:flex; align-items:center; gap:6px;">
+            <button type="button" class="btn-mini" id="vm_btnH3TlWhisper" onclick="buildH3WhisperTimelinePreview()" style="padding:3px 9px; font-size:11px; border-color:var(--accent); color:var(--accent);" title="Audio-Datei (MP3, WAV, FLAC …) lokal per Whisper analysieren – echte Zeiten + B-Roll-Pausen (Original bleibt unverändert)">🎙 Timeline aus Audio</button>
             <button type="button" class="btn-mini" id="vm_btnSelectObvpmAudio" style="padding:3px 9px; font-size:11px;">📂 Audio wählen</button>
             <button type="button" class="btn-mini" id="vm_btnClearObvpmAudio" style="display:none; color:var(--danger); padding:3px 7px; font-size:11px;" title="Master-Audio entfernen">✕</button>
             <button type="button" class="card-help-btn" data-help-target="helpSbMasterAudio" data-video-i18n-title="helpBtnTitle" title="Hilfe zu diesem Bereich ein-/ausblenden" aria-expanded="false" aria-controls="helpSbMasterAudio">?</button>
@@ -1986,15 +1987,24 @@
 
           <div id="vm_h3ScRunStatus" style="font-size:11px; color:var(--accent2); display:none;"></div>
           <div id="vm_h3ScStage" style="display:flex; gap:10px; align-items:flex-start; flex-wrap:wrap;">
-            <div id="vm_h3ScInlinePlayerWrap" style="display:none; flex:0 0 360px; max-width:100%; background:#070a10; border:1px solid var(--line); border-radius:8px; overflow:hidden;">
-              <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; padding:4px 8px; background:rgba(255,255,255,0.03); border-bottom:1px solid rgba(255,255,255,0.06); font-size:11px;">
-                <span id="vm_h3ScInlineLabel" style="color:var(--text); font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Preview</span>
-                <span style="display:flex; align-items:center; gap:8px; flex:0 0 auto;">
-                  <a id="vm_h3ScInlineEnlargeBtn" href="#" onclick="openH3SceneLightbox(); return false;" style="color:#4ade80; text-decoration:none; white-space:nowrap; font-size:10px;" title="In der App vergrößern (ohne Vollbild-Falle)">⛶ Vergrößern</a>
-                  <a id="vm_h3ScInlineOpenTab" href="#" onclick="if(this.dataset.url){playClip(this.dataset.url, true);} return false;" style="color:var(--accent2); text-decoration:none; white-space:nowrap; font-size:10px;" title="Im großen Player-Tab öffnen">⤢ Player-Tab</a>
-                </span>
+            <div id="vm_h3ScLeftCol" style="flex:0 0 360px; max-width:100%; display:flex; flex-direction:column; gap:6px;">
+              <div id="vm_h3ScInlinePlayerWrap" style="display:none; width:100%; background:#070a10; border:1px solid var(--line); border-radius:8px; overflow:hidden;">
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; padding:4px 8px; background:rgba(255,255,255,0.03); border-bottom:1px solid rgba(255,255,255,0.06); font-size:11px;">
+                  <span id="vm_h3ScInlineLabel" style="color:var(--text); font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Preview</span>
+                  <span style="display:flex; align-items:center; gap:8px; flex:0 0 auto;">
+                    <a id="vm_h3ScInlineEnlargeBtn" href="#" onclick="openH3SceneLightbox(); return false;" style="color:#4ade80; text-decoration:none; white-space:nowrap; font-size:10px;" title="In der App vergrößern (ohne Vollbild-Falle)">⛶ Vergrößern</a>
+                    <a id="vm_h3ScInlineOpenTab" href="#" onclick="if(this.dataset.url){playClip(this.dataset.url, true);} return false;" style="color:var(--accent2); text-decoration:none; white-space:nowrap; font-size:10px;" title="Im großen Player-Tab öffnen">⤢ Player-Tab</a>
+                  </span>
+                </div>
+                <video id="vm_h3ScInlineVideo" controls controlsList="nofullscreen" loop playsinline preload="metadata" style="display:block; width:100%; aspect-ratio:16/9; max-height:220px; background:#000;"></video>
               </div>
-              <video id="vm_h3ScInlineVideo" controls controlsList="nofullscreen" loop playsinline preload="metadata" style="display:block; width:100%; aspect-ratio:16/9; max-height:220px; background:#000;"></video>
+              <div id="vm_h3ScRerollQueueWrap" style="display:none; width:100%; padding:6px 8px; border:1px solid rgba(168,85,247,0.35); border-radius:8px; background:rgba(15,23,42,0.7); font-size:11px;">
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:4px;">
+                  <span id="vm_h3ScRerollQueueTitle" style="color:#d8b4fe; font-weight:600; white-space:nowrap;">⏳ Reroll-Warteschlange</span>
+                  <button type="button" class="btn-mini" id="vm_btnH3ScClearQueue" onclick="clearH3RerollQueue()" style="padding:1px 6px; font-size:10px;" title="Warteschlange leeren">Leeren</button>
+                </div>
+                <div id="vm_h3ScRerollQueueList" style="display:flex; flex-wrap:wrap; gap:4px;"></div>
+              </div>
             </div>
             <div style="flex:1 1 380px; min-width:0; display:flex; flex-direction:column; gap:5px;">
               <div id="vm_h3ScApproveBar" style="display:none; align-items:center; justify-content:flex-end; gap:6px; flex-wrap:wrap; padding:2px 2px 0 2px;">
@@ -2007,7 +2017,7 @@
                   <button type="button" class="btn-mini" id="vm_btnH3ScApproveApply" style="padding:2px 8px; font-size:10.5px; border-color:var(--accent); color:var(--accent);" onclick="applyH3SceneApproveRange()">Übernehmen</button>
                 </span>
               </div>
-              <div id="vm_h3ScListBox" style="width:100%; min-width:0; font-size:11px; color:var(--mute); height:256px; min-height:110px; max-height:900px; overflow-y:auto; resize:vertical; padding-bottom:10px;"></div>
+              <div id="vm_h3ScListBox" style="width:100%; min-width:0; font-size:11px; color:var(--mute); height:auto; min-height:110px; overflow-y:visible; resize:vertical; padding-bottom:10px;"></div>
             </div>
           </div>
 
@@ -5262,7 +5272,7 @@
   <!-- Toast Notification Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="/app.js?v=5.01"></script>
+  <script src="/app.js?v=5.10"></script>
   <script src="/gif_module.js?v=0.79"></script>
   <script src="/gallery_module.js?v=6"></script>
   <script src="/video_module.js?v=5.01"></script>

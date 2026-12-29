@@ -3607,6 +3607,39 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
         _send_json(handler, {"ok": True, "timeline": timeline, "total_duration": total_dur})
         return True
 
+    elif path == "/api/video/ai/timeline_from_whisper":
+        audio_ref = str(body.get("audio_file") or "").strip()
+        audio_path = resolve_audio_file(audio_ref) if audio_ref else None
+        if not audio_path or not os.path.isfile(audio_path):
+            _send_json(handler, {"ok": False, "error": "Bitte zuerst eine gültige Master-Audio-Datei laden."}, status=400)
+            return True
+        min_dur = max(1.5, float(body.get("min_duration", 4.0) or 4.0))
+        max_dur = max(min_dur, min(10.0, float(body.get("max_duration", 9.0) or 9.0)))
+        lang_raw = str(body.get("language") or "").strip().lower()
+        language = lang_raw if lang_raw in ("en", "de", "fr", "es", "it", "pt", "nl", "sv", "no", "da", "fi", "is") else None
+        try:
+            timeline, audio_dur = build_whisper_audio_timeline(
+                audio_path=audio_path,
+                min_dur=min_dur,
+                max_dur=max_dur,
+                language=language,
+            )
+        except ImportError:
+            _send_json(handler, {"ok": False, "error": "faster-whisper ist in dieser Installation nicht verfügbar."}, status=400)
+            return True
+        except Exception as ex_wh:
+            _send_json(handler, {"ok": False, "error": f"Whisper-Analyse fehlgeschlagen: {ex_wh}"}, status=500)
+            return True
+        total_dur = round(sum(item["duration"] for item in timeline), 2)
+        _send_json(handler, {
+            "ok": True,
+            "timeline": timeline,
+            "total_duration": total_dur,
+            "audio_duration": round(float(audio_dur), 2),
+            "engine": "faster-whisper",
+        })
+        return True
+
     return False
 
 def _pick_folder_dialog(initial: str = "") -> str:
@@ -7689,6 +7722,149 @@ def build_continuation_prompt_from_last_frame(
     return raw_prompt, provider, {"preserved": True}
 
 
+def build_whisper_audio_timeline(
+    audio_path: str,
+    min_dur: float = 4.0,
+    max_dur: float = 9.0,
+    language: Optional[str] = None,
+) -> Tuple[List[dict], float]:
+    """Read-only local faster-whisper analysis that splits an audio track into
+    accurate vocal scenes and instrumental B-Roll gaps within [min_dur, max_dur].
+    """
+    import math
+    from faster_whisper import WhisperModel  # type: ignore
+
+    min_d = max(1.5, float(min_dur or 4.0))
+    max_d = max(min_d, min(10.0, float(max_dur or 9.0)))
+
+    model = WhisperModel("small", device="cpu", compute_type="int8")
+    segments, info = model.transcribe(
+        audio_path,
+        language=language,
+        word_timestamps=True,
+        vad_filter=False,
+    )
+    total_dur = float(getattr(info, "duration", 0.0) or 0.0)
+    raw_words: List[Tuple[float, float, str]] = []
+    raw_segs: List[dict] = []
+    for seg in segments:
+        txt = str(seg.text or "").strip()
+        if not txt:
+            continue
+        st = max(0.0, float(seg.start or 0.0))
+        en = max(st + 0.1, float(seg.end or st + 0.1))
+        if total_dur > 0 and en > total_dur:
+            en = total_dur
+        if getattr(seg, "words", None):
+            w_list = [
+                (max(0.0, float(w.start or st)), max(0.0, float(w.end or en)), str(w.word or "").strip())
+                for w in seg.words
+                if str(w.word or "").strip()
+            ]
+            raw_words.extend(w_list)
+            raw_segs.append({"start": st, "end": en, "words": w_list, "text": txt})
+        else:
+            raw_segs.append({"start": st, "end": en, "words": [(st, en, txt)], "text": txt})
+
+    if total_dur <= 0.0 and raw_segs:
+        total_dur = raw_segs[-1]["end"]
+    if total_dur <= 0.0:
+        return [], 0.0
+
+    # Split overly long vocal segments cleanly by word boundaries
+    vocal_blocks: List[dict] = []
+    for seg in raw_segs:
+        words = seg["words"]
+        if (seg["end"] - seg["start"]) <= max_d or len(words) <= 1:
+            vocal_blocks.append({"start": seg["start"], "end": seg["end"], "text": seg["text"], "is_broll": False})
+            continue
+        cur_words: List[Tuple[float, float, str]] = []
+        for w in words:
+            if cur_words and (w[1] - cur_words[0][0]) > max_d:
+                vocal_blocks.append({
+                    "start": cur_words[0][0],
+                    "end": cur_words[-1][1],
+                    "text": " ".join(x[2] for x in cur_words).strip(),
+                    "is_broll": False,
+                })
+                cur_words = [w]
+            else:
+                cur_words.append(w)
+        if cur_words:
+            vocal_blocks.append({
+                "start": cur_words[0][0],
+                "end": cur_words[-1][1],
+                "text": " ".join(x[2] for x in cur_words).strip(),
+                "is_broll": False,
+            })
+
+    # Merge adjacent very short vocal blocks when they fit inside max_d
+    merged_vocals: List[dict] = []
+    for blk in vocal_blocks:
+        if (
+            merged_vocals
+            and (blk["start"] - merged_vocals[-1]["end"]) < 1.2
+            and (merged_vocals[-1]["end"] - merged_vocals[-1]["start"] < min_d or (blk["end"] - blk["start"]) < min_d)
+            and (blk["end"] - merged_vocals[-1]["start"]) <= max_d
+        ):
+            merged_vocals[-1]["end"] = blk["end"]
+            merged_vocals[-1]["text"] = f"{merged_vocals[-1]['text']} {blk['text']}".strip()
+        else:
+            merged_vocals.append(blk)
+
+    def _add_broll_gap(gap_start: float, gap_end: float, out_list: List[dict]) -> None:
+        gap = gap_end - gap_start
+        if gap < 1.5:
+            return
+        n_chunks = max(1, int(math.ceil(gap / max_d)))
+        chunk_d = gap / float(n_chunks)
+        for ci in range(n_chunks):
+            cs = gap_start + ci * chunk_d
+            ce = gap_end if ci == n_chunks - 1 else (cs + chunk_d)
+            out_list.append({
+                "start": round(cs, 2),
+                "end": round(ce, 2),
+                "duration": round(ce - cs, 2),
+                "text": "B-Roll (Instrumental)",
+                "is_broll": True,
+            })
+
+    # Fill gaps cleanly with B-Roll blocks so the timeline is gapless from 0.0 -> total_dur
+    timeline: List[dict] = []
+    cursor = 0.0
+    for blk in merged_vocals:
+        gap = blk["start"] - cursor
+        if gap >= 2.0:
+            _add_broll_gap(cursor, blk["start"], timeline)
+            cursor = blk["start"]
+        elif timeline and not timeline[-1]["is_broll"] and (blk["start"] - timeline[-1]["end"]) > 0:
+            # Absorb tiny breath gap into previous scene so audio stays gapless
+            timeline[-1]["end"] = round(blk["start"], 2)
+            timeline[-1]["duration"] = round(timeline[-1]["end"] - timeline[-1]["start"], 2)
+            cursor = blk["start"]
+        st = cursor if cursor < blk["start"] else blk["start"]
+        en = max(st + 0.5, blk["end"])
+        timeline.append({
+            "start": round(st, 2),
+            "end": round(en, 2),
+            "duration": round(en - st, 2),
+            "text": blk["text"],
+            "is_broll": False,
+        })
+        cursor = en
+
+    if (total_dur - cursor) >= 1.5:
+        _add_broll_gap(cursor, total_dur, timeline)
+    elif timeline and total_dur > timeline[-1]["end"]:
+        timeline[-1]["end"] = round(total_dur, 2)
+        timeline[-1]["duration"] = round(timeline[-1]["end"] - timeline[-1]["start"], 2)
+
+    for idx_i, item in enumerate(timeline, start=1):
+        item["scene_index"] = idx_i
+        item["audio_start"] = item["start"]
+    return timeline, total_dur
+
+
 def align_lyrics_timeline(
     lines: List[str],
     audio_duration: Optional[float] = None,
@@ -8038,10 +8214,11 @@ def _h3sc_render_draft_worker(
                     _al4 = _raw_req if _rem4 == 0 else _raw_req + (4 - _rem4)
                     _h3_fr = 5 if _al4 <= 5 else ((_al4 - 5 + 16) // 17) * 17 + 5
                     # VAEEncodeAudio floors at 40 Hz, whereas MiniMaxH3GuidedContinuationWindow
-                    # expects round(frames * 40 / fps). Using exact target/40.0 hits both
-                    # .333 (e.g. 362fr -> 603/40 = 15.075s) and .667 (328fr -> 547/40 = 13.675s).
+                    # expects round(frames * 40 / fps). Using target/40.0 + 0.005s (5 ms inside
+                    # the 25 ms bucket) prevents FFmpeg/float rounding from flooring 1 step short
+                    # (e.g. 175fr -> 291 instead of 292).
                     _expected_aud_steps = int(round(_h3_fr * 40.0 / float(_safe_fps)))
-                    slice_dur = _expected_aud_steps / 40.0
+                    slice_dur = (_expected_aud_steps / 40.0) + 0.005
                 else:
                     slice_dur = duration
                 slice_path = os.path.join(p_dir, f"scene_{idx:03d}.audio_slice.wav")
@@ -8091,15 +8268,17 @@ def _h3sc_render_draft_worker(
                 active_job["progress_pct"] = max(1, min(98, overall))
                 active_job["stage"] = f"[{_pos + 1}/{total} · Szene #{_idx}] {msg}"
 
-            from .video_comfy import filter_refpacks_for_prompt as _filter_refpacks_for_prompt
-            scene_refpacks = _filter_refpacks_for_prompt(refpacks, prompt)
+            from .video_comfy import filter_and_renumber_refpacks_for_prompt as _filter_and_renumber_refpacks
+            scene_refpacks, render_prompt = _filter_and_renumber_refpacks(refpacks, prompt)
             if len(scene_refpacks) != len(refpacks or []):
                 print(f"[H3SC] RefPacks Szene #{idx}: {len(scene_refpacks)}/{len(refpacks or [])} aktiv (nur im Prompt referenzierte).")
+            if render_prompt != prompt:
+                print(f"[H3SC] RefPacks Szene #{idx}: Prompt-Tags intern 1..k umnummeriert.")
 
             ok, res = comfy.render_h3_scene_draft(
                 project_id=project_id,
                 scene_index=idx,
-                prompt=prompt,
+                prompt=render_prompt,
                 duration=duration,
                 fps=fps,
                 width=width,
@@ -8402,10 +8581,21 @@ def _h3sc_finalize_worker(
                 pct_span=96.0,
             )
 
+            from .video_comfy import filter_and_renumber_refpacks_for_prompt as _fin_filter_rp
+            _fin_src_prompt = str(meta.get("prompt") or "")
+            if dp_cfg_sc and float(eff_denoise_sc) <= 0.35:
+                _fin_refpacks, _fin_prompt = None, _fin_src_prompt
+            else:
+                _fin_rp_list, _fin_prompt = _fin_filter_rp(
+                    refpacks if refpacks else (meta.get("refpacks") or []),
+                    _fin_src_prompt,
+                )
+                _fin_refpacks = _fin_rp_list or None
+
             ok, res = comfy.render_h3_twopass_finalize(
                 draft_id=f"{project_id}_s{idx:03d}",
                 latent_path=lat_path,
-                prompt=str(meta.get("prompt") or ""),
+                prompt=_fin_prompt,
                 duration=float(meta.get("duration") or 4.0),
                 fps=int(meta.get("fps") or 24),
                 width=int(meta.get("width") or 832),
@@ -8422,12 +8612,7 @@ def _h3sc_finalize_worker(
                 turbo_mode=str(meta.get("turbo_mode") or ""),
                 extra_lora=str(meta.get("extra_lora") or "") or None,
                 extra_lora_strength=float(meta.get("extra_lora_strength") if meta.get("extra_lora_strength") is not None else 0.85),
-                refpacks=None if (dp_cfg_sc and float(eff_denoise_sc) <= 0.35) else (
-                    __import__("modules.video_comfy", fromlist=["filter_refpacks_for_prompt"]).filter_refpacks_for_prompt(
-                        refpacks if refpacks else (meta.get("refpacks") or []),
-                        str(meta.get("prompt") or ""),
-                    ) or None
-                ),
+                refpacks=_fin_refpacks,
                 plato_key=plato_key or str(meta.get("plato_key") or ""),
                 image_mode=str(meta.get("image_mode") or "first_frame"),
                 crf=eff_crf_sc,

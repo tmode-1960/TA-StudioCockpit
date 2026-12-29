@@ -700,17 +700,14 @@ def format_comfy_execution_error(msgs: Any) -> str:
     return f"ComfyUI Fehler bei der Generierung: {msgs}"
 
 
-def filter_refpacks_for_prompt(refpacks: Optional[List[dict]], prompt: str) -> List[dict]:
-    """Returns only the RefPacks whose <role N> tag actually appears in prompt (case-insensitive).
-
-    Role indices are 1-based per role in list order (matching RefPack numbering in the UI:
-    e.g. first item -> <item 1>, second item -> <item 2>, first character -> <character 1>).
+def filter_and_renumber_refpacks_for_prompt(refpacks: Optional[List[dict]], prompt: str) -> Tuple[List[dict], str]:
+    """Returns only the RefPacks whose <role N> tag appears in prompt and renumbers
+    matched tags 1..k per role so BExplainsRefPackToH3 never sees missing indices or
+    loads unused characters/items (preventing duplicate/wrong characters and saving VRAM).
     """
-    if not refpacks or not isinstance(refpacks, list):
-        return []
     text = str(prompt or "")
-    if not text.strip():
-        return []
+    if not refpacks or not isinstance(refpacks, list) or not text.strip():
+        return [], text
 
     role_aliases = {
         "character": ("character", "subject"),
@@ -719,7 +716,10 @@ def filter_refpacks_for_prompt(refpacks: Optional[List[dict]], prompt: str) -> L
         "motion": ("motion", "video"),
     }
     role_counts: dict = {}
+    new_role_counts: dict = {}
     matched: List[dict] = []
+    # Collect (bucket, old_idx, new_idx, names) to rewrite tags in a single pass
+    replacements: dict = {}
     for item in refpacks:
         if isinstance(item, str):
             fname = item.strip()
@@ -739,14 +739,36 @@ def filter_refpacks_for_prompt(refpacks: Optional[List[dict]], prompt: str) -> L
             bucket = "video"
         else:
             bucket = role
-        idx = role_counts.get(bucket, 0) + 1
-        role_counts[bucket] = idx
+        old_idx = role_counts.get(bucket, 0) + 1
+        role_counts[bucket] = old_idx
 
         names = role_aliases.get(role, (role,))
         alt = "|".join(re.escape(n) for n in names)
-        pattern = rf"<\s*(?:{alt})\s*{idx}\s*>"
+        pattern = rf"<\s*(?:{alt})\s*{old_idx}\s*>"
         if re.search(pattern, text, flags=re.IGNORECASE):
+            new_idx = new_role_counts.get(bucket, 0) + 1
+            new_role_counts[bucket] = new_idx
             matched.append(entry)
+            if new_idx != old_idx:
+                for n in names:
+                    replacements[(n.lower(), old_idx)] = new_idx
+
+    if replacements:
+        def _repl(m: re.Match) -> str:
+            label = m.group(1)
+            idx_val = int(m.group(2))
+            mapped = replacements.get((label.lower(), idx_val))
+            if mapped is not None:
+                return f"<{label} {mapped}>"
+            return m.group(0)
+
+        text = re.sub(r"<\s*([A-Za-z_]+)\s*(\d+)\s*>", _repl, text)
+    return matched, text
+
+
+def filter_refpacks_for_prompt(refpacks: Optional[List[dict]], prompt: str) -> List[dict]:
+    """Returns only the RefPacks whose <role N> tag actually appears in prompt (case-insensitive)."""
+    matched, _ = filter_and_renumber_refpacks_for_prompt(refpacks, prompt)
     return matched
 
 

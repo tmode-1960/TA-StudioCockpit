@@ -2,6 +2,47 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v5.10] – 2026-12-29
+### VideoMaker — Move Whisper Timeline Button to Master Audio Card
+- **Improved Placement (`web/index.html`, `web/video_module.js`):**
+  - Moved the **`🎙 Timeline aus Audio` / `🎙 Timeline from Audio`** button into the **Master Audio** card directly beside **Choose audio** (removing the duplicate below the lyrics textarea).
+  - Clicking it now automatically opens the H3 Scene Manager panel, scrolls smoothly to the timeline status/preview, and runs local `faster-whisper` analysis.
+
+## [v5.09] – 2026-12-29
+### VideoMaker — Local Whisper Audio Timeline & Active Render Card Highlight
+- **Local Audio-to-Timeline via `faster-whisper` (`modules/video_maker.py`, `web/index.html`, `web/video_module.js`):**
+  - Added read-only `build_whisper_audio_timeline()` and `POST /api/video/ai/timeline_from_whisper` plus the optional **`🎙 Aus Audio (Whisper)` / `🎙 From Audio (Whisper)`** button supporting MP3, WAV, FLAC, OGG, and M4A.
+  - Detects exact vocal segment timings (splitting long segments cleanly by word boundaries) and fills instrumental pauses with B-Roll blocks inside `[min_dur, max_dur]`.
+  - Updated `applyH3LyricsTimelineToStoryboard()` to default both vocal and B-Roll scenes to `from_prev: false` (`image_mode: "reference"`), round durations to `0.1 s`, and use expressive lip-sync placeholders (fully backwards-compatible with existing projects).
+- **Theme-Aware Active Render Highlight (`web/video_module.js`):**
+  - Added `_highlightH3RenderingCard()` using `var(--accent)` and `color-mix()` to visibly highlight the currently rendering scene card in the H3 Scene Manager grid during single rerolls and batch Pass 1 / Pass 2 renders, persisting across live refreshes.
+
+## [v5.08] – 2026-12-29
+### VideoMaker — Fix 1-Sample Audio-Latent Rounding Mismatch
+- **Audio-Slice Rounding Margin (`modules/video_maker.py`):**
+  - Added a `+5 ms` safety margin (`(_expected_aud_steps / 40.0) + 0.005`) to H3 Scene Manager audio slicing so FFmpeg/float rounding no longer causes `VAEEncodeAudio` to floor 1 step short (e.g., `291` instead of `292` for `175` frames) and crash `MiniMaxH3GuidedContinuationWindow`.
+
+## [v5.07] – 2026-12-29
+### VideoMaker — Smart RefPack Filtering & Per-Role Tag Renumbering
+- **Exact Per-Scene RefPack Filtering (`modules/video_comfy.py`, `modules/video_maker.py`):**
+  - Added `filter_and_renumber_refpacks_for_prompt()` so each scene passes **only** the RefPacks actually referenced in its prompt and internally renumbers matched tags `1..k` per role (e.g., if only `<Character 2>` is in a scene, only that RefPack is sent and `<Character 2>` is rewritten to `<Character 1>` for that render call — preventing duplicate/wrong characters and saving VRAM while keeping multi-character scenes like `<Character 1>` + `<Character 2>` intact).
+
+## [v5.06] – 2026-12-29
+### VideoMaker — Auto-Height H3 Scene Manager Grid
+- **Auto-Expanding Scene List (`web/index.html`):**
+  - Changed `#vm_h3ScListBox` from fixed `height:256px; max-height:900px; overflow-y:auto;` to `height:auto; overflow-y:visible;` so all scenes in longer music videos are visible by default without manual vertical resizing.
+
+## [v5.05] – 2026-12-29
+### VideoMaker — Fix RefPack Filtering for Higher Role Indices (`<Character 2>`, `<Item 2>`)
+- **Preserved RefPack Role Indices (`modules/video_comfy.py`):**
+  - Updated `filter_refpacks_for_prompt()` so that when a higher role index such as `<Character 2>` or `<Item 2>` is referenced without `<Character 1>` / `<Item 1>`, earlier entries of the same role bucket are kept in order instead of being dropped. Prevents `BExplainsRefPackToH3` `ValueError: Prompt refers to missing <Character 2>`.
+
+## [v5.03] – 2026-12-29
+### VideoMaker — H3 Scene Manager Reroll Queue
+- **Reroll Queue under Preview Player (`web/index.html`, `web/video_module.js`):**
+  - Added a compact queue bar (`#vm_h3ScRerollQueueWrap`) directly below the inline preview player (`#vm_h3ScInlinePlayerWrap`) inside a shared left column (`#vm_h3ScLeftCol`).
+  - Clicking **Reroll** on additional scenes while a job is already running now queues them into `_h3ScRerollQueue` instead of colliding or failing, displays the running scene and pending scene chips with individual remove (`×`) and **Clear** actions, and automatically processes the next queued scene once the current job completes without error.
+
 ## [v5.01] – 2026-12-29
 ### VideoMaker — Language-Aware Storyboard Titles & Inline Title Editing
 - **Language-Aware AI Storyboard Prompt & Fallbacks (`modules/video_maker.py`):**

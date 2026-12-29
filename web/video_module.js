@@ -9782,6 +9782,7 @@ async function renderMorphClip() {
       ? "For new songs only: paste one lyric line per line..."
       : "Nur für neue Songs: Eine Gesangszeile pro Zeile einfügen...";
     setTxt("btnH3TlBuild", en ? "⏱ Build Timeline" : "⏱ Timeline berechnen");
+    setTxt("btnH3TlWhisper", en ? "🎙 Timeline from Audio" : "🎙 Timeline aus Audio");
     setTxt("btnH3TlApply", en ? "➕ Add as Scenes" : "➕ Als Szenen übernehmen");
 
     const drSel = vmGetEl("h3ScDraftRes");
@@ -10051,6 +10052,94 @@ async function renderMorphClip() {
 
   let _h3ScPollTimer = null;
   let _h3ScBtnProg = null;
+  const _h3ScRerollQueue = [];
+  let _h3ScActiveRerollScene = 0;
+
+  function _renderH3RerollQueue() {
+    const wrap = vmGetEl("h3ScRerollQueueWrap");
+    const title = vmGetEl("h3ScRerollQueueTitle");
+    const list = vmGetEl("h3ScRerollQueueList");
+    const clearBtn = vmGetEl("btnH3ScClearQueue");
+    if (!wrap || !list) return;
+    const en = _h3ScIsEn();
+    const hasActive = _h3ScActiveRerollScene > 0 && _h3ScPollTimer !== null;
+    const pendingCount = _h3ScRerollQueue.length;
+    if (!hasActive && pendingCount === 0) {
+      wrap.style.display = "none";
+      list.innerHTML = "";
+      return;
+    }
+    wrap.style.display = "block";
+    if (title) {
+      title.textContent = en
+        ? `⏳ Reroll Queue (${pendingCount} waiting)`
+        : `⏳ Reroll-Warteschlange (${pendingCount} wartend)`;
+    }
+    if (clearBtn) {
+      clearBtn.textContent = en ? "Clear" : "Leeren";
+      clearBtn.style.display = pendingCount > 0 ? "inline-flex" : "none";
+    }
+    const chips = [];
+    if (hasActive) {
+      chips.push(
+        `<span style="display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:999px;border:1px solid rgba(74,222,128,0.5);background:rgba(74,222,128,0.14);color:#86efac;font-size:10.5px;">🔄 #${_h3ScActiveRerollScene} ${en ? "running" : "läuft"}</span>`
+      );
+    }
+    _h3ScRerollQueue.forEach((item) => {
+      chips.push(
+        `<span style="display:inline-flex;align-items:center;gap:4px;padding:2px 6px;border-radius:999px;border:1px solid rgba(168,85,247,0.45);background:rgba(168,85,247,0.16);color:#e9d5ff;font-size:10.5px;">#${item.sceneIndex} <button type="button" onclick="removeH3RerollQueueItem(${item.sceneIndex})" style="border:none;background:transparent;color:#fca5a5;cursor:pointer;padding:0 2px;font-size:11px;line-height:1;" title="${escapeHtml(en ? "Remove from queue" : "Aus Warteschlange entfernen")}">×</button></span>`
+      );
+    });
+    list.innerHTML = chips.join("");
+  }
+
+  function removeH3RerollQueueItem(sceneIndex) {
+    const targetIdx = Math.max(1, parseInt(sceneIndex, 10) || 1);
+    const pos = _h3ScRerollQueue.findIndex((x) => x.sceneIndex === targetIdx);
+    if (pos >= 0) {
+      _h3ScRerollQueue.splice(pos, 1);
+      _renderH3RerollQueue();
+    }
+  }
+
+  function clearH3RerollQueue() {
+    _h3ScRerollQueue.length = 0;
+    _renderH3RerollQueue();
+  }
+
+  let _h3ScActiveRenderingScene = 0;
+
+  function _highlightH3RenderingCard(sceneIndex) {
+    const idx = Math.max(0, parseInt(sceneIndex, 10) || 0);
+    _h3ScActiveRenderingScene = idx;
+    const box = vmGetEl("h3ScListBox");
+    if (!box) return;
+    box.querySelectorAll("[data-h3sc-card]").forEach((el) => {
+      const cid = parseInt(el.getAttribute("data-h3sc-card"), 10) || 0;
+      if (idx > 0 && cid === idx) {
+        el.style.borderColor = "var(--accent)";
+        el.style.boxShadow = "0 0 0 1px var(--accent), 0 0 14px color-mix(in srgb, var(--accent) 45%, transparent)";
+        el.style.background = "color-mix(in srgb, var(--accent) 14%, transparent)";
+      } else if (el.dataset.h3scBaseBorder) {
+        el.style.borderColor = el.dataset.h3scBaseBorder;
+        el.style.boxShadow = "";
+        el.style.background = el.dataset.h3scBaseBg || "";
+      }
+    });
+  }
+
+  function _processNextH3RerollQueueItem() {
+    if (_h3ScPollTimer !== null) return;
+    if (!_h3ScRerollQueue.length) {
+      _renderH3RerollQueue();
+      return;
+    }
+    const next = _h3ScRerollQueue.shift();
+    _renderH3RerollQueue();
+    if (next && next.sceneIndex > 0) {
+      _startH3SceneRerollNow(next.sceneIndex);
+    }
+  }
 
   function _pollH3SceneChainJob(label = "H3 Scene Manager", focusSceneIndex = 0) {
     if (_h3ScPollTimer) clearInterval(_h3ScPollTimer);
@@ -10086,9 +10175,14 @@ async function renderMorphClip() {
       if (h3ScAutoRefreshing) return;
       h3ScAutoRefreshing = true;
       Promise.resolve(refreshH3SceneChainPanel(false))
+        .then(() => { if (_h3ScActiveRenderingScene > 0) _highlightH3RenderingCard(_h3ScActiveRenderingScene); })
         .catch(() => {})
         .finally(() => { h3ScAutoRefreshing = false; });
     };
+
+    if (focusSceneIndex > 0) {
+      _highlightH3RenderingCard(focusSceneIndex);
+    }
 
     _h3ScPollTimer = setInterval(async () => {
       try {
@@ -10097,6 +10191,14 @@ async function renderMorphClip() {
         const pct = Math.max(0, Math.min(100, Number(job.progress_pct || 0)));
         const stageText = job.stage ? `${label} · ${job.stage}` : label;
         if (_h3ScBtnProg) _h3ScBtnProg.update(pct, stageText);
+        if (job.is_running) {
+          const mCur = String(job.stage || "").match(/(?:Szene|Scene)\s+#(\d+)/i);
+          if (mCur) {
+            _highlightH3RenderingCard(Number(mCur[1]));
+          } else if (_h3ScActiveRerollScene > 0) {
+            _highlightH3RenderingCard(_h3ScActiveRerollScene);
+          }
+        }
         if (runStatus) {
           if (job.is_running) {
             runStatus.style.color = "var(--accent2)";
@@ -10157,6 +10259,8 @@ async function renderMorphClip() {
         if (!job.is_running) {
           clearInterval(_h3ScPollTimer);
           _h3ScPollTimer = null;
+          _h3ScActiveRerollScene = 0;
+          _highlightH3RenderingCard(0);
           if (_h3ScBtnProg) {
             try { _h3ScBtnProg.stop(); } catch (_) {}
             _h3ScBtnProg = null;
@@ -10164,6 +10268,10 @@ async function renderMorphClip() {
           if (btnDraft) btnDraft.disabled = false;
           if (btnFin) btnFin.disabled = false;
           await refreshH3SceneChainPanel(false, (!job.error && focusSceneIndex > 0) ? focusSceneIndex : 0);
+          _renderH3RerollQueue();
+          if (!job.error && _h3ScRerollQueue.length > 0) {
+            setTimeout(() => _processNextH3RerollQueueItem(), 250);
+          }
         }
       } catch (_e) {}
     }, 1500);
@@ -10692,6 +10800,41 @@ async function renderMorphClip() {
   }
 
   async function rerollH3SceneTake(sceneIndex) {
+    const en = _h3ScIsEn();
+    const targetIdx = Math.max(1, parseInt(sceneIndex, 10) || 1);
+    if (_h3ScPollTimer !== null) {
+      if (targetIdx === _h3ScActiveRerollScene) {
+        showToast(
+          en ? `Scene #${targetIdx} is already rerolling.` : `Szene #${targetIdx} wird gerade gerendert.`,
+          "info"
+        );
+        return;
+      }
+      if (_h3ScRerollQueue.some((x) => x.sceneIndex === targetIdx)) {
+        showToast(
+          en ? `Scene #${targetIdx} is already in the queue.` : `Szene #${targetIdx} steht bereits in der Warteschlange.`,
+          "info"
+        );
+        return;
+      }
+      _h3ScRerollQueue.push({
+        sceneIndex: targetIdx,
+        projectId: _getH3ScProjectId(),
+        projectDir: _getH3ScProjectDir(),
+      });
+      _renderH3RerollQueue();
+      showToast(
+        en
+          ? `Added Scene #${targetIdx} to reroll queue (#${_h3ScRerollQueue.length}).`
+          : `Szene #${targetIdx} in die Reroll-Warteschlange eingereiht (#${_h3ScRerollQueue.length}).`,
+        "success"
+      );
+      return;
+    }
+    await _startH3SceneRerollNow(targetIdx);
+  }
+
+  async function _startH3SceneRerollNow(sceneIndex) {
     const projectId = _getH3ScProjectId();
     const en = _h3ScIsEn();
     const targetIdx = Math.max(1, parseInt(sceneIndex, 10) || 1);
@@ -10748,6 +10891,8 @@ async function renderMorphClip() {
         showToast((en ? "Reroll failed: " : "Reroll fehlgeschlagen: ") + (res?.error || ""), "error");
         return;
       }
+      _h3ScActiveRerollScene = targetIdx;
+      _renderH3RerollQueue();
       showToast(
         en ? `Rerolling Scene #${targetIdx} as new take...` : `Rerolle Szene #${targetIdx} als neuen Take...`,
         "success"
@@ -10911,7 +11056,7 @@ async function renderMorphClip() {
             const durNum = Number(m.duration || 0);
             const durLbl = durNum > 0 ? `${Number.isInteger(durNum) ? durNum : durNum.toFixed(1)}s` : "";
             const durSpan = durLbl ? ` <span style="color:var(--mute);font-size:11px;font-variant-numeric:tabular-nums;">${durLbl}</span>` : "";
-            return `<div data-h3sc-card="${idx}"${cardClick} style="display:flex;flex-direction:column;justify-content:space-between;gap:6px;padding:7px 9px;border-radius:6px;border:1px solid ${borderCol};background:${bgCol};min-width:0;cursor:${primaryUrl ? "pointer" : "default"};">` +
+            return `<div data-h3sc-card="${idx}" data-h3sc-base-border="${escapeHtml(borderCol)}" data-h3sc-base-bg="${escapeHtml(bgCol)}"${cardClick} style="display:flex;flex-direction:column;justify-content:space-between;gap:6px;padding:7px 9px;border-radius:6px;border:1px solid ${borderCol};background:${bgCol};min-width:0;cursor:${primaryUrl ? "pointer" : "default"};">` +
               `<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0;">` +
                 `<span style="display:flex;align-items:center;gap:5px;white-space:nowrap;min-width:0;">${approveBtn}<span style="width:16px;flex:0 0 16px;display:inline-flex;align-items:center;justify-content:center;">${icon}</span><b style="color:var(--text);min-width:24px;">#${idx}</b> <span style="color:var(--mute);font-size:11px;">${escapeHtml(m.resolution || "?")}</span>${durSpan} <span style="color:${statusCol};font-size:11px;">${escapeHtml(m.status || "draft")}</span></span>` +
                 `<span style="display:flex;align-items:center;gap:8px;white-space:nowrap;font-size:11px;">${draftLink}${finLink}</span>` +
@@ -11032,27 +11177,87 @@ async function renderMorphClip() {
     }
   }
 
+  async function buildH3WhisperTimelinePreview() {
+    const status = vmGetEl("h3TlStatus");
+    const preview = vmGetEl("h3TlPreview");
+    const applyBtn = vmGetEl("btnH3TlApply");
+    const btn = vmGetEl("btnH3TlWhisper");
+    const en = _h3ScIsEn();
+    const audioFile = String(state.obvpmAudio?.file || "");
+    const panel = vmGetEl("h3ContinuityPanel");
+    if (panel) panel.open = true;
+    if (!audioFile) {
+      if (status) status.textContent = en ? "Please load a Master Audio file first." : "Bitte zuerst eine Master-Audio-Datei laden.";
+      if (typeof showToast === "function") {
+        showToast(en ? "Please load a Master Audio file first." : "Bitte zuerst eine Master-Audio-Datei laden.", "warning");
+      }
+      return;
+    }
+    const minDuration = parseFloat(vmGetEl("h3TlMinDur")?.value || "4.0") || 4.0;
+    const maxDuration = parseFloat(vmGetEl("h3TlMaxDur")?.value || "9.0") || 9.0;
+    if (btn) btn.disabled = true;
+    if (status) {
+      status.textContent = en ? "⏳ Analyzing audio locally with Whisper..." : "⏳ Analysiere Audio lokal mit Whisper...";
+      status.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+    try {
+      const resp = await fetch("/api/video/ai/timeline_from_whisper", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ audio_file: audioFile, min_duration: minDuration, max_duration: maxDuration }),
+      });
+      const res = await resp.json();
+      if (!res?.ok || !Array.isArray(res.timeline)) {
+        if (status) status.textContent = "⚠️ " + (res?.error || (en ? "Whisper error." : "Whisper-Fehler."));
+        if (applyBtn) applyBtn.style.display = "none";
+        return;
+      }
+      _h3LastTimeline = res.timeline;
+      if (status) status.textContent = en
+        ? `✅ ${res.timeline.length} scenes · ${res.total_duration} s (Whisper exact)`
+        : `✅ ${res.timeline.length} Szenen · ${res.total_duration} s (Whisper exakt)`;
+      if (applyBtn) applyBtn.style.display = res.timeline.length ? "inline-flex" : "none";
+      if (preview) {
+        preview.innerHTML = res.timeline.map((item) => {
+          const tag = item.is_broll ? "B-Roll" : "Vocal";
+          return `<div style="padding:2px 0;"><b>#${String(item.scene_index).padStart(2, "0")}</b> [${tag}] · ${Number(item.start).toFixed(1)}–${Number(item.end).toFixed(1)} s (${Number(item.duration).toFixed(1)} s) — ${escapeHtml(item.text)}</div>`;
+        }).join("");
+      }
+    } catch (err) {
+      if (status) status.textContent = "⚠️ " + String(err);
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
   function applyH3LyricsTimelineToStoryboard() {
     if (!Array.isArray(_h3LastTimeline) || !_h3LastTimeline.length) return;
-    const newScenes = _h3LastTimeline.map((item, i) => ({
-      id: (state.scenes.length + i + 1),
-      title: `Scene ${state.scenes.length + i + 1}: Lyrics`,
-      prompt: `Seamless continuous camera continuation from the previous shot with NO cut. The exact same <Character 1> sings with natural expressive lip-sync: "${item.text}" Photorealistic 35mm film grain, no cuts, no text, no watermark.`,
-      duration: Math.max(2, Math.min(60, Math.round(Number(item.duration || 5) * 2) / 2)),
-      from_prev: state.scenes.length > 0 || i > 0,
-      first_frame: null,
-      last_frame: null,
-      status: "ready",
-      video_url: null,
-      image_mode: "reference",
-      enabled: true,
-    }));
+    const newScenes = _h3LastTimeline.map((item, i) => {
+      const isBroll = Boolean(item.is_broll);
+      const idxNum = state.scenes.length + i + 1;
+      const dur = Math.max(1.5, Math.min(60, Math.round(Number(item.duration || 5) * 10) / 10));
+      return {
+        id: idxNum,
+        title: isBroll ? `Scene ${idxNum}: B-Roll` : `Scene ${idxNum}: Lyrics`,
+        prompt: isBroll
+          ? `Cinematic widescreen 16:9 atmospheric B-roll shot matching the music mood. Photorealistic 35mm film grain, no lip-sync, no cuts, no text, no watermark.`
+          : `Cinematic widescreen 16:9 steady medium close-up. From the very first frame, the exact same <Character 1> sings with natural organic blinking, expressive facial acting, and crisp accurate lip-sync: "${item.text}" Photorealistic 35mm film grain, no cuts, no text, no watermark.`,
+        duration: dur,
+        from_prev: false,
+        first_frame: null,
+        last_frame: null,
+        status: "ready",
+        video_url: null,
+        image_mode: "reference",
+        enabled: true,
+      };
+    });
     state.scenes.push(...newScenes);
     renderScenes();
     showToast(
       _h3ScIsEn()
-        ? `${newScenes.length} scenes added from Lyrics Timeline.`
-        : `${newScenes.length} Szenen aus Lyrics-Timeline übernommen.`,
+        ? `${newScenes.length} scenes added from Timeline.`
+        : `${newScenes.length} Szenen aus der Timeline übernommen.`,
       "success"
     );
     const status = vmGetEl("h3TlStatus");
@@ -11431,11 +11636,14 @@ async function renderMorphClip() {
     deleteH3SceneTake,
     deleteH3Scene,
     rerollH3SceneTake,
+    removeH3RerollQueueItem,
+    clearH3RerollQueue,
     toggleH3SceneApproved,
     setH3ScenesApprovedBulk,
     applyH3SceneApproveRange,
     previewH3SceneSeam,
     buildH3LyricsTimelinePreview,
+    buildH3WhisperTimelinePreview,
     applyH3LyricsTimelineToStoryboard,
     generateSceneContinuityPrompt,
     describeSceneReferenceImage,
