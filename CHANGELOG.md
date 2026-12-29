@@ -2,6 +2,25 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v4.99] – 2026-12-29
+### VideoMaker — Optional H3 D-Premium Two-Pass Pipeline, Sliding-Window Chunking & UI Polish
+- **Optional H3 D-Premium Two-Pass Profiles (`modules/video_comfy.py`, `modules/video_maker.py`, `modules/video_models.py`, `web/models_module.js`):**
+  - Added optional **D-Premium** two-pass profiles with Pass 1/2 LoRA split, audio lock, bf16 upscaler, and CRF 15 output.
+  - Kept `MiniMaxH3SigmaShift (12/3)` active in D-Premium Pass 1 & 2 and used `PDD Acc (euler)` for Pass 1 when selected (avoiding `ref2v_turbo` combing artifacts).
+  - Added the **H3 D-Premium Upscaler & Refiner** tier and card under **Models → VideoMaker**.
+  - Added `> 5s` Pass-2 sliding-window chunking (`LatentCut`/`LatentConcat`) with `chunking_min_seconds` tuned to `3.0s` so 5s scenes stay inside 24 GB VRAM, plus skipping heavy RefPack vision re-encoding in Pass 2 (`denoise <= 0.35`).
+  - Added a per-scene **Pass-2 profile override** (`Auto`/`8+3`/`8+4`/`8+5`) in the H3 Scene Manager footer row.
+  - Auto-normalized quiet H3 Two-Pass audio to `-16 LUFS` and guarded `get_h3_d_premium_profile` lookups for lightweight Comfy stubs.
+- **UI, Persistence & Localization (`web/index.html`, `web/video_module.js`, `web/music/i18n.js`, `web/music/index.html`):**
+  - Added Two-Pass enable checkbox (locking normal render buttons while active), persistent `localStorage` state for H3 Two-Pass / Scene Manager profiles, persistent **Project Folder** selector for Quick/Long/Morph H3 Two-Pass, and a persistent last render time badge.
+  - Implemented monotonic window-aware Pass-2 progress bar (`Scene X / Window Y` vs. `Szene X / Fenster Y`) with DE/EN localization across tooltips, hints, and Two-Pass labels.
+  - Refined compact responsive 2-column Quick Clip, Morph, and Long Clip layouts, aligned RefPacks beside Audio Track, and unified Scene Manager typography & button sizing (matching jump/seam buttons and showing scene duration).
+  - Kept `PDD Acc` in the Scene Manager D-Premium preset, synced defaults on load, and disabled auto-jump to Player.
+- **Fixes (`modules/video_maker.py`):**
+  - Avoided undefined `eff_out_dir` in `_h3tp_redecode_worker`.
+- **Docs & Credits (`README.md`, `README.de.md`):**
+  - Clarified that third-party model weights are not bundled, credited `comfyui-vrgamedevgirl` as conceptual inspiration, and removed outdated Lantern House Edition / CodexMundi credits.
+
 ## [v4.98] – 2026-12-28
 ### Fix — Prevent HTTP 404 on Cached ComfyUI Artifact Re-Runs
 - **Keep Cached ComfyUI Output Files Intact (`modules/video_comfy.py`):**

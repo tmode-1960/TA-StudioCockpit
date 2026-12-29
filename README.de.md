@@ -200,6 +200,10 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v4.99:**
+  * **VideoMaker — Optionale H3 D-Premium Two-Pass-Pipeline, Sliding-Window-Chunking & UI-Feinschliff (`modules/video_comfy.py`, `modules/video_maker.py`, `modules/video_models.py`, `web/video_module.js`, `web/index.html`, `web/models_module.js`):** Ergänzt optionale **D-Premium** Two-Pass-Profile (Pass-1/2-LoRA-Split, Audio-Lock, bf16-Upscaler, CRF 15, `MiniMaxH3SigmaShift (12/3)`, `PDD Acc`-Pass-1-Unterstützung), die **H3 D-Premium**-Karte unter **Modelle → VideoMaker**, `> 5s` Sliding-Window-Chunking in Pass 2 (`chunking_min_seconds = 3.0s` für 24 GB VRAM), übersprungene RefPack-Vision-Re-Codierung in Pass 2 (`denoise <= 0.35`), Pass-2-Profil-Auswahl pro Szene (`Auto`/`8+3`/`8+4`/`8+5`), `-16 LUFS`-Audio-Normalisierung, monotonen Fenster-Fortschrittsbalken in Pass 2 (`Szene`/`Fenster`), persistente `Project Folder`- und `localStorage`-Einstellungen, Badge für letzte Renderzeit, responsive Quick-/Long-/Morph-Layouts sowie DE/EN-Lokalisierungs-Fixes.
+  * **Doku & Credits (`README.md`, `README.de.md`):** Klargestellt, dass Drittanbieter-Modellgewichte nicht mitgeliefert werden, `comfyui-vrgamedevgirl` als konzeptionelle Inspiration genannt und veraltete Credits (Lantern House Edition / CodexMundi) entfernt.
+
 * **v4.98:**
   * **Fix — HTTP-404 bei wiederholten ComfyUI-Cache-Läufen behoben (`modules/video_comfy.py`):** Entfernt `os.remove(cand)` aus `_download_comfy_artifact()`, damit ComfyUI-Cache-Treffer (erneuter Lauf mit gleichem Prompt/Seed) weiterhin auf ihre gespeicherten Output-Dateien zugreifen können statt mit `HTTP Error 404: Not Found` abzubrechen.
 
@@ -212,11 +216,10 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v4.95:**
   * **Hotfix — RefPacks-Anzeige wiederhergestellt & `Draft-Vorschau bauen` lokalisiert (`modules/video_comfy.py`, `web/index.html`, `web/video_module.js`):** Behebt eine `v4.94`-Regression, bei der der strenge Abgleich von `list_refpacks()` gegen `get_refpacks_dir()` RefPacks ausblendete, wenn `models/refpacks` über `extra_model_paths.yaml` anderswo liegt; `delete_refpack()` blendet nun gezielt nur gelöschte Dateinamen über `self._deleted_refpacks` aus. `#vm_btnH3ScRebuildDraft` wurde zweisprachig in **„Draft-Vorschau bauen“** / **„Stitch Drafts“** umbenannt (inkl. Tooltip und Toasts).
 
-* **v4.94:**
-  * **Fix — H3 Scene Manager: Einzelszenen-Sperre, Speichern im `Project Folder` & RefPack-Bereinigung (`modules/video_maker.py`, `modules/video_comfy.py`, `web/video_module.js`):** Sperrt den kleinen Button **`Render Scene`** pro Szene, solange der H3 Scene Manager aktiv ist (wie `btnRenderAll`, mit Tooltip-Hinweis auf **Pass 1 / Reroll**). Neuer Endpunkt `POST /api/video/project/save`: **Speichern** schreibt `.tav.json` direkt in den eingestellten **`Project Folder`** (Browser-Download nur noch als Fallback ohne Ordner). Gleicht `list_refpacks()` gegen tatsächlich existierende Dateien in `models/refpacks` ab, damit gelöschte RefPacks nicht als Geister-Einträge aus ComfyUIs Cache stehen bleiben.
-
 <details>
-<summary>Ältere Releases (v1.21 – v4.92)</summary>
+<summary>Ältere Releases (v1.21 – v4.94)</summary>
+
+* **v4.94:**
 
 * **v4.92:**
   * **MusicMaker — Globaler Fortschrittsbalken & `✕`-Abbrechen-Button im VideoMaker-Stil (`web/music/index.html`, `web/music/style.css`, `web/music/app.js`):** Ergänzt `#mmGlobalJobBar` direkt unter der MusicMaker-Tab-Leiste, damit laufende Jobs auch in **AI Cover** und allen anderen Tabs sichtbar bleiben (`#btnRunCover` wird währenddessen deaktiviert). Ersetzt den breiten roten `Cancel`-Button darunter durch den kompakten `.vm-btn-cancel-gen`-Button (`✕`) im VideoMaker-Stil direkt rechts neben dem Fortschrittsbalken.
