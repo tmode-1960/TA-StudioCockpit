@@ -25,9 +25,12 @@ class TestLipsyncNativePipeline(unittest.TestCase):
             img1 = os.path.join(td, "p1.png")
             img2 = os.path.join(td, "p2.png")
             aud = os.path.join(td, "a.wav")
-            open(img1, "wb").write(b"\x89PNG\r\n\x1a\n")
-            open(img2, "wb").write(b"\x89PNG\r\n\x1a\n")
-            open(aud, "wb").write(b"RIFF")
+            with open(img1, "wb") as f:
+                f.write(b"\x89PNG\r\n\x1a\n")
+            with open(img2, "wb") as f:
+                f.write(b"\x89PNG\r\n\x1a\n")
+            with open(aud, "wb") as f:
+                f.write(b"RIFF")
 
             with (
                 patch.object(client, "upload_image", side_effect=lambda p: os.path.basename(p)),
@@ -79,8 +82,10 @@ class TestLipsyncNativePipeline(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             img = os.path.join(td, "p.png")
             aud = os.path.join(td, "a.wav")
-            open(img, "wb").write(b"\x89PNG\r\n\x1a\n")
-            open(aud, "wb").write(b"RIFF")
+            with open(img, "wb") as f:
+                f.write(b"\x89PNG\r\n\x1a\n")
+            with open(aud, "wb") as f:
+                f.write(b"RIFF")
 
             with (
                 patch.object(client, "upload_image", return_value="p.png"),
@@ -112,8 +117,10 @@ class TestLipsyncNativePipeline(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             img = os.path.join(td, "p.png")
             aud = os.path.join(td, "a.wav")
-            open(img, "wb").write(b"\x89PNG\r\n\x1a\n")
-            open(aud, "wb").write(b"RIFF")
+            with open(img, "wb") as f:
+                f.write(b"\x89PNG\r\n\x1a\n")
+            with open(aud, "wb") as f:
+                f.write(b"RIFF")
 
             with (
                 patch.object(client, "upload_image", return_value="p.png"),
@@ -157,8 +164,10 @@ class TestLipsyncNativePipeline(unittest.TestCase):
             vid = os.path.join(td, "in.mp4")
             srt_file = os.path.join(td, "caps.srt")
             out = os.path.join(td, "out.mp4")
-            open(vid, "wb").write(b"\x00")
-            open(srt_file, "w", encoding="utf-8").write(existing)
+            with open(vid, "wb") as f:
+                f.write(b"\x00")
+            with open(srt_file, "w", encoding="utf-8") as f:
+                f.write(existing)
 
             captured = {}
 
