@@ -9205,6 +9205,53 @@ async function renderMorphClip() {
     d_premium_detail: { pass1Steps: 8, pass2Steps: 5, denoise: 0.30, crf: 15, scale: "2.0" },
   };
 
+  const _H3TP_SETTINGS_KEY = "ta_h3tp_settings_v1";
+  const _H3SC_PROFILE_KEY = "ta_h3sc_profile_v1";
+
+  function _saveH3tpSettings() {
+    try {
+      const payload = {
+        enabled: Boolean(vmGetEl("h3tpEnabled")?.checked),
+        profile: String(vmGetEl("h3tpProfile")?.value || ""),
+        scale: String(vmGetEl("h3tpScale")?.value || "1.0"),
+        denoise: String(vmGetEl("h3tpDenoise")?.value || "0.45"),
+        steps: String(vmGetEl("h3tpSteps")?.value || ""),
+        crf: String(vmGetEl("h3tpCrf")?.value || "18"),
+        fastDraft: Boolean(vmGetEl("h3tpFastDraft")?.checked),
+        keepDraftAudio: Boolean(vmGetEl("h3tpKeepDraftAudio")?.checked),
+        useQuickPromptSeed: Boolean(vmGetEl("h3tpUseQuickPromptSeed")?.checked),
+        panelOpen: Boolean(vmGetEl("quickTwoPassDetails")?.open),
+      };
+      localStorage.setItem(_H3TP_SETTINGS_KEY, JSON.stringify(payload));
+    } catch (_) {}
+  }
+
+  function _loadH3tpSettings() {
+    try {
+      const raw = localStorage.getItem(_H3TP_SETTINGS_KEY);
+      if (raw) {
+        const s = JSON.parse(raw);
+        if (s && typeof s === "object") {
+          if (vmGetEl("h3tpProfile") && s.profile !== undefined) vmGetEl("h3tpProfile").value = String(s.profile);
+          if (vmGetEl("h3tpScale") && s.scale !== undefined) vmGetEl("h3tpScale").value = String(s.scale);
+          if (vmGetEl("h3tpDenoise") && s.denoise !== undefined) vmGetEl("h3tpDenoise").value = String(s.denoise);
+          if (vmGetEl("h3tpSteps") && s.steps !== undefined) vmGetEl("h3tpSteps").value = String(s.steps);
+          if (vmGetEl("h3tpCrf") && s.crf !== undefined) vmGetEl("h3tpCrf").value = String(s.crf);
+          if (vmGetEl("h3tpFastDraft") && s.fastDraft !== undefined) vmGetEl("h3tpFastDraft").checked = Boolean(s.fastDraft);
+          if (vmGetEl("h3tpKeepDraftAudio") && s.keepDraftAudio !== undefined) vmGetEl("h3tpKeepDraftAudio").checked = Boolean(s.keepDraftAudio);
+          if (vmGetEl("h3tpUseQuickPromptSeed") && s.useQuickPromptSeed !== undefined) vmGetEl("h3tpUseQuickPromptSeed").checked = Boolean(s.useQuickPromptSeed);
+          if (vmGetEl("h3tpEnabled") && s.enabled !== undefined) vmGetEl("h3tpEnabled").checked = Boolean(s.enabled);
+          if (vmGetEl("quickTwoPassDetails") && s.panelOpen) vmGetEl("quickTwoPassDetails").open = true;
+          onH3tpEnabledChange();
+        }
+      }
+      const scProf = localStorage.getItem(_H3SC_PROFILE_KEY);
+      if (scProf !== null && vmGetEl("h3ScProfile")) {
+        vmGetEl("h3ScProfile").value = scProf;
+      }
+    } catch (_) {}
+  }
+
   function onH3tpEnabledChange() {
     const enabled = Boolean(vmGetEl("h3tpEnabled")?.checked);
     const hint = vmGetEl("h3tpActiveHint");
@@ -9253,6 +9300,7 @@ async function renderMorphClip() {
       const det = vmGetEl("quickTwoPassDetails");
       if (det) det.open = true;
     }
+    _saveH3tpSettings();
   }
   window.onH3tpEnabledChange = onH3tpEnabledChange;
 
@@ -9276,11 +9324,13 @@ async function renderMorphClip() {
     const keepAudEl = vmGetEl("h3tpKeepDraftAudio");
     if (keepAudEl) keepAudEl.checked = true;
     _h3tpUpdateScaleTargetLabel(true);
+    _saveH3tpSettings();
   }
   window.onH3tpProfileChange = onH3tpProfileChange;
 
   function onH3ScProfileChange() {
     const key = String(vmGetEl("h3ScProfile")?.value || "");
+    try { localStorage.setItem(_H3SC_PROFILE_KEY, key); } catch (_) {}
     const p = _H3_DP_PRESETS[key];
     if (!p) return;
     const resEl = vmGetEl("h3ScDraftRes");
@@ -9456,11 +9506,19 @@ async function renderMorphClip() {
     vmGetEl("btnH3tpDraft")?.addEventListener("click", h3tpRunDraft);
     vmGetEl("btnH3tpRefresh")?.addEventListener("click", refreshH3TwoPass);
     vmGetEl("btnH3tpCleanup")?.addEventListener("click", h3tpCleanupDrafts);
-    vmGetEl("h3tpScale")?.addEventListener("change", () => _h3tpUpdateScaleTargetLabel(true));
-    vmGetEl("h3tpFastDraft")?.addEventListener("change", () => _h3tpUpdateScaleTargetLabel(false));
+    vmGetEl("h3tpScale")?.addEventListener("change", () => { _h3tpUpdateScaleTargetLabel(true); _saveH3tpSettings(); });
+    vmGetEl("h3tpFastDraft")?.addEventListener("change", () => { _h3tpUpdateScaleTargetLabel(false); _saveH3tpSettings(); });
+    vmGetEl("h3tpDenoise")?.addEventListener("change", _saveH3tpSettings);
+    vmGetEl("h3tpSteps")?.addEventListener("change", _saveH3tpSettings);
+    vmGetEl("h3tpCrf")?.addEventListener("change", _saveH3tpSettings);
+    vmGetEl("h3tpKeepDraftAudio")?.addEventListener("change", _saveH3tpSettings);
+    vmGetEl("h3tpUseQuickPromptSeed")?.addEventListener("change", _saveH3tpSettings);
+    vmGetEl("h3tpProfile")?.addEventListener("change", _saveH3tpSettings);
     vmGetEl("selResolution")?.addEventListener("change", () => _h3tpUpdateScaleTargetLabel(false));
+    _loadH3tpSettings();
     _h3tpUpdateScaleTargetLabel(false);
     vmGetEl("quickTwoPassDetails")?.addEventListener("toggle", (ev) => {
+      _saveH3tpSettings();
       if (ev.target && ev.target.open) refreshH3TwoPass();
     });
     setTimeout(refreshH3TwoPass, 800);
