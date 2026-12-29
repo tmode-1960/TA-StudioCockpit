@@ -235,6 +235,9 @@ const I18N = {
     h3tpOffline: "ComfyUI offline",
     h3tpMissingPrefix: "Missing:",
     h3tpProfileLabel: "Profile",
+    h3ScProfileLabel: "Profile:",
+    h3tpEnabledTip: "Enable Two-Pass (locks the normal render button)",
+    h3tpActiveHintHtml: "🔁 <b>Two-Pass active:</b> The normal render button is locked and only shows progress. Start <b>Pass 1</b> with <b>Draft (Pass 1)</b> and then click <b>Finalize</b> on the finished draft.",
     h3tpScaleLabel: "Upscale (Pass 2)",
     h3tpScaleNone: "1.0× (refine only)",
     h3tpScaleNoUpscaler: "No latent upscaler node",
@@ -736,6 +739,9 @@ const I18N = {
     h3tpOffline: "ComfyUI offline",
     h3tpMissingPrefix: "Fehlt:",
     h3tpProfileLabel: "Profil",
+    h3ScProfileLabel: "Profil:",
+    h3tpEnabledTip: "Two-Pass aktivieren (deaktiviert den normalen Render-Button)",
+    h3tpActiveHintHtml: "🔁 <b>Two-Pass aktiv:</b> Der normale Render-Button ist gesperrt und dient nur noch als Fortschrittsanzeige. Starte <b>Pass 1</b> über <b>Draft (Pass 1)</b> und danach <b>Pass 2</b> beim fertigen Draft.",
     h3tpScaleLabel: "Upscale (Pass 2)",
     h3tpScaleNone: "1.0× (nur Refine)",
     h3tpScaleNoUpscaler: "Kein Latent-Upscaler-Node",
@@ -8908,8 +8914,11 @@ async function renderMorphClip() {
       const [baseW, baseH] = _H3TP_RES_MAP[effResKey] || [832, 480];
       const scale = Math.max(1.0, Math.min(2.0, parseFloat(vmGetEl("h3tpScale")?.value || "1.0") || 1.0));
       const [effW, effH] = _h3tpCalcTargetDims(baseW, baseH, scale);
-      targetEl.textContent = scale > 1.01 ? `Neu: ${effW}×${effH}` : `Neu: ${baseW}×${baseH}`;
-      targetEl.title = `Neuer Draft: ${baseW}×${baseH} × ${scale.toFixed(2).replace(/\.00$/, "")} = ${effW}×${effH} (gespeicherte Drafts zeigen ihr eigenes Ziel direkt in der Zeile)`;
+      const enLbl = (typeof _h3ScIsEn === "function") ? _h3ScIsEn() : String(window.currentLang || "de").toLowerCase().startsWith("en");
+      targetEl.textContent = scale > 1.01 ? `${enLbl ? "New" : "Neu"}: ${effW}×${effH}` : `${enLbl ? "New" : "Neu"}: ${baseW}×${baseH}`;
+      targetEl.title = enLbl
+        ? `New draft: ${baseW}×${baseH} × ${scale.toFixed(2).replace(/\.00$/, "")} = ${effW}×${effH} (saved drafts show their own target directly in each row)`
+        : `Neuer Draft: ${baseW}×${baseH} × ${scale.toFixed(2).replace(/\.00$/, "")} = ${effW}×${effH} (gespeicherte Drafts zeigen ihr eigenes Ziel direkt in der Zeile)`;
     }
     if (rerenderDrafts) _h3tpRenderDrafts();
   }
@@ -9276,7 +9285,7 @@ async function renderMorphClip() {
     const enabled = Boolean(vmGetEl("h3tpEnabled")?.checked);
     const hint = vmGetEl("h3tpActiveHint");
     if (hint) hint.style.display = enabled ? "block" : "none";
-    const en = typeof isEn === "function" ? isEn() : false;
+    const en = (typeof _h3ScIsEn === "function") ? _h3ScIsEn() : String(window.currentLang || "de").toLowerCase().startsWith("en");
     const renderBtnPairs = [
       ["btnRenderQuick", "btnRenderQuickText"],
       ["btnRenderMorph", "btnRenderMorphText"],

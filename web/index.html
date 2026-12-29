@@ -1915,7 +1915,7 @@
               <button type="button" class="btn-mini" id="vm_btnH3ScDeleteProject" onclick="deleteH3ScProject()" style="padding:3px 7px; font-size:11px; color:var(--danger); white-space:nowrap;" title="Delete selected chain project">🗑️</button>
             </div>
             <label style="display:flex; align-items:center; gap:4px; font-size:11px; color:var(--mute); white-space:nowrap;">
-              <span id="vm_h3ScProfileLabel" style="white-space:nowrap;">Profil:</span>
+              <span id="vm_h3ScProfileLabel" data-video-i18n="h3ScProfileLabel" style="white-space:nowrap;">Profil:</span>
               <select id="vm_h3ScProfile" onchange="onH3ScProfileChange()" style="padding:3px 6px; font-size:11px; border-radius:5px; background:var(--bg); border:1px solid var(--line); color:var(--text);">
                 <option value="">Standard</option>
                 <option value="d_premium">D Premium (8+3)</option>
@@ -2193,7 +2193,7 @@
                 <option value="reference" data-video-i18n="imageModeReference">🧍 Charakter- / Motiv-Referenz (Ref2V)</option>
               </select>
             </div>
-            <div id="vm_quickImageModeHint" class="qc-hint-1line" data-video-i18n="quickFramesHint" title="Text-to-Video: Bild-Slots leer lassen. Mit Startbild wird das Bild animiert (I2V).">
+            <div id="vm_quickImageModeHint" class="qc-hint-1line" data-video-i18n="quickFramesHint" data-video-i18n-title="quickFramesHint" title="Text-to-Video: Bild-Slots leer lassen. Mit Startbild wird das Bild animiert (I2V).">
               💡 Text-to-Video: Bild-Slots einfach leer lassen, um rein aus dem Text-Prompt zu generieren. Mit Startbild wird das Bild animiert (Bild-zu-Video).
             </div>
           </div>
@@ -2349,7 +2349,7 @@
             <details id="vm_quickTwoPassDetails" style="margin:0; background:var(--panel2); border:1px solid var(--line); border-radius:8px; padding:8px 12px;">
           <summary style="cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:8px;">
             <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-              <input type="checkbox" id="vm_h3tpEnabled" onclick="event.stopPropagation();" onchange="onH3tpEnabledChange()" title="Two-Pass aktivieren (deaktiviert den normalen Render-Button)">
+              <input type="checkbox" id="vm_h3tpEnabled" onclick="event.stopPropagation();" onchange="onH3tpEnabledChange()" data-video-i18n-title="h3tpEnabledTip" title="Two-Pass aktivieren (deaktiviert den normalen Render-Button)">
               <span style="font-size:12px; font-weight:600; color:var(--accent);" data-video-i18n="h3tpHeading">🔁 H3 Two-Pass (Draft → Finalize / Redecode)</span>
               <span id="vm_h3tpNodeBadge" style="font-size:10.5px; padding:2px 7px; border-radius:10px; background:rgba(148,163,184,0.16); color:var(--mute);" data-video-i18n="h3tpChecking">Prüfe...</span>
             </div>
@@ -2362,7 +2362,7 @@
           <div style="margin-top:10px; padding-top:10px; border-top:1px solid rgba(255,255,255,0.06);">
             <div class="h3tp-split-grid">
               <div style="display:flex; flex-direction:column; gap:10px; min-width:0;">
-                <div id="vm_h3tpActiveHint" style="display:none; font-size:11px; color:#c4b5fd; background:rgba(139,92,246,0.12); border:1px solid rgba(139,92,246,0.35); border-radius:6px; padding:6px 9px; line-height:1.4;">
+                <div id="vm_h3tpActiveHint" data-video-i18n-html="h3tpActiveHintHtml" style="display:none; font-size:11px; color:#c4b5fd; background:rgba(139,92,246,0.12); border:1px solid rgba(139,92,246,0.35); border-radius:6px; padding:6px 9px; line-height:1.4;">
                   🔁 <b>Two-Pass aktiv:</b> Der normale Render-Button ist gesperrt und dient nur noch als Fortschrittsanzeige. Starte <b>Pass 1</b> über <b>Draft (Pass 1)</b> und danach <b>Pass 2</b> beim fertigen Draft.
                 </div>
                 <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
@@ -2625,7 +2625,7 @@
                 <option value="reference" data-video-i18n="imageModeReference">🧍 Charakter- / Motiv-Referenz (Ref2V)</option>
               </select>
             </div>
-            <div id="vm_longImageModeHint" class="qc-hint-1line" data-video-i18n="longFramesHint" title="Startbild definiert den Anfang des Takes. Mit optionalem Endbild interpoliert MiniMax bis zum Zielbild.">
+            <div id="vm_longImageModeHint" class="qc-hint-1line" data-video-i18n="longFramesHint" data-video-i18n-title="longFramesHint" title="Startbild definiert den Anfang des Takes. Mit optionalem Endbild interpoliert MiniMax bis zum Zielbild.">
               💡 Startbild definiert den Anfang des Takes. Mit optionalem Endbild interpoliert MiniMax die Bewegung kontinuierlich bis zum Zielbild.
             </div>
           </div>
