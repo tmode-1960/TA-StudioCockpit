@@ -1040,6 +1040,27 @@ def handle_get(handler, path: str, parsed) -> bool:
         _send_json(handler, {"ok": True, "drafts": drafts, "storage": storage})
         return True
 
+    elif path == "/api/video/h3_twopass/file":
+        draft_id = _sanitize_h3tp_id(query.get("id", [""])[0] or "")
+        kind = str(query.get("kind", ["preview"])[0] or "preview").strip().lower()
+        meta = _load_h3tp_meta(draft_id)
+        if not meta:
+            _send_json(handler, {"ok": False, "error": "Draft not found"}, status=404)
+            return True
+        fname = os.path.basename(str(meta.get("last_final_file" if kind == "final" else "preview_file") or "").strip())
+        if not fname:
+            _send_json(handler, {"ok": False, "error": "File not found"}, status=404)
+            return True
+        p_dir = str(meta.get("project_dir") or "").strip()
+        target_dir = p_dir if (p_dir and os.path.isdir(p_dir)) else get_output_dir()
+        full_path = os.path.join(target_dir, fname)
+        if not os.path.isfile(full_path):
+            full_path = os.path.join(get_output_dir(), fname)
+        if not os.path.isfile(full_path):
+            _send_json(handler, {"ok": False, "error": "File missing on disk"}, status=404)
+            return True
+        return _serve_video_file(handler, full_path)
+
     elif path == "/api/video/h3_scenes/projects":
         projects = _list_h3sc_projects()
         _send_json(handler, {"ok": True, "projects": projects})
@@ -2762,6 +2783,7 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
         audio_start = max(0.0, float(body.get("audio_start") or 0.0))
         audio_volume = max(0.0, min(2.0, float(body.get("audio_volume") if body.get("audio_volume") is not None else 1.0)))
         audio_mode = str(body.get("audio_mode") or "native").strip().lower()
+        project_dir = str(body.get("project_dir") or "").strip()
         profile = str(body.get("profile") or "").strip().lower()
         dp_cfg_draft = _get_comfy().get_h3_d_premium_profile(profile)
         if dp_cfg_draft:
@@ -2831,6 +2853,7 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
                 "audio_volume": audio_volume,
                 "audio_mode": audio_mode,
                 "profile": profile,
+                "project_dir": project_dir,
             },
             daemon=True,
         ).start()
@@ -2865,6 +2888,7 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
         seed = int(body.get("seed") if body.get("seed") not in (None, "") else meta.get("seed", 424242))
         prompt = str(body.get("prompt") if body.get("prompt") not in (None, "") else meta.get("prompt", "")).strip()
         plato_key = str(body.get("plato_key") if body.get("plato_key") is not None else meta.get("plato_key", "")).strip()
+        project_dir = str(body.get("project_dir") if body.get("project_dir") not in (None, "") else meta.get("project_dir", "")).strip()
         profile = str(body.get("profile") if body.get("profile") is not None else meta.get("profile", "")).strip().lower()
         dp_cfg_fin = _get_comfy().get_h3_d_premium_profile(profile)
         if dp_cfg_fin:
@@ -2905,6 +2929,7 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
                 "keep_draft_audio": keep_draft_audio,
                 "plato_key": plato_key,
                 "profile": profile,
+                "project_dir": project_dir,
             },
             daemon=True,
         ).start()
@@ -6449,6 +6474,7 @@ def _h3tp_draft_worker(
     audio_volume: float = 1.0,
     audio_mode: str = "native",
     profile: str = "",
+    project_dir: str = "",
 ) -> None:
     t_start = time.time()
     try:
@@ -6456,7 +6482,17 @@ def _h3tp_draft_worker(
         os.makedirs(d_dir, exist_ok=True)
         latent_path = os.path.join(d_dir, "pass1.latent")
         preview_name = sanitize_video_title(f"{title}_draft", default_prefix="h3tp_draft")
-        preview_path = os.path.join(get_output_dir(), preview_name)
+        eff_out_dir = get_output_dir()
+        use_custom_dir = False
+        if project_dir and str(project_dir).strip():
+            try:
+                cand_dir = os.path.abspath(str(project_dir).strip())
+                os.makedirs(cand_dir, exist_ok=True)
+                eff_out_dir = cand_dir
+                use_custom_dir = True
+            except Exception:
+                pass
+        preview_path = os.path.join(eff_out_dir, preview_name)
 
         def _prog(pct: int, msg: str) -> None:
             active_job["progress_pct"] = pct
@@ -6537,9 +6573,10 @@ def _h3tp_draft_worker(
             "audio_volume": audio_volume,
             "plato_key": plato_key,
             "profile": profile,
+            "project_dir": eff_out_dir if use_custom_dir else "",
             "preview_crf": preview_crf,
             "preview_file": preview_name,
-            "preview_url": f"/api/video/output/{preview_name}",
+            "preview_url": f"/api/video/h3_twopass/file?id={urllib.parse.quote(draft_id)}&kind=preview" if use_custom_dir else f"/api/video/output/{preview_name}",
             "last_final_file": "",
             "last_final_url": "",
             "last_redecode_file": "",
@@ -6625,11 +6662,23 @@ def _h3tp_finalize_worker(
     keep_draft_audio: bool,
     plato_key: str,
     profile: str = "",
+    project_dir: str = "",
 ) -> None:
     t_start = time.time()
     try:
         out_name = sanitize_video_title(f"{meta.get('title') or draft_id}_final", default_prefix="h3tp_final")
-        out_path = os.path.join(get_output_dir(), out_name)
+        eff_out_dir = get_output_dir()
+        use_custom_dir = False
+        eff_proj = str(project_dir or meta.get("project_dir") or "").strip()
+        if eff_proj:
+            try:
+                cand_dir = os.path.abspath(eff_proj)
+                os.makedirs(cand_dir, exist_ok=True)
+                eff_out_dir = cand_dir
+                use_custom_dir = True
+            except Exception:
+                pass
+        out_path = os.path.join(eff_out_dir, out_name)
         cfg_now = load_config()
 
         def _prog(pct: int, msg: str) -> None:
@@ -6679,7 +6728,10 @@ def _h3tp_finalize_worker(
 
         # Keep draft audio if requested, apply saved BGM track, or fall back to draft audio when output is silent
         preview_file = str(meta.get("preview_file") or "").strip()
-        preview_path = os.path.join(get_output_dir(), os.path.basename(preview_file)) if preview_file else ""
+        preview_dir = str(meta.get("project_dir") or "").strip() or eff_out_dir
+        preview_path = os.path.join(preview_dir, os.path.basename(preview_file)) if preview_file else ""
+        if preview_file and not os.path.isfile(preview_path):
+            preview_path = os.path.join(get_output_dir(), os.path.basename(preview_file))
         audio_mode = str(meta.get("audio_mode") or "native").strip().lower()
         audio_file = str(meta.get("audio_file") or "").strip()
         if keep_draft_audio and preview_path and os.path.isfile(preview_path):
@@ -6704,7 +6756,9 @@ def _h3tp_finalize_worker(
         meta = dict(meta)
         meta["updated_at"] = time.time()
         meta["last_final_file"] = out_name
-        meta["last_final_url"] = f"/api/video/output/{out_name}"
+        meta["last_final_url"] = f"/api/video/h3_twopass/file?id={urllib.parse.quote(draft_id)}&kind=final" if use_custom_dir else f"/api/video/output/{out_name}"
+        if use_custom_dir:
+            meta["project_dir"] = eff_out_dir
         meta["last_final_crf"] = crf
         meta["last_final_denoise"] = denoise
         meta["last_final_upscale_scale"] = upscale_scale
@@ -6764,7 +6818,10 @@ def _h3tp_redecode_worker(
 
         # Fallback to draft audio if VAEDecodeAudio was unavailable or produced no stream
         preview_file = str(meta.get("preview_file") or "").strip()
-        preview_path = os.path.join(get_output_dir(), os.path.basename(preview_file)) if preview_file else ""
+        preview_dir = str(meta.get("project_dir") or "").strip() or eff_out_dir
+        preview_path = os.path.join(preview_dir, os.path.basename(preview_file)) if preview_file else ""
+        if preview_file and not os.path.isfile(preview_path):
+            preview_path = os.path.join(get_output_dir(), os.path.basename(preview_file))
         if preview_path and os.path.isfile(preview_path) and not _video_has_audio_stream(out_path):
             _remux_audio_from_source(out_path, preview_path)
 

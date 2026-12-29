@@ -2360,6 +2360,12 @@
             </div>
           </summary>
           <div style="margin-top:10px; padding-top:10px; border-top:1px solid rgba(255,255,255,0.06);">
+            <div style="display:flex; align-items:center; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
+              <span data-video-i18n="h3tpProjectDirLabel" style="font-size:11.5px; color:var(--accent2); font-weight:600; white-space:nowrap;">Project Folder:</span>
+              <input type="text" id="vm_h3tpProjectDir" oninput="_saveH3tpSettings()" onchange="_saveH3tpSettings()" data-video-i18n-placeholder="h3tpProjectDirPlaceholder" placeholder="Standard Output-Ordner (optional)" style="flex:1; min-width:200px; padding:4px 8px; font-size:11.5px; border-radius:6px; background:var(--bg); border:1px solid var(--line); color:var(--text);">
+              <button type="button" class="btn-mini" onclick="pickH3tpProjectFolder()" style="padding:4px 10px; font-size:11px; white-space:nowrap;">📂 Browse...</button>
+              <button type="button" class="btn-mini" onclick="clearH3tpProjectFolder()" style="padding:4px 8px; font-size:11px; color:var(--danger);" title="Clear folder">×</button>
+            </div>
             <div class="h3tp-split-grid">
               <div style="display:flex; flex-direction:column; gap:10px; min-width:0;">
                 <div id="vm_h3tpActiveHint" data-video-i18n-html="h3tpActiveHintHtml" style="display:none; font-size:11px; color:#c4b5fd; background:rgba(139,92,246,0.12); border:1px solid rgba(139,92,246,0.35); border-radius:6px; padding:6px 9px; line-height:1.4;">

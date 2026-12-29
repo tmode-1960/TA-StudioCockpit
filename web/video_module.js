@@ -236,6 +236,8 @@ const I18N = {
     h3tpMissingPrefix: "Missing:",
     h3tpProfileLabel: "Profile",
     h3ScProfileLabel: "Profile:",
+    h3tpProjectDirLabel: "Project Folder:",
+    h3tpProjectDirPlaceholder: "Default output folder (optional)",
     h3tpEnabledTip: "Enable Two-Pass (locks the normal render button)",
     h3tpActiveHintHtml: "🔁 <b>Two-Pass active:</b> The normal render button is locked and only shows progress. Start <b>Pass 1</b> with <b>Draft (Pass 1)</b> and then click <b>Finalize</b> on the finished draft.",
     h3tpScaleLabel: "Upscale (Pass 2)",
@@ -740,6 +742,8 @@ const I18N = {
     h3tpMissingPrefix: "Fehlt:",
     h3tpProfileLabel: "Profil",
     h3ScProfileLabel: "Profil:",
+    h3tpProjectDirLabel: "Projektordner:",
+    h3tpProjectDirPlaceholder: "Standard Output-Ordner (optional)",
     h3tpEnabledTip: "Two-Pass aktivieren (deaktiviert den normalen Render-Button)",
     h3tpActiveHintHtml: "🔁 <b>Two-Pass aktiv:</b> Der normale Render-Button ist gesperrt und dient nur noch als Fortschrittsanzeige. Starte <b>Pass 1</b> über <b>Draft (Pass 1)</b> und danach <b>Pass 2</b> beim fertigen Draft.",
     h3tpScaleLabel: "Upscale (Pass 2)",
@@ -9239,6 +9243,7 @@ async function renderMorphClip() {
         fastDraft: Boolean(vmGetEl("h3tpFastDraft")?.checked),
         keepDraftAudio: Boolean(vmGetEl("h3tpKeepDraftAudio")?.checked),
         useQuickPromptSeed: Boolean(vmGetEl("h3tpUseQuickPromptSeed")?.checked),
+        projectDir: String(vmGetEl("h3tpProjectDir")?.value || "").trim(),
         panelOpen: Boolean(vmGetEl("quickTwoPassDetails")?.open),
       };
       localStorage.setItem(_H3TP_SETTINGS_KEY, JSON.stringify(payload));
@@ -9259,6 +9264,7 @@ async function renderMorphClip() {
           if (vmGetEl("h3tpFastDraft") && s.fastDraft !== undefined) vmGetEl("h3tpFastDraft").checked = Boolean(s.fastDraft);
           if (vmGetEl("h3tpKeepDraftAudio") && s.keepDraftAudio !== undefined) vmGetEl("h3tpKeepDraftAudio").checked = Boolean(s.keepDraftAudio);
           if (vmGetEl("h3tpUseQuickPromptSeed") && s.useQuickPromptSeed !== undefined) vmGetEl("h3tpUseQuickPromptSeed").checked = Boolean(s.useQuickPromptSeed);
+          if (vmGetEl("h3tpProjectDir") && s.projectDir !== undefined) vmGetEl("h3tpProjectDir").value = String(s.projectDir);
           if (vmGetEl("h3tpEnabled") && s.enabled !== undefined) vmGetEl("h3tpEnabled").checked = Boolean(s.enabled);
           if (vmGetEl("quickTwoPassDetails") && s.panelOpen) vmGetEl("quickTwoPassDetails").open = true;
           onH3tpEnabledChange();
@@ -9376,11 +9382,39 @@ async function renderMorphClip() {
   }
   window.onH3ScProfileChange = onH3ScProfileChange;
 
+  async function pickH3tpProjectFolder() {
+    try {
+      const current = String(vmGetEl("h3tpProjectDir")?.value || "").trim();
+      const resp = await fetch("/api/video/h3_scenes/pick_folder", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ initial_dir: current }),
+      });
+      const res = await resp.json();
+      if (res?.ok && res.path) {
+        const el = vmGetEl("h3tpProjectDir");
+        if (el) el.value = String(res.path);
+        _saveH3tpSettings();
+      }
+    } catch (_) {}
+  }
+  window.pickH3tpProjectFolder = pickH3tpProjectFolder;
+
+  function clearH3tpProjectFolder() {
+    const el = vmGetEl("h3tpProjectDir");
+    if (el) el.value = "";
+    _saveH3tpSettings();
+  }
+  window.clearH3tpProjectFolder = clearH3tpProjectFolder;
+  window._saveH3tpSettings = _saveH3tpSettings;
+
   async function h3tpRunDraft() {
     if (_h3tpBusy) return;
     const payload = _h3tpBuildDraftPayload();
     const profileKey = String(vmGetEl("h3tpProfile")?.value || "");
     if (profileKey) payload.profile = profileKey;
+    const projDir = String(vmGetEl("h3tpProjectDir")?.value || "").trim();
+    if (projDir) payload.project_dir = projDir;
     if (!payload.prompt && !payload.first_frame) {
       showToast(t("h3tpPromptOrImageRequired"), "warning");
       return;
@@ -9420,6 +9454,7 @@ async function renderMorphClip() {
       keep_draft_audio: keepDraftAudio,
       use_latent_upscaler: true,
       profile: profileKey,
+      project_dir: String(vmGetEl("h3tpProjectDir")?.value || "").trim(),
     };
     if (useQuickOverrides) {
       const qPrompt = (vmGetEl("quickPrompt")?.value || "").trim();
