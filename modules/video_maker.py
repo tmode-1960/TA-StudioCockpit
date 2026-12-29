@@ -6728,7 +6728,7 @@ def _h3tp_finalize_worker(
 
         # Keep draft audio if requested, apply saved BGM track, or fall back to draft audio when output is silent
         preview_file = str(meta.get("preview_file") or "").strip()
-        preview_dir = str(meta.get("project_dir") or "").strip() or eff_out_dir
+        preview_dir = str(meta.get("project_dir") or "").strip() or get_output_dir()
         preview_path = os.path.join(preview_dir, os.path.basename(preview_file)) if preview_file else ""
         if preview_file and not os.path.isfile(preview_path):
             preview_path = os.path.join(get_output_dir(), os.path.basename(preview_file))
@@ -6818,7 +6818,7 @@ def _h3tp_redecode_worker(
 
         # Fallback to draft audio if VAEDecodeAudio was unavailable or produced no stream
         preview_file = str(meta.get("preview_file") or "").strip()
-        preview_dir = str(meta.get("project_dir") or "").strip() or eff_out_dir
+        preview_dir = str(meta.get("project_dir") or "").strip() or get_output_dir()
         preview_path = os.path.join(preview_dir, os.path.basename(preview_file)) if preview_file else ""
         if preview_file and not os.path.isfile(preview_path):
             preview_path = os.path.join(get_output_dir(), os.path.basename(preview_file))
