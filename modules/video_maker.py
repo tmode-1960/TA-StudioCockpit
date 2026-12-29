@@ -6648,6 +6648,49 @@ def _normalize_quiet_audio_ffmpeg(video_path: str, threshold_mean_db: float = -2
     return False
 
 
+def _make_dp_window_progress_tracker(
+    total_windows: int,
+    prefix: str = "",
+    scene_pos: int = 0,
+    scene_total: int = 1,
+    pct_span: float = 96.0,
+) -> Callable[[int, str], None]:
+    """Smooth, monotonic progress callback across multi-window Pass-2 chunking."""
+    n_win = max(1, int(total_windows or 1))
+    n_scenes = max(1, int(scene_total or 1))
+    st = {"win": 0, "prev_step": -1, "seen_sampling": False, "max_pct": 0}
+
+    def _cb(pct: int, msg: str) -> None:
+        m_step = re.search(r"Sampling Step\s+(\d+)\s*/\s*(\d+)", str(msg or ""))
+        if m_step:
+            cur_step = int(m_step.group(1))
+            max_step = max(1, int(m_step.group(2)))
+            if st["seen_sampling"] and cur_step < st["prev_step"]:
+                st["win"] = min(n_win - 1, st["win"] + 1)
+            st["seen_sampling"] = True
+            st["prev_step"] = cur_step
+            win_frac = max(0.0, min(1.0, cur_step / float(max_step)))
+            local_frac = 0.08 + 0.86 * ((st["win"] + win_frac) / float(n_win))
+        elif st["seen_sampling"]:
+            # Keep progress steady between sampling nodes
+            local_frac = 0.08 + 0.86 * ((st["win"] + 1.0) / float(n_win)) if pct >= 90 else (0.08 + 0.86 * (st["win"] / float(n_win)))
+        else:
+            local_frac = max(0.0, min(0.08, (float(pct or 0) / 100.0) * 0.08))
+
+        overall = int(((scene_pos + local_frac) / float(n_scenes)) * pct_span)
+        st["max_pct"] = max(st["max_pct"], max(1, min(98, overall)))
+        active_job["progress_pct"] = st["max_pct"]
+        win_tag = f" · Fenster {st['win'] + 1}/{n_win}" if n_win > 1 and st["seen_sampling"] else ""
+        if prefix:
+            active_job["stage"] = f"[{prefix}{win_tag}] {msg}"
+        elif win_tag:
+            active_job["stage"] = f"[{win_tag.lstrip(' ·')}] {msg}"
+        else:
+            active_job["stage"] = msg
+
+    return _cb
+
+
 def _h3tp_finalize_worker(
     draft_id: str,
     meta: dict,
@@ -6680,12 +6723,25 @@ def _h3tp_finalize_worker(
                 pass
         out_path = os.path.join(eff_out_dir, out_name)
         cfg_now = load_config()
+        comfy_fin = _get_comfy()
+        dp_cfg_p = comfy_fin.get_h3_d_premium_profile(profile)
+        n_win_tp = 1
+        if dp_cfg_p:
+            try:
+                wp = comfy_fin.compute_h3_temporal_window_plan(
+                    duration=float(meta.get("duration") or 4.0),
+                    fps=int(meta.get("fps") or 24),
+                    min_seconds=float(dp_cfg_p["chunking_min_seconds"]),
+                    window_positions=int(dp_cfg_p["window_positions"]),
+                    stride=int(dp_cfg_p["window_stride"]),
+                    open_edge=int(dp_cfg_p["open_edge_positions"]),
+                )
+                n_win_tp = max(1, len(wp.get("windows") or []))
+            except Exception:
+                n_win_tp = 1
+        _prog = _make_dp_window_progress_tracker(total_windows=n_win_tp, prefix="", scene_pos=0, scene_total=1, pct_span=98.0)
 
-        def _prog(pct: int, msg: str) -> None:
-            active_job["progress_pct"] = pct
-            active_job["stage"] = msg
-
-        ok, res = _get_comfy().render_h3_twopass_finalize(
+        ok, res = comfy_fin.render_h3_twopass_finalize(
             draft_id=draft_id,
             latent_path=latent_path,
             prompt=prompt,
@@ -8293,11 +8349,28 @@ def _h3sc_finalize_worker(
 
             out_name = sanitize_video_title(f"{project_id}_s{idx:03d}_final", default_prefix=f"h3sc_s{idx:03d}_final")
             out_path = os.path.join(out_dir, out_name)
-
-            def _prog(pct: int, msg: str, _pos: int = pos, _idx: int = idx) -> None:
-                overall = int(((_pos + (max(0, min(100, pct)) / 100.0)) / float(total)) * 96.0)
-                active_job["progress_pct"] = max(1, min(98, overall))
-                active_job["stage"] = f"[Pass 2 · {_pos + 1}/{total} · Szene #{_idx}] {msg}"
+            dp_cfg_sc = comfy.get_h3_d_premium_profile(profile)
+            n_win_sc = 1
+            if dp_cfg_sc:
+                try:
+                    wp_sc = comfy.compute_h3_temporal_window_plan(
+                        duration=float(meta.get("duration") or 4.0),
+                        fps=int(meta.get("fps") or 24),
+                        min_seconds=float(dp_cfg_sc["chunking_min_seconds"]),
+                        window_positions=int(dp_cfg_sc["window_positions"]),
+                        stride=int(dp_cfg_sc["window_stride"]),
+                        open_edge=int(dp_cfg_sc["open_edge_positions"]),
+                    )
+                    n_win_sc = max(1, len(wp_sc.get("windows") or []))
+                except Exception:
+                    n_win_sc = 1
+            _prog = _make_dp_window_progress_tracker(
+                total_windows=n_win_sc,
+                prefix=f"Pass 2 · {pos + 1}/{total} · Szene #{idx}",
+                scene_pos=pos,
+                scene_total=total,
+                pct_span=96.0,
+            )
 
             ok, res = comfy.render_h3_twopass_finalize(
                 draft_id=f"{project_id}_s{idx:03d}",
