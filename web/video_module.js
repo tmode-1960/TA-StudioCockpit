@@ -9093,6 +9093,18 @@ async function renderMorphClip() {
               doneProg.setDone();
               setTimeout(() => { try { doneProg.stop(); } catch (_) {} }, 1800);
             }
+            if (j.duration_formatted) {
+              const txt = `⏱️ ${j.duration_formatted}`;
+              const badge = vmGetEl("h3tpLastRenderBadge");
+              if (badge) {
+                badge.textContent = txt;
+                badge.title = label;
+                badge.style.display = "inline-flex";
+              }
+              try {
+                localStorage.setItem("ta_h3tp_last_render_v1", JSON.stringify({ text: txt, label }));
+              } catch (_) {}
+            }
             _h3tpSetStatusLine(`${label} ✓${doneSuffix}`);
             showToast(`${label} ✓${doneSuffix}`, "success");
           }
@@ -9246,6 +9258,16 @@ async function renderMorphClip() {
       const scProf = localStorage.getItem(_H3SC_PROFILE_KEY);
       if (scProf !== null && vmGetEl("h3ScProfile")) {
         vmGetEl("h3ScProfile").value = scProf;
+      }
+      const lastRendRaw = localStorage.getItem("ta_h3tp_last_render_v1");
+      if (lastRendRaw) {
+        const lr = JSON.parse(lastRendRaw);
+        const badge = vmGetEl("h3tpLastRenderBadge");
+        if (badge && lr && lr.text) {
+          badge.textContent = String(lr.text);
+          badge.title = String(lr.label || "");
+          badge.style.display = "inline-flex";
+        }
       }
     } catch (_) {}
   }

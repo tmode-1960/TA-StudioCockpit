@@ -6560,6 +6560,57 @@ def _h3tp_draft_worker(
         active_job["is_running"] = False
 
 
+def _normalize_quiet_audio_ffmpeg(video_path: str, threshold_mean_db: float = -24.0, threshold_max_db: float = -6.0) -> bool:
+    """Boosts very quiet native H3 audio streams via lossless video copy + loudnorm (-16 LUFS)."""
+    if not video_path or not os.path.isfile(video_path):
+        return False
+    ffmpeg_bin = _find_ffmpeg_bin() if "_find_ffmpeg_bin" in globals() else "ffmpeg"
+    try:
+        proc = subprocess.run(
+            [ffmpeg_bin, "-v", "info", "-i", video_path, "-af", "volumedetect", "-f", "null", os.devnull],
+            capture_output=True,
+            text=True,
+            timeout=60,
+        )
+        out = (proc.stderr or "") + "\n" + (proc.stdout or "")
+        m_mean = re.search(r"mean_volume:\s*(-?\d+(?:\.\d+)?)\s*dB", out)
+        m_max = re.search(r"max_volume:\s*(-?\d+(?:\.\d+)?)\s*dB", out)
+        if not m_mean or not m_max:
+            return False
+        mean_db = float(m_mean.group(1))
+        max_db = float(m_max.group(1))
+        # Skip already-audible tracks and skip pure silence
+        if mean_db >= threshold_mean_db or max_db >= threshold_max_db or max_db < -80.0:
+            return False
+        tmp_path = video_path + ".norm_tmp.mp4"
+        res = subprocess.run(
+            [
+                ffmpeg_bin, "-y", "-v", "error",
+                "-i", video_path,
+                "-c:v", "copy",
+                "-af", "loudnorm=I=-16:TP=-1.5:LRA=11",
+                "-c:a", "aac", "-b:a", "192k",
+                "-movflags", "+faststart",
+                tmp_path,
+            ],
+            capture_output=True,
+            text=True,
+            timeout=120,
+        )
+        if res.returncode == 0 and os.path.isfile(tmp_path) and os.path.getsize(tmp_path) > 1024:
+            os.replace(tmp_path, video_path)
+            print(f"[VideoMaker] Audio normalisiert (mean={mean_db:.1f} dB, max={max_db:.1f} dB -> -16 LUFS): {os.path.basename(video_path)}")
+            return True
+        if os.path.isfile(tmp_path):
+            try:
+                os.remove(tmp_path)
+            except Exception:
+                pass
+    except Exception as ex:
+        print(f"[VideoMaker] Audio-Normalisierung übersprungen ({ex})")
+    return False
+
+
 def _h3tp_finalize_worker(
     draft_id: str,
     meta: dict,
@@ -6645,6 +6696,10 @@ def _h3tp_finalize_worker(
                 )
         elif preview_path and os.path.isfile(preview_path) and not _video_has_audio_stream(out_path):
             _remux_audio_from_source(out_path, preview_path)
+
+        # Auto-boost very quiet native H3 audio (e.g. -47 dB wind/ambience) without re-encoding video
+        if audio_mode != "mute" and os.path.isfile(out_path) and _video_has_audio_stream(out_path):
+            _normalize_quiet_audio_ffmpeg(out_path)
 
         meta = dict(meta)
         meta["updated_at"] = time.time()
