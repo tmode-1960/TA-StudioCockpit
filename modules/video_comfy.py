@@ -8313,23 +8313,29 @@ class ComfyClient:
                 model_out = ["1_dp_refiner", 0]
                 steps = int(dp_cfg["pass2_steps"])
             else:
-                turbo_lora_dp, is_exact = self._resolve_h3_d_premium_lora("pass1", dp_cfg["pass1_lora_preferred"])
-                if not turbo_lora_dp and use_turbo_lora and chosen_lora:
-                    turbo_lora_dp = chosen_lora
-                if turbo_lora_dp:
-                    if not is_exact:
-                        print(f"[VideoMaker] D-Premium Pass 1 nutzt Fallback-Turbo-LoRA: {turbo_lora_dp}")
-                    lora_node_cls = "LoraLoaderModelOnly" if self.check_node_exists("LoraLoaderModelOnly") else "LoraLoader"
-                    lora_inputs = {
-                        "model": model_out,
-                        "lora_name": turbo_lora_dp,
-                        "strength_model": float(dp_cfg["pass1_turbo_strength"]),
-                    }
-                    if lora_node_cls == "LoraLoader":
-                        lora_inputs["clip"] = clip_out
-                        lora_inputs["strength_clip"] = 0.0
-                    wf["1_dp_turbo"] = {"class_type": lora_node_cls, "inputs": lora_inputs}
-                    model_out = ["1_dp_turbo", 0]
+                use_dp_pdd = (
+                    raw_turbo_mode == "pdd_acc"
+                    and turbo
+                    and bool(self.resolve_obvpm_pdd_acc(resolved["unet"]))
+                )
+                if not use_dp_pdd:
+                    turbo_lora_dp, is_exact = self._resolve_h3_d_premium_lora("pass1", dp_cfg["pass1_lora_preferred"])
+                    if not turbo_lora_dp and use_turbo_lora and chosen_lora:
+                        turbo_lora_dp = chosen_lora
+                    if turbo_lora_dp:
+                        if not is_exact:
+                            print(f"[VideoMaker] D-Premium Pass 1 nutzt Fallback-Turbo-LoRA: {turbo_lora_dp}")
+                        lora_node_cls = "LoraLoaderModelOnly" if self.check_node_exists("LoraLoaderModelOnly") else "LoraLoader"
+                        lora_inputs = {
+                            "model": model_out,
+                            "lora_name": turbo_lora_dp,
+                            "strength_model": float(dp_cfg["pass1_turbo_strength"]),
+                        }
+                        if lora_node_cls == "LoraLoader":
+                            lora_inputs["clip"] = clip_out
+                            lora_inputs["strength_clip"] = 0.0
+                        wf["1_dp_turbo"] = {"class_type": lora_node_cls, "inputs": lora_inputs}
+                        model_out = ["1_dp_turbo", 0]
                 steps = int(dp_cfg["pass1_steps"])
         else:
             if use_turbo_lora:
@@ -8527,20 +8533,79 @@ class ComfyClient:
         )
         eff_steps = max(1, min(100, int(steps_override))) if steps_override else steps
         if dp_cfg:
-            self._append_basic_guider_sampler(
-                wf=wf,
-                node_id="9",
-                model_ref=sampler_model,
-                pos_cond=pos_cond,
-                neg_cond=neg_cond,
-                latent_in=lat_out,
-                seed=int(seed),
-                steps=eff_steps,
-                denoise=float(dp_cfg["pass1_denoise"]),
-                sampler_name="res_multistep",
-                scheduler="simple",
-                prefix="dp1",
-            )
+            pdd_cfg = None
+            if (turbo_mode or "").strip().lower() == "pdd_acc" and turbo:
+                resolved_pdd = self.resolve_minimax_models(plato_key=plato_key)
+                pdd_cfg = self.resolve_obvpm_pdd_acc(resolved_pdd["unet"])
+            if pdd_cfg:
+                pdd_inputs = {
+                    "model": sampler_model,
+                    pdd_cfg["param_name"]: pdd_cfg["file"],
+                }
+                ai = pdd_cfg.get("all_inputs") or {}
+                if "nfe" in ai:
+                    spec_nfe = ai["nfe"]
+                    if isinstance(spec_nfe, (list, tuple)) and spec_nfe and isinstance(spec_nfe[0], list):
+                        opts = spec_nfe[0]
+                        if "8" in opts:
+                            pdd_inputs["nfe"] = "8"
+                        elif 8 in opts:
+                            pdd_inputs["nfe"] = 8
+                        elif opts:
+                            pdd_inputs["nfe"] = opts[0]
+                    else:
+                        pdd_inputs["nfe"] = "8"
+                if "partition" in ai:
+                    pdd_inputs["partition"] = ""
+                if "lora_strength" in ai:
+                    pdd_inputs["lora_strength"] = 1.0
+                if "head_strength" in ai:
+                    pdd_inputs["head_strength"] = 1.0
+                if "on_off_grid" in ai:
+                    spec = ai["on_off_grid"]
+                    if isinstance(spec, (list, tuple)) and spec and isinstance(spec[0], list) and spec[0]:
+                        pdd_inputs["on_off_grid"] = "clamp" if "clamp" in spec[0] else spec[0][0]
+                if "enabled" in ai:
+                    pdd_inputs["enabled"] = True
+                wf["pdd_acc"] = {
+                    "class_type": "MiniMaxH3PDDAccApply",
+                    "inputs": pdd_inputs,
+                }
+                wf["dp1_noise"] = {"class_type": "RandomNoise", "inputs": {"noise_seed": int(seed) % (2**64)}}
+                wf["dp1_guider"] = {
+                    "class_type": "BasicGuider",
+                    "inputs": {"model": ["pdd_acc", pdd_cfg["model_idx"]], "conditioning": pos_cond},
+                }
+                wf["dp1_sampler"] = {"class_type": "KSamplerSelect", "inputs": {"sampler_name": "euler"}}
+                wf["9"] = {
+                    "class_type": "SamplerCustomAdvanced",
+                    "inputs": {
+                        "noise": ["dp1_noise", 0],
+                        "guider": ["dp1_guider", 0],
+                        "sampler": ["dp1_sampler", 0],
+                        "sigmas": ["pdd_acc", pdd_cfg["sigmas_idx"]],
+                        "latent_image": lat_out,
+                    },
+                }
+                print(
+                    f"[VideoMaker] D-Premium Pass 1: pdd_acc={os.path.basename(pdd_cfg['file'])} "
+                    f"steps=8 sampler=euler"
+                )
+            else:
+                self._append_basic_guider_sampler(
+                    wf=wf,
+                    node_id="9",
+                    model_ref=sampler_model,
+                    pos_cond=pos_cond,
+                    neg_cond=neg_cond,
+                    latent_in=lat_out,
+                    seed=int(seed),
+                    steps=eff_steps,
+                    denoise=float(dp_cfg["pass1_denoise"]),
+                    sampler_name="res_multistep",
+                    scheduler="simple",
+                    prefix="dp1",
+                )
         else:
             wf["9"] = {
                 "class_type": "KSampler",
