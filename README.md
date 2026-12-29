@@ -741,7 +741,7 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v1.40:** Hid `#emptyState` and showed `#mainPreview` when loading an image from the session filmstrip/gallery (`web/app.js`).
 * **v1.39:** Disabled artist signature overlay by default and removed the prefilled `thomo.ART` signature text (`web/index.html`, `web/app.js`).
 * **v1.38:** Fixed broken initial preview image icon in the standalone `.exe` by showing the empty-state prompt canvas on startup (`web/index.html`).
-* **v1.37:** Switched project license to **GNU GPL v3.0** (`LICENSE`, `NOTICE`, `README.md`) and added the **Credits & Acknowledgements** section (`HammelArt-Atelier`, `Plenio Music Production System`, VideoMaker workflow references, `CodexMundi`).
+* **v1.37:** Switched project license to **GNU GPL v3.0** (`LICENSE`, `NOTICE`, `README.md`) and added the **Credits & Acknowledgements** section (`HammelArt-Atelier`, `Plenio Music Production System`, VideoMaker workflow references).
 * **v1.36:** Expanded the **Integrated Studio Modules** documentation in `README.md` with balanced module overviews, collapsible `<details>` sections, and a live UI screenshot (`assets/screenshot.jpg`).
 * **v1.35:** Hardened updater download URLs to official GitHub domains, added 256 MB `do_POST` payload cap (`HTTP 413`), added `requirements.txt`, automatic `.sha256` checksums in `build_dist.bat`, and GitHub bug report template.
 * **v1.34:** Added infinite scroll auto-loading to Gallery.
@@ -779,7 +779,7 @@ StudioCockpit is actively developed — your feedback, workflow ideas, and bug r
   * **CEA808 (Prompt Creator):** Inspiration behind the **Modular Prompt Builder**, rule-based tag dependency system (`AND`/`OR`/`NOT`), **AI Block Extraction**, and **AI Style Pick** concepts.
 * **Bundled Prompt & Style Datasets:** **[lllyasviel/Fooocus](https://github.com/lllyasviel/Fooocus)** (274 built-in styles, GPL-3.0) and **[groloch/stable_diffusion_prompts_instruct](https://huggingface.co/datasets/groloch/stable_diffusion_prompts_instruct)** (400 community prompts, Apache-2.0) — see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 * **Core Ecosystem & Backends:** ComfyUI, MiniMax H3, Wan 2.2, Wav2Vec2, Demucs, `YuE2-Song`, `faster-whisper`, Applio (RVC), FFmpeg, and the integrated community ComfyUI node packs (full list with repository links in the **Models → Nodes** tab).
-* **Special Thanks:** **CodexMundi** and **Wotan** for extensive testing, bug reports, and valuable feedback.
+* **Special Thanks:** **Wotan** for extensive testing, bug reports, and valuable feedback.
 
 ---
 

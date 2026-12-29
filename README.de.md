@@ -776,7 +776,7 @@ StudioCockpit wird aktiv weiterentwickelt — dein Feedback, deine Workflow-Idee
   * **CEA808 (Prompt Creator):** Inspiration hinter dem **Modular Prompt Builder**, dem regelbasierten Tag-Abhängigkeitssystem (`AND`/`OR`/`NOT`), **AI Block Extraction** und **AI Style Pick**.
 * **Enthaltene Prompt- & Stil-Datensätze:** **[lllyasviel/Fooocus](https://github.com/lllyasviel/Fooocus)** (274 integrierte Stile, GPL-3.0) und **[groloch/stable_diffusion_prompts_instruct](https://huggingface.co/datasets/groloch/stable_diffusion_prompts_instruct)** (400 Community-Prompts, Apache-2.0) — siehe [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 * **Kern-Ökosystem & Backends:** ComfyUI, MiniMax H3, Wan 2.2, Wav2Vec2, Demucs, `YuE2-Song`, `faster-whisper`, Applio (RVC), FFmpeg sowie die integrierten Community-ComfyUI-Node-Packs (vollständige Liste mit Repo-Links im Tab **Models → Nodes**).
-* **Besonderer Dank:** **CodexMundi** und **Wotan** für ausführliches Testen, Bugreports und wertvolles Feedback.
+* **Besonderer Dank:** **Wotan** für ausführliches Testen, Bugreports und wertvolles Feedback.
 
 ---
 

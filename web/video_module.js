@@ -35,7 +35,7 @@
 const I18N = {
   en: {
     // Header & Brand
-    edition: "(Lantern House Edition)",
+    edition: "",
     connecting: "Connecting to ComfyUI...",
     comfyConnected: "ComfyUI Connected",
     comfyDisconnected: "ComfyUI Offline (Ready)",
@@ -448,8 +448,8 @@ const I18N = {
     cfgSubtitlesLabel: "🗣️ Automatic .srt subtitle generation from audio transcription",
     lipsyncSrtLabel: "Generate subtitles / lyrics (.srt)",
     creditsTitle: "Copyright & Credits",
-    creditsText: "I would like to thank CodexMundi for their support and for testing the app.",
-    copyrightNotice: "© 2026 thomo.ART • VideoMaker • CodexMundi Edition",
+    creditsText: "",
+    copyrightNotice: "© 2026 thomo.ART • VideoMaker",
 
     // Missing HTML / UI keys
     morphEngineBadge: "✨ AnimateDiff-Style H3 LoRA",
@@ -541,7 +541,7 @@ const I18N = {
   },
   de: {
     // Header & Brand
-    edition: "(Lantern House Edition)",
+    edition: "",
     connecting: "Verbinde mit ComfyUI...",
     comfyConnected: "ComfyUI verbunden",
     comfyDisconnected: "ComfyUI offline (Bereit)",
@@ -954,8 +954,8 @@ const I18N = {
     cfgSubtitlesLabel: "🗣️ Automatischer .srt Untertitel-Export bei Audiotranskription",
     lipsyncSrtLabel: "Untertitel / Karaoke (.srt) erzeugen",
     creditsTitle: "Copyright & Danksagung",
-    creditsText: "Ich danke CodexMundi herzlich für die Unterstützung und das Testen der App.",
-    copyrightNotice: "© 2026 thomo.ART • VideoMaker • CodexMundi Edition",
+    creditsText: "",
+    copyrightNotice: "© 2026 thomo.ART • VideoMaker",
 
     // Fehlende HTML- / UI-Keys
     morphEngineBadge: "✨ AnimateDiff-Stil H3 LoRA",
