@@ -9094,9 +9094,7 @@ async function renderMorphClip() {
               setTimeout(() => { try { doneProg.stop(); } catch (_) {} }, 1800);
             }
             _h3tpSetStatusLine(`${label} ✓${doneSuffix}`);
-            if (j.output_file) {
-              _h3tpOpenInPlayer(j.output_file, label);
-            }
+            showToast(`${label} ✓${doneSuffix}`, "success");
           }
           refreshH3TwoPass();
         }
@@ -9336,7 +9334,7 @@ async function renderMorphClip() {
     const resEl = vmGetEl("h3ScDraftRes");
     if (resEl) resEl.value = "544p";
     const turboEl = vmGetEl("h3ScDraftTurboMode");
-    if (turboEl) turboEl.value = "turbo";
+    if (turboEl) turboEl.value = "pdd_acc";
     const scaleEl = vmGetEl("h3ScUpscaleScale");
     if (scaleEl) scaleEl.value = p.scale;
     const denEl = vmGetEl("h3ScDenoise");
@@ -9516,6 +9514,7 @@ async function renderMorphClip() {
     vmGetEl("h3tpProfile")?.addEventListener("change", _saveH3tpSettings);
     vmGetEl("selResolution")?.addEventListener("change", () => _h3tpUpdateScaleTargetLabel(false));
     _loadH3tpSettings();
+    onH3ScProfileChange();
     _h3tpUpdateScaleTargetLabel(false);
     vmGetEl("quickTwoPassDetails")?.addEventListener("toggle", (ev) => {
       _saveH3tpSettings();
