@@ -49,12 +49,11 @@ class TestReleaseHygieneExtended(unittest.TestCase):
 
         self.assertEqual(missing, [], f"Missing local assets referenced in web/index.html: {missing}")
 
-    @unittest.expectedFailure
     def test_index_html_has_no_duplicate_ids(self):
         index_path = os.path.join(WEB_DIR, "index.html")
         with open(index_path, "r", encoding="utf-8") as f:
             html = f.read()
-        ids = re.findall(r'\bid="([^"]+)"', html)
+        ids = re.findall(r'(?<![\w-])id="([^"]+)"', html)
         seen = set()
         dups = []
         for elem_id in ids:
