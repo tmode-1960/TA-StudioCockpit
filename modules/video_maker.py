@@ -6724,7 +6724,7 @@ def _h3tp_finalize_worker(
         out_path = os.path.join(eff_out_dir, out_name)
         cfg_now = load_config()
         comfy_fin = _get_comfy()
-        dp_cfg_p = comfy_fin.get_h3_d_premium_profile(profile)
+        dp_cfg_p = comfy_fin.get_h3_d_premium_profile(profile) if hasattr(comfy_fin, "get_h3_d_premium_profile") else None
         n_win_tp = 1
         if dp_cfg_p:
             try:
@@ -8349,7 +8349,7 @@ def _h3sc_finalize_worker(
 
             out_name = sanitize_video_title(f"{project_id}_s{idx:03d}_final", default_prefix=f"h3sc_s{idx:03d}_final")
             out_path = os.path.join(out_dir, out_name)
-            dp_cfg_sc = comfy.get_h3_d_premium_profile(profile)
+            dp_cfg_sc = comfy.get_h3_d_premium_profile(profile) if hasattr(comfy, "get_h3_d_premium_profile") else None
             n_win_sc = 1
             if dp_cfg_sc:
                 try:
