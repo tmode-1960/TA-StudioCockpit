@@ -8450,11 +8450,10 @@ class ComfyClient:
             pos_cond, neg_cond, lat_out, vae_out = ["7", 0], ["7", 0], ["7", 1], ["3", 0]
 
         sigma_node = None
-        if not dp_cfg:
-            if self.check_node_exists("MiniMaxH3SigmaShift"):
-                sigma_node = "MiniMaxH3SigmaShift"
-            elif self.check_node_exists("ModelSamplingMiniMaxH3"):
-                sigma_node = "ModelSamplingMiniMaxH3"
+        if self.check_node_exists("MiniMaxH3SigmaShift"):
+            sigma_node = "MiniMaxH3SigmaShift"
+        elif self.check_node_exists("ModelSamplingMiniMaxH3"):
+            sigma_node = "ModelSamplingMiniMaxH3"
 
         if sigma_node:
             wf["8"] = {
