@@ -2,6 +2,15 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v5.01] – 2026-12-29
+### VideoMaker — Language-Aware Storyboard Titles & Inline Title Editing
+- **Language-Aware AI Storyboard Prompt & Fallbacks (`modules/video_maker.py`):**
+  - Updated `_build_storyboard_llm_prompt()` to explicitly instruct the LLM to write `title` and `camera` in the active app language (`English` or `German`) without a redundant `Scene N:` prefix, while keeping `prompt` in English for video diffusion models.
+  - Made fallback titles, default concept text, and phase camera descriptions in `_normalize_storyboard_scenes()` and `_generate_storyboard_template()` respect `get_server_lang()`.
+- **Clean, Editable Scene Title Badge (`web/video_module.js`, `web/style.css`):**
+  - Stripped redundant leading `Scene N:` / `Szene N:` prefixes inside `.scene-badge` (avoiding `#1 • Scene 1: ...`).
+  - Made the scene title directly editable inline via `.scene-title-input` and `updateSceneTitle()`, keeping the compact H3 Scene Manager overview synced.
+
 ## [v5.00] – 2026-12-29
 ### Settings — Offline-Safe Ko-fi Support Badge
 - **Ko-fi Badge in Settings Footer (`web/index.html`, `web/style.css`, `web/app.js`):**

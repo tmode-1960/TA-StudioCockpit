@@ -3560,9 +3560,16 @@ function renderScenes(skipSave = false) {
       ? "Include this scene when rendering the Storyboard / OBVPM chain"
       : "Diese Szene beim Rendern des Storyboards / der OBVPM-Kette berücksichtigen";
     const skippedSuffix = isEnabled ? "" : (currentLang === "en" ? " (skipped)" : " (deaktiviert)");
+    const cleanTitle = String(sc.title || "").replace(/^(?:Scene|Szene)\s+\d+\s*:\s*/i, "").trim();
+    const titlePlaceholder = currentLang === "en" ? "Scene title…" : "Szenentitel…";
+    const titleTooltip = currentLang === "en" ? "Click to edit scene title" : "Klicken, um den Szenentitel zu bearbeiten";
     card.innerHTML = `
       <div class="scene-head">
-        <span class="scene-badge">#${idx + 1} • ${sc.title}${skippedSuffix}</span>
+        <span class="scene-badge">
+          <span class="scene-badge-num">#${idx + 1} •</span>
+          <input type="text" class="scene-title-input" value="${escapeHtml(cleanTitle)}" placeholder="${titlePlaceholder}" title="${titleTooltip}" onchange="updateSceneTitle(${idx}, this.value)" />
+          ${skippedSuffix ? `<span class="scene-badge-suffix">${skippedSuffix}</span>` : ""}
+        </span>
         <div class="scene-actions">
           <label class="check scene-enable-toggle" title="${enableTip}">
             <input type="checkbox" ${isEnabled ? "checked" : ""} onchange="updateSceneEnabled(${idx}, this.checked)">
@@ -3705,6 +3712,13 @@ function renderScenes(skipSave = false) {
 }
 
 function updateScenePrompt(idx, val) { state.scenes[idx].prompt = val; saveUiState(); }
+function updateSceneTitle(idx, val) {
+  if (!state.scenes[idx]) return;
+  const cleaned = String(val || "").replace(/^(?:Scene|Szene)\s+\d+\s*:\s*/i, "").trim();
+  state.scenes[idx].title = cleaned || `${currentLang === "en" ? "Scene" : "Szene"} ${idx + 1}`;
+  saveUiState();
+  if (typeof renderSceneCompactOverview === "function") renderSceneCompactOverview();
+}
 function updateSceneField(idx, field, val) { state.scenes[idx][field] = val; saveUiState(); }
 function getObvpmOverlapSec() {
   const fr = Math.max(5, Math.min(97, parseInt(vmGetEl("obvpmOverlapInput")?.value, 10) || 39));
@@ -11367,6 +11381,7 @@ async function renderMorphClip() {
     renderSingleScene,
     retakeSingleScene,
     updateScenePrompt,
+    updateSceneTitle,
     updateSceneField,
     updateSceneDuration,
     updateSceneContinuity,

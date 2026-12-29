@@ -5337,6 +5337,8 @@ def _split_storyboard_lines(idea: str) -> List[str]:
 
 def _build_storyboard_llm_prompt(idea: str, shot_count: int, vibe: str) -> str:
     """Build the storyboard generation prompt, preserving 1-line-per-scene when multi-line input is given."""
+    is_en = get_server_lang().startswith("en")
+    meta_lang = "English" if is_en else "German"
     lines = _split_storyboard_lines(idea)
     if len(lines) > 1:
         numbered = "\n".join(f"{idx + 1}. {line}" for idx, line in enumerate(lines))
@@ -5349,6 +5351,7 @@ def _build_storyboard_llm_prompt(idea: str, shot_count: int, vibe: str) -> str:
             f"Scene instructions:\n{numbered}\n\n"
             f"Return ONLY a valid JSON array of {len(lines)} scene objects with fields: "
             f"'id', 'title', 'prompt', 'duration', 'camera', 'from_prev'. "
+            f"Write 'title' and 'camera' in {meta_lang} (keep 'title' short, without a 'Scene N:' prefix). "
             f"Prompts must be in English, highly detailed for video diffusion models with cinematic lighting, "
             f"lens type and movement. No markdown ticks, just JSON."
         )
@@ -5356,6 +5359,7 @@ def _build_storyboard_llm_prompt(idea: str, shot_count: int, vibe: str) -> str:
         f"You are a professional film director. Create a continuous {shot_count}-shot cinematic storyboard for: '{idea}'. "
         f"Style/Vibe: '{vibe}'. Return ONLY a JSON array of {shot_count} scene objects with fields: "
         f"'id', 'title', 'prompt', 'duration', 'camera', 'from_prev'. "
+        f"Write 'title' and 'camera' in {meta_lang} (keep 'title' short, without a 'Scene N:' prefix). "
         f"Prompts must be in English, highly detailed for video diffusion models with cinematic lighting, "
         f"lens type and movement. No markdown ticks, just JSON."
     )
@@ -5385,7 +5389,8 @@ def _normalize_storyboard_scenes(raw_scenes: list, fallback_concept: str, vibe: 
         if not isinstance(sc, dict):
             continue
         sc_id = sc.get("id") or (i + 1)
-        title = sc.get("title") or f"Szene {i + 1}"
+        scene_word = "Scene" if get_server_lang().startswith("en") else "Szene"
+        title = sc.get("title") or f"{scene_word} {i + 1}"
         scene_fallback = lines[i] if (is_multiline and i < len(lines)) else (lines[-1] if is_multiline else fallback_concept)
         raw_prompt = sc.get("prompt") or scene_fallback
         prompt, _ = validate_and_preserve_h3_tags(scene_fallback, raw_prompt) if "<" in scene_fallback else (raw_prompt, True)
@@ -5673,9 +5678,15 @@ def analyze_image_prompt(
 
 
 def _generate_storyboard_template(idea: str, shot_count: int, vibe: str) -> List[dict]:
+    is_en = get_server_lang().startswith("en")
     lines = _split_storyboard_lines(idea)
     is_multiline = len(lines) > 1
-    base_concept = idea.strip() or "Ein cineastisches Science-Fiction Abenteuer in einer futuristischen Neon-Stadt"
+    default_concept = (
+        "A cinematic science-fiction adventure in a futuristic neon city"
+        if is_en
+        else "Ein cineastisches Science-Fiction Abenteuer in einer futuristischen Neon-Stadt"
+    )
+    base_concept = idea.strip() or default_concept
     styles = {
         "cinematic": "cinematic lighting, anamorphic lens, 8k, photorealistic, shallow depth of field",
         "anime": "high quality anime style, makoto shinkai aesthetics, vibrant colors, detailed lineart",
@@ -5684,14 +5695,24 @@ def _generate_storyboard_template(idea: str, shot_count: int, vibe: str) -> List
     }
     style_suffix = styles.get(vibe, styles["cinematic"])
 
-    phases = [
-        ("Establishing Shot", "Weitwinkel-Panorama der Szenerie, ruhige Kamerabewegung nach vorne.", 5.0),
-        ("Medium Shot / Subject Focus", "Die Kamera nähert sich der Hauptfigur, Fokus auf Bewegung und Detail.", 4.5),
-        ("Close-Up & Action", "Nahaufnahme von Emotion und Mimik, dynamischer Lichteinfall, dramatische Akzente.", 4.0),
-        ("Climax / Tension", "Dynamische Kameradrehung oder schnelle Vorwärtsfahrt, Höhepunkt der Handlung.", 4.0),
-        ("Resolution / Final Glow", "Sanftes Weggleiten der Kamera in die Totale, Ausklingen der Atmosphäre.", 5.0),
-    ]
+    if is_en:
+        phases = [
+            ("Establishing Shot", "Wide-angle panorama of the scenery, smooth forward camera push.", 5.0),
+            ("Medium Shot / Subject Focus", "Camera approaches the main subject, focusing on motion and detail.", 4.5),
+            ("Close-Up & Action", "Close-up of emotion and expression, dynamic lighting, dramatic accents.", 4.0),
+            ("Climax / Tension", "Dynamic camera orbit or fast push-in, peak of the action.", 4.0),
+            ("Resolution / Final Glow", "Gentle pull-back into a wide shot as the atmosphere settles.", 5.0),
+        ]
+    else:
+        phases = [
+            ("Establishing Shot", "Weitwinkel-Panorama der Szenerie, ruhige Kamerabewegung nach vorne.", 5.0),
+            ("Medium Shot / Subject Focus", "Die Kamera nähert sich der Hauptfigur, Fokus auf Bewegung und Detail.", 4.5),
+            ("Close-Up & Action", "Nahaufnahme von Emotion und Mimik, dynamischer Lichteinfall, dramatische Akzente.", 4.0),
+            ("Climax / Tension", "Dynamische Kameradrehung oder schnelle Vorwärtsfahrt, Höhepunkt der Handlung.", 4.0),
+            ("Resolution / Final Glow", "Sanftes Weggleiten der Kamera in die Totale, Ausklingen der Atmosphäre.", 5.0),
+        ]
 
+    scene_word = "Scene" if is_en else "Szene"
     effective_count = len(lines) if is_multiline else shot_count
     segments = []
     for i in range(effective_count):
@@ -5702,7 +5723,7 @@ def _generate_storyboard_template(idea: str, shot_count: int, vibe: str) -> List
         prompt_text = f"{scene_concept}. {camera_move}. {style_suffix}"
         segments.append({
             "id": i + 1,
-            "title": f"Szene {i + 1}: {phase_title}",
+            "title": f"{scene_word} {i + 1}: {phase_title}",
             "duration": duration,
             "prompt": prompt_text,
             "from_prev": True if i > 0 else False,

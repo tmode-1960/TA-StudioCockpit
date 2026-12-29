@@ -6197,14 +6197,53 @@ button.btn-cancel-compact.is-cancelling:disabled,
 
 .studio-layout-video .scene-badge {
 
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 100%;
   background: var(--panel2);
-  padding: 3px 8px;
+  padding: 2px 8px;
   border-radius: 6px;
   font-size: 11px;
   font-weight: 700;
   color: var(--accent);
   border: 1px solid var(--line);
+  margin-right: 8px;
 
+}
+
+.studio-layout-video .scene-badge-num,
+.studio-layout-video .scene-badge-suffix {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.studio-layout-video .scene-title-input {
+  flex: 1 1 auto;
+  min-width: 80px;
+  width: 100%;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 700;
+  font-family: inherit;
+  padding: 1px 4px;
+  outline: none;
+}
+
+.studio-layout-video .scene-title-input:hover {
+  border-color: var(--line);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.studio-layout-video .scene-title-input:focus {
+  border-color: var(--accent);
+  background: var(--bg);
+  color: var(--text);
 }
 
 .studio-layout-video .scene-actions {

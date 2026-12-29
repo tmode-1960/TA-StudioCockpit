@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v5.00 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v5.01 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -200,6 +200,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v5.01:**
+  * **VideoMaker — Sprachabhängige Storyboard-Titel & Inline-Bearbeitung (`modules/video_maker.py`, `web/video_module.js`, `web/style.css`):** `_build_storyboard_llm_prompt()` fordert `title` und `camera` nun explizit in der aktiven App-Sprache (Englisch oder Deutsch, ohne `Scene N:`-Präfix) an, während `prompt` auf Englisch bleibt. Fallback-Titel und Template-Phasen in `_normalize_storyboard_scenes()` / `_generate_storyboard_template()` beachten nun `get_server_lang()`. Doppelte `Scene N:` / `Szene N:`-Präfixe werden in `.scene-badge` ausgeblendet und Szenentitel sind direkt inline editierbar (inkl. Sync mit dem H3 Scene Manager).
+
 * **v5.00:**
   * **Einstellungen — Offline-sicherer Ko-fi-Support-Badge (`web/index.html`, `web/style.css`, `web/app.js`):** Ergänzt einen Ko-fi-Button (`https://ko-fi.com/thomoart`) links im Footer der Einstellungen neben **Speichern** – umgesetzt als Inline-SVG (offline-sicher in WebView2) mit DE/EN-Übersetzung.
 
@@ -213,11 +216,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v4.97:**
   * **Fix — Player-Tab-Upscale & Retake für benutzerdefinierte H3-Scene-Manager-Projektordner (`modules/video_maker.py`, `web/video_module.js`):** Ergänzt `_resolve_video_url_to_path()`, um neben `/api/video/output/*` und vollständigen URLs nun auch `/api/video/h3_scenes/file?project=...&kind=...&name=...` (inkl. Path-Traversal-Schutz) in `/api/video/upscale`, `/api/video/retake` und der Continuity-Prompt-Extraktion aufzulösen. Behält in `btnRunPostUpscale` und `btnRunRetakeStitch` den Query-String für `/api/video/h3_scenes/file?...` bei, statt ihn per `.split("?")[0]` abzuschneiden. Behebt *„Quellvideo wurde nicht gefunden.“* beim Upscalen von H3-**Full-Video** / Szenen im **Player**-Tab.
 
+<details>
+<summary>Ältere Releases (v1.21 – v4.96)</summary>
+
 * **v4.96:**
   * **Fix — Exakte 40-Hz-Rundung beim Audio-Slice für H3 Scene Continuation (`modules/video_maker.py`):** Setzt `slice_dur` in `_h3sc_render_draft_worker()` nun exakt auf `round(_h3_fr * 40 / fps) / 40.0` und behebt den letzten 1-Schritt-Rundungsfehler bei `.667`-Dauern (z. B. `13 s` → `328 fr` → `got 546` statt `547`), weil `VAEEncodeAudio` abrundet, während `.000`- und `.333`-Dauern exakt bleiben.
-
-<details>
-<summary>Ältere Releases (v1.21 – v4.95)</summary>
 
 * **v4.95:**
   * **Hotfix — RefPacks-Anzeige wiederhergestellt & `Draft-Vorschau bauen` lokalisiert (`modules/video_comfy.py`, `web/index.html`, `web/video_module.js`):** Behebt eine `v4.94`-Regression, bei der der strenge Abgleich von `list_refpacks()` gegen `get_refpacks_dir()` RefPacks ausblendete, wenn `models/refpacks` über `extra_model_paths.yaml` anderswo liegt; `delete_refpack()` blendet nun gezielt nur gelöschte Dateinamen über `self._deleted_refpacks` aus. `#vm_btnH3ScRebuildDraft` wurde zweisprachig in **„Draft-Vorschau bauen“** / **„Stitch Drafts“** umbenannt (inkl. Tooltip und Toasts).
