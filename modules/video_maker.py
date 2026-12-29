@@ -8351,7 +8351,13 @@ def _h3sc_finalize_worker(
 
             out_name = sanitize_video_title(f"{project_id}_s{idx:03d}_final", default_prefix=f"h3sc_s{idx:03d}_final")
             out_path = os.path.join(out_dir, out_name)
-            dp_cfg_sc = comfy.get_h3_d_premium_profile(profile) if hasattr(comfy, "get_h3_d_premium_profile") else None
+            scene_profile_override = str(meta.get("d_premium_profile") or "").strip().lower()
+            eff_profile = scene_profile_override if scene_profile_override else profile
+            dp_cfg_sc = comfy.get_h3_d_premium_profile(eff_profile) if hasattr(comfy, "get_h3_d_premium_profile") else None
+            eff_denoise_sc = float(dp_cfg_sc["pass2_denoise"]) if (scene_profile_override and dp_cfg_sc) else denoise
+            eff_steps_sc = int(dp_cfg_sc["pass2_steps"]) if (scene_profile_override and dp_cfg_sc) else steps_override
+            eff_scale_sc = float(dp_cfg_sc["upscale_scale"]) if (scene_profile_override and dp_cfg_sc) else upscale_scale
+            eff_crf_sc = int(dp_cfg_sc["crf"]) if (scene_profile_override and dp_cfg_sc) else crf
             n_win_sc = 1
             if dp_cfg_sc:
                 try:
@@ -8385,9 +8391,9 @@ def _h3sc_finalize_worker(
                 height=int(meta.get("height") or 480),
                 seed=int(meta.get("seed") or 424242),
                 dest_path=out_path,
-                denoise=denoise,
-                steps_override=steps_override,
-                upscale_scale=upscale_scale,
+                denoise=eff_denoise_sc,
+                steps_override=eff_steps_sc,
+                upscale_scale=eff_scale_sc,
                 use_latent_upscaler=use_latent_upscaler,
                 first_frame_path=str(meta.get("first_frame") or "") or None,
                 last_frame_path=str(meta.get("last_frame") or "") or None,
@@ -8395,7 +8401,7 @@ def _h3sc_finalize_worker(
                 turbo_mode=str(meta.get("turbo_mode") or ""),
                 extra_lora=str(meta.get("extra_lora") or "") or None,
                 extra_lora_strength=float(meta.get("extra_lora_strength") if meta.get("extra_lora_strength") is not None else 0.85),
-                refpacks=None if (dp_cfg_sc and float(denoise) <= 0.35) else (
+                refpacks=None if (dp_cfg_sc and float(eff_denoise_sc) <= 0.35) else (
                     __import__("modules.video_comfy", fromlist=["filter_refpacks_for_prompt"]).filter_refpacks_for_prompt(
                         refpacks if refpacks else (meta.get("refpacks") or []),
                         str(meta.get("prompt") or ""),
@@ -8403,12 +8409,12 @@ def _h3sc_finalize_worker(
                 ),
                 plato_key=plato_key or str(meta.get("plato_key") or ""),
                 image_mode=str(meta.get("image_mode") or "first_frame"),
-                crf=crf,
+                crf=eff_crf_sc,
                 decode_audio=(not keep_draft_audio),
                 audio_path=(str(meta.get("audio_slice_path") or "") or None),
                 audio_latent_path=str(meta.get("pass1_audio_latent") or ""),
                 overlap_frames=int(meta.get("overlap_frames") or 0),
-                profile=profile,
+                profile=eff_profile,
                 configured_comfy_dir=str(cfg_now.get("comfy_dir") or ""),
                 progress_callback=_prog,
                 cancel_check=lambda: bool(active_job.get("cancel_requested")),

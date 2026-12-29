@@ -10488,6 +10488,28 @@ async function renderMorphClip() {
     }
   }
 
+  async function setH3SceneProfile(sceneIndex, val) {
+    const projectId = _getH3ScProjectId();
+    const prof = String(val || "").trim().toLowerCase();
+    try {
+      const resp = await fetch("/api/video/h3_scenes/save_meta", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          project: projectId,
+          scene_index: Number(sceneIndex),
+          meta: { d_premium_profile: prof },
+        }),
+      });
+      const res = await resp.json();
+      if (res?.ok && Array.isArray(_h3ScScenesCache)) {
+        const hit = _h3ScScenesCache.find((x) => Number(x.scene_index) === Number(sceneIndex));
+        if (hit) hit.d_premium_profile = prof;
+      }
+    } catch (_) {}
+  }
+  window.setH3SceneProfile = setH3SceneProfile;
+
   async function previewH3SceneSeam(sceneIndex) {
     const projectId = _getH3ScProjectId();
     const en = _h3ScIsEn();
@@ -10850,6 +10872,14 @@ async function renderMorphClip() {
               takeSel = `<select onclick="event.stopPropagation();" onchange="selectH3SceneTake(${idx}, this.value)" style="width:auto;min-width:74px;max-width:110px;flex:0 0 auto;font-size:11px;padding:2px 6px;margin:0;border-radius:5px;border:1px solid rgba(255,255,255,0.2);background:rgba(0,0,0,0.32);color:var(--text);cursor:pointer;" title="${escapeHtml(en ? "Select active take for this scene" : "Aktiven Take für diese Szene wählen")}">${opts}</select>`;
             }
             takeSel += `<button type="button"${canDel ? "" : " disabled"} onclick="event.stopPropagation(); ${delAction}" style="flex:0 0 auto;font-size:11px;padding:2px 5px;margin:0;border-radius:5px;border:1px solid rgba(248,113,113,0.4);background:rgba(248,113,113,0.12);color:#fca5a5;cursor:${canDel ? "pointer" : "not-allowed"};opacity:${canDel ? "1" : "0.4"};line-height:1.2;" title="${escapeHtml(delTitle)}">🗑️</button>`;
+            const curScProf = String(m.d_premium_profile || "").trim().toLowerCase();
+            const profSel = `<select onclick="event.stopPropagation();" onchange="setH3SceneProfile(${idx}, this.value)" style="width:auto;min-width:52px;flex:0 0 auto;font-size:10.5px;padding:2px 4px;margin:0;border-radius:5px;border:1px solid rgba(255,255,255,0.18);background:rgba(0,0,0,0.28);color:${curScProf ? "#c4b5fd" : "var(--mute)"};cursor:pointer;" title="${escapeHtml(en ? "Per-scene Pass 2 profile (Auto = use global profile)" : "Pass-2-Profil nur für diese Szene (Auto = globales Profil)")}">` +
+              `<option value=""${curScProf === "" ? " selected" : ""}>Auto</option>` +
+              `<option value="d_premium"${curScProf === "d_premium" ? " selected" : ""}>8+3</option>` +
+              `<option value="d_premium_plus"${curScProf === "d_premium_plus" ? " selected" : ""}>8+4</option>` +
+              `<option value="d_premium_detail"${curScProf === "d_premium_detail" ? " selected" : ""}>8+5</option>` +
+            `</select>`;
+            takeSel += profSel;
             const rerollTitle = approved
               ? (en ? "Unlock scene first to reroll" : "Szene erst entsperren, um neu zu rendern")
               : (en ? "Render a new take for this scene only (keeps previous takes)" : "Nur diese Szene als neuen Take rendern (alte Takes bleiben erhalten)");
