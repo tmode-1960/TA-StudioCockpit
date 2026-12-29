@@ -200,6 +200,30 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v5.10:**
+  * **VideoMaker — Move Whisper Timeline Button to Master Audio Card (`web/index.html`, `web/video_module.js`):** Moved the **`🎙 Timeline aus Audio` / `🎙 Timeline from Audio`** button into the **Master Audio** card directly beside **Choose audio** (removing the duplicate below the lyrics textarea). Clicking it automatically opens the H3 Scene Manager panel, scrolls smoothly to the timeline status/preview, and runs local `faster-whisper` analysis.
+
+* **v5.09:**
+  * **VideoMaker — Local Whisper Audio Timeline & Active Render Card Highlight (`modules/video_maker.py`, `web/index.html`, `web/video_module.js`):** Added read-only `build_whisper_audio_timeline()` and `POST /api/video/ai/timeline_from_whisper` supporting MP3, WAV, FLAC, OGG, and M4A (splitting long vocal segments by word boundaries and filling instrumental pauses with B-Roll blocks inside `[min_dur, max_dur]`). Updated `applyH3LyricsTimelineToStoryboard()` to default scenes to `from_prev: false` (`image_mode: "reference"`), round durations to `0.1 s`, and use expressive lip-sync placeholders. Added theme-aware `_highlightH3RenderingCard()` to highlight the active rendering scene card in the H3 Scene Manager grid during single rerolls and batch Pass 1 / Pass 2 renders.
+
+* **v5.08:**
+  * **VideoMaker — Fix 1-Sample Audio-Latent Rounding Mismatch (`modules/video_maker.py`):** Added a `+5 ms` safety margin (`(_expected_aud_steps / 40.0) + 0.005`) to H3 Scene Manager audio slicing so FFmpeg/float rounding no longer causes `VAEEncodeAudio` to floor 1 step short and crash `MiniMaxH3GuidedContinuationWindow`.
+
+* **v5.07:**
+  * **VideoMaker — Smart RefPack Filtering & Per-Role Tag Renumbering (`modules/video_comfy.py`, `modules/video_maker.py`):** Added `filter_and_renumber_refpacks_for_prompt()` so each scene passes only the RefPacks actually referenced in its prompt and internally renumbers matched tags `1..k` per role (preventing duplicate/wrong characters and saving VRAM while keeping multi-character scenes intact).
+
+* **v5.06:**
+  * **VideoMaker — Auto-Height H3 Scene Manager Grid (`web/index.html`):** Changed `#vm_h3ScListBox` from fixed `height:256px; max-height:900px; overflow-y:auto;` to `height:auto; overflow-y:visible;` so all scenes in longer music videos are visible by default without manual vertical resizing.
+
+<details>
+<summary>Older releases (v1.21 – v5.05)</summary>
+
+* **v5.05:**
+  * **VideoMaker — Fix RefPack Filtering for Higher Role Indices (`modules/video_comfy.py`):** Updated `filter_refpacks_for_prompt()` so that when a higher role index such as `<Character 2>` or `<Item 2>` is referenced without `<Character 1>` / `<Item 1>`, earlier entries of the same role bucket are kept in order instead of being dropped.
+
+* **v5.03:**
+  * **VideoMaker — H3 Scene Manager Reroll Queue (`web/index.html`, `web/video_module.js`):** Added a compact queue bar (`#vm_h3ScRerollQueueWrap`) below the inline preview player (`#vm_h3ScInlinePlayerWrap`). Clicking **Reroll** on additional scenes while a job is already running queues them into `_h3ScRerollQueue` with individual remove (`×`) and **Clear** actions.
+
 * **v5.01:**
   * **VideoMaker — Language-Aware Storyboard Titles & Inline Title Editing (`modules/video_maker.py`, `web/video_module.js`, `web/style.css`):** Updated `_build_storyboard_llm_prompt()` to request `title` and `camera` in the active app language (English or German, without a `Scene N:` prefix) while keeping `prompt` in English. Made fallback titles and template phases in `_normalize_storyboard_scenes()` / `_generate_storyboard_template()` respect `get_server_lang()`. Stripped duplicate `Scene N:` / `Szene N:` prefixes from `.scene-badge` and made scene titles editable inline (synced with the H3 Scene Manager overview).
 
@@ -215,9 +239,6 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 * **v4.97:**
   * **Fix — Player Tab Upscale & Retake for H3 Scene Manager Custom Project Folders (`modules/video_maker.py`, `web/video_module.js`):** Added `_resolve_video_url_to_path()` to resolve `/api/video/h3_scenes/file?project=...&kind=...&name=...` (with path-traversal protection) alongside `/api/video/output/*` and full URLs in `/api/video/upscale`, `/api/video/retake`, and continuity prompt extraction. Preserved the query string for `/api/video/h3_scenes/file?...` in `btnRunPostUpscale` and `btnRunRetakeStitch` instead of stripping it with `.split("?")[0]`, fixing *"Source video not found."* when upscaling H3 **Full Video** / scenes from the **Player** tab.
-
-<details>
-<summary>Older releases (v1.21 – v4.96)</summary>
 
 * **v4.96:**
   * **Fix — Exact 40 Hz Audio Slice Rounding for H3 Scene Continuation (`modules/video_maker.py`):** Changed `slice_dur` in `_h3sc_render_draft_worker()` to `round(_h3_fr * 40 / fps) / 40.0`, fixing the 1-step off-by-one error on `.667` durations (e.g. `13 s` → `328 fr` → `got 546` instead of `547`) caused by `VAEEncodeAudio` flooring while keeping `.000` and `.333` durations exact.
