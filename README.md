@@ -787,7 +787,8 @@ StudioCockpit is actively developed — your feedback, workflow ideas, and bug r
 
 Copyright © 2026 Thomas Möhrling (thomo.ART)  
 Licensed under the **GNU General Public License v3.0 (GPL-3.0)** — see [LICENSE](LICENSE) and [NOTICE](NOTICE) for details.  
-`thomo.ART`, `StudioCockpit`, logos, and application icons remain reserved brand assets of **Thomas Möhrling (thomo.ART)**.
+`thomo.ART`, `StudioCockpit`, logos, and application icons remain reserved brand assets of **Thomas Möhrling (thomo.ART)**.  
+No third-party AI model weights are bundled with this software; optional downloads (e.g. MiniMax H3, 3D Latent Upscaler, Refiner/Turbo LoRAs) are subject to their respective upstream licenses (such as **Apache 2.0** or the **MiniMax H3 Community License**).
 
 ---
 
