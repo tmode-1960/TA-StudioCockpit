@@ -1917,9 +1917,9 @@
             <label style="display:flex; align-items:center; gap:4px; font-size:11px; color:var(--mute); white-space:nowrap;">
               <span id="vm_h3ScProfileLabel" style="white-space:nowrap;">Profil:</span>
               <select id="vm_h3ScProfile" onchange="onH3ScProfileChange()" style="padding:3px 6px; font-size:11px; border-radius:5px; background:var(--bg); border:1px solid var(--line); color:var(--text);">
-                <option value="" selected>Standard</option>
+                <option value="">Standard</option>
                 <option value="d_premium">D Premium (8+3)</option>
-                <option value="d_premium_plus">D Premium Plus (8+4)</option>
+                <option value="d_premium_plus" selected>D Premium Plus (8+4)</option>
                 <option value="d_premium_detail">D Premium Detail (8+5)</option>
               </select>
             </label>
@@ -2368,9 +2368,9 @@
                   <label style="display:flex; align-items:center; gap:8px; font-size:11.5px; color:var(--mute); flex:1; min-width:200px;">
                     <span data-video-i18n="h3tpProfileLabel" style="white-space:nowrap; font-weight:600;">Profil</span>
                     <select id="vm_h3tpProfile" onchange="onH3tpProfileChange()" style="padding:4px 8px; font-size:11.5px; flex:1; max-width:260px;">
-                      <option value="" selected>Standard</option>
+                      <option value="">Standard</option>
                       <option value="d_premium">D Premium (8+3)</option>
-                      <option value="d_premium_plus">D Premium Plus (8+4)</option>
+                      <option value="d_premium_plus" selected>D Premium Plus (8+4)</option>
                       <option value="d_premium_detail">D Premium Detail (8+5)</option>
                     </select>
                   </label>
@@ -2477,74 +2477,77 @@
         </div>
         <p style="font-size:12px; color:var(--mute); margin:0 0 12px 0;" data-video-i18n="morphSubtitle">Fließende, surreale Verwandlungen zwischen Start- und Zielbild (oder rein aus dem Prompt).</p>
 
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px;">
-          <div>
-            <div style="font-size:12px; color:var(--mute); margin-bottom:4px;" data-video-i18n="startFrameOpt"></div>
-            <div class="frame-dropzone" id="vm_morphFirstFrameDrop" style="height:220px;">
-              <span class="frame-placeholder" data-video-i18n="dropOrPickImage"></span>
+        <div class="qc-top-grid">
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; min-width:0;">
+            <div>
+              <div style="font-size:12px; color:var(--mute); margin-bottom:4px;" data-video-i18n="startFrameOpt"></div>
+              <div class="frame-dropzone" id="vm_morphFirstFrameDrop" style="height:200px;">
+                <span class="frame-placeholder" data-video-i18n="dropOrPickImage"></span>
+              </div>
+              <button type="button" class="btn-mini" id="vm_btnBrowseMorphFirst" style="margin-top:6px; align-self:flex-start; padding:3px 10px; font-size:11px;" data-video-i18n="btnBrowseImage" data-video-i18n-title="btnBrowseImageTip" title="Bilddatei von Festplatte auswählen">📂 Durchsuchen</button>
             </div>
-            <button type="button" class="btn-mini" id="vm_btnBrowseMorphFirst" style="margin-top:6px; align-self:flex-start; padding:3px 10px; font-size:11px;" data-video-i18n="btnBrowseImage" data-video-i18n-title="btnBrowseImageTip" title="Bilddatei von Festplatte auswählen">📂 Durchsuchen</button>
-          </div>
-          <div>
-            <div style="font-size:12px; color:var(--mute); margin-bottom:4px;" data-video-i18n="endFrameOpt"></div>
-            <div class="frame-dropzone" id="vm_morphLastFrameDrop" style="height:220px;">
-              <span class="frame-placeholder" data-video-i18n="dropOrPickImage"></span>
+            <div>
+              <div style="font-size:12px; color:var(--mute); margin-bottom:4px;" data-video-i18n="endFrameOpt"></div>
+              <div class="frame-dropzone" id="vm_morphLastFrameDrop" style="height:200px;">
+                <span class="frame-placeholder" data-video-i18n="dropOrPickImage"></span>
+              </div>
+              <button type="button" class="btn-mini" id="vm_btnBrowseMorphLast" style="margin-top:6px; align-self:flex-start; padding:3px 10px; font-size:11px;" data-video-i18n="btnBrowseImage" data-video-i18n-title="btnBrowseImageTip" title="Bilddatei von Festplatte auswählen">📂 Durchsuchen</button>
             </div>
-            <button type="button" class="btn-mini" id="vm_btnBrowseMorphLast" style="margin-top:6px; align-self:flex-start; padding:3px 10px; font-size:11px;" data-video-i18n="btnBrowseImage" data-video-i18n-title="btnBrowseImageTip" title="Bilddatei von Festplatte auswählen">📂 Durchsuchen</button>
           </div>
-        </div>
 
-        <div class="field">
-          <span data-video-i18n="videoTitleLabel"></span>
-          <input type="text" id="vm_morphTitleInput" data-video-i18n-placeholder="videoTitlePlaceholder">
-        </div>
-        <div class="field">
-          <span data-video-i18n="promptVisualLabel"></span>
-          <textarea id="vm_morphPromptInput" rows="3" data-video-i18n-placeholder="morphPromptPlaceholder"></textarea>
-        </div>
-
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:10px;">
-          <div class="field">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-              <span data-video-i18n="durationSecLabel"></span>
-              <div class="duration-presets" style="display:flex; gap:4px;">
-                <button type="button" class="btn-mini" onclick="setMorphDuration(3)" style="padding:2px 8px; font-size:11px;">3s</button>
-                <button type="button" class="btn-mini" onclick="setMorphDuration(5)" style="padding:2px 8px; font-size:11px;">5s</button>
-                <button type="button" class="btn-mini" onclick="setMorphDuration(8)" style="padding:2px 8px; font-size:11px;">8s</button>
-                <button type="button" class="btn-mini" onclick="setMorphDuration(10)" style="padding:2px 8px; font-size:11px;">10s</button>
+          <div style="min-width:0; display:flex; flex-direction:column; gap:8px;">
+            <div class="qc-meta-row">
+              <div class="field" style="margin:0;">
+                <span data-video-i18n="videoTitleLabel"></span>
+                <input type="text" id="vm_morphTitleInput" data-video-i18n-placeholder="videoTitlePlaceholder">
+              </div>
+              <div class="field" style="margin:0;">
+                <span data-video-i18n="durationSecLabel" style="white-space:nowrap;"></span>
+                <div style="display:flex; align-items:center; gap:6px;">
+                  <input type="number" id="vm_morphDuration" min="2" max="15" value="5" step="0.5" style="width:74px; text-align:center;">
+                  <div class="duration-presets" style="display:flex; gap:4px;">
+                    <button type="button" class="btn-mini" onclick="setMorphDuration(3)" style="padding:2px 8px; font-size:11px;">3s</button>
+                    <button type="button" class="btn-mini" onclick="setMorphDuration(5)" style="padding:2px 8px; font-size:11px;">5s</button>
+                    <button type="button" class="btn-mini" onclick="setMorphDuration(8)" style="padding:2px 8px; font-size:11px;">8s</button>
+                    <button type="button" class="btn-mini" onclick="setMorphDuration(10)" style="padding:2px 8px; font-size:11px;">10s</button>
+                  </div>
+                </div>
               </div>
             </div>
-            <input type="number" id="vm_morphDuration" min="2" max="15" value="5" step="0.5">
-          </div>
-          <div class="field">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-              <span data-video-i18n="morphStrengthLabel">Morph-LoRA Stärke</span>
-              <span id="vm_morphStrengthVal" style="font-size:12px; color:var(--accent2); font-family:Consolas, monospace;">0.85</span>
+            <div class="field" style="margin:0;">
+              <span data-video-i18n="promptVisualLabel"></span>
+              <textarea id="vm_morphPromptInput" rows="4" data-video-i18n-placeholder="morphPromptPlaceholder"></textarea>
             </div>
-            <input type="range" id="vm_morphLoraStrength" min="0.3" max="1.2" value="0.85" step="0.05" style="cursor:pointer;">
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; align-items:end;">
+              <div class="field" style="margin:0;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                  <span data-video-i18n="morphStrengthLabel">Morph-LoRA Stärke</span>
+                  <span id="vm_morphStrengthVal" style="font-size:12px; color:var(--accent2); font-family:Consolas, monospace;">0.85</span>
+                </div>
+                <input type="range" id="vm_morphLoraStrength" min="0.3" max="1.2" value="0.85" step="0.05" style="cursor:pointer;">
+              </div>
+              <div class="field" style="margin:0;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; gap:6px; flex-wrap:wrap;">
+                  <span data-video-i18n="morphEndHoldLabel" style="white-space:nowrap;">Endbild halten (Sek.)</span>
+                  <div class="duration-presets" style="display:flex; gap:3px;">
+                    <button type="button" class="btn-mini" onclick="setMorphEndHold(0)" style="padding:2px 6px; font-size:10.5px;">0s</button>
+                    <button type="button" class="btn-mini" onclick="setMorphEndHold(1)" style="padding:2px 6px; font-size:10.5px;">1s</button>
+                    <button type="button" class="btn-mini" onclick="setMorphEndHold(1.5)" style="padding:2px 6px; font-size:10.5px;">1.5s</button>
+                    <button type="button" class="btn-mini" onclick="setMorphEndHold(2)" style="padding:2px 6px; font-size:10.5px;">2s</button>
+                    <button type="button" class="btn-mini" onclick="setMorphEndHold(3)" style="padding:2px 6px; font-size:10.5px;">3s</button>
+                  </div>
+                </div>
+                <input type="number" id="vm_morphEndHold" min="0" max="5" value="1.5" step="0.5">
+              </div>
+            </div>
+            <label class="check" style="margin:2px 0 0 0;">
+              <input type="checkbox" id="vm_chkMorphAudio" checked>
+              <span style="font-size:12px;" data-video-i18n="quickAudioCheckbox"></span>
+            </label>
           </div>
         </div>
 
-        <div class="field" style="margin-bottom:10px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-            <span data-video-i18n="morphEndHoldLabel">Endbild halten (Sek.)</span>
-            <div class="duration-presets" style="display:flex; gap:4px;">
-              <button type="button" class="btn-mini" onclick="setMorphEndHold(0)" style="padding:2px 8px; font-size:11px;">0s</button>
-              <button type="button" class="btn-mini" onclick="setMorphEndHold(1)" style="padding:2px 8px; font-size:11px;">1s</button>
-              <button type="button" class="btn-mini" onclick="setMorphEndHold(1.5)" style="padding:2px 8px; font-size:11px;">1.5s</button>
-              <button type="button" class="btn-mini" onclick="setMorphEndHold(2)" style="padding:2px 8px; font-size:11px;">2s</button>
-              <button type="button" class="btn-mini" onclick="setMorphEndHold(3)" style="padding:2px 8px; font-size:11px;">3s</button>
-            </div>
-          </div>
-          <input type="number" id="vm_morphEndHold" min="0" max="5" value="1.5" step="0.5">
-        </div>
-
-        <label class="check" style="margin-bottom:12px;">
-          <input type="checkbox" id="vm_chkMorphAudio" checked>
-          <span style="font-size:12px;" data-video-i18n="quickAudioCheckbox"></span>
-        </label>
-
-        <div id="vm_h3tpSlotMorph"></div>
+        <div id="vm_h3tpSlotMorph" style="margin-bottom:10px;"></div>
 
         <div class="generate-action-wrap vm-render-action-wrap" style="margin-top:4px;">
           <button type="button" class="btn-generate" id="vm_btnRenderMorph">
@@ -2582,73 +2585,97 @@
           <button type="button" class="card-help-btn" data-help-target="helpLongFrames" data-video-i18n-title="helpBtnTitle" title="Hilfe zu diesem Bereich ein-/ausblenden" aria-expanded="false" aria-controls="helpLongFrames">?</button>
         </div>
         <div class="card-help-box" id="helpLongFrames" hidden data-video-i18n-html="longHelpFramesHtml" style="margin-bottom:8px;"></div>
-        <div class="frame-slots" style="max-width:540px; margin-bottom:8px;">
-          <div class="frame-box">
-            <div class="frame-box-label" style="display:flex; justify-content:space-between; align-items:center;">
-              <div>
-                <span data-video-i18n="firstFrameLabel"></span>
-                <span class="h3-token-pill">&lt;Picture 1&gt; / &lt;Subject 1&gt;</span>
+        <div class="qc-top-grid">
+          <div style="min-width:0;">
+            <div class="frame-slots" style="margin-bottom:8px;">
+              <div class="frame-box">
+                <div class="frame-box-label" style="display:flex; justify-content:space-between; align-items:center;">
+                  <div>
+                    <span data-video-i18n="firstFrameLabel"></span>
+                    <span class="h3-token-pill">&lt;Picture 1&gt; / &lt;Subject 1&gt;</span>
+                  </div>
+                  <div style="display:flex; gap:4px;">
+                    <button type="button" class="btn-mini" id="vm_btnAnalyzeLongStartImage" style="padding:2px 7px; font-size:10px;" data-video-i18n="btnImageToPrompt" data-video-i18n-title="analyzeStartImageTip" title="Startbild mit VLM/Gemini analysieren und als Video-Prompt übernehmen">✨ Bild→Prompt</button>
+                    <button type="button" class="btn-mini" id="vm_btnGenLongStartImage" style="padding:2px 7px; font-size:10px;" data-video-i18n-title="genStartImageTip" title="Startbild mit MiniMax H3 Image generieren">🎨 H3 Image</button>
+                  </div>
+                </div>
+                <div class="frame-dropzone" id="vm_longFirstFrameDrop" style="height:200px;">
+                  <span style="font-size:11px; color:var(--mute);" data-video-i18n="dropImagePrompt"></span>
+                </div>
+                <button type="button" class="btn-mini" style="margin-top:6px; align-self:flex-start; padding:3px 10px; font-size:11px;" onclick="document.getElementById('vm_longFirstFileInput')?.click()" data-video-i18n="btnBrowseImage" data-video-i18n-title="btnBrowseImageTip" title="Bilddatei von Festplatte auswählen">📂 Durchsuchen</button>
+                <input type="file" id="vm_longFirstFileInput" accept="image/*" style="display:none;">
               </div>
-              <div style="display:flex; gap:4px;">
-                <button type="button" class="btn-mini" id="vm_btnAnalyzeLongStartImage" style="padding:2px 7px; font-size:10px;" data-video-i18n="btnImageToPrompt" data-video-i18n-title="analyzeStartImageTip" title="Startbild mit VLM/Gemini analysieren und als Video-Prompt übernehmen">✨ Bild→Prompt</button>
-                <button type="button" class="btn-mini" id="vm_btnGenLongStartImage" style="padding:2px 7px; font-size:10px;" data-video-i18n-title="genStartImageTip" title="Startbild mit MiniMax H3 Image generieren">🎨 H3 Image</button>
+              <div class="frame-box">
+                <div class="frame-box-label">
+                  <span data-video-i18n="lastFrameLabel"></span>
+                  <span class="h3-token-pill">&lt;Picture 2&gt;</span>
+                </div>
+                <div class="frame-dropzone" id="vm_longLastFrameDrop" style="height:200px;">
+                  <span style="font-size:11px; color:var(--mute);" data-video-i18n="dropImagePrompt"></span>
+                </div>
+                <button type="button" class="btn-mini" style="margin-top:6px; align-self:flex-start; padding:3px 10px; font-size:11px;" onclick="document.getElementById('vm_longLastFileInput')?.click()" data-video-i18n="btnBrowseImage" data-video-i18n-title="btnBrowseImageTip" title="Bilddatei von Festplatte auswählen">📂 Durchsuchen</button>
+                <input type="file" id="vm_longLastFileInput" accept="image/*" style="display:none;">
               </div>
             </div>
-            <div class="frame-dropzone" id="vm_longFirstFrameDrop" style="height:220px;">
-              <span style="font-size:11px; color:var(--mute);" data-video-i18n="dropImagePrompt"></span>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:4px;">
+              <label for="vm_longImageMode" style="font-size:11px; color:var(--mute); white-space:nowrap;" data-video-i18n="imageModeLabel">Bildmodus:</label>
+              <select id="vm_longImageMode" style="flex:1; min-width:190px; font-size:11.5px; padding:4px 8px; border-radius:6px; background:var(--panel2); border:1px solid var(--line); color:var(--text);">
+                <option value="first_frame" data-video-i18n="imageModeFirstFrame">🎬 Start- / Endbild (I2V)</option>
+                <option value="reference" data-video-i18n="imageModeReference">🧍 Charakter- / Motiv-Referenz (Ref2V)</option>
+              </select>
             </div>
-            <button type="button" class="btn-mini" style="margin-top:6px; align-self:flex-start; padding:3px 10px; font-size:11px;" onclick="document.getElementById('vm_longFirstFileInput')?.click()" data-video-i18n="btnBrowseImage" data-video-i18n-title="btnBrowseImageTip" title="Bilddatei von Festplatte auswählen">📂 Durchsuchen</button>
-            <input type="file" id="vm_longFirstFileInput" accept="image/*" style="display:none;">
+            <div id="vm_longImageModeHint" class="qc-hint-1line" data-video-i18n="longFramesHint" title="Startbild definiert den Anfang des Takes. Mit optionalem Endbild interpoliert MiniMax bis zum Zielbild.">
+              💡 Startbild definiert den Anfang des Takes. Mit optionalem Endbild interpoliert MiniMax die Bewegung kontinuierlich bis zum Zielbild.
+            </div>
           </div>
-          <div class="frame-box">
-            <div class="frame-box-label">
-              <span data-video-i18n="lastFrameLabel"></span>
-              <span class="h3-token-pill">&lt;Picture 2&gt;</span>
+
+          <div style="min-width:0; display:flex; flex-direction:column; gap:8px;">
+            <div class="qc-meta-row">
+              <div class="field" style="margin:0;">
+                <span data-video-i18n="videoTitleLabel"></span>
+                <input type="text" id="vm_longTitleInput" data-video-i18n-placeholder="longTitlePlaceholder">
+              </div>
+              <div class="field" style="margin:0;">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+                  <span data-video-i18n="longDurationLabel" style="white-space:nowrap;"></span>
+                  <button type="button" class="card-help-btn" data-help-target="helpLongDuration" data-video-i18n-title="helpBtnTitle" title="Hilfe zu diesem Bereich ein-/ausblenden" aria-expanded="false" aria-controls="helpLongDuration">?</button>
+                </div>
+                <div style="display:flex; align-items:center; gap:6px;">
+                  <input type="number" id="vm_longDuration" min="5" max="60" value="30" step="0.5" style="width:74px; text-align:center;">
+                  <div id="vm_longDurationPresets" style="display:flex; gap:4px;">
+                    <button type="button" class="duration-preset-btn" data-dur="10" onclick="setLongDuration(10)">10s</button>
+                    <button type="button" class="duration-preset-btn" data-dur="15" onclick="setLongDuration(15)">15s</button>
+                    <button type="button" class="duration-preset-btn" data-dur="20" onclick="setLongDuration(20)">20s</button>
+                    <button type="button" class="duration-preset-btn active" data-dur="30" onclick="setLongDuration(30)">30s</button>
+                  </div>
+                </div>
+              </div>
             </div>
-            <div class="frame-dropzone" id="vm_longLastFrameDrop" style="height:220px;">
-              <span style="font-size:11px; color:var(--mute);" data-video-i18n="dropImagePrompt"></span>
+            <div class="card-help-box" id="helpLongDuration" hidden data-video-i18n-html="longHelpDurationHtml"></div>
+
+            <div class="field" style="margin:0;">
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:2px;">
+                <span data-video-i18n="longPromptLabel"></span>
+                <button type="button" class="card-help-btn" data-help-target="helpLongPrompt" data-video-i18n-title="helpBtnTitle" title="Hilfe zu diesem Bereich ein-/ausblenden" aria-expanded="false" aria-controls="helpLongPrompt">?</button>
+              </div>
+              <div class="card-help-box" id="helpLongPrompt" hidden data-video-i18n-html="longHelpPromptHtml"></div>
+              <textarea id="vm_longPrompt" rows="5" data-video-i18n-placeholder="longPromptPlaceholder"></textarea>
+              <div class="h3-chip-row" aria-label="Prompt quick chips">
+                <span class="h3-chip-hint" data-video-i18n="longChipsLabel">Quick-Chips:</span>
+                <button type="button" class="h3-quick-chip" onclick="appendLongPromptChip('Slow cinematic push-in')">Slow push-in</button>
+                <button type="button" class="h3-quick-chip" onclick="appendLongPromptChip('Subtle camera orbit')">Subtle orbit</button>
+                <button type="button" class="h3-quick-chip" onclick="appendLongPromptChip('Natural handheld camera motion')">Handheld</button>
+                <button type="button" class="h3-quick-chip" onclick="appendLongPromptChip('Warm golden hour lighting')">Golden hour</button>
+                <button type="button" class="h3-quick-chip" onclick="appendLongPromptChip('Vibrant neon night atmosphere')">Neon night</button>
+                <button type="button" class="h3-quick-chip" onclick="appendLongPromptChip('Shallow depth of field, cinematic film grain')">Shallow DOF</button>
+                <span class="h3-token-pill" data-video-i18n-title="longTokenHintTip" title="Nutze @ref1 / <Picture 1> für das Startbild und das Dialogfeld für <d>...</d>">@ref1 / &lt;Picture 1&gt;</span>
+                <span id="vm_longRefPackChips" class="h3-refpack-chips"></span>
+              </div>
             </div>
-            <button type="button" class="btn-mini" style="margin-top:6px; align-self:flex-start; padding:3px 10px; font-size:11px;" onclick="document.getElementById('vm_longLastFileInput')?.click()" data-video-i18n="btnBrowseImage" data-video-i18n-title="btnBrowseImageTip" title="Bilddatei von Festplatte auswählen">📂 Durchsuchen</button>
-            <input type="file" id="vm_longLastFileInput" accept="image/*" style="display:none;">
           </div>
-        </div>
-        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:2px; margin-bottom:6px; max-width:540px;">
-          <label for="vm_longImageMode" style="font-size:11px; color:var(--mute); white-space:nowrap;" data-video-i18n="imageModeLabel">Bildmodus:</label>
-          <select id="vm_longImageMode" style="flex:1; min-width:220px; font-size:11.5px; padding:4px 8px; border-radius:6px; background:var(--panel2); border:1px solid var(--line); color:var(--text);">
-            <option value="first_frame" data-video-i18n="imageModeFirstFrame">🎬 Start- / Endbild (I2V)</option>
-            <option value="reference" data-video-i18n="imageModeReference">🧍 Charakter- / Motiv-Referenz (Ref2V)</option>
-          </select>
-        </div>
-        <div id="vm_longImageModeHint" style="font-size:11px; color:var(--mute); margin-top:0; margin-bottom:12px; line-height:1.4;" data-video-i18n="longFramesHint">
-          💡 Startbild definiert den Anfang des Takes. Mit optionalem Endbild interpoliert MiniMax die Bewegung kontinuierlich bis zum Zielbild.
         </div>
 
-        <div class="field">
-          <span data-video-i18n="videoTitleLabel"></span>
-          <input type="text" id="vm_longTitleInput" data-video-i18n-placeholder="longTitlePlaceholder">
-        </div>
-
-        <div class="field">
-          <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:2px;">
-            <span data-video-i18n="longPromptLabel"></span>
-            <button type="button" class="card-help-btn" data-help-target="helpLongPrompt" data-video-i18n-title="helpBtnTitle" title="Hilfe zu diesem Bereich ein-/ausblenden" aria-expanded="false" aria-controls="helpLongPrompt">?</button>
-          </div>
-          <div class="card-help-box" id="helpLongPrompt" hidden data-video-i18n-html="longHelpPromptHtml"></div>
-          <textarea id="vm_longPrompt" rows="3" data-video-i18n-placeholder="longPromptPlaceholder"></textarea>
-          <div class="h3-chip-row" aria-label="Prompt quick chips">
-            <span class="h3-chip-hint" data-video-i18n="longChipsLabel">Quick-Chips:</span>
-            <button type="button" class="h3-quick-chip" onclick="appendLongPromptChip('Slow cinematic push-in')">Slow push-in</button>
-            <button type="button" class="h3-quick-chip" onclick="appendLongPromptChip('Subtle camera orbit')">Subtle orbit</button>
-            <button type="button" class="h3-quick-chip" onclick="appendLongPromptChip('Natural handheld camera motion')">Handheld</button>
-            <button type="button" class="h3-quick-chip" onclick="appendLongPromptChip('Warm golden hour lighting')">Golden hour</button>
-            <button type="button" class="h3-quick-chip" onclick="appendLongPromptChip('Vibrant neon night atmosphere')">Neon night</button>
-            <button type="button" class="h3-quick-chip" onclick="appendLongPromptChip('Shallow depth of field, cinematic film grain')">Shallow DOF</button>
-            <span class="h3-token-pill" data-video-i18n-title="longTokenHintTip" title="Nutze @ref1 / <Picture 1> für das Startbild und das Dialogfeld für <d>...</d>">@ref1 / &lt;Picture 1&gt;</span>
-            <span id="vm_longRefPackChips" class="h3-refpack-chips"></span>
-          </div>
-        </div>
-
-        <div class="field" style="margin-bottom:8px;">
+        <div class="field" style="margin:0 0 8px 0;">
           <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:2px;">
             <span data-video-i18n="longAudioDialogueLabel">Audio-Modus &amp; Dialog</span>
             <button type="button" class="card-help-btn" data-help-target="helpLongDialogue" data-video-i18n-title="helpBtnTitle" title="Hilfe zu diesem Bereich ein-/ausblenden" aria-expanded="false" aria-controls="helpLongDialogue">?</button>
@@ -2670,80 +2697,65 @@
           </div>
         </div>
 
-        <div class="field">
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-            <span data-video-i18n="longDurationLabel"></span>
-            <div style="display:flex; align-items:center; gap:8px;">
-              <div id="vm_longDurationPresets" style="display:flex; gap:6px;">
-                <button type="button" class="duration-preset-btn" data-dur="10" onclick="setLongDuration(10)">10s</button>
-                <button type="button" class="duration-preset-btn" data-dur="15" onclick="setLongDuration(15)">15s</button>
-                <button type="button" class="duration-preset-btn" data-dur="20" onclick="setLongDuration(20)">20s</button>
-                <button type="button" class="duration-preset-btn active" data-dur="30" onclick="setLongDuration(30)">30s</button>
-              </div>
-              <button type="button" class="card-help-btn" data-help-target="helpLongDuration" data-video-i18n-title="helpBtnTitle" title="Hilfe zu diesem Bereich ein-/ausblenden" aria-expanded="false" aria-controls="helpLongDuration">?</button>
-            </div>
-          </div>
-          <div class="card-help-box" id="helpLongDuration" hidden data-video-i18n-html="longHelpDurationHtml"></div>
-          <input type="number" id="vm_longDuration" min="5" max="60" value="30" step="0.5">
-        </div>
-
-        <!-- Audio Track Card for Long Clip -->
-        <div id="vm_longAudioCard" class="quick-audio-card" style="margin-top:12px; margin-bottom:12px; background:var(--panel2); border:1px solid var(--line); border-radius:8px; padding:10px 12px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-            <div>
-              <div style="display:flex; align-items:center; gap:6px;">
-                <span style="font-size:12px; font-weight:600; color:var(--accent);" data-video-i18n="longAudioHeading">🎵 Audio-Track & Musik-Synchronisation</span>
-                <button type="button" class="card-help-btn" data-help-target="helpLongAudioCard" data-video-i18n-title="helpBtnTitle" title="Hilfe zu diesem Bereich ein-/ausblenden" aria-expanded="false" aria-controls="helpLongAudioCard">?</button>
-              </div>
-              <div id="vm_longAudioModeHint" style="font-size:11px; color:var(--mute); margin-top:2px;" data-video-i18n="longAudioHint"></div>
-            </div>
-            <div id="vm_longAudioUploadActions" style="display:flex; align-items:center; gap:8px;">
-              <span id="vm_longAudioBadge" style="display:none; font-size:11px; padding:2px 8px; border-radius:12px; background:rgba(34,197,94,0.15); color:#4ade80; font-weight:600;"></span>
-              <button type="button" class="btn-mini" id="vm_btnSelectLongAudio" data-video-i18n="btnSelectLongAudio">📁 Audio-Track wählen</button>
-              <button type="button" class="btn-mini" id="vm_btnClearLongAudio" style="display:none; color:var(--danger);" data-video-i18n-title="clearLongAudioTip" title="Audio entfernen">✕</button>
-            </div>
-          </div>
-          <div class="card-help-box" id="helpLongAudioCard" hidden data-video-i18n-html="longHelpAudioHtml"></div>
-          <input type="file" id="vm_longAudioFileInput" accept="audio/*,.mp3,.wav,.flac,.ogg,.m4a" style="display:none;">
-
-          <div id="vm_longAudioControls" style="display:none; margin-top:10px; padding-top:8px; border-top:1px solid rgba(255,255,255,0.06);">
-            <div id="vm_longWaveformCard" style="margin-bottom:10px; background:#0c0e17; border:1px solid var(--line); border-radius:8px; padding:10px; position:relative;">
-              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; flex-wrap:wrap; gap:6px;">
-                <div style="display:flex; align-items:center; gap:8px;">
-                  <button type="button" class="btn-mini" id="vm_btnPreviewLongAudioRange" style="display:inline-flex; align-items:center; gap:4px; font-weight:600;">
-                    <span id="vm_icoPreviewLongAudio">▶</span>
-                    <span id="vm_txtPreviewLongAudio" data-video-i18n="btnPreviewAudioRange">Vorhören</span>
-                  </button>
-                  <span id="vm_longWaveformInfo" style="font-size:11px; font-family:Consolas, monospace; color:var(--accent2); font-weight:600;">0:00.0 - 0:30.0 (30.0s)</span>
+        <div class="qc-mid-grid" style="align-items:stretch;">
+          <div style="min-width:0; display:flex; flex-direction:column;">
+            <!-- Audio Track Card for Long Clip -->
+            <div id="vm_longAudioCard" class="quick-audio-card" style="margin:0; flex:1; background:var(--panel2); border:1px solid var(--line); border-radius:8px; padding:8px 12px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                <div>
+                  <div style="display:flex; align-items:center; gap:6px;">
+                    <span style="font-size:12px; font-weight:600; color:var(--accent);" data-video-i18n="longAudioHeading">🎵 Audio-Track & Musik-Synchronisation</span>
+                    <button type="button" class="card-help-btn" data-help-target="helpLongAudioCard" data-video-i18n-title="helpBtnTitle" title="Hilfe zu diesem Bereich ein-/ausblenden" aria-expanded="false" aria-controls="helpLongAudioCard">?</button>
+                  </div>
+                  <div id="vm_longAudioModeHint" style="font-size:11px; color:var(--mute); margin-top:2px;" data-video-i18n="longAudioHint"></div>
                 </div>
-                <span id="vm_longAudioDurationInfo" style="font-size:11px; color:var(--mute); font-family:Consolas, monospace;"></span>
+                <div id="vm_longAudioUploadActions" style="display:flex; align-items:center; gap:8px;">
+                  <span id="vm_longAudioBadge" style="display:none; font-size:11px; padding:2px 8px; border-radius:12px; background:rgba(34,197,94,0.15); color:#4ade80; font-weight:600;"></span>
+                  <button type="button" class="btn-mini" id="vm_btnSelectLongAudio" data-video-i18n="btnSelectLongAudio">📁 Audio-Track wählen</button>
+                  <button type="button" class="btn-mini" id="vm_btnClearLongAudio" style="display:none; color:var(--danger);" data-video-i18n-title="clearLongAudioTip" title="Audio entfernen">✕</button>
+                </div>
               </div>
-              <div id="vm_longWaveformWrap" style="position:relative; width:100%; height:74px; overflow:hidden; border-radius:6px; background:#08090f; cursor:crosshair;">
-                <canvas id="vm_longWaveformCanvas" style="width:100%; height:100%; display:block;"></canvas>
-              </div>
-              <div style="font-size:11px; color:var(--mute); margin-top:5px;" data-video-i18n="quickWaveformHint">
-                💡 Tipp: Mit der Maus auf die Wellenform klicken oder ziehen, um den Startbereich im Song festzulegen.
-              </div>
-            </div>
+              <div class="card-help-box" id="helpLongAudioCard" hidden data-video-i18n-html="longHelpAudioHtml"></div>
+              <input type="file" id="vm_longAudioFileInput" accept="audio/*,.mp3,.wav,.flac,.ogg,.m4a" style="display:none;">
 
-            <audio id="vm_longAudioPreview" controls style="width:100%; height:32px; display:none;"></audio>
+              <div id="vm_longAudioControls" style="display:none; margin-top:10px; padding-top:8px; border-top:1px solid rgba(255,255,255,0.06);">
+                <div id="vm_longWaveformCard" style="margin-bottom:10px; background:#0c0e17; border:1px solid var(--line); border-radius:8px; padding:10px; position:relative;">
+                  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; flex-wrap:wrap; gap:6px;">
+                    <div style="display:flex; align-items:center; gap:8px;">
+                      <button type="button" class="btn-mini" id="vm_btnPreviewLongAudioRange" style="display:inline-flex; align-items:center; gap:4px; font-weight:600;">
+                        <span id="vm_icoPreviewLongAudio">▶</span>
+                        <span id="vm_txtPreviewLongAudio" data-video-i18n="btnPreviewAudioRange">Vorhören</span>
+                      </button>
+                      <span id="vm_longWaveformInfo" style="font-size:11px; font-family:Consolas, monospace; color:var(--accent2); font-weight:600;">0:00.0 - 0:30.0 (30.0s)</span>
+                    </div>
+                    <span id="vm_longAudioDurationInfo" style="font-size:11px; color:var(--mute); font-family:Consolas, monospace;"></span>
+                  </div>
+                  <div id="vm_longWaveformWrap" style="position:relative; width:100%; height:74px; overflow:hidden; border-radius:6px; background:#08090f; cursor:crosshair;">
+                    <canvas id="vm_longWaveformCanvas" style="width:100%; height:100%; display:block;"></canvas>
+                  </div>
+                  <div style="font-size:11px; color:var(--mute); margin-top:5px;" data-video-i18n="quickWaveformHint">
+                    💡 Tipp: Mit der Maus auf die Wellenform klicken oder ziehen, um den Startbereich im Song festzulegen.
+                  </div>
+                </div>
 
-            <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; margin-top:10px;">
-              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                <span style="font-size:11px; color:var(--mute); font-weight:600;" data-video-i18n="quickAudioStartLabel">⏱️ Audio-Startzeit:</span>
-                <input type="number" id="vm_longAudioStartSec" min="0" max="3600" value="0" step="0.1" style="width:70px; padding:4px 6px; font-size:12px;">
-                <span style="font-size:11px; color:var(--mute);">s</span>
-              </div>
+                <audio id="vm_longAudioPreview" controls style="width:100%; height:32px; display:none;"></audio>
 
-              <div style="display:flex; align-items:center; gap:8px; min-width:200px;">
-                <span style="font-size:11px; color:var(--mute); white-space:nowrap;" id="vm_longAudioVolumeText" data-video-i18n="longAudioVolumeDefault">🔊 Lautstärke: 100%</span>
-                <input type="range" id="vm_longAudioVolume" min="0" max="100" value="100" step="1" style="flex:1; cursor:pointer;">
+                <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; margin-top:10px;">
+                  <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                    <span style="font-size:11px; color:var(--mute); font-weight:600;" data-video-i18n="quickAudioStartLabel">⏱️ Audio-Startzeit:</span>
+                    <input type="number" id="vm_longAudioStartSec" min="0" max="3600" value="0" step="0.1" style="width:70px; padding:4px 6px; font-size:12px;">
+                    <span style="font-size:11px; color:var(--mute);">s</span>
+                  </div>
+
+                  <div style="display:flex; align-items:center; gap:8px; min-width:200px;">
+                    <span style="font-size:11px; color:var(--mute); white-space:nowrap;" id="vm_longAudioVolumeText" data-video-i18n="longAudioVolumeDefault">🔊 Lautstärke: 100%</span>
+                    <input type="range" id="vm_longAudioVolume" min="0" max="100" value="100" step="1" style="flex:1; cursor:pointer;">
+                  </div>
+                </div>
               </div>
             </div>
           </div>
-        </div>
 
-        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(460px, 1fr)); gap:10px; align-items:start; margin-top:8px; margin-bottom:12px;">
           <div style="min-width:0;">
             <!-- Optionale BExplains RefPacks (Charakter, Outfit, Style) -->
             <details id="vm_longRefPacksDetails" style="margin:0; background:var(--panel2); border:1px solid var(--line); border-radius:8px; padding:8px 12px;">
@@ -2758,9 +2770,9 @@
             </details>
             <div class="card-help-box" id="helpLongRefPacks" hidden data-video-i18n-html="longHelpRefPacksHtml" style="margin-top:6px;"></div>
           </div>
-
-          <div id="vm_h3tpSlotLong" style="min-width:0;"></div>
         </div>
+
+        <div id="vm_h3tpSlotLong" style="min-width:0; margin-bottom:10px;"></div>
 
         <div class="generate-action-wrap vm-render-action-wrap" style="margin-top:4px;">
           <button type="button" class="btn-generate" id="vm_btnRenderLong">

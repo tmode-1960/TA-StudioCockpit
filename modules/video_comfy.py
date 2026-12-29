@@ -8889,20 +8889,194 @@ class ComfyClient:
 
         eff_steps = max(1, min(100, int(steps_override))) if steps_override else steps
         if dp_cfg:
-            self._append_basic_guider_sampler(
-                wf=wf,
-                node_id="9",
-                model_ref=sampler_model,
-                pos_cond=pos_cond,
-                neg_cond=neg_cond,
-                latent_in=latent_in,
-                seed=int(seed),
-                steps=eff_steps,
-                denoise=eff_denoise,
-                sampler_name="res_multistep",
-                scheduler="simple",
-                prefix="dp2",
+            window_plan = self.compute_h3_temporal_window_plan(
+                duration=duration,
+                fps=fps,
+                min_seconds=float(dp_cfg["chunking_min_seconds"]),
+                window_positions=int(dp_cfg["window_positions"]),
+                stride=int(dp_cfg["window_stride"]),
+                open_edge=int(dp_cfg["open_edge_positions"]),
+                base_seed=int(seed),
+                audio_ticks_per_sec=int(dp_cfg["audio_ticks_per_sec"]),
             )
+            can_chunk_nodes = all(
+                self.check_node_exists(n)
+                for n in (
+                    "LatentCut",
+                    "LatentConcat",
+                    "LTXVSeparateAVLatent",
+                    "LTXVConcatAVLatent",
+                    "SetLatentNoiseMask",
+                    "SolidMask",
+                )
+            )
+            if window_plan.get("chunked") and can_chunk_nodes and "tp_concat_av" in wf:
+                # True per-window Pass-2 refinement (> 5.0s) using core ComfyUI LatentCut/LatentConcat
+                # Upscaled video latent source (before packing into tp_concat_av):
+                full_up_video_ref = wf["tp_concat_av"]["inputs"]["video_latent"]
+                full_audio_ref = wf["tp_concat_av"]["inputs"]["audio_latent"]
+                # Remove single-pass concat node to avoid unused work
+                wf.pop("tp_concat_av", None)
+
+                # Shared masks (0.0 = locked prefix/audio, 1.0 = open/new video region)
+                wf["dpw_mask_lock"] = {
+                    "class_type": "SolidMask",
+                    "inputs": {"value": 0.0, "width": 64, "height": 64},
+                }
+                wf["dpw_mask_open"] = {
+                    "class_type": "SolidMask",
+                    "inputs": {"value": 1.0, "width": 64, "height": 64},
+                }
+
+                assembled_video_ref: Optional[list] = None
+                windows = window_plan["windows"]
+                print(
+                    f"[VideoMaker] D-Premium Pass 2 Chunking aktiv: "
+                    f"{len(windows)} Fenster ({window_plan['total_positions']} Pos., "
+                    f"{window_plan['grid_frames']} Frames)"
+                )
+                for w in windows:
+                    wi = int(w["index"])
+                    w_start = int(w["start_pos"])
+                    w_len = int(w["length"])
+                    w_locked = int(w["locked_prefix"])
+                    w_open_tail = int(w["open_tail"])
+                    w_seed = int(w["seed"])
+                    pfx = f"dpw{wi}"
+
+                    # 1. Cut this window from the upscaled Pass-1 video latent
+                    wf[f"{pfx}_cut_src"] = {
+                        "class_type": "LatentCut",
+                        "inputs": {
+                            "samples": full_up_video_ref,
+                            "dim": "t",
+                            "index": w_start,
+                            "amount": w_len,
+                        },
+                    }
+                    w_video_in: list = [f"{pfx}_cut_src", 0]
+
+                    # 2. Lock overlap prefix from already-refined video (noise_mask=0.0)
+                    #    and unlock only the new region (noise_mask=1.0)
+                    if wi > 0 and w_locked > 0 and assembled_video_ref is not None and w_len > w_locked:
+                        wf[f"{pfx}_cut_locked"] = {
+                            "class_type": "LatentCut",
+                            "inputs": {
+                                "samples": assembled_video_ref,
+                                "dim": "t",
+                                "index": w_start,
+                                "amount": w_locked,
+                            },
+                        }
+                        wf[f"{pfx}_mask_locked"] = {
+                            "class_type": "SetLatentNoiseMask",
+                            "inputs": {
+                                "samples": [f"{pfx}_cut_locked", 0],
+                                "mask": ["dpw_mask_lock", 0],
+                            },
+                        }
+                        wf[f"{pfx}_cut_new"] = {
+                            "class_type": "LatentCut",
+                            "inputs": {
+                                "samples": w_video_in,
+                                "dim": "t",
+                                "index": w_locked,
+                                "amount": w_len - w_locked,
+                            },
+                        }
+                        wf[f"{pfx}_mask_new"] = {
+                            "class_type": "SetLatentNoiseMask",
+                            "inputs": {
+                                "samples": [f"{pfx}_cut_new", 0],
+                                "mask": ["dpw_mask_open", 0],
+                            },
+                        }
+                        wf[f"{pfx}_join_in"] = {
+                            "class_type": "LatentConcat",
+                            "inputs": {
+                                "samples1": [f"{pfx}_mask_locked", 0],
+                                "samples2": [f"{pfx}_mask_new", 0],
+                                "dim": "t",
+                            },
+                        }
+                        w_video_in = [f"{pfx}_join_in", 0]
+
+                    # 3. Pack window video + locked Pass-1 audio
+                    wf[f"{pfx}_concat_av"] = {
+                        "class_type": "LTXVConcatAVLatent",
+                        "inputs": {
+                            "video_latent": w_video_in,
+                            "audio_latent": full_audio_ref,
+                        },
+                    }
+
+                    # 4. Sample this window with its shifted deterministic seed
+                    self._append_basic_guider_sampler(
+                        wf=wf,
+                        node_id=f"{pfx}_sample",
+                        model_ref=sampler_model,
+                        pos_cond=pos_cond,
+                        neg_cond=neg_cond,
+                        latent_in=[f"{pfx}_concat_av", 0],
+                        seed=w_seed,
+                        steps=eff_steps,
+                        denoise=eff_denoise,
+                        sampler_name="res_multistep",
+                        scheduler="simple",
+                        prefix=pfx,
+                    )
+
+                    # 5. Extract refined video and trim open tail on non-final windows
+                    wf[f"{pfx}_sep"] = {
+                        "class_type": "LTXVSeparateAVLatent",
+                        "inputs": {"av_latent": [f"{pfx}_sample", 0]},
+                    }
+                    keep_start = w_locked if wi > 0 else 0
+                    keep_len = max(1, w_len - keep_start - w_open_tail)
+                    wf[f"{pfx}_keep"] = {
+                        "class_type": "LatentCut",
+                        "inputs": {
+                            "samples": [f"{pfx}_sep", 0],
+                            "dim": "t",
+                            "index": keep_start,
+                            "amount": keep_len,
+                        },
+                    }
+                    if assembled_video_ref is None:
+                        assembled_video_ref = [f"{pfx}_keep", 0]
+                    else:
+                        wf[f"{pfx}_append"] = {
+                            "class_type": "LatentConcat",
+                            "inputs": {
+                                "samples1": assembled_video_ref,
+                                "samples2": [f"{pfx}_keep", 0],
+                                "dim": "t",
+                            },
+                        }
+                        assembled_video_ref = [f"{pfx}_append", 0]
+
+                wf["9"] = {
+                    "class_type": "LTXVConcatAVLatent",
+                    "inputs": {
+                        "video_latent": assembled_video_ref,
+                        "audio_latent": full_audio_ref,
+                    },
+                }
+            else:
+                self._append_basic_guider_sampler(
+                    wf=wf,
+                    node_id="9",
+                    model_ref=sampler_model,
+                    pos_cond=pos_cond,
+                    neg_cond=neg_cond,
+                    latent_in=latent_in,
+                    seed=int(seed),
+                    steps=eff_steps,
+                    denoise=eff_denoise,
+                    sampler_name="res_multistep",
+                    scheduler="simple",
+                    prefix="dp2",
+                )
         else:
             wf["9"] = {
                 "class_type": "KSampler",
