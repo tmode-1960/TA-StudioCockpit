@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v4.99 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v5.00 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -200,6 +200,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v5.00:**
+  * **Einstellungen — Offline-sicherer Ko-fi-Support-Badge (`web/index.html`, `web/style.css`, `web/app.js`):** Ergänzt einen Ko-fi-Button (`https://ko-fi.com/thomoart`) links im Footer der Einstellungen neben **Speichern** – umgesetzt als Inline-SVG (offline-sicher in WebView2) mit DE/EN-Übersetzung.
+
 * **v4.99:**
   * **VideoMaker — Optionale H3 D-Premium Two-Pass-Pipeline, Sliding-Window-Chunking & UI-Feinschliff (`modules/video_comfy.py`, `modules/video_maker.py`, `modules/video_models.py`, `web/video_module.js`, `web/index.html`, `web/models_module.js`):** Ergänzt optionale **D-Premium** Two-Pass-Profile (Pass-1/2-LoRA-Split, Audio-Lock, bf16-Upscaler, CRF 15, `MiniMaxH3SigmaShift (12/3)`, `PDD Acc`-Pass-1-Unterstützung), die **H3 D-Premium**-Karte unter **Modelle → VideoMaker**, `> 5s` Sliding-Window-Chunking in Pass 2 (`chunking_min_seconds = 3.0s` für 24 GB VRAM), übersprungene RefPack-Vision-Re-Codierung in Pass 2 (`denoise <= 0.35`), Pass-2-Profil-Auswahl pro Szene (`Auto`/`8+3`/`8+4`/`8+5`), `-16 LUFS`-Audio-Normalisierung, monotonen Fenster-Fortschrittsbalken in Pass 2 (`Szene`/`Fenster`), persistente `Project Folder`- und `localStorage`-Einstellungen, Badge für letzte Renderzeit, responsive Quick-/Long-/Morph-Layouts sowie DE/EN-Lokalisierungs-Fixes.
   * **Doku & Credits (`README.md`, `README.de.md`):** Klargestellt, dass Drittanbieter-Modellgewichte nicht mitgeliefert werden, `comfyui-vrgamedevgirl` als konzeptionelle Inspiration genannt und veraltete Credits (Lantern House Edition / CodexMundi) entfernt.
@@ -213,11 +216,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v4.96:**
   * **Fix — Exakte 40-Hz-Rundung beim Audio-Slice für H3 Scene Continuation (`modules/video_maker.py`):** Setzt `slice_dur` in `_h3sc_render_draft_worker()` nun exakt auf `round(_h3_fr * 40 / fps) / 40.0` und behebt den letzten 1-Schritt-Rundungsfehler bei `.667`-Dauern (z. B. `13 s` → `328 fr` → `got 546` statt `547`), weil `VAEEncodeAudio` abrundet, während `.000`- und `.333`-Dauern exakt bleiben.
 
+<details>
+<summary>Ältere Releases (v1.21 – v4.95)</summary>
+
 * **v4.95:**
   * **Hotfix — RefPacks-Anzeige wiederhergestellt & `Draft-Vorschau bauen` lokalisiert (`modules/video_comfy.py`, `web/index.html`, `web/video_module.js`):** Behebt eine `v4.94`-Regression, bei der der strenge Abgleich von `list_refpacks()` gegen `get_refpacks_dir()` RefPacks ausblendete, wenn `models/refpacks` über `extra_model_paths.yaml` anderswo liegt; `delete_refpack()` blendet nun gezielt nur gelöschte Dateinamen über `self._deleted_refpacks` aus. `#vm_btnH3ScRebuildDraft` wurde zweisprachig in **„Draft-Vorschau bauen“** / **„Stitch Drafts“** umbenannt (inkl. Tooltip und Toasts).
-
-<details>
-<summary>Ältere Releases (v1.21 – v4.94)</summary>
 
 * **v4.94:**
 

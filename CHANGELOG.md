@@ -2,6 +2,12 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v5.00] – 2026-12-29
+### Settings — Offline-Safe Ko-fi Support Badge
+- **Ko-fi Badge in Settings Footer (`web/index.html`, `web/style.css`, `web/app.js`):**
+  - Added a Ko-fi support button linking to `https://ko-fi.com/thomoart` on the left side of the Settings modal footer next to the **Save** button.
+  - Implemented with an inline SVG icon (100% offline-safe in WebView2 with no external image requests) and bilingual DE/EN localization (`settings_kofi_label`, `settings_kofi_title`).
+
 ## [v4.99] – 2026-12-29
 ### VideoMaker — Optional H3 D-Premium Two-Pass Pipeline, Sliding-Window Chunking & UI Polish
 - **Optional H3 D-Premium Two-Pass Profiles (`modules/video_comfy.py`, `modules/video_maker.py`, `modules/video_models.py`, `web/models_module.js`):**
