@@ -6680,7 +6680,9 @@ def _make_dp_window_progress_tracker(
         overall = int(((scene_pos + local_frac) / float(n_scenes)) * pct_span)
         st["max_pct"] = max(st["max_pct"], max(1, min(98, overall)))
         active_job["progress_pct"] = st["max_pct"]
-        win_tag = f" · Fenster {st['win'] + 1}/{n_win}" if n_win > 1 and st["seen_sampling"] else ""
+        is_en_stage = str(load_config().get("language") or "de").lower().startswith("en")
+        win_word = "Window" if is_en_stage else "Fenster"
+        win_tag = f" · {win_word} {st['win'] + 1}/{n_win}" if n_win > 1 and st["seen_sampling"] else ""
         if prefix:
             active_job["stage"] = f"[{prefix}{win_tag}] {msg}"
         elif win_tag:
@@ -8364,9 +8366,10 @@ def _h3sc_finalize_worker(
                     n_win_sc = max(1, len(wp_sc.get("windows") or []))
                 except Exception:
                     n_win_sc = 1
+            is_en_sc = str(cfg_now.get("language") or "de").lower().startswith("en")
             _prog = _make_dp_window_progress_tracker(
                 total_windows=n_win_sc,
-                prefix=f"Pass 2 · {pos + 1}/{total} · Szene #{idx}",
+                prefix=f"Pass 2 · {pos + 1}/{total} · {'Scene' if is_en_sc else 'Szene'} #{idx}",
                 scene_pos=pos,
                 scene_total=total,
                 pct_span=96.0,
