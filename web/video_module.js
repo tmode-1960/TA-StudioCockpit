@@ -7711,7 +7711,7 @@ async function renderMorphClip() {
               <span style="font-size:11px; color:var(--mute);">models/refpacks</span>
             </div>
           </div>
-          <div style="display:flex; flex-direction:column; gap:6px; max-height:360px; overflow-y:auto;">
+          <div style="display:flex; flex-direction:column; gap:6px;">
             ${libRowsHtml}
           </div>
           <div style="font-size:11px; color:var(--mute); line-height:1.4; margin-top:2px;">
