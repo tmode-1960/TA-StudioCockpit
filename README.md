@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v5.13 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v5.14 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -200,6 +200,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v5.14:**
+  * **VideoMaker — Fix H3 Finalize Validation Error (`modules/video_comfy.py`):** Only remove `tp_concat_av` in the chunked Pass-2 path when `tp_add_guide_audio` is not present, fixing ComfyUI validation errors (`'tp_concat_av'`) during finalize with an audio reference.
+
 * **v5.13:**
   * **VideoMaker — Auto-Reconnect Active H3 Scene Chain Render (`web/video_module.js`):** Added `_resumeH3SceneChainJobIfRunning()` so after a WebView2 crash, reload, or tab switch the UI automatically re-attaches to running `h3sc_draft` / `h3sc_finalize` jobs from `/api/video/jobs/active` (restoring status text, button progress, active scene card highlight, and live take refreshes via `h3sc_rev`).
 
@@ -212,11 +215,10 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v5.10:**
   * **VideoMaker — Move Whisper Timeline Button to Master Audio Card (`web/index.html`, `web/video_module.js`):** Moved the **`🎙 Timeline aus Audio` / `🎙 Timeline from Audio`** button into the **Master Audio** card directly beside **Choose audio** (removing the duplicate below the lyrics textarea). Clicking it automatically opens the H3 Scene Manager panel, scrolls smoothly to the timeline status/preview, and runs local `faster-whisper` analysis.
 
-* **v5.09:**
-  * **VideoMaker — Local Whisper Audio Timeline & Active Render Card Highlight (`modules/video_maker.py`, `web/index.html`, `web/video_module.js`):** Added read-only `build_whisper_audio_timeline()` and `POST /api/video/ai/timeline_from_whisper` supporting MP3, WAV, FLAC, OGG, and M4A (splitting long vocal segments by word boundaries and filling instrumental pauses with B-Roll blocks inside `[min_dur, max_dur]`). Updated `applyH3LyricsTimelineToStoryboard()` to default scenes to `from_prev: false` (`image_mode: "reference"`), round durations to `0.1 s`, and use expressive lip-sync placeholders. Added theme-aware `_highlightH3RenderingCard()` to highlight the active rendering scene card in the H3 Scene Manager grid during single rerolls and batch Pass 1 / Pass 2 renders.
-
 <details>
-<summary>Older releases (v1.21 – v5.08)</summary>
+<summary>Older releases (v1.21 – v5.09)</summary>
+
+* **v5.09:**
 
 * **v5.08:**
   * **VideoMaker — Fix 1-Sample Audio-Latent Rounding Mismatch (`modules/video_maker.py`):** Added a `+5 ms` safety margin (`(_expected_aud_steps / 40.0) + 0.005`) to H3 Scene Manager audio slicing so FFmpeg/float rounding no longer causes `VAEEncodeAudio` to floor 1 step short and crash `MiniMaxH3GuidedContinuationWindow`.

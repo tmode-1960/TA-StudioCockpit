@@ -9222,8 +9222,9 @@ class ComfyClient:
                 # Upscaled video latent source (before packing into tp_concat_av):
                 full_up_video_ref = wf["tp_concat_av"]["inputs"]["video_latent"]
                 full_audio_ref = wf["tp_concat_av"]["inputs"]["audio_latent"]
-                # Remove single-pass concat node to avoid unused work
-                wf.pop("tp_concat_av", None)
+                # Remove single-pass concat node to avoid unused work (keep if referenced by tp_add_guide_audio)
+                if "tp_add_guide_audio" not in wf:
+                    wf.pop("tp_concat_av", None)
 
                 # Shared masks (0.0 = locked prefix/audio, 1.0 = open/new video region)
                 wf["dpw_mask_lock"] = {

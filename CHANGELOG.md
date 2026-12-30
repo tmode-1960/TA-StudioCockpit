@@ -2,6 +2,12 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v5.14] – 2026-12-30
+### VideoMaker — Fix H3 Finalize Validation Error (`tp_concat_av` Missing)
+- **Keep `tp_concat_av` When Referenced by `tp_add_guide_audio` (`modules/video_comfy.py`):**
+  - Fixed a ComfyUI prompt validation failure during chunked Pass-2 H3 finalize (`Exception when validating inner node: 'tp_concat_av'` in `MiniMaxH3AddGuide tp_add_guide_audio`).
+  - Only pop `tp_concat_av` in the chunked Pass-2 path when `tp_add_guide_audio` is not present in the workflow.
+
 ## [v5.13] – 2026-12-30
 ### VideoMaker — Auto-Reconnect Active H3 Scene Chain Render After Reload
 - **Resume Progress Polling on Reload/Tab Switch (`web/video_module.js`):**
