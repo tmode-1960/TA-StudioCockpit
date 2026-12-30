@@ -3621,9 +3621,17 @@ class ComfyClient:
         tmp_paths: List[str] = []
         try:
             prompt_id = self.queue_prompt(wf)
-            history = self.wait_for_completion(prompt_id, timeout=180)
-            outputs_map = (history or {}).get("outputs") or {}
-            preview_imgs = (outputs_map.get("5") or {}).get("images") or []
+            outputs_result = self.wait_for_completion(prompt_id, timeout=180)
+            if isinstance(outputs_result, list):
+                preview_imgs = [
+                    it for it in outputs_result
+                    if isinstance(it, dict) and str(it.get("filename") or "").strip()
+                ]
+            elif isinstance(outputs_result, dict):
+                outputs_map = outputs_result.get("outputs") or {}
+                preview_imgs = (outputs_map.get("5") or {}).get("images") or []
+            else:
+                preview_imgs = []
             if not preview_imgs:
                 return False, f"ComfyUI hat kein Vorschaubild für '{raw_name}' geliefert."
             for item in preview_imgs[:4]:
