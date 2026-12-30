@@ -982,7 +982,7 @@ def handle_get(handler, path: str, parsed) -> bool:
         return True
 
     elif path == "/api/video/refpacks/preview":
-        fname = (qs.get("filename") or [""])[0].strip()
+        fname = (query.get("filename") or [""])[0].strip()
         if not fname:
             handler.send_error(400, "Missing filename")
             return True
