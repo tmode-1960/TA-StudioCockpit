@@ -10501,6 +10501,39 @@ async function renderMorphClip() {
     }, 1500);
   }
 
+  let _h3ScResumeInFlight = false;
+  async function _resumeH3SceneChainJobIfRunning() {
+    if (_h3ScPollTimer !== null || _h3ScResumeInFlight) return;
+    _h3ScResumeInFlight = true;
+    try {
+      const resp = await fetch("/api/video/jobs/active");
+      if (!resp.ok) return;
+      const job = await resp.json();
+      if (!job || !job.is_running) return;
+      const mode = String(job.mode || "");
+      if (mode !== "h3sc_draft" && mode !== "h3sc_finalize") return;
+      if (_h3ScPollTimer !== null) return;
+      const label = mode === "h3sc_finalize" ? "Pass 2 Finalize" : "Pass 1 Draft";
+      const mCur = String(job.stage || "").match(/(?:Szene|Scene)\s+#(\d+)/i);
+      const focusIdx = mCur ? Number(mCur[1]) : 0;
+      _pollH3SceneChainJob(label, focusIdx);
+      const runStatus = vmGetEl("h3ScRunStatus");
+      const pct = Math.max(0, Math.min(100, Number(job.progress_pct || 0)));
+      if (runStatus) {
+        runStatus.style.display = "block";
+        runStatus.style.color = "var(--accent2)";
+        runStatus.textContent = `⏳ ${pct}% · ${job.stage || label}`;
+      }
+      if (_h3ScBtnProg) {
+        const stageText = job.stage ? `${label} · ${job.stage}` : label;
+        _h3ScBtnProg.update(pct, stageText);
+      }
+    } catch (_e) {
+    } finally {
+      _h3ScResumeInFlight = false;
+    }
+  }
+
   async function startH3SceneChainDraft() {
     const projectId = _getH3ScProjectId();
     const audioBaseStart = parseFloat(state.obvpmAudio?.startSec || "0") || 0;
@@ -11738,6 +11771,7 @@ async function renderMorphClip() {
           setTimeout(() => {
             const panel = vmGetEl("h3ContinuityPanel");
             if (panel?.open) refreshH3SceneChainPanel(false);
+            _resumeH3SceneChainJobIfRunning();
           }, 150);
         });
       }
@@ -11747,6 +11781,9 @@ async function renderMorphClip() {
         .then(() => {
           const panel = vmGetEl("h3ContinuityPanel");
           if (panel?.open) return refreshH3SceneChainPanel(false);
+        })
+        .finally(() => {
+          _resumeH3SceneChainJobIfRunning();
         })
         .catch(() => {});
     } catch (e) { console.warn("[H3SC] dropdown init:", e); }

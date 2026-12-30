@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v5.12 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v5.13 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -200,6 +200,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v5.13:**
+  * **VideoMaker — Auto-Reconnect für laufende H3-Scene-Chain-Renders (`web/video_module.js`):** Ergänzt `_resumeH3SceneChainJobIfRunning()`, sodass sich die UI nach einem WebView2-Crash, Reload oder Tab-Wechsel automatisch wieder an laufende `h3sc_draft`- / `h3sc_finalize`-Jobs aus `/api/video/jobs/active` hängt (inkl. Statuszeile, Button-Fortschritt, Hervorhebung der aktiven Szenenkarte und Live-Aktualisierung fertiger Takes über `h3sc_rev`).
+
 * **v5.12:**
   * **VideoMaker — RefPack-Vorschaubilder & On-Demand-VAE-Decode (`modules/video_comfy.py`, `modules/video_maker.py`, `web/video_module.js`, `web/style.css`):** Speichert automatisch `.preview.jpg`-Sidecar-Thumbnails (Einzelbild oder seitenverhältnistreues Contact-Sheet) für neue RefPacks in `models/refpacks/`, zieht sie beim **Umbenennen** und **Löschen** automatisch mit, zeigt `44×44 px`-Thumbnails mit **Lightbox**-Vergrößerung (inkl. **Neu erzeugen**-Button und `no-cache`-Header) in der vollständig sichtbaren **Gespeicherte RefPacks**-Liste und ergänzt die nachträgliche Vorschau-Erzeugung (`BExplainsInspectRefPacks` + H3-VAE) einzeln oder gesammelt für bestehende Packs.
 
@@ -212,11 +215,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v5.09:**
   * **VideoMaker — Lokale Whisper-Audio-Timeline & Hervorhebung aktiver Render-Karten (`modules/video_maker.py`, `web/index.html`, `web/video_module.js`):** Ergänzt schreibgeschütztes `build_whisper_audio_timeline()` und `POST /api/video/ai/timeline_from_whisper` mit Unterstützung für MP3, WAV, FLAC, OGG und M4A (lange Vocal-Segmente werden sauber an Wortgrenzen geteilt, Instrumentalpausen mit B-Roll-Blöcken in `[min_dur, max_dur]` gefüllt). `applyH3LyricsTimelineToStoryboard()` setzt Szenen standardmäßig auf `from_prev: false` (`image_mode: "reference"`), rundet Dauern auf `0.1 s` und nutzt ausdrucksstarke Lip-Sync-Platzhalter. Ergänzt theme-abhängiges `_highlightH3RenderingCard()` zur Hervorhebung der gerade rendernden Szenenkarte im H3-Scene-Manager-Raster während Einzel-Rerolls und Batch-Pass-1-/Pass-2-Läufen.
 
+<details>
+<summary>Ältere Releases (v1.21 – v5.08)</summary>
+
 * **v5.08:**
   * **VideoMaker — 1-Sample-Audio-Latent-Rundungsfehler behoben (`modules/video_maker.py`):** Ergänzt einen `+5 ms`-Sicherheitspuffer (`(_expected_aud_steps / 40.0) + 0.005`) beim Audio-Slicing im H3 Scene Manager, damit FFmpeg-/Float-Rundung nicht mehr dazu führt, dass `VAEEncodeAudio` 1 Schritt zu kurz rundet und `MiniMaxH3GuidedContinuationWindow` abstürzt.
-
-<details>
-<summary>Ältere Releases (v1.21 – v5.07)</summary>
 
 * **v5.07:**
   * **VideoMaker — Smartes RefPack-Filtering & Rollen-Renumbering (`modules/video_comfy.py`, `modules/video_maker.py`):** Ergänzt `filter_and_renumber_refpacks_for_prompt()`, sodass jede Szene nur die tatsächlich im Prompt referenzierten RefPacks übergibt und erkannte Tags intern pro Rolle auf `1..k` umnummeriert (verhindert doppelte/falsche Charaktere und spart VRAM, während Multi-Charakter-Szenen erhalten bleiben).

@@ -2,6 +2,12 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v5.13] – 2026-12-30
+### VideoMaker — Auto-Reconnect Active H3 Scene Chain Render After Reload
+- **Resume Progress Polling on Reload/Tab Switch (`web/video_module.js`):**
+  - Added `_resumeH3SceneChainJobIfRunning()` (guarded against duplicate in-flight checks) and invoked it from `_initH3Sc()` on page load and when switching back to the VideoMaker tab.
+  - When `GET /api/video/jobs/active` reports a running `h3sc_draft` or `h3sc_finalize` job, the UI automatically re-attaches `_pollH3SceneChainJob(...)`, restores the live status line and button progress bar, disables duplicate Start buttons, highlights the currently rendering scene card parsed from `job.stage`, and keeps auto-refreshing completed takes via `h3sc_rev`.
+
 ## [v5.12] – 2026-12-30
 ### VideoMaker — RefPack Thumbnail Previews & On-Demand VAE Decode
 - **Sidecar Preview Thumbnails (`modules/video_comfy.py`, `modules/video_maker.py`, `web/video_module.js`, `web/style.css`):**
