@@ -7823,9 +7823,12 @@ async function renderMorphClip() {
       <div class="refpack-lightbox-card" onclick="event.stopPropagation()">
         <div style="display:flex; justify-content:space-between; align-items:center; gap:12px;">
           <span style="font-family:Consolas, monospace; font-size:12px; color:var(--text);">${escapeHtml(fname || "")}</span>
-          <button type="button" class="btn-mini" id="vm_refpackLightboxClose">✕</button>
+          <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
+            <button type="button" class="btn-mini" id="vm_refpackLightboxRegen" title="${currentLang === "de" ? "Vorschau über ComfyUI neu erzeugen" : "Regenerate preview via ComfyUI"}">↺ ${currentLang === "de" ? "Neu erzeugen" : "Regenerate"}</button>
+            <button type="button" class="btn-mini" id="vm_refpackLightboxClose">✕</button>
+          </div>
         </div>
-        <img src="${escapeHtml(previewUrl)}" alt="${escapeHtml(fname || "")}">
+        <img id="vm_refpackLightboxImg" src="${escapeHtml(previewUrl)}" alt="${escapeHtml(fname || "")}">
       </div>
     `;
     const close = () => {
@@ -7837,13 +7840,27 @@ async function renderMorphClip() {
     };
     wrap.addEventListener("click", close);
     wrap.querySelector("#vm_refpackLightboxClose").addEventListener("click", close);
+    const regenBtn = wrap.querySelector("#vm_refpackLightboxRegen");
+    if (regenBtn && fname) {
+      regenBtn.addEventListener("click", async () => {
+        regenBtn.disabled = true;
+        const ok = await window._vmGenerateRefPackPreview(fname);
+        regenBtn.disabled = false;
+        if (ok) {
+          const imgEl = wrap.querySelector("#vm_refpackLightboxImg");
+          if (imgEl) {
+            imgEl.src = `/api/video/refpacks/preview?filename=${encodeURIComponent(fname)}&v=${Date.now()}`;
+          }
+        }
+      });
+    }
     document.addEventListener("keydown", onKey);
     document.body.appendChild(wrap);
   };
 
   window._vmGenerateRefPackPreview = async function (fname) {
     const clean = String(fname || "").trim();
-    if (!clean) return;
+    if (!clean) return false;
     showToast(
       currentLang === "de"
         ? `Erzeuge Vorschau für '${clean}' via ComfyUI …`
@@ -7867,6 +7884,7 @@ async function renderMorphClip() {
           { center: true }
         );
         await refreshRefPacksCatalog();
+        return true;
       } else {
         showToast(
           data.error || (currentLang === "de" ? "Vorschau konnte nicht erzeugt werden." : "Failed to generate preview."),
@@ -7874,9 +7892,11 @@ async function renderMorphClip() {
           6000,
           { center: true }
         );
+        return false;
       }
     } catch (err) {
       showToast(String(err), "error", 6000, { center: true });
+      return false;
     }
   };
 

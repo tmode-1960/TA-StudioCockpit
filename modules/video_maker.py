@@ -997,7 +997,7 @@ def handle_get(handler, path: str, parsed) -> bool:
             handler.send_response(200)
             handler.send_header("Content-Type", "image/jpeg")
             handler.send_header("Content-Length", str(len(data)))
-            handler.send_header("Cache-Control", "public, max-age=86400")
+            handler.send_header("Cache-Control", "no-cache, must-revalidate")
             handler.end_headers()
             handler.wfile.write(data)
         except Exception:
