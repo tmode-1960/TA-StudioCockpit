@@ -3514,25 +3514,30 @@ class ComfyClient:
         os.makedirs(os.path.dirname(preview_abs), exist_ok=True)
         if len(loaded) == 1:
             img = loaded[0]
-            img.thumbnail((512, 512), Image.Resampling.LANCZOS)
-            img.save(preview_abs, format="JPEG", quality=85, optimize=True)
+            img.thumbnail((640, 640), Image.Resampling.LANCZOS)
+            img.save(preview_abs, format="JPEG", quality=88, optimize=True)
             return True
-        tile_h = 320
-        gap = 4
+        tile_h = 360
+        max_tile_w = 680
+        gap = 6
         resized = []
         for im in loaded:
             w, h = im.size
-            new_w = max(48, min(420, int(round(w * (tile_h / max(1, h))))))
-            resized.append(im.resize((new_w, tile_h), Image.Resampling.LANCZOS))
+            scale = min(max_tile_w / max(1, w), tile_h / max(1, h))
+            new_w = max(1, int(round(w * scale)))
+            new_h = max(1, int(round(h * scale)))
+            resized.append(im.resize((new_w, new_h), Image.Resampling.LANCZOS))
         total_w = sum(im.size[0] for im in resized) + gap * (len(resized) - 1)
-        canvas = Image.new("RGB", (total_w, tile_h), (20, 20, 28))
+        canvas_h = max(im.size[1] for im in resized)
+        canvas = Image.new("RGB", (total_w, canvas_h), (20, 20, 28))
         x = 0
         for im in resized:
-            canvas.paste(im, (x, 0))
+            y = (canvas_h - im.size[1]) // 2
+            canvas.paste(im, (x, y))
             x += im.size[0] + gap
-        if canvas.size[0] > 960:
-            canvas.thumbnail((960, 480), Image.Resampling.LANCZOS)
-        canvas.save(preview_abs, format="JPEG", quality=85, optimize=True)
+        if canvas.size[0] > 1280:
+            canvas.thumbnail((1280, 640), Image.Resampling.LANCZOS)
+        canvas.save(preview_abs, format="JPEG", quality=88, optimize=True)
         return True
 
     def generate_refpack_preview(self, filename: str, configured_comfy_dir: str = "") -> Tuple[bool, str]:
