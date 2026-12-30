@@ -7390,6 +7390,7 @@ async function renderMorphClip() {
           installed: !!data.installed,
           refpacks: Array.isArray(data.refpacks) ? data.refpacks : [],
           bundles: Array.isArray(data.bundles) ? data.bundles : [],
+          previews: data.previews && typeof data.previews === "object" ? data.previews : {},
           supported_roles: supportedRoles,
           supports_picture_role: Boolean(data.supports_picture_role) || supportedRoles.includes("picture"),
           loaded: true,
@@ -7643,16 +7644,28 @@ async function renderMorphClip() {
         <button type="button" class="btn-mini" style="margin-top:6px; align-self:flex-start; padding:3px 10px; font-size:11px;" onclick="window._vmPickRefPackTabImage('detail')" title="${browseTip}">${browseLabel}</button>
       </div>`;
 
+    const previewsMap = _refPacksCatalog.previews || {};
+    const missingPreviews = _refPacksCatalog.refpacks.filter((fn) => !previewsMap[fn]);
     const libRowsHtml = _refPacksCatalog.refpacks.length > 0
       ? _refPacksCatalog.refpacks.map((fname) => {
           const used = _getRefPackUsageLabels(fname);
           const usageHtml = used.map((u) => `<span class="refpacks-lib-usage">${escapeHtml(u)}</span>`).join("");
           const encoded = escapeHtml(fname).replace(/'/g, "&#39;");
+          const previewVer = previewsMap[fname];
+          const previewUrl = previewVer
+            ? `/api/video/refpacks/preview?filename=${encodeURIComponent(fname)}&v=${encodeURIComponent(previewVer)}`
+            : "";
+          const thumbHtml = previewUrl
+            ? `<img src="${escapeHtml(previewUrl)}" class="refpack-thumb" alt="${escapeHtml(fname)}" onclick="window._vmOpenRefPackPreview('${encoded}', '${escapeHtml(previewUrl).replace(/'/g, "&#39;")}')" title="${currentLang === "de" ? "Vorschau vergrößern" : "Enlarge preview"}">`
+            : `<button type="button" class="refpack-thumb refpack-thumb-empty" onclick="window._vmGenerateRefPackPreview('${encoded}')" title="${currentLang === "de" ? "Vorschau aus RefPack via ComfyUI erzeugen" : "Generate preview from RefPack via ComfyUI"}">🖼</button>`;
           return `
             <div class="refpacks-lib-row">
-              <div style="display:flex; align-items:center; gap:6px; min-width:0; flex:1; flex-wrap:wrap;">
-                <span style="font-family:Consolas, monospace; color:var(--text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(fname)}</span>
-                ${usageHtml}
+              <div style="display:flex; align-items:center; gap:10px; min-width:0; flex:1;">
+                ${thumbHtml}
+                <div style="display:flex; align-items:center; gap:6px; min-width:0; flex:1; flex-wrap:wrap;">
+                  <span style="font-family:Consolas, monospace; color:var(--text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(fname)}</span>
+                  ${usageHtml}
+                </div>
               </div>
               <div style="display:flex; align-items:center; gap:4px; flex-shrink:0;">
                 <button type="button" class="btn-mini" onclick="window._vmRenameRefPackByName('${encoded}')" title="${currentLang === "de" ? "RefPack umbenennen" : "Rename RefPack"}">✏️</button>
@@ -7689,9 +7702,14 @@ async function renderMorphClip() {
         </div>
 
         <div class="refpacks-mgr-section">
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
             <span style="font-size:12px; font-weight:700; color:var(--text);">${currentLang === "de" ? "Gespeicherte RefPacks" : "Saved RefPacks"}</span>
-            <span style="font-size:11px; color:var(--mute);">models/refpacks</span>
+            <div style="display:flex; align-items:center; gap:8px;">
+              ${missingPreviews.length > 0
+                ? `<button type="button" class="btn-mini" onclick="window._vmGenerateMissingRefPackPreviews()" title="${currentLang === "de" ? "Fehlende Vorschauen über ComfyUI VAE-Decode erzeugen" : "Generate missing previews via ComfyUI VAE decode"}">🖼 ${currentLang === "de" ? `Vorschauen (${missingPreviews.length})` : `Previews (${missingPreviews.length})`}</button>`
+                : ""}
+              <span style="font-size:11px; color:var(--mute);">models/refpacks</span>
+            </div>
           </div>
           <div style="display:flex; flex-direction:column; gap:6px; max-height:360px; overflow-y:auto;">
             ${libRowsHtml}
@@ -7792,6 +7810,118 @@ async function renderMorphClip() {
     const tabBtn = document.querySelector('#vm_tabs button[data-tab="refpacks"]');
     if (tabBtn) tabBtn.click();
     renderRefPacksManagerTab();
+  };
+
+  window._vmOpenRefPackPreview = function (fname, previewUrl) {
+    if (!previewUrl) return;
+    const existing = document.getElementById("vm_refpackLightbox");
+    if (existing) existing.remove();
+    const wrap = document.createElement("div");
+    wrap.id = "vm_refpackLightbox";
+    wrap.className = "refpack-lightbox-backdrop";
+    wrap.innerHTML = `
+      <div class="refpack-lightbox-card" onclick="event.stopPropagation()">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:12px;">
+          <span style="font-family:Consolas, monospace; font-size:12px; color:var(--text);">${escapeHtml(fname || "")}</span>
+          <button type="button" class="btn-mini" id="vm_refpackLightboxClose">✕</button>
+        </div>
+        <img src="${escapeHtml(previewUrl)}" alt="${escapeHtml(fname || "")}">
+      </div>
+    `;
+    const close = () => {
+      document.removeEventListener("keydown", onKey);
+      wrap.remove();
+    };
+    const onKey = (ev) => {
+      if (ev.key === "Escape") close();
+    };
+    wrap.addEventListener("click", close);
+    wrap.querySelector("#vm_refpackLightboxClose").addEventListener("click", close);
+    document.addEventListener("keydown", onKey);
+    document.body.appendChild(wrap);
+  };
+
+  window._vmGenerateRefPackPreview = async function (fname) {
+    const clean = String(fname || "").trim();
+    if (!clean) return;
+    showToast(
+      currentLang === "de"
+        ? `Erzeuge Vorschau für '${clean}' via ComfyUI …`
+        : `Generating preview for '${clean}' via ComfyUI …`,
+      "info",
+      4000,
+      { center: true }
+    );
+    try {
+      const res = await fetch("/api/video/refpacks/preview/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ filename: clean }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        showToast(
+          currentLang === "de" ? `Vorschau gespeichert: ${clean}` : `Preview saved: ${clean}`,
+          "success",
+          4000,
+          { center: true }
+        );
+        await refreshRefPacksCatalog();
+      } else {
+        showToast(
+          data.error || (currentLang === "de" ? "Vorschau konnte nicht erzeugt werden." : "Failed to generate preview."),
+          "error",
+          6000,
+          { center: true }
+        );
+      }
+    } catch (err) {
+      showToast(String(err), "error", 6000, { center: true });
+    }
+  };
+
+  window._vmGenerateMissingRefPackPreviews = async function () {
+    const previewsMap = _refPacksCatalog.previews || {};
+    const missing = (_refPacksCatalog.refpacks || []).filter((fn) => !previewsMap[fn]);
+    if (!missing.length) return;
+    showToast(
+      currentLang === "de"
+        ? `Erzeuge ${missing.length} fehlende Vorschau(en) via ComfyUI …`
+        : `Generating ${missing.length} missing preview(s) via ComfyUI …`,
+      "info",
+      5000,
+      { center: true }
+    );
+    try {
+      const res = await fetch("/api/video/refpacks/preview/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ filenames: missing }),
+      });
+      const data = await res.json();
+      const okCount = Array.isArray(data.generated) ? data.generated.length : 0;
+      const failCount = Array.isArray(data.failed) ? data.failed.length : 0;
+      if (okCount > 0) {
+        showToast(
+          currentLang === "de"
+            ? `${okCount} Vorschau(en) erzeugt${failCount > 0 ? `, ${failCount} fehlgeschlagen` : ""}.`
+            : `Generated ${okCount} preview(s)${failCount > 0 ? `, ${failCount} failed` : ""}.`,
+          failCount > 0 ? "info" : "success",
+          5500,
+          { center: true }
+        );
+        await refreshRefPacksCatalog();
+      } else {
+        showToast(
+          data.error || (currentLang === "de" ? "Keine Vorschauen konnten erzeugt werden." : "Failed to generate previews."),
+          "error",
+          6000,
+          { center: true }
+        );
+      }
+    } catch (err) {
+      showToast(String(err), "error", 6000, { center: true });
+    }
   };
 
   window._vmRenameRefPackByName = async function (fname) {

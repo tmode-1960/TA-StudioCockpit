@@ -981,6 +981,28 @@ def handle_get(handler, path: str, parsed) -> bool:
         _send_json(handler, {"ok": True, **data})
         return True
 
+    elif path == "/api/video/refpacks/preview":
+        fname = (qs.get("filename") or [""])[0].strip()
+        if not fname:
+            handler.send_error(400, "Missing filename")
+            return True
+        preview_path = _get_comfy().get_refpack_preview_path(fname, configured_comfy_dir=load_config().get("comfy_dir", ""))
+        if not preview_path or not os.path.isfile(preview_path):
+            handler.send_error(404, "Preview not found")
+            return True
+        try:
+            with open(preview_path, "rb") as fh:
+                data = fh.read()
+            handler.send_response(200)
+            handler.send_header("Content-Type", "image/jpeg")
+            handler.send_header("Content-Length", str(len(data)))
+            handler.send_header("Cache-Control", "public, max-age=86400")
+            handler.end_headers()
+            handler.wfile.write(data)
+        except Exception:
+            handler.send_error(500, "Failed to read preview")
+        return True
+
     elif path == "/api/video/obvpm/status":
         comfy_cfg_dir = load_config().get("comfy_dir", "")
         comfy = _get_comfy()
@@ -1485,6 +1507,45 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
             handler,
             {"ok": ok, "old_filename": old_name, "filename": res if ok else None, "error": None if ok else res},
             status=200 if ok else 400,
+        )
+        return True
+
+    elif path == "/api/video/refpacks/preview/generate":
+        comfy_cfg_dir = load_config().get("comfy_dir", "")
+        comfy = _get_comfy()
+        if not comfy.is_alive():
+            _send_json(handler, {"ok": False, "error": msg_comfy_offline()}, status=400)
+            return True
+        single = str(body.get("filename") or "").strip()
+        batch = body.get("filenames")
+        targets: List[str] = []
+        if isinstance(batch, list) and batch:
+            targets = [str(x).strip() for x in batch if str(x).strip()]
+        elif single:
+            targets = [single]
+        if not targets:
+            _send_json(handler, {"ok": False, "error": "Kein RefPack ausgewählt."}, status=400)
+            return True
+        generated: List[str] = []
+        failed: List[dict] = []
+        for fn in targets:
+            ok, res = comfy.generate_refpack_preview(fn, configured_comfy_dir=comfy_cfg_dir)
+            if ok:
+                generated.append(fn)
+            else:
+                failed.append({"filename": fn, "error": res})
+        all_ok = len(generated) > 0 and len(failed) == 0
+        first_err = failed[0]["error"] if failed else None
+        _send_json(
+            handler,
+            {
+                "ok": len(generated) > 0,
+                "all_ok": all_ok,
+                "generated": generated,
+                "failed": failed,
+                "error": None if len(generated) > 0 else first_err,
+            },
+            status=200 if len(generated) > 0 else 400,
         )
         return True
 

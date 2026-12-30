@@ -3183,6 +3183,7 @@ class ComfyClient:
                 pass
 
         rp_dir = self.get_refpacks_dir(configured_comfy_dir)
+        previews: Dict[str, int] = {}
         if rp_dir and os.path.isdir(rp_dir):
             disk_packs: List[str] = []
             disk_bundles: List[str] = []
@@ -3190,12 +3191,19 @@ class ComfyClient:
                 for fn in files:
                     if not fn.endswith(".safetensors"):
                         continue
-                    rel = os.path.relpath(os.path.join(root, fn), rp_dir).replace("\\", "/")
+                    full_fp = os.path.join(root, fn)
+                    rel = os.path.relpath(full_fp, rp_dir).replace("\\", "/")
                     if fn.endswith(".references.safetensors"):
                         rel_b = rel[len("references/"):] if rel.startswith("references/") else rel
                         disk_bundles.append(rel_b)
                     else:
                         disk_packs.append(rel)
+                        preview_fp = full_fp[:-len(".safetensors")] + ".preview.jpg"
+                        if os.path.isfile(preview_fp):
+                            try:
+                                previews[rel] = int(os.path.getmtime(preview_fp))
+                            except Exception:
+                                previews[rel] = 1
             disk_packs_set = set(disk_packs)
             disk_bundles_set = set(disk_bundles)
             deleted = getattr(self, "_deleted_refpacks", None)
@@ -3221,6 +3229,7 @@ class ComfyClient:
             "refpacks_dir": rp_dir,
             "refpacks": packs,
             "bundles": bundles,
+            "previews": previews,
             "supported_roles": supported_roles,
             "supports_picture_role": "picture" in supported_roles,
         }
@@ -3351,6 +3360,13 @@ class ComfyClient:
             deleted = getattr(self, "_deleted_refpacks", None)
             if isinstance(deleted, set):
                 deleted.discard(saved.replace("\\", "/"))
+            try:
+                if rp_dir and os.path.isdir(rp_dir):
+                    preview_abs = self._refpack_preview_path_for(rp_dir, saved)
+                    if preview_abs:
+                        self._save_refpack_preview_images(preview_abs, valid_paths)
+            except Exception:
+                pass
             return True, saved
         except Exception as ex:
             return False, f"RefPack-Encoding fehlgeschlagen: {ex}"
@@ -3376,6 +3392,12 @@ class ComfyClient:
             return False, f"RefPack nicht gefunden: {raw_name}"
         try:
             os.remove(target_abs)
+            preview_abs = target_abs[:-len(".safetensors")] + ".preview.jpg"
+            if os.path.isfile(preview_abs):
+                try:
+                    os.remove(preview_abs)
+                except Exception:
+                    pass
             deleted = getattr(self, "_deleted_refpacks", None)
             if not isinstance(deleted, set):
                 deleted = set()
@@ -3432,6 +3454,15 @@ class ComfyClient:
         try:
             os.makedirs(os.path.dirname(new_abs), exist_ok=True)
             os.rename(old_abs, new_abs)
+            old_preview = old_abs[:-len(".safetensors")] + ".preview.jpg"
+            new_preview = new_abs[:-len(".safetensors")] + ".preview.jpg"
+            if os.path.isfile(old_preview):
+                try:
+                    if os.path.exists(new_preview):
+                        os.remove(new_preview)
+                    os.rename(old_preview, new_preview)
+                except Exception:
+                    pass
             deleted = getattr(self, "_deleted_refpacks", None)
             if not isinstance(deleted, set):
                 deleted = set()
@@ -3441,6 +3472,189 @@ class ComfyClient:
             return True, new_rel
         except Exception as ex:
             return False, f"Umbenennen fehlgeschlagen: {ex}"
+
+    @staticmethod
+    def _refpack_preview_path_for(rp_dir: str, rel_filename: str) -> Optional[str]:
+        raw = str(rel_filename or "").strip().replace("\\", "/")
+        if not raw or ".." in raw.split("/") or raw.startswith("/") or not raw.endswith(".safetensors"):
+            return None
+        base_abs = os.path.realpath(rp_dir)
+        target_abs = os.path.realpath(os.path.join(base_abs, *raw.split("/")))
+        try:
+            if os.path.commonpath([base_abs, target_abs]) != base_abs:
+                return None
+        except ValueError:
+            return None
+        return target_abs[:-len(".safetensors")] + ".preview.jpg"
+
+    def get_refpack_preview_path(self, filename: str, configured_comfy_dir: str = "") -> Optional[str]:
+        """Returns the path to a saved .preview.jpg sidecar inside models/refpacks, or None."""
+        rp_dir = self.get_refpacks_dir(configured_comfy_dir)
+        if not rp_dir or not os.path.isdir(rp_dir):
+            return None
+        preview_abs = self._refpack_preview_path_for(rp_dir, filename)
+        if preview_abs and os.path.isfile(preview_abs):
+            return preview_abs
+        return None
+
+    @staticmethod
+    def _save_refpack_preview_images(preview_abs: str, image_sources: List[str]) -> bool:
+        """Creates a JPEG sidecar preview (single resized image or side-by-side contact sheet)."""
+        from PIL import Image, ImageOps
+        loaded = []
+        for src in image_sources[:4]:
+            try:
+                if src and os.path.isfile(src):
+                    with Image.open(src) as im:
+                        loaded.append(ImageOps.exif_transpose(im).convert("RGB"))
+            except Exception:
+                continue
+        if not loaded:
+            return False
+        os.makedirs(os.path.dirname(preview_abs), exist_ok=True)
+        if len(loaded) == 1:
+            img = loaded[0]
+            img.thumbnail((512, 512), Image.Resampling.LANCZOS)
+            img.save(preview_abs, format="JPEG", quality=85, optimize=True)
+            return True
+        tile_h = 320
+        gap = 4
+        resized = []
+        for im in loaded:
+            w, h = im.size
+            new_w = max(48, min(420, int(round(w * (tile_h / max(1, h))))))
+            resized.append(im.resize((new_w, tile_h), Image.Resampling.LANCZOS))
+        total_w = sum(im.size[0] for im in resized) + gap * (len(resized) - 1)
+        canvas = Image.new("RGB", (total_w, tile_h), (20, 20, 28))
+        x = 0
+        for im in resized:
+            canvas.paste(im, (x, 0))
+            x += im.size[0] + gap
+        if canvas.size[0] > 960:
+            canvas.thumbnail((960, 480), Image.Resampling.LANCZOS)
+        canvas.save(preview_abs, format="JPEG", quality=85, optimize=True)
+        return True
+
+    def generate_refpack_preview(self, filename: str, configured_comfy_dir: str = "") -> Tuple[bool, str]:
+        """Decodes a RefPack via BExplainsInspectRefPacks + H3 VAE and saves a .preview.jpg sidecar."""
+        import tempfile
+        import urllib.parse
+
+        raw_name = str(filename or "").strip().replace("\\", "/")
+        if not raw_name or ".." in raw_name.split("/") or raw_name.startswith("/") or not raw_name.endswith(".safetensors"):
+            return False, "Ungültiger RefPack-Dateiname."
+        rp_dir = self.get_refpacks_dir(configured_comfy_dir)
+        if not rp_dir or not os.path.isdir(rp_dir):
+            return False, "RefPacks-Ordner (models/refpacks) nicht gefunden."
+        preview_abs = self._refpack_preview_path_for(rp_dir, raw_name)
+        if not preview_abs:
+            return False, "Ungültiger RefPack-Pfad."
+
+        if not self.is_alive(timeout=6.0, retries=2, retry_delay=1.0):
+            return False, "ComfyUI ist nicht erreichbar."
+        if not (self.check_node_exists("BExplainsLoadRefPack") and self.check_node_exists("BExplainsAddRefPack")):
+            return False, "ComfyUI-RefPacks ist in ComfyUI nicht aktiv."
+
+        inspect_node = None
+        for cand in ("BExplainsInspectRefPacks", "BExplainsInspectRefPack"):
+            if self.check_node_exists(cand):
+                inspect_node = cand
+                break
+        if not inspect_node:
+            return False, "Node 'BExplainsInspectRefPacks' wurde in ComfyUI nicht gefunden (bitte ComfyUI-RefPacks aktualisieren)."
+
+        chosen_vae = None
+        try:
+            chosen_vae = self.resolve_minimax_models().get("vae")
+        except Exception:
+            chosen_vae = None
+        if not chosen_vae:
+            try:
+                chosen_vae = self.resolve_minimax_image_models().get("vae")
+            except Exception:
+                chosen_vae = None
+        if not chosen_vae:
+            return False, "Kein MiniMax H3 VAE in ComfyUI gefunden."
+
+        img_slot = 3
+        inspect_inputs: dict = {"references": ["2", 0]}
+        try:
+            info = self._request(f"/api/object_info/{inspect_node}", timeout=10)
+            node_info = info.get(inspect_node, {}) if isinstance(info, dict) else {}
+            outputs = node_info.get("output") or []
+            for idx, out_type in enumerate(outputs):
+                if str(out_type).upper() == "IMAGE":
+                    img_slot = idx
+                    break
+            opt_in = node_info.get("input", {}).get("optional", {}) or {}
+            req_in = node_info.get("input", {}).get("required", {}) or {}
+            if "vae" in opt_in or "vae" in req_in:
+                inspect_inputs["vae"] = ["3", 0]
+            if "prompt" in req_in and "prompt" not in inspect_inputs:
+                inspect_inputs["prompt"] = ""
+        except Exception:
+            inspect_inputs["vae"] = ["3", 0]
+
+        wf: dict = {
+            "1": {
+                "class_type": "BExplainsLoadRefPack",
+                "inputs": {"filename": raw_name, "enabled": True},
+            },
+            "2": {
+                "class_type": "BExplainsAddRefPack",
+                "inputs": {"refpack": ["1", 0], "role": "reference"},
+            },
+            "3": {
+                "class_type": "VAELoader",
+                "inputs": {"vae_name": chosen_vae},
+            },
+            "4": {
+                "class_type": inspect_node,
+                "inputs": inspect_inputs,
+            },
+            "5": {
+                "class_type": "PreviewImage",
+                "inputs": {"images": ["4", img_slot]},
+            },
+        }
+
+        tmp_paths: List[str] = []
+        try:
+            prompt_id = self.queue_prompt(wf)
+            history = self.wait_for_completion(prompt_id, timeout=180)
+            outputs_map = (history or {}).get("outputs") or {}
+            preview_imgs = (outputs_map.get("5") or {}).get("images") or []
+            if not preview_imgs:
+                return False, f"ComfyUI hat kein Vorschaubild für '{raw_name}' geliefert."
+            for item in preview_imgs[:4]:
+                fn = str(item.get("filename") or "")
+                sub = str(item.get("subfolder") or "")
+                typ = str(item.get("type") or "temp")
+                if not fn:
+                    continue
+                qs = urllib.parse.urlencode({"filename": fn, "subfolder": sub, "type": typ})
+                url = f"{self.base_url}/view?{qs}"
+                import urllib.request
+                with urllib.request.urlopen(url, timeout=30) as resp:
+                    img_bytes = resp.read()
+                fd, tp = tempfile.mkstemp(suffix=".png")
+                with os.fdopen(fd, "wb") as fh:
+                    fh.write(img_bytes)
+                tmp_paths.append(tp)
+            if not tmp_paths:
+                return False, f"Konnte keine Vorschaubilder für '{raw_name}' herunterladen."
+            ok = self._save_refpack_preview_images(preview_abs, tmp_paths)
+            if not ok:
+                return False, f"Vorschaubild konnte nicht gespeichert werden: {raw_name}"
+            return True, raw_name
+        except Exception as ex:
+            return False, f"Vorschau-Erstellung fehlgeschlagen: {ex}"
+        finally:
+            for tp in tmp_paths:
+                try:
+                    os.remove(tp)
+                except Exception:
+                    pass
 
     def _attach_refpacks_to_h3_workflow(
         self,

@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v5.11 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v5.12 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -200,6 +200,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v5.12:**
+  * **VideoMaker — RefPack Thumbnail Previews & On-Demand VAE Decode (`modules/video_comfy.py`, `modules/video_maker.py`, `web/video_module.js`, `web/style.css`):** Saves automatic `.preview.jpg` sidecar thumbnails (single or contact sheet) for new RefPacks inside `models/refpacks/`, keeps them synced on **Rename** and **Delete**, displays `44×44 px` thumbnails with a click-to-enlarge **Lightbox** in **Saved RefPacks**, and adds on-demand preview generation (`BExplainsInspectRefPacks` + H3 VAE) per item or in batch for existing packs.
+
 * **v5.11:**
   * **VideoMaker — Stable `.tav.json` Save Filename & RefPack Rename (`modules/video_comfy.py`, `modules/video_maker.py`, `web/video_module.js`):** Loaded projects now overwrite their existing `.tav.json` filename (new projects save without a changing date suffix). Added `rename_refpack()`, `POST /api/video/refpacks/rename`, and a `✏️` rename button in the RefPacks Manager that safely renames `.safetensors` files on disk, shows the new name immediately without restarting ComfyUI, and updates active references in open tabs and scenes.
 
@@ -212,11 +215,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v5.08:**
   * **VideoMaker — Fix 1-Sample Audio-Latent Rounding Mismatch (`modules/video_maker.py`):** Added a `+5 ms` safety margin (`(_expected_aud_steps / 40.0) + 0.005`) to H3 Scene Manager audio slicing so FFmpeg/float rounding no longer causes `VAEEncodeAudio` to floor 1 step short and crash `MiniMaxH3GuidedContinuationWindow`.
 
+<details>
+<summary>Older releases (v1.21 – v5.07)</summary>
+
 * **v5.07:**
   * **VideoMaker — Smart RefPack Filtering & Per-Role Tag Renumbering (`modules/video_comfy.py`, `modules/video_maker.py`):** Added `filter_and_renumber_refpacks_for_prompt()` so each scene passes only the RefPacks actually referenced in its prompt and internally renumbers matched tags `1..k` per role (preventing duplicate/wrong characters and saving VRAM while keeping multi-character scenes intact).
-
-<details>
-<summary>Older releases (v1.21 – v5.06)</summary>
 
 * **v5.06:**
   * **VideoMaker — Auto-Height H3 Scene Manager Grid (`web/index.html`):** Changed `#vm_h3ScListBox` from fixed `height:256px; max-height:900px; overflow-y:auto;` to `height:auto; overflow-y:visible;` so all scenes in longer music videos are visible by default without manual vertical resizing.

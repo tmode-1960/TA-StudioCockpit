@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v5.11 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v5.12 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -200,6 +200,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v5.12:**
+  * **VideoMaker — RefPack-Vorschaubilder & On-Demand-VAE-Decode (`modules/video_comfy.py`, `modules/video_maker.py`, `web/video_module.js`, `web/style.css`):** Speichert automatisch `.preview.jpg`-Sidecar-Thumbnails (Einzelbild oder Contact-Sheet) für neue RefPacks in `models/refpacks/`, zieht sie beim **Umbenennen** und **Löschen** automatisch mit, zeigt `44×44 px`-Thumbnails mit **Lightbox**-Vergrößerung in **Gespeicherte RefPacks** und ergänzt die nachträgliche Vorschau-Erzeugung (`BExplainsInspectRefPacks` + H3-VAE) einzeln oder gesammelt für bestehende Packs.
+
 * **v5.11:**
   * **VideoMaker — Stabiler `.tav.json`-Dateiname & RefPack umbenennen (`modules/video_comfy.py`, `modules/video_maker.py`, `web/video_module.js`):** Geladene Projekte überschreiben nun ihren bestehenden `.tav.json`-Dateinamen (neue Projekte speichern ohne wechselndes Datumssuffix). Ergänzt `rename_refpack()`, `POST /api/video/refpacks/rename` und einen `✏️`-Umbenennen-Button im RefPacks-Manager, der `.safetensors`-Dateien sicher auf der Festplatte umbenennt, den neuen Namen sofort ohne ComfyUI-Neustart anzeigt und aktive Referenzen in offenen Tabs und Szenen automatisch aktualisiert.
 
@@ -212,11 +215,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v5.08:**
   * **VideoMaker — 1-Sample-Audio-Latent-Rundungsfehler behoben (`modules/video_maker.py`):** Ergänzt einen `+5 ms`-Sicherheitspuffer (`(_expected_aud_steps / 40.0) + 0.005`) beim Audio-Slicing im H3 Scene Manager, damit FFmpeg-/Float-Rundung nicht mehr dazu führt, dass `VAEEncodeAudio` 1 Schritt zu kurz rundet und `MiniMaxH3GuidedContinuationWindow` abstürzt.
 
+<details>
+<summary>Ältere Releases (v1.21 – v5.07)</summary>
+
 * **v5.07:**
   * **VideoMaker — Smartes RefPack-Filtering & Rollen-Renumbering (`modules/video_comfy.py`, `modules/video_maker.py`):** Ergänzt `filter_and_renumber_refpacks_for_prompt()`, sodass jede Szene nur die tatsächlich im Prompt referenzierten RefPacks übergibt und erkannte Tags intern pro Rolle auf `1..k` umnummeriert (verhindert doppelte/falsche Charaktere und spart VRAM, während Multi-Charakter-Szenen erhalten bleiben).
-
-<details>
-<summary>Ältere Releases (v1.21 – v5.06)</summary>
 
 * **v5.06:**
   * **VideoMaker — Auto-Höhe für das H3-Scene-Manager-Raster (`web/index.html`):** `#vm_h3ScListBox` wurde von fester `height:256px; max-height:900px; overflow-y:auto;` auf `height:auto; overflow-y:visible;` geändert, damit alle Szenen in längeren Musikvideos ohne manuelles Vergrößern sichtbar sind.

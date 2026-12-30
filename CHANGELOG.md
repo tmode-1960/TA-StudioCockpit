@@ -2,6 +2,14 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v5.12] – 2026-12-30
+### VideoMaker — RefPack Thumbnail Previews & On-Demand VAE Decode
+- **Sidecar Preview Thumbnails (`modules/video_comfy.py`, `modules/video_maker.py`, `web/video_module.js`, `web/style.css`):**
+  - Automatically saves a JPEG sidecar preview (`<name>.preview.jpg`, single image or side-by-side contact sheet for multi-image packs) next to new RefPacks inside `models/refpacks/` and keeps it in sync on **Rename** and **Delete**.
+  - Added `GET /api/video/refpacks/preview`, `44×44 px` thumbnails left of each Saved RefPack name, and a click-to-enlarge **Lightbox** viewer (closeable via backdrop, `×`, or `Escape`).
+- **On-Demand Preview Generation (`modules/video_comfy.py`, `modules/video_maker.py`, `web/video_module.js`):**
+  - Added `generate_refpack_preview()` (using `BExplainsInspectRefPacks` + H3 VAE + `PreviewImage`) and `POST /api/video/refpacks/preview/generate` so existing RefPacks without a preview can generate one individually or in a single batch directly from the RefPacks Manager.
+
 ## [v5.11] – 2026-12-30
 ### VideoMaker — Stable `.tav.json` Save Filename & RefPack Rename
 - **Overwrite Loaded Project File (`web/video_module.js`):**
