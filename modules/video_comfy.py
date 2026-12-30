@@ -3206,8 +3206,9 @@ class ComfyClient:
             deleted -= disk_packs_set
             deleted -= disk_bundles_set
             if packs:
-                # Never drop ComfyUI entries purely because rp_dir differs (e.g. extra_model_paths.yaml).
-                packs = sorted(p for p in packs if p.replace("\\", "/") not in deleted)
+                # Never drop ComfyUI entries purely because rp_dir differs (e.g. extra_model_paths.yaml),
+                # and include disk_packs_set so newly renamed/created files appear immediately.
+                packs = sorted({p.replace("\\", "/") for p in packs if p.replace("\\", "/") not in deleted} | (disk_packs_set - deleted))
             else:
                 packs = sorted(disk_packs_set)
             if bundles:
@@ -3383,6 +3384,63 @@ class ComfyClient:
             return True, raw_name
         except Exception as ex:
             return False, f"Löschen fehlgeschlagen: {ex}"
+
+    def rename_refpack(self, old_filename: str, new_name: str, configured_comfy_dir: str = "") -> Tuple[bool, str]:
+        """Renames a saved .safetensors RefPack inside ComfyUI/models/refpacks."""
+        old_raw = str(old_filename or "").strip().replace("\\", "/")
+        if not old_raw or ".." in old_raw.split("/") or old_raw.startswith("/"):
+            return False, "Ungültiger alter RefPack-Dateiname."
+        if not old_raw.endswith(".safetensors"):
+            return False, "Es können nur .safetensors RefPacks umbenannt werden."
+
+        new_raw = str(new_name or "").strip().replace("\\", "/")
+        if new_raw.lower().endswith(".safetensors"):
+            new_raw = new_raw[:-len(".safetensors")]
+        if not new_raw or ".." in new_raw.split("/") or new_raw.startswith("/"):
+            return False, "Ungültiger neuer RefPack-Name."
+
+        parts = [re.sub(r"[^a-zA-Z0-9_\-]", "_", p).strip("_") for p in new_raw.split("/")]
+        parts = [p for p in parts if p]
+        if not parts:
+            return False, "Bitte einen gültigen neuen Namen eingeben."
+
+        if "/" not in new_raw and "/" in old_raw:
+            old_dir = old_raw.rsplit("/", 1)[0]
+            new_rel = f"{old_dir}/{parts[-1]}.safetensors"
+        else:
+            new_rel = "/".join(parts) + ".safetensors"
+
+        rp_dir = self.get_refpacks_dir(configured_comfy_dir)
+        if not rp_dir or not os.path.isdir(rp_dir):
+            return False, "RefPacks-Ordner (models/refpacks) nicht gefunden."
+        base_abs = os.path.realpath(rp_dir)
+        old_abs = os.path.realpath(os.path.join(base_abs, *old_raw.split("/")))
+        new_abs = os.path.realpath(os.path.join(base_abs, *new_rel.split("/")))
+        try:
+            if os.path.commonpath([base_abs, old_abs]) != base_abs or os.path.commonpath([base_abs, new_abs]) != base_abs:
+                return False, "Ungültiger Pfad außerhalb von models/refpacks."
+        except ValueError:
+            return False, "Ungültiger RefPack-Pfad."
+
+        if not os.path.isfile(old_abs):
+            return False, f"RefPack nicht gefunden: {old_raw}"
+        if os.path.normcase(old_abs) == os.path.normcase(new_abs):
+            return True, new_rel
+        if os.path.exists(new_abs):
+            return False, f"Ein RefPack mit dem Namen '{new_rel}' existiert bereits."
+
+        try:
+            os.makedirs(os.path.dirname(new_abs), exist_ok=True)
+            os.rename(old_abs, new_abs)
+            deleted = getattr(self, "_deleted_refpacks", None)
+            if not isinstance(deleted, set):
+                deleted = set()
+                self._deleted_refpacks = deleted
+            deleted.add(old_raw)
+            deleted.discard(new_rel)
+            return True, new_rel
+        except Exception as ex:
+            return False, f"Umbenennen fehlgeschlagen: {ex}"
 
     def _attach_refpacks_to_h3_workflow(
         self,

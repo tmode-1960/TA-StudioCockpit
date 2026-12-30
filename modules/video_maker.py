@@ -1471,6 +1471,23 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
         _send_json(handler, {"ok": ok, "filename": res if ok else None, "error": None if ok else res}, status=200 if ok else 400)
         return True
 
+    elif path == "/api/video/refpacks/rename":
+        old_name = str(body.get("filename") or body.get("old_filename") or "").strip()
+        new_name = str(body.get("new_name") or "").strip()
+        if not old_name:
+            _send_json(handler, {"ok": False, "error": "Kein RefPack ausgewählt."}, status=400)
+            return True
+        if not new_name:
+            _send_json(handler, {"ok": False, "error": "Kein neuer Name angegeben."}, status=400)
+            return True
+        ok, res = _get_comfy().rename_refpack(old_name, new_name, configured_comfy_dir=load_config().get("comfy_dir", ""))
+        _send_json(
+            handler,
+            {"ok": ok, "old_filename": old_name, "filename": res if ok else None, "error": None if ok else res},
+            status=200 if ok else 400,
+        )
+        return True
+
     elif path == "/api/video/project/save":
         project_dir = str(body.get("project_dir") or "").strip()
         raw_name = os.path.basename(str(body.get("filename") or "").strip())

@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v5.10 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v5.11 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -200,6 +200,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v5.11:**
+  * **VideoMaker — Stable `.tav.json` Save Filename & RefPack Rename (`modules/video_comfy.py`, `modules/video_maker.py`, `web/video_module.js`):** Loaded projects now overwrite their existing `.tav.json` filename (new projects save without a changing date suffix). Added `rename_refpack()`, `POST /api/video/refpacks/rename`, and a `✏️` rename button in the RefPacks Manager that safely renames `.safetensors` files on disk, shows the new name immediately without restarting ComfyUI, and updates active references in open tabs and scenes.
+
 * **v5.10:**
   * **VideoMaker — Move Whisper Timeline Button to Master Audio Card (`web/index.html`, `web/video_module.js`):** Moved the **`🎙 Timeline aus Audio` / `🎙 Timeline from Audio`** button into the **Master Audio** card directly beside **Choose audio** (removing the duplicate below the lyrics textarea). Clicking it automatically opens the H3 Scene Manager panel, scrolls smoothly to the timeline status/preview, and runs local `faster-whisper` analysis.
 
@@ -212,11 +215,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v5.07:**
   * **VideoMaker — Smart RefPack Filtering & Per-Role Tag Renumbering (`modules/video_comfy.py`, `modules/video_maker.py`):** Added `filter_and_renumber_refpacks_for_prompt()` so each scene passes only the RefPacks actually referenced in its prompt and internally renumbers matched tags `1..k` per role (preventing duplicate/wrong characters and saving VRAM while keeping multi-character scenes intact).
 
+<details>
+<summary>Older releases (v1.21 – v5.06)</summary>
+
 * **v5.06:**
   * **VideoMaker — Auto-Height H3 Scene Manager Grid (`web/index.html`):** Changed `#vm_h3ScListBox` from fixed `height:256px; max-height:900px; overflow-y:auto;` to `height:auto; overflow-y:visible;` so all scenes in longer music videos are visible by default without manual vertical resizing.
-
-<details>
-<summary>Older releases (v1.21 – v5.05)</summary>
 
 * **v5.05:**
   * **VideoMaker — Fix RefPack Filtering for Higher Role Indices (`modules/video_comfy.py`):** Updated `filter_refpacks_for_prompt()` so that when a higher role index such as `<Character 2>` or `<Item 2>` is referenced without `<Character 1>` / `<Item 1>`, earlier entries of the same role bucket are kept in order instead of being dropped.

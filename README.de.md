@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v5.10 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v5.11 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -200,6 +200,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v5.11:**
+  * **VideoMaker — Stabiler `.tav.json`-Dateiname & RefPack umbenennen (`modules/video_comfy.py`, `modules/video_maker.py`, `web/video_module.js`):** Geladene Projekte überschreiben nun ihren bestehenden `.tav.json`-Dateinamen (neue Projekte speichern ohne wechselndes Datumssuffix). Ergänzt `rename_refpack()`, `POST /api/video/refpacks/rename` und einen `✏️`-Umbenennen-Button im RefPacks-Manager, der `.safetensors`-Dateien sicher auf der Festplatte umbenennt, den neuen Namen sofort ohne ComfyUI-Neustart anzeigt und aktive Referenzen in offenen Tabs und Szenen automatisch aktualisiert.
+
 * **v5.10:**
   * **VideoMaker — Whisper-Timeline-Button in der Master-Audio-Karte (`web/index.html`, `web/video_module.js`):** Der Button **`🎙 Timeline aus Audio` / `🎙 Timeline from Audio`** wurde in die **Master Audio**-Karte direkt neben **Choose audio** verschoben (Duplikat unter dem Lyrics-Textfeld entfernt). Ein Klick öffnet automatisch das H3-Scene-Manager-Panel, scrollt weich zur Timeline-Status-/Vorschauanzeige und startet die lokale `faster-whisper`-Analyse.
 
@@ -212,11 +215,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v5.07:**
   * **VideoMaker — Smartes RefPack-Filtering & Rollen-Renumbering (`modules/video_comfy.py`, `modules/video_maker.py`):** Ergänzt `filter_and_renumber_refpacks_for_prompt()`, sodass jede Szene nur die tatsächlich im Prompt referenzierten RefPacks übergibt und erkannte Tags intern pro Rolle auf `1..k` umnummeriert (verhindert doppelte/falsche Charaktere und spart VRAM, während Multi-Charakter-Szenen erhalten bleiben).
 
+<details>
+<summary>Ältere Releases (v1.21 – v5.06)</summary>
+
 * **v5.06:**
   * **VideoMaker — Auto-Höhe für das H3-Scene-Manager-Raster (`web/index.html`):** `#vm_h3ScListBox` wurde von fester `height:256px; max-height:900px; overflow-y:auto;` auf `height:auto; overflow-y:visible;` geändert, damit alle Szenen in längeren Musikvideos ohne manuelles Vergrößern sichtbar sind.
-
-<details>
-<summary>Ältere Releases (v1.21 – v5.05)</summary>
 
 * **v5.05:**
   * **VideoMaker — RefPack-Filtering für höhere Rollen-Indizes behoben (`modules/video_comfy.py`):** `filter_refpacks_for_prompt()` behält nun frühere Einträge desselben Rollen-Buckets in Reihenfolge bei, wenn ein höherer Index wie `<Character 2>` oder `<Item 2>` ohne `<Character 1>` / `<Item 1>` referenziert wird.

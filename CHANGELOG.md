@@ -2,6 +2,15 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v5.11] – 2026-12-30
+### VideoMaker — Stable `.tav.json` Save Filename & RefPack Rename
+- **Overwrite Loaded Project File (`web/video_module.js`):**
+  - Tracked `state.loadedProjectFilename` in `loadProjectFile()` and updated `saveProjectFile()` to overwrite the loaded `.tav.json` filename instead of appending a changing `YYYY-MM-DD` suffix.
+  - New projects now save as `${safeTitle}.tav.json` without a date suffix, preventing duplicate project files across midnight rollovers.
+- **RefPack Rename (`modules/video_comfy.py`, `modules/video_maker.py`, `web/video_module.js`):**
+  - Added `rename_refpack()` and `POST /api/video/refpacks/rename` with path-safety validation, subfolder preservation, collision checks, and immediate catalog visibility without restarting ComfyUI.
+  - Added a `✏️` rename button in the RefPacks Manager that renames the `.safetensors` file on disk and automatically updates matching active references across Quick Clip, Long Clip, Storyboard, and scene-level lists.
+
 ## [v5.10] – 2026-12-29
 ### VideoMaker — Move Whisper Timeline Button to Master Audio Card
 - **Improved Placement (`web/index.html`, `web/video_module.js`):**

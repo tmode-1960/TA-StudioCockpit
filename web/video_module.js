@@ -2520,8 +2520,11 @@ async function saveProjectFile() {
                   (vmGetEl("quickTitleInput")?.value || "").trim() ||
                   "video_project";
     const safeTitle = title.replace(/[^a-zA-Z0-9_\-\u00C0-\u017F]+/g, "_").substring(0, 50);
-    const dateStr = new Date().toISOString().slice(0, 10);
-    const filename = `${safeTitle}_${dateStr}.tav.json`;
+    const loadedName = String(state.loadedProjectFilename || "").trim();
+    const filename = (loadedName && loadedName.toLowerCase().endsWith(".tav.json"))
+      ? loadedName
+      : `${safeTitle}.tav.json`;
+    state.loadedProjectFilename = filename;
     const projectDir = (vmGetEl("h3ScProjectDir")?.value || "").trim();
 
     if (projectDir) {
@@ -2585,6 +2588,7 @@ function loadProjectFile(file) {
         throw new Error(t("invalidProjectFormat"));
       }
       ui.saved = true;
+      state.loadedProjectFilename = String(file.name || "").trim();
       restoreUiState(ui);
       renderScenes();
       saveUiState();
@@ -7650,7 +7654,10 @@ async function renderMorphClip() {
                 <span style="font-family:Consolas, monospace; color:var(--text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(fname)}</span>
                 ${usageHtml}
               </div>
-              <button type="button" class="btn-mini" style="color:var(--danger); flex-shrink:0;" onclick="window._vmDeleteRefPackByName('${encoded}')" title="${currentLang === "de" ? "Dauerhaft von der Festplatte löschen" : "Permanently delete from disk"}">🗑️</button>
+              <div style="display:flex; align-items:center; gap:4px; flex-shrink:0;">
+                <button type="button" class="btn-mini" onclick="window._vmRenameRefPackByName('${encoded}')" title="${currentLang === "de" ? "RefPack umbenennen" : "Rename RefPack"}">✏️</button>
+                <button type="button" class="btn-mini" style="color:var(--danger);" onclick="window._vmDeleteRefPackByName('${encoded}')" title="${currentLang === "de" ? "Dauerhaft von der Festplatte löschen" : "Permanently delete from disk"}">🗑️</button>
+              </div>
             </div>
           `;
         }).join("")
@@ -7785,6 +7792,73 @@ async function renderMorphClip() {
     const tabBtn = document.querySelector('#vm_tabs button[data-tab="refpacks"]');
     if (tabBtn) tabBtn.click();
     renderRefPacksManagerTab();
+  };
+
+  window._vmRenameRefPackByName = async function (fname) {
+    const clean = String(fname || "").trim();
+    if (!clean) return;
+    const baseStem = clean.split("/").pop().replace(/\.safetensors$/i, "");
+    const entered = window.prompt(
+      currentLang === "de"
+        ? `Neuen Namen für '${clean}' eingeben (ohne .safetensors):`
+        : `Enter a new name for '${clean}' (without .safetensors):`,
+      baseStem
+    );
+    if (entered === null) return;
+    const trimmed = entered.trim();
+    if (!trimmed || trimmed === baseStem) return;
+    try {
+      const res = await fetch("/api/video/refpacks/rename", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ filename: clean, new_name: trimmed }),
+      });
+      const data = await res.json();
+      if (data.ok && data.filename) {
+        const nextName = data.filename;
+        let updatedCount = 0;
+        ["quick", "long", "storyboard"].forEach((t) => {
+          const st = _getRefPackTargetState(t);
+          if (Array.isArray(st.refpacks)) {
+            st.refpacks.forEach((item) => {
+              if (item && item.filename === clean) {
+                item.filename = nextName;
+                updatedCount++;
+              }
+            });
+          }
+        });
+        if (Array.isArray(state.scenes)) {
+          state.scenes.forEach((sc) => {
+            if (sc && Array.isArray(sc.refpacks)) {
+              sc.refpacks.forEach((item) => {
+                if (item && item.filename === clean) {
+                  item.filename = nextName;
+                  updatedCount++;
+                }
+              });
+            }
+          });
+        }
+        saveUiState();
+        const extra = updatedCount > 0
+          ? (currentLang === "de" ? ` (${updatedCount} aktive Referenz(en) aktualisiert)` : ` (${updatedCount} active reference(s) updated)`)
+          : "";
+        showToast(
+          currentLang === "de"
+            ? `RefPack umbenannt: ${clean} → ${nextName}${extra}`
+            : `RefPack renamed: ${clean} → ${nextName}${extra}`,
+          "success",
+          5000,
+          { center: true }
+        );
+        await refreshRefPacksCatalog();
+      } else {
+        showToast(data.error || (currentLang === "de" ? "RefPack konnte nicht umbenannt werden." : "Failed to rename RefPack."), "error", 5500, { center: true });
+      }
+    } catch (err) {
+      showToast(String(err), "error", 5500, { center: true });
+    }
   };
 
   window._vmDeleteRefPackByName = async function (fname) {
