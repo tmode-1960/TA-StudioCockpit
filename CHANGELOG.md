@@ -2,6 +2,13 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v5.17] – 2026-12-31
+### Bugfix — Fix `MiniMaxH3LatentTailGuide` Opening-Guide Conflict in H3 Scene Continuation
+- **Drop Conflicting `first_frame` Opening Guides When `latent_tail_guide` Is Active (`modules/video_comfy.py`, `tests/test_h3_scene_continuation.py`):**
+  - Fixed ComfyUI failing with `ValueError: positive already contains a MiniMax H3 guide inside the latent-tail overlap; disconnect first_frame and other opening guides` in `build_h3_scene_continuation_workflow()`.
+  - When `will_use_tail_guide` is active (Scene > 1 with predecessor latent, overlap, and tail-guide nodes), omit `first_frame_path` from `_build_h3_twopass_conditioning_graph()` in non-reference I2V mode (keeping `ref_images.*` intact in `reference` mode) and skip the `MiniMaxH3AddGuide` `frame_idx=0` first-frame anchor for RefPacks.
+  - Added unit tests `test_tail_guide_drops_first_frame_opening_guide_in_i2v_mode`, `test_tail_guide_skips_refpack_first_frame_add_guide`, and `test_tail_guide_keeps_reference_mode_images`.
+
 ## [v5.16] – 2026-12-31
 ### UI — Direct UI Zoom Control (`Ctrl + / - / 0`, `Ctrl + Wheel`, Header Popover)
 - **Always-Accessible Zoom Badge & Popover (`web/index.html`, `web/style.css`, `web/app.js`):**

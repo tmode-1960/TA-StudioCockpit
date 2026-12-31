@@ -10208,6 +10208,32 @@ class ComfyClient:
                 "effective_duration": round(h3_grid_frames / float(timing["fps"]), 4),
             }
 
+        will_use_tail_guide = bool(
+            idx > 1
+            and predecessor_latent_filename
+            and not use_target_duration_latent
+            and self.has_h3_tail_guide_nodes()
+            and not noise_mask_filename
+            and overlap_frames > 0
+        )
+        # MiniMaxH3LatentTailGuide rejects any opening guide already attached to
+        # `positive` inside the latent-tail overlap (e.g. MiniMaxH3ImageToVideo
+        # `first_frame` or MiniMaxH3AddGuide at frame_idx=0). Keep reference-mode
+        # identity images (MiniMaxH3ReferenceToVideo ref_images.*), but drop the
+        # temporal opening `first_frame` guide when tail-guide continuation is active.
+        cond_first_frame_path = first_frame_path
+        if (
+            will_use_tail_guide
+            and first_frame_path
+            and not refpacks
+            and _normalize_image_mode(image_mode) != "reference"
+        ):
+            cond_first_frame_path = None
+            print(
+                f"[H3SC] {safe_proj}/{scene_tag}: skipping first_frame opening guide "
+                "because continuation=latent_tail_guide owns the overlap"
+            )
+
         wf, sampler_model, pos_cond, neg_cond, empty_lat, video_vae, audio_vae, steps, _length = (
             self._build_h3_twopass_conditioning_graph(
                 prompt=prompt,
@@ -10215,7 +10241,7 @@ class ComfyClient:
                 fps=timing["fps"],
                 width=width,
                 height=height,
-                first_frame_path=first_frame_path,
+                first_frame_path=cond_first_frame_path,
                 last_frame_path=last_frame_path,
                 turbo=turbo,
                 turbo_mode=turbo_mode,
@@ -10299,9 +10325,15 @@ class ComfyClient:
         guide_inputs: dict = {}
 
         # BExplainsRefPackToH3 does not accept first_frame_path directly; anchor the
-        # continuation start frame via MiniMaxH3AddGuide at frame_idx=0 so Scene N
-        # actually continues from Scene N-1's last frame even when RefPacks are active.
-        if refpacks and first_frame_path and os.path.isfile(first_frame_path) and has_add_guide:
+        # continuation start frame via MiniMaxH3AddGuide at frame_idx=0 when NOT using
+        # latent_tail_guide (which already anchors the overlap and rejects opening guides).
+        if (
+            refpacks
+            and first_frame_path
+            and os.path.isfile(first_frame_path)
+            and has_add_guide
+            and continuation_mode != "latent_tail_guide"
+        ):
             try:
                 ff_guide_name = self.upload_image(first_frame_path)
                 wf["sc_ff_guide_img"] = {"class_type": "LoadImage", "inputs": {"image": ff_guide_name}}

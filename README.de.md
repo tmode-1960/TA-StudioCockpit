@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v5.16 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v5.17 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -200,6 +200,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v5.17:**
+  * **Bugfix — `MiniMaxH3LatentTailGuide`-Konflikt mit Opening Guide behoben (`modules/video_comfy.py`, `tests/test_h3_scene_continuation.py`):** Entfernt kollidierende `first_frame`-Opening-Guides in `build_h3_scene_continuation_workflow()`, sobald `latent_tail_guide` den Overlap übernimmt (sowohl `MiniMaxH3ImageToVideo.first_frame` im I2V-Modus als auch `MiniMaxH3AddGuide` bei `frame_idx=0` mit RefPacks), während `ref_images.*` im `reference`-Modus erhalten bleiben.
+
 * **v5.16:**
   * **UI — Direkte UI-Zoom-Steuerung (`web/index.html`, `web/style.css`, `web/app.js`):** Ergänzt ein kompaktes `100%`-Zoom-Badge mit Popover-Regler (`70 %–150 %`, `−` / `+`, **Zurücksetzen**, Doppelklick für `100 %`) in der Topbar neben dem Theme-Picker sowie globale Shortcuts `Strg + / − / 0` (`±10 %` / Reset) und `Strg + Mausrad` (`±5 %`). Der Zoom-Wert wird in `localStorage` (`ta_ui_zoom`) gespeichert (inkl. DE/EN-Tooltips und Toast-Feedback).
 
@@ -212,11 +215,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v5.13:**
   * **VideoMaker — Auto-Reconnect für laufende H3-Scene-Chain-Renders (`web/video_module.js`):** Ergänzt `_resumeH3SceneChainJobIfRunning()`, sodass sich die UI nach einem WebView2-Crash, Reload oder Tab-Wechsel automatisch wieder an laufende `h3sc_draft`- / `h3sc_finalize`-Jobs aus `/api/video/jobs/active` hängt (inkl. Statuszeile, Button-Fortschritt, Hervorhebung der aktiven Szenenkarte und Live-Aktualisierung fertiger Takes über `h3sc_rev`).
 
+<details>
+<summary>Ältere Releases (v1.21 – v5.12)</summary>
+
 * **v5.12:**
   * **VideoMaker — RefPack-Vorschaubilder & On-Demand-VAE-Decode (`modules/video_comfy.py`, `modules/video_maker.py`, `web/video_module.js`, `web/style.css`):** Speichert automatisch `.preview.jpg`-Sidecar-Thumbnails (Einzelbild oder seitenverhältnistreues Contact-Sheet) für neue RefPacks in `models/refpacks/`, zieht sie beim **Umbenennen** und **Löschen** automatisch mit, zeigt `44×44 px`-Thumbnails mit **Lightbox**-Vergrößerung (inkl. **Neu erzeugen**-Button und `no-cache`-Header) in der vollständig sichtbaren **Gespeicherte RefPacks**-Liste und ergänzt die nachträgliche Vorschau-Erzeugung (`BExplainsInspectRefPacks` + H3-VAE) einzeln oder gesammelt für bestehende Packs.
-
-<details>
-<summary>Ältere Releases (v1.21 – v5.11)</summary>
 
 * **v5.11:**
   * **VideoMaker — Stabiler `.tav.json`-Dateiname & RefPack umbenennen (`modules/video_comfy.py`, `modules/video_maker.py`, `web/video_module.js`):** Geladene Projekte überschreiben nun ihren bestehenden `.tav.json`-Dateinamen (neue Projekte speichern ohne wechselndes Datumssuffix). Ergänzt `rename_refpack()`, `POST /api/video/refpacks/rename` und einen `✏️`-Umbenennen-Button im RefPacks-Manager, der `.safetensors`-Dateien sicher auf der Festplatte umbenennt, den neuen Namen sofort ohne ComfyUI-Neustart anzeigt und aktive Referenzen in offenen Tabs und Szenen automatisch aktualisiert.

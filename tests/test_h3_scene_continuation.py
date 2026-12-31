@@ -159,6 +159,107 @@ class TestSceneContinuationWorkflow(unittest.TestCase):
         self.assertEqual(wf["9"]["inputs"]["positive"], ["sc_tail_guide", 0])
         self.assertEqual(wf["sc_cont_window"]["inputs"]["previous_av_latent"], ["sc_concat_av", 0])
 
+    def test_tail_guide_drops_first_frame_opening_guide_in_i2v_mode(self):
+        client = _FakeSceneComfy(
+            self.BASE_NODES
+            | {
+                "MiniMaxH3GuidedContinuationWindow",
+                "MiniMaxH3LatentTailGuide",
+            }
+        )
+        with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as tf:
+            tf.write(b"\x89PNG\r\n\x1a\n")
+            ff_path = tf.name
+        try:
+            with patch.object(client, "upload_image", return_value="prev_last.png") as up_mock:
+                wf = client.build_h3_scene_continuation_workflow(
+                    prompt="Continuous tracking shot",
+                    predecessor_latent_filename="tA_H3Scenes/frozen/scene_001.pass1.latent",
+                    scene_index=2,
+                    project_id="frozen",
+                    duration=4.0,
+                    fps=24,
+                    overlap_frames=13,
+                    first_frame_path=ff_path,
+                    image_mode="first_frame",
+                    use_target_duration_latent=False,
+                )
+            self.assertEqual(wf["sc_tail_guide"]["class_type"], "MiniMaxH3LatentTailGuide")
+            self.assertNotIn("first_frame", wf["7"]["inputs"])
+            up_mock.assert_not_called()
+        finally:
+            if os.path.exists(ff_path):
+                os.remove(ff_path)
+
+    def test_tail_guide_skips_refpack_first_frame_add_guide(self):
+        client = _FakeSceneComfy(
+            self.BASE_NODES
+            | {
+                "MiniMaxH3GuidedContinuationWindow",
+                "MiniMaxH3LatentTailGuide",
+                "MiniMaxH3AddGuide",
+                "BExplainsLoadRefPack",
+                "BExplainsAddRefPack",
+                "BExplainsRefPackToH3",
+            }
+        )
+        with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as tf:
+            tf.write(b"\x89PNG\r\n\x1a\n")
+            ff_path = tf.name
+        try:
+            with patch.object(client, "upload_image", return_value="prev_last.png") as up_mock:
+                wf = client.build_h3_scene_continuation_workflow(
+                    prompt="Viking warrior walking",
+                    predecessor_latent_filename="tA_H3Scenes/frozen/scene_001.pass1.latent",
+                    scene_index=2,
+                    project_id="frozen",
+                    duration=4.0,
+                    fps=24,
+                    overlap_frames=13,
+                    first_frame_path=ff_path,
+                    refpacks=[{"filename": "brunhilda_look.safetensors", "role": "character"}],
+                    use_target_duration_latent=False,
+                )
+            self.assertEqual(wf["sc_tail_guide"]["class_type"], "MiniMaxH3LatentTailGuide")
+            self.assertNotIn("sc_add_guide_av", wf)
+            up_mock.assert_not_called()
+        finally:
+            if os.path.exists(ff_path):
+                os.remove(ff_path)
+
+    def test_tail_guide_keeps_reference_mode_images(self):
+        client = _FakeSceneComfy(
+            self.BASE_NODES
+            | {
+                "MiniMaxH3GuidedContinuationWindow",
+                "MiniMaxH3LatentTailGuide",
+                "MiniMaxH3ReferenceToVideo",
+            }
+        )
+        with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as tf:
+            tf.write(b"\x89PNG\r\n\x1a\n")
+            ref_path = tf.name
+        try:
+            with patch.object(client, "upload_image", return_value="ref_002.png"):
+                wf = client.build_h3_scene_continuation_workflow(
+                    prompt="Character continues singing",
+                    predecessor_latent_filename="tA_H3Scenes/frozen/scene_001.pass1.latent",
+                    scene_index=2,
+                    project_id="frozen",
+                    duration=4.0,
+                    fps=24,
+                    overlap_frames=13,
+                    first_frame_path=ref_path,
+                    image_mode="reference",
+                    use_target_duration_latent=False,
+                )
+            self.assertEqual(wf["7"]["class_type"], "MiniMaxH3ReferenceToVideo")
+            self.assertIn("ref_images.ref_image_0", wf["7"]["inputs"])
+            self.assertEqual(wf["sc_tail_guide"]["class_type"], "MiniMaxH3LatentTailGuide")
+        finally:
+            if os.path.exists(ref_path):
+                os.remove(ref_path)
+
     def test_refpacks_anchors_first_frame_and_audio_via_add_guide(self):
         client = _FakeSceneComfy(
             self.BASE_NODES
