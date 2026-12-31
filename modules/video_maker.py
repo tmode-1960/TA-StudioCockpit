@@ -2659,7 +2659,7 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
             _send_json(handler, {"ok": False, "error": "Quellvideo wurde nicht gefunden."}, status=404)
             return True
 
-        if upscale_engine in ("seedvr2", "relayvsr") and not _get_comfy().is_alive():
+        if upscale_engine in ("seedvr2", "relayvsr", "recavsr") and not _get_comfy().is_alive():
             _send_json(handler, {"ok": False, "error": msg_comfy_offline()}, status=400)
             return True
 
@@ -4222,6 +4222,38 @@ def apply_upscale_if_requested(
             return False, "Abgebrochen"
         print(f"[Upscale] RelayVSR Fallback auf FFmpeg Lanczos: {res_vsr}")
 
+    if engine_norm == "recavsr" and _get_comfy().is_alive():
+        tmp_rec = video_path + ".recavsr.mp4"
+        rec_scale = 4 if target_norm == "4k" else 2
+        ok_rec, res_rec = _get_comfy().upscale_video_recavsr(
+            video_path=video_path,
+            dest_path=tmp_rec,
+            scale=rec_scale,
+            fps=float(fps),
+            crf=int(crf),
+            progress_callback=progress_cb,
+            cancel_check=cancel_cb,
+        )
+        if ok_rec and os.path.isfile(tmp_rec) and os.path.getsize(tmp_rec) > 0:
+            short_target, _ = get_upscale_dimensions(target_norm)
+            vinfo = probe_video_info(tmp_rec)
+            cur_short = min(vinfo.get("width", 0), vinfo.get("height", 0))
+            if cur_short > 0 and abs(cur_short - short_target) > 16:
+                tmp_rec_scaled = video_path + ".recavsr_scaled.mp4"
+                ok_sc, _ = upscale_video_ffmpeg(tmp_rec, tmp_rec_scaled, target_res=target_norm)
+                if ok_sc and os.path.isfile(tmp_rec_scaled) and os.path.getsize(tmp_rec_scaled) > 0:
+                    try:
+                        os.remove(tmp_rec)
+                    except Exception:
+                        pass
+                    os.replace(tmp_rec_scaled, video_path)
+                    return True, f"ReCaVSR + Lanczos ({target_norm.upper()})"
+            os.replace(tmp_rec, video_path)
+            return True, f"ReCaVSR ({target_norm.upper()})"
+        if cancel_cb and cancel_cb():
+            return False, "Abgebrochen"
+        print(f"[Upscale] ReCaVSR Fallback auf FFmpeg Lanczos: {res_rec}")
+
     tmp_up = video_path + ".upscale.mp4"
     try:
         ok_ff, err_ff = upscale_video_ffmpeg(video_path, tmp_up, target_res=target_norm)
@@ -5309,7 +5341,7 @@ def _render_storyboard_worker(
 
                 active_job["stage"] = "Füge RefPack-Szenen zusammen..."
                 active_job["progress_pct"] = 92
-                use_ai_upscale = auto_upscale and upscale_engine in ("seedvr2", "relayvsr")
+                use_ai_upscale = auto_upscale and upscale_engine in ("seedvr2", "relayvsr", "recavsr")
                 ok_s, msg = concat_segments(
                     rendered_clips,
                     film_path,
@@ -5356,7 +5388,7 @@ def _render_storyboard_worker(
             if not ok:
                 raise Exception(out_path)
 
-            use_ai_upscale = auto_upscale and upscale_engine in ("seedvr2", "relayvsr")
+            use_ai_upscale = auto_upscale and upscale_engine in ("seedvr2", "relayvsr", "recavsr")
             if (not has_refpacks) and ((auto_upscale and not use_ai_upscale) or (bgm_path and os.path.isfile(bgm_path)) or lut_path):
                 active_job["stage"] = "Post-Processing Film..."
                 final_film = os.path.join(get_output_dir(), f"final_{film_name}")
@@ -5448,7 +5480,7 @@ def _render_storyboard_worker(
             film_name = sanitize_video_title(title, default_prefix="film_animatic")
             film_path = os.path.join(get_output_dir(), film_name)
 
-            use_ai_upscale = auto_upscale and upscale_engine in ("seedvr2", "relayvsr")
+            use_ai_upscale = auto_upscale and upscale_engine in ("seedvr2", "relayvsr", "recavsr")
             ok_stitch, msg = concat_segments(
                 segment_paths=rendered_clips,
                 output_path=film_path,
@@ -6327,7 +6359,7 @@ def _render_obvpm_chain_worker(
                             pass
                     print(f"[OBVPM] Final-Mux fehlgeschlagen (behalte generiertes Audio): {mux_res}")
 
-        use_ai_upscale = auto_upscale and upscale_engine in ("seedvr2", "relayvsr")
+        use_ai_upscale = auto_upscale and upscale_engine in ("seedvr2", "relayvsr", "recavsr")
         if (auto_upscale and not use_ai_upscale) or (bgm_path and os.path.isfile(bgm_path)) or lut_path:
             active_job["stage"] = "Post-Processing OBVPM-Film..."
             post_name = f"final_{film_name}"

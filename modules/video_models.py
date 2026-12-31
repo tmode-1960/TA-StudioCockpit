@@ -707,6 +707,32 @@ KNOWN_VIDEO_MODELS: Dict[str, dict] = {
         "recommended_for": ["8gb", "12gb", "16gb", "24gb"],
     },
 
+    # --- ReCaVSR 1-Step Streaming Video Upscaler (Wan2.2 TI2V-5B) ---
+    "recavsr_int8_bundle": {
+        "name": "transformer_int8_convrot.safetensors",
+        "title": "ReCaVSR Streaming Upscaler (INT8 ConvRot + FlashDecoder + Prompt)",
+        "description": "1-Step Streaming-Video-Upscaler mit KV-Cache (lädt transformer_int8_convrot.safetensors, flashdecoder.safetensors und prompt.safetensors nach models/recavsr/)",
+        "description_en": "1-step streaming video super-resolution with KV cache (downloads transformer_int8_convrot.safetensors, flashdecoder.safetensors, and prompt.safetensors into models/recavsr/)",
+        "directory": "recavsr",
+        "alt_directories": ["recavsr"],
+        "comfy_category": "",
+        "size_gb": 6.50,
+        "url": "https://huggingface.co/PedroMarinhoDev/ReCaVSR-ComfyUI/resolve/main/recavsr/transformer_int8_convrot.safetensors",
+        "companion_files": [
+            {
+                "name": "flashdecoder.safetensors",
+                "url": "https://huggingface.co/kopper/ReCaVSR/resolve/main/flashdecoder.safetensors",
+            },
+            {
+                "name": "prompt.safetensors",
+                "url": "https://huggingface.co/kopper/ReCaVSR/resolve/main/prompt.safetensors",
+            },
+        ],
+        "tier": "recavsr",
+        "optional": False,
+        "recommended_for": ["8gb", "12gb", "16gb", "24gb"],
+    },
+
     # --- MiniMax H3 D-Premium Upscaler & Refiner (2K Two-Pass) ---
     "minimax_h3_open_regenerate_2k_refiner_rank_16_bf16.safetensors": {
         "name": "minimax_h3_open_regenerate_2k_refiner_rank_16_bf16.safetensors",

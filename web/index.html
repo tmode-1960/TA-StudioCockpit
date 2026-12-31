@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>thomo.ART StudioCockpit v5.24 (FLEXMOD Edition)</title>
+  <title>thomo.ART StudioCockpit v5.25 (FLEXMOD Edition)</title>
   <link rel="icon" type="image/png" href="/logo.png?v=1.45">
   <link rel="icon" href="/favicon.ico?v=1.45">
   <script>
@@ -1626,6 +1626,7 @@
         <select id="vm_selUpscaleEngine">
           <option value="ffmpeg" selected data-video-i18n="upscaleFfmpeg">⚡ FFmpeg Lanczos (Schnell)</option>
           <option value="relayvsr" data-video-i18n="upscaleRelayvsr">✨ RelayVSR AI 2x (KI-HD)</option>
+          <option value="recavsr">⚡ ReCaVSR AI (1-Step Streaming)</option>
           <option value="seedvr2" data-video-i18n="upscaleSeedvr2">💎 SeedVR2 AI (Diffusion 2K/4K)</option>
         </select>
       </div>
@@ -3075,6 +3076,7 @@
             <select id="vm_selPostUpscaleEngine">
               <option value="seedvr2" selected data-video-i18n="upscaleSeedvr2">💎 SeedVR2 AI (Diffusion 2K/4K)</option>
               <option value="relayvsr" data-video-i18n="upscaleRelayvsr">✨ RelayVSR AI 2x (KI-HD)</option>
+          <option value="recavsr">⚡ ReCaVSR AI (1-Step Streaming)</option>
               <option value="ffmpeg" data-video-i18n="upscaleFfmpeg">⚡ FFmpeg Lanczos (Schnell)</option>
             </select>
           </div>
@@ -3171,6 +3173,7 @@
             <option value="minimax_h3" data-video-i18n="tierMinimaxH3">MiniMax H3 Video (FL2VA / FastH3)</option>
             <option value="morph_lora" data-video-i18n="tierMorphLora">🌀 Morph & Transform LoRA (AnimateDiff Style)</option>
             <option value="relayvsr" data-video-i18n="tierRelayVsr">✨ RelayVSR AI 2x Upscaler (480p → 1080p)</option>
+            <option value="recavsr">⚡ ReCaVSR AI Streaming Upscaler (INT8)</option>
             <option value="h3_d_premium" data-video-i18n="tierH3DPremium">💎 H3 D-Premium Upscaler &amp; Refiner (2K Two-Pass)</option>
             <option value="minimax_h3_image" data-video-i18n="tierMinimaxH3Image">MiniMax H3 Image (Startbild / Multi-Ref)</option>
             <option value="wan_2.2" data-video-i18n="tierWan22">Wan 2.2 (TI2V 5B / 14B MoE / LightX2V)</option>
@@ -5331,7 +5334,7 @@
   <!-- Toast Notification Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="/app.js?v=5.24"></script>
+  <script src="/app.js?v=5.25"></script>
   <script src="/gif_module.js?v=0.79"></script>
   <script src="/gallery_module.js?v=6"></script>
   <script src="/video_module.js?v=5.01"></script>

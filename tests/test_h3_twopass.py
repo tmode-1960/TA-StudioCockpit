@@ -661,6 +661,26 @@ class TestH3SceneChainFinalizeRebuild(unittest.TestCase):
         self.assertEqual(captured["blocks_to_swap"], 8)
         self.assertEqual(captured["batch_size"], 9)
 
+    def test_build_recavsr_workflow_wiring(self):
+        client = _FakeTwoPassComfy({"VHS_LoadVideo", "VHS_VideoCombine", "ReCaVSRModelLoader", "ReCaVSRUpscale"})
+        wf = client.build_recavsr_workflow(
+            uploaded_video="clip.mp4",
+            model_name="transformer_int8_convrot.safetensors",
+            scale=2,
+            fps=24.0,
+            crf=16,
+        )
+        self.assertEqual(wf["2"]["class_type"], "ReCaVSRModelLoader")
+        self.assertEqual(wf["2"]["inputs"]["model"], "transformer_int8_convrot.safetensors")
+        self.assertTrue(wf["2"]["inputs"]["offload"])
+        self.assertEqual(wf["3"]["class_type"], "ReCaVSRUpscale")
+        self.assertEqual(wf["3"]["inputs"]["scale"], 2)
+        self.assertEqual(wf["3"]["inputs"]["decoder"], "flashdecoder")
+        self.assertEqual(wf["3"]["inputs"]["video"], ["1", 0])
+        self.assertEqual(wf["3"]["inputs"]["recavsr_model"], ["2", 0])
+        self.assertEqual(wf["4"]["inputs"]["images"], ["3", 0])
+        self.assertEqual(wf["4"]["inputs"]["audio"], ["1", 2])
+
 
 if __name__ == "__main__":
     unittest.main()

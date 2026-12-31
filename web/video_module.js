@@ -7213,6 +7213,8 @@ function initEventListeners() {
     selUpscaleEngine.addEventListener("change", () => {
       if (selUpscaleEngine.value === "relayvsr") {
         checkModels(true, "relayvsr");
+      } else if (selUpscaleEngine.value === "recavsr") {
+        checkModels(true, "recavsr");
       }
     });
   }

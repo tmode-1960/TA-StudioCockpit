@@ -2,6 +2,15 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v5.25] – 2026-12-31
+### VideoMaker — Integrate Optional `ReCaVSR` 1-Step Streaming Upscaler
+- **Nodes & Models Hub (`server.py`, `modules/video_comfy.py`, `modules/video_models.py`):**
+  - Added optional `ComfyUI-ReCaVSR` (`PedroMarinhoDev/ComfyUI-ReCaVSR`, nodes `ReCaVSRModelLoader`, `ReCaVSRUpscale`) to `OPTIONAL_NODE_PACKS` and VideoMaker optional node packs.
+  - Added `recavsr` model tier (`recavsr_int8_bundle`: `transformer_int8_convrot.safetensors` + companion files `flashdecoder.safetensors` & `prompt.safetensors` in `models/recavsr/`, ~6.5 GB total).
+- **Upscale Engine Option (`modules/video_comfy.py`, `modules/video_maker.py`, `web/index.html`, `web/video_module.js`):**
+  - Added `resolve_recavsr_models()`, `build_recavsr_workflow()`, and `upscale_video_recavsr()`, wired **`⚡ ReCaVSR AI (1-Step Streaming)`** into Auto-Upscale, Player-Tab Post-Upscaler, and Models Manager tier dropdown.
+  - Added unit test `test_build_recavsr_workflow_wiring` in `tests/test_h3_twopass.py`.
+
 ## [v5.24] – 2026-12-31
 ### Bugfix — `SeedVR2 (from Latent)` Honors Selected `1080p` / `2K` Dropdown
 - **Stop Per-Scene `8+4` Profile from Overriding SeedVR2 Target (`modules/video_maker.py`, `tests/test_h3_twopass.py`):**

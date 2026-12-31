@@ -1369,6 +1369,16 @@ class ComfyClient:
                 "required": False,
             },
             {
+                "id": "recavsr",
+                "folder": "ComfyUI-ReCaVSR",
+                "folder_aliases": ["ComfyUI-ReCaVSR", "comfyui-recavsr"],
+                "title": "ReCaVSR (1-Step Streaming Video Upscaler • Optional)",
+                "repo_url": "https://github.com/PedroMarinhoDev/ComfyUI-ReCaVSR.git",
+                "description": "Optional: 1-step streaming video super-resolution with KV cache & FlashDecoder (models in models/recavsr/)" if is_en else "Optional: 1-Step-Streaming-Video-Upscaler mit KV-Cache & FlashDecoder (Modelle in models/recavsr/)",
+                "check_node": "ReCaVSRUpscale",
+                "required": False,
+            },
+            {
                 "id": "minimax_h3_temporal_latent_upscaler",
                 "folder": "Minimax-H3-Temporal-Latent-Upscaler",
                 "folder_aliases": ["Minimax-H3-Temporal-Latent-Upscaler", "minimax-h3-temporal-latent-upscaler"],
@@ -6448,6 +6458,150 @@ class ComfyClient:
             return True, dest_path
         except Exception as ex:
             return False, f"Download des RelayVSR Videos fehlgeschlagen: {ex}"
+
+    def resolve_recavsr_models(self) -> dict:
+        """Resolves installed ReCaVSR transformer filename from ComfyUI object_info."""
+        model = "transformer_int8_convrot.safetensors"
+        try:
+            info = self._request("/api/object_info/ReCaVSRModelLoader", timeout=4)
+            node_info = info.get("ReCaVSRModelLoader", {}) if isinstance(info, dict) else {}
+            choices = self._extract_combo_choices(node_info, "model")
+            valid = [c for c in choices if isinstance(c, str) and c and not c.startswith("(")]
+            if valid:
+                int8 = [c for c in valid if "int8" in c.lower()]
+                model = int8[0] if int8 else valid[0]
+        except Exception:
+            pass
+        return {"model": model}
+
+    def build_recavsr_workflow(
+        self,
+        uploaded_video: str,
+        model_name: str = "transformer_int8_convrot.safetensors",
+        scale: int = 2,
+        fps: float = 24.0,
+        crf: int = 16,
+        color_fix: str = "none",
+        decoder: str = "flashdecoder",
+        kernels: bool = True,
+        seed: int = 42,
+    ) -> dict:
+        """Builds a ComfyUI API workflow for ReCaVSR 1-step streaming video super-resolution."""
+        eff_scale = 4 if int(scale) >= 4 else 2
+        return {
+            "1": {
+                "class_type": "VHS_LoadVideo",
+                "inputs": {
+                    "video": uploaded_video,
+                    "force_rate": 0,
+                    "custom_width": 0,
+                    "custom_height": 0,
+                    "frame_load_cap": 0,
+                    "skip_first_frames": 0,
+                    "select_every_nth": 1,
+                },
+            },
+            "2": {
+                "class_type": "ReCaVSRModelLoader",
+                "inputs": {
+                    "model": model_name,
+                    "dtype": "bf16",
+                    "offload": True,
+                },
+            },
+            "3": {
+                "class_type": "ReCaVSRUpscale",
+                "inputs": {
+                    "recavsr_model": ["2", 0],
+                    "video": ["1", 0],
+                    "scale": eff_scale,
+                    "color_fix": color_fix,
+                    "decoder": decoder,
+                    "kernels": bool(kernels),
+                    "seed": int(seed),
+                },
+            },
+            "4": {
+                "class_type": "VHS_VideoCombine",
+                "inputs": {
+                    "images": ["3", 0],
+                    "audio": ["1", 2],
+                    "frame_rate": float(fps),
+                    "loop_count": 0,
+                    "filename_prefix": "tA_VideoMaker/ReCaVSR",
+                    "format": "video/h264-mp4",
+                    "pix_fmt": "yuv420p",
+                    "crf": max(0, min(51, int(crf))),
+                    "save_metadata": True,
+                    "trim_to_audio": False,
+                    "pingpong": False,
+                    "save_output": True,
+                },
+            },
+        }
+
+    def upscale_video_recavsr(
+        self,
+        video_path: str,
+        dest_path: str,
+        scale: int = 2,
+        fps: float = 24.0,
+        crf: int = 16,
+        progress_callback: Optional[Callable[[int, str], None]] = None,
+        cancel_check: Optional[Callable[[], bool]] = None,
+    ) -> Tuple[bool, str]:
+        """Upscales an existing MP4 video using ComfyUI-ReCaVSR 1-step streaming super-resolution."""
+        if not self.is_alive(timeout=6.0, retries=3, retry_delay=1.5):
+            return False, "ComfyUI ist nicht erreichbar."
+        if not self.check_node_exists("ReCaVSRModelLoader") or not self.check_node_exists("ReCaVSRUpscale"):
+            return False, "ReCaVSR Nodes (ReCaVSRModelLoader / ReCaVSRUpscale) fehlen in ComfyUI (ComfyUI-ReCaVSR)."
+        if not self.check_node_exists("VHS_LoadVideo") or not self.check_node_exists("VHS_VideoCombine"):
+            return False, "VideoHelperSuite (VHS_LoadVideo / VHS_VideoCombine) fehlt in ComfyUI."
+
+        models = self.resolve_recavsr_models()
+        if progress_callback:
+            progress_callback(10, "ReCaVSR Streaming-Upscaling wird vorbereitet...")
+
+        try:
+            uploaded_vid = self.upload_image(video_path)
+        except Exception as ex:
+            return False, f"Video-Upload für ReCaVSR fehlgeschlagen: {ex}"
+
+        wf = self.build_recavsr_workflow(
+            uploaded_video=uploaded_vid,
+            model_name=models["model"],
+            scale=scale,
+            fps=fps,
+            crf=crf,
+        )
+        try:
+            prompt_id = self.queue_prompt(wf)
+            outputs = self.wait_for_completion(
+                prompt_id=prompt_id,
+                timeout=1800,
+                progress_callback=progress_callback,
+                cancel_check=cancel_check,
+            )
+        except Exception as ex:
+            return False, f"ReCaVSR Upscaling fehlgeschlagen: {ex}"
+
+        vid_outputs = [
+            o for o in (outputs or [])
+            if str(o.get("filename", "")).lower().endswith((".mp4", ".webm", ".mov", ".mkv"))
+        ]
+        if not vid_outputs:
+            return False, "ReCaVSR hat keine Ausgabedatei erzeugt."
+        try:
+            target = vid_outputs[0]
+            self.download_file(
+                filename=target.get("filename"),
+                subfolder=target.get("subfolder", ""),
+                folder_type=target.get("type", "output"),
+                dest_path=dest_path,
+            )
+            return True, dest_path
+        except Exception as ex:
+            return False, f"Download des ReCaVSR Videos fehlgeschlagen: {ex}"
 
     @staticmethod
     def _extract_combo_choices(node_info: dict, input_name: str) -> List[str]:
