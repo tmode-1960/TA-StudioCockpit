@@ -10045,17 +10045,54 @@ async function renderMorphClip() {
   function updateH3ScUpscaleLabels(resOverride = "") {
     const sel = vmGetEl("h3ScUpscaleScale");
     if (!sel) return;
+    const eng = String(vmGetEl("h3ScUpscalerEngine")?.value || "auto").toLowerCase();
     const resMap = _H3SC_RES_MAP || { "480p": [832, 480], "544p": [960, 544], "720p": [1280, 704] };
     const resKey = String(resOverride || vmGetEl("h3ScDraftRes")?.value || "480p").toLowerCase();
     const [w, h] = resMap[resKey] || [832, 480];
     const en = _h3ScIsEn();
-    const curVal = sel.value || "1.5";
-    const opts = [
-      { v: "1.0", lbl: en ? `1.0× (Refine — ${w}×${h})` : `1.0× (Refine — ${w}×${h})` },
-      { v: "1.5", lbl: `1.5× (HD — ${_h3ScAlign32(w * 1.5)}×${_h3ScAlign32(h * 1.5)})` },
-      { v: "2.0", lbl: `2.0× (HD+ — ${_h3ScAlign32(w * 2.0)}×${_h3ScAlign32(h * 2.0)})` },
-    ];
+    let curVal = sel.value || "1.5";
+    let opts;
+    if (eng === "causal") {
+      curVal = "2.0";
+      opts = [
+        { v: "2.0", lbl: en ? `2.0× (fixed 2× — ${_h3ScAlign32(w * 2.0)}×${_h3ScAlign32(h * 2.0)})` : `2.0× (immer 2× — ${_h3ScAlign32(w * 2.0)}×${_h3ScAlign32(h * 2.0)})` },
+      ];
+      sel.title = en ? "H3 Causal always upscales by a fixed 2× factor." : "H3 Causal skaliert immer fest 2×.";
+    } else if (eng === "seedvr2") {
+      if (curVal !== "1.5" && curVal !== "2.0") curVal = "1.5";
+      opts = [
+        { v: "1.5", lbl: "1080p (SeedVR2)" },
+        { v: "2.0", lbl: "2K (SeedVR2)" },
+      ];
+      sel.title = en ? "Direct SeedVR2 pixel upscale from lossless Pass-1 latent." : "Direktes SeedVR2-Pixel-Upscaling aus dem verlustfreien Pass-1-Latent.";
+    } else {
+      opts = [
+        { v: "1.0", lbl: en ? `1.0× (Refine — ${w}×${h})` : `1.0× (Refine — ${w}×${h})` },
+        { v: "1.5", lbl: `1.5× (HD — ${_h3ScAlign32(w * 1.5)}×${_h3ScAlign32(h * 1.5)})` },
+        { v: "2.0", lbl: `2.0× (HD+ — ${_h3ScAlign32(w * 2.0)}×${_h3ScAlign32(h * 2.0)})` },
+      ];
+      sel.title = "";
+    }
     sel.innerHTML = opts.map((o) => `<option value="${o.v}"${o.v === curVal ? " selected" : ""}>${o.lbl}</option>`).join("");
+    sel.value = curVal;
+  }
+
+  function syncH3tpUpscaleScaleForEngine() {
+    const eng = String(vmGetEl("h3tpUpscalerEngine")?.value || "auto").toLowerCase();
+    const sel = vmGetEl("h3tpScale");
+    if (!sel) return;
+    const isCausal = eng === "causal";
+    Array.from(sel.options).forEach((opt) => {
+      const hide = isCausal && opt.value !== "2.0";
+      opt.hidden = hide;
+      opt.disabled = hide;
+    });
+    if (isCausal) {
+      sel.value = "2.0";
+      sel.title = _h3ScIsEn() ? "H3 Causal always upscales by a fixed 2× factor." : "H3 Causal skaliert immer fest 2×.";
+    } else {
+      sel.title = "";
+    }
   }
 
   function applyH3ScAndCompactI18n() {
@@ -10136,8 +10173,19 @@ async function renderMorphClip() {
       feSel.options[0].textContent = en ? "Original (Pass 2 res)" : "Original (Pass-2-Auflösung)";
       feSel.options[1].textContent = "1080p (1920×1080) FFmpeg";
     }
+    const engSel = vmGetEl("h3ScUpscalerEngine");
+    if (engSel && !engSel.dataset.bound) {
+      engSel.dataset.bound = "1";
+      engSel.addEventListener("change", () => updateH3ScUpscaleLabels());
+    }
+    const tpEngSel = vmGetEl("h3tpUpscalerEngine");
+    if (tpEngSel && !tpEngSel.dataset.bound) {
+      tpEngSel.dataset.bound = "1";
+      tpEngSel.addEventListener("change", () => syncH3tpUpscaleScaleForEngine());
+    }
     if (typeof _updateH3ScFinalizeScopeLabels === "function") _updateH3ScFinalizeScopeLabels();
     updateH3ScUpscaleLabels();
+    syncH3tpUpscaleScaleForEngine();
 
     setTxt("btnScBulkAll", en ? "All" : "Alle");
     setTxt("btnScBulkNone", en ? "None" : "Keine");

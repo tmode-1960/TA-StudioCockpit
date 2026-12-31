@@ -9163,6 +9163,15 @@ class ComfyClient:
                 }
                 latent_in = ["tp_latent_up", 0]
             elif chosen_engine == "causal":
+                # H3CausalUpsampler always upscales video latents by a fixed 2x factor
+                eff_w = max(64, ((int(width) * 2) // 32) * 32)
+                eff_h = max(64, ((int(height) * 2) // 32) * 32)
+                for cond_node in ("7", "tp_ff_guide", "tp_lf_guide"):
+                    if cond_node in wf and isinstance(wf[cond_node].get("inputs"), dict):
+                        if "width" in wf[cond_node]["inputs"]:
+                            wf[cond_node]["inputs"]["width"] = eff_w
+                        if "height" in wf[cond_node]["inputs"]:
+                            wf[cond_node]["inputs"]["height"] = eff_h
                 causal_model = "H3-Causal-Upsampler/model.safetensors"
                 try:
                     info = self._request("/api/object_info/H3CausalUpsampler", timeout=3)
@@ -9969,6 +9978,227 @@ class ComfyClient:
                 return False, "Redecode-Video konnte nicht gespeichert werden."
         except Exception as ex:
             return False, f"Fehler beim Speichern des Redecode-Videos: {ex}"
+        return True, dest_path
+
+    def build_h3_latent_seedvr2_workflow(
+        self,
+        latent_filename: str,
+        target_res: str = "1080p",
+        fps: float = 24.0,
+        blocks_to_swap: int = 0,
+        batch_size: int = 17,
+        crf: int = 14,
+        plato_key: str = "",
+        decode_audio: bool = True,
+        audio_latent_filename: str = "",
+        draft_id: str = "",
+    ) -> dict:
+        """Direct lossless path: LoadLatent -> H3 VAEDecode -> SeedVR2VideoUpscaler -> MP4 (no H3 refiner sampling)."""
+        safe_id = re.sub(r"[^A-Za-z0-9_-]", "_", draft_id or uuid.uuid4().hex[:10])
+        h3_resolved = self.resolve_minimax_models(plato_key=plato_key)
+        svr_resolved = self.resolve_seedvr2_models()
+        chosen_dit = svr_resolved.get("dit")
+        chosen_vae = svr_resolved.get("vae")
+        if not chosen_dit or not chosen_vae:
+            raise RuntimeError("SeedVR2 DiT- oder VAE-Modell fehlt in ComfyUI (models/SEEDVR2).")
+
+        from modules.video_stitcher import get_upscale_dimensions
+        short_edge, long_edge = get_upscale_dimensions(target_res)
+        safe_batch = max(1, int(batch_size))
+        temporal_overlap = 2 if safe_batch <= 5 else 4
+        eff_decode_tiled = safe_batch >= 9
+
+        wf: dict = {
+            "tp_load_latent": {
+                "class_type": "LoadLatent",
+                "inputs": {"latent": latent_filename},
+            },
+            "h3_vae_loader": {
+                "class_type": "VAELoader",
+                "inputs": {"vae_name": h3_resolved["vae"]},
+            },
+            "h3_vae_decode": {
+                "class_type": "VAEDecode",
+                "inputs": {
+                    "samples": ["tp_load_latent", 0],
+                    "vae": ["h3_vae_loader", 0],
+                },
+            },
+            "svr_dit": {
+                "class_type": "SeedVR2LoadDiTModel",
+                "inputs": {
+                    "model": chosen_dit,
+                    "device": "cuda:0",
+                    "blocks_to_swap": int(blocks_to_swap),
+                    "swap_io_components": False,
+                    "offload_device": "cpu",
+                    "cache_model": False,
+                    "attention_mode": svr_resolved.get("attention_mode", "sdpa"),
+                },
+            },
+            "svr_vae": {
+                "class_type": "SeedVR2LoadVAEModel",
+                "inputs": {
+                    "model": chosen_vae,
+                    "device": "cuda:0",
+                    "encode_tiled": True,
+                    "encode_tile_size": 1024,
+                    "encode_tile_overlap": 128,
+                    "decode_tiled": eff_decode_tiled,
+                    "decode_tile_size": 1024,
+                    "decode_tile_overlap": 128,
+                    "tile_debug": "false",
+                    "offload_device": "cpu",
+                    "cache_model": False,
+                },
+            },
+            "svr_up": {
+                "class_type": "SeedVR2VideoUpscaler",
+                "inputs": {
+                    "image": ["h3_vae_decode", 0],
+                    "dit": ["svr_dit", 0],
+                    "vae": ["svr_vae", 0],
+                    "seed": 42,
+                    "resolution": int(short_edge),
+                    "max_resolution": int(long_edge),
+                    "batch_size": safe_batch,
+                    "uniform_batch_size": False,
+                    "color_correction": "lab",
+                    "temporal_overlap": temporal_overlap,
+                    "prepend_frames": 0,
+                    "input_noise_scale": 0.0,
+                    "latent_noise_scale": 0.0,
+                    "offload_device": "cpu",
+                    "enable_debug": False,
+                },
+            },
+        }
+        audio_ref: Optional[list] = None
+        if decode_audio and audio_latent_filename and h3_resolved.get("audio_vae") and self.check_node_exists("VAEDecodeAudio"):
+            wf["tp_load_audio_latent"] = {
+                "class_type": "LoadLatent",
+                "inputs": {"latent": audio_latent_filename},
+            }
+            wf["h3_audio_vae"] = {
+                "class_type": "VAELoader",
+                "inputs": {"vae_name": h3_resolved["audio_vae"]},
+            }
+            wf["h3_audio_decode"] = {
+                "class_type": "VAEDecodeAudio",
+                "inputs": {
+                    "samples": ["tp_load_audio_latent", 0],
+                    "vae": ["h3_audio_vae", 0],
+                },
+            }
+            audio_ref = ["h3_audio_decode", 0]
+
+        wf["svr_save"] = {
+            "class_type": "VHS_VideoCombine",
+            "inputs": {
+                "images": ["svr_up", 0],
+                "frame_rate": float(fps),
+                "loop_count": 0,
+                "filename_prefix": f"tA_H3TwoPass/{safe_id}_seedvr2_{target_res}_{uuid.uuid4().hex[:6]}",
+                "format": "video/h264-mp4",
+                "pix_fmt": "yuv420p",
+                "crf": max(0, min(51, int(crf))),
+                "save_metadata": True,
+                "trim_to_audio": False,
+                "pingpong": False,
+                "save_output": True,
+            },
+        }
+        if audio_ref:
+            wf["svr_save"]["inputs"]["audio"] = audio_ref
+        return wf
+
+    def render_h3_latent_seedvr2_upscale(
+        self,
+        draft_id: str,
+        latent_path: str,
+        dest_path: str,
+        target_res: str = "1080p",
+        fps: float = 24.0,
+        blocks_to_swap: int = 0,
+        batch_size: int = 17,
+        crf: int = 14,
+        plato_key: str = "",
+        decode_audio: bool = True,
+        audio_latent_path: str = "",
+        configured_comfy_dir: str = "",
+        progress_callback: Optional[Callable[[int, str], None]] = None,
+        cancel_check: Optional[Callable[[], bool]] = None,
+    ) -> Tuple[bool, str]:
+        """Executes direct Pass-1 Latent -> H3 VAEDecode -> SeedVR2 upscale without H3 refiner sampling."""
+        if not self.is_alive(timeout=6.0, retries=3, retry_delay=1.5):
+            return False, "ComfyUI ist nicht erreichbar."
+        for req_node in ("LoadLatent", "VAELoader", "VAEDecode", "SeedVR2LoadDiTModel", "SeedVR2LoadVAEModel", "SeedVR2VideoUpscaler", "VHS_VideoCombine"):
+            if not self.check_node_exists(req_node):
+                return False, f"Node '{req_node}' fehlt in ComfyUI."
+
+        if progress_callback:
+            progress_callback(5, f"Übertrage Pass-1-Latent für SeedVR2 ({target_res.upper()})...")
+        ok_stage, staged_name = self.stage_latent_to_comfy(
+            latent_path, f"tA_h3svr_{draft_id}.latent", configured_comfy_dir=configured_comfy_dir
+        )
+        if not ok_stage:
+            return False, staged_name
+
+        staged_audio_name = ""
+        aud_candidates = [audio_latent_path] if audio_latent_path else []
+        if latent_path.lower().endswith(".pass1.latent"):
+            aud_candidates.append(latent_path[: -len(".pass1.latent")] + ".pass1.audio.latent")
+        for cand in aud_candidates:
+            if cand and os.path.isfile(cand):
+                ok_a, a_name = self.stage_latent_to_comfy(
+                    cand, f"tA_h3svr_{draft_id}_audio.latent", configured_comfy_dir=configured_comfy_dir
+                )
+                if ok_a:
+                    staged_audio_name = a_name
+                break
+
+        try:
+            wf = self.build_h3_latent_seedvr2_workflow(
+                latent_filename=staged_name,
+                target_res=target_res,
+                fps=fps,
+                blocks_to_swap=blocks_to_swap,
+                batch_size=batch_size,
+                crf=crf,
+                plato_key=plato_key,
+                decode_audio=decode_audio,
+                audio_latent_filename=staged_audio_name,
+                draft_id=draft_id,
+            )
+        except Exception as ex:
+            return False, f"Fehler beim Erstellen des SeedVR2-Latent-Workflows: {ex}"
+
+        if progress_callback:
+            progress_callback(10, f"Starte SeedVR2 aus Latent ({target_res.upper()}, Batch {batch_size})...")
+        try:
+            prompt_id = self.queue_prompt(wf)
+            outputs = self.wait_for_completion(
+                prompt_id=prompt_id,
+                timeout=3600,
+                progress_callback=progress_callback,
+                cancel_check=cancel_check,
+            )
+        except Exception as ex:
+            return False, f"ComfyUI SeedVR2 (aus Latent) fehlgeschlagen: {ex}"
+
+        vid_outputs = [
+            o for o in (outputs or [])
+            if str(o.get("filename", "")).lower().endswith((".mp4", ".webm", ".mov", ".mkv"))
+        ]
+        if not vid_outputs:
+            return False, "SeedVR2 (aus Latent) beendet, aber kein Video erzeugt."
+        if progress_callback:
+            progress_callback(95, "Speichere fertiges SeedVR2-Video...")
+        try:
+            if not self._download_comfy_artifact(vid_outputs[0], dest_path):
+                return False, "SeedVR2-Video konnte nicht gespeichert werden."
+        except Exception as ex:
+            return False, f"Fehler beim Speichern des SeedVR2-Videos: {ex}"
         return True, dest_path
 
     # =========================================================================

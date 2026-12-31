@@ -249,12 +249,16 @@ class TestH3TwoPassWorkflows(unittest.TestCase):
             latent_filename="s1.latent",
             prompt="test",
             duration=4.0,
+            width=1280,
+            height=704,
             upscale_scale=1.5,
             latent_upscaler_engine="causal",
         )
         self.assertEqual(wf_causal["tp_latent_up"]["class_type"], "H3CausalUpsampler")
         self.assertEqual(wf_causal["tp_latent_up"]["inputs"]["chunk_size"], "5")
         self.assertEqual(wf_causal["tp_latent_up"]["inputs"]["samples"], ["tp_load_latent", 0])
+        self.assertEqual(wf_causal["7"]["inputs"]["width"], 2560)
+        self.assertEqual(wf_causal["7"]["inputs"]["height"], 1408)
 
         wf_3d = client.build_h3_twopass_finalize_workflow(
             latent_filename="s1.latent",
@@ -275,6 +279,39 @@ class TestH3TwoPassWorkflows(unittest.TestCase):
             latent_upscaler_engine="causal",
         )
         self.assertEqual(wf_fallback["tp_latent_up"]["class_type"], "MiniMaxH3LatentUpscaleWithModel")
+
+    def test_build_h3_latent_seedvr2_workflow_skips_sampling(self):
+        from unittest.mock import patch
+
+        client = _FakeTwoPassComfy(self.BASE_NODES | {"VAEDecodeAudio"})
+        with patch.object(
+            client,
+            "resolve_seedvr2_models",
+            return_value={
+                "dit": "seedvr2_ema_7b_fp16.safetensors",
+                "vae": "ema_vae_fp16.safetensors",
+                "attention_mode": "sdpa",
+            },
+        ):
+            wf = client.build_h3_latent_seedvr2_workflow(
+                latent_filename="s1.pass1.latent",
+                audio_latent_filename="s1.pass1.audio.latent",
+                target_res="1080p",
+                fps=24.0,
+                blocks_to_swap=0,
+                batch_size=17,
+                crf=14,
+                draft_id="proj_s001",
+            )
+        classes = {n["class_type"] for n in wf.values()}
+        self.assertNotIn("KSampler", classes)
+        self.assertEqual(wf["h3_vae_decode"]["inputs"]["samples"], ["tp_load_latent", 0])
+        self.assertEqual(wf["svr_up"]["inputs"]["image"], ["h3_vae_decode", 0])
+        self.assertEqual(wf["svr_up"]["inputs"]["batch_size"], 17)
+        self.assertTrue(wf["svr_vae"]["inputs"]["decode_tiled"])
+        self.assertEqual(wf["svr_save"]["inputs"]["images"], ["svr_up", 0])
+        self.assertEqual(wf["svr_save"]["inputs"]["crf"], 14)
+        self.assertEqual(wf["svr_save"]["inputs"]["audio"], ["h3_audio_decode", 0])
 
     def test_render_finalize_resolves_sibling_pass1_audio_latent(self):
         from unittest.mock import patch

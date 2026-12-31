@@ -2,6 +2,14 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v5.22] – 2026-12-31
+### VideoMaker — Direct `SeedVR2 (from Latent)` Finalize & `H3 Causal` 2× Guard
+- **Direct Lossless SeedVR2 Path (`modules/video_comfy.py`, `modules/video_maker.py`, `web/index.html`, `web/video_module.js`):**
+  - Added `build_h3_latent_seedvr2_workflow()` and `render_h3_latent_seedvr2_upscale()` (`LoadLatent -> H3 VAEDecode -> SeedVR2VideoUpscaler -> VHS_VideoCombine`), bypassing both the heavy `4×4` H3 refiner sampling and intermediate `CRF 24` draft compression.
+  - Added **`SeedVR2 (aus Latent)`** option to the **H3 Scene Manager** `Upscaler` dropdown (`1080p` / `2K`), reusing VRAM-aware `_auto_seedvr2_params_for_vram()`.
+- **Fixed `2×` Lock for `H3 Causal` (`modules/video_comfy.py`, `web/video_module.js`, `tests/test_h3_twopass.py`):**
+  - Hid/locked non-`2.0×` scale options whenever `H3 Causal` is selected in both **H3 Scene Manager** and **H3 Two-Pass**, and enforced `2×` `eff_w`/`eff_h` in `build_h3_twopass_finalize_workflow()` to match `H3CausalUpsampler`'s fixed `2×` output.
+
 ## [v5.21] – 2026-12-31
 ### VideoMaker — Pass-2 Latent Upscaler Selector (A/B Testing)
 - **Explicit Upscaler Engine Dropdown (`modules/video_comfy.py`, `modules/video_maker.py`, `web/index.html`, `web/video_module.js`):**

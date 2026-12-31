@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>thomo.ART StudioCockpit v5.21 (FLEXMOD Edition)</title>
+  <title>thomo.ART StudioCockpit v5.22 (FLEXMOD Edition)</title>
   <link rel="icon" type="image/png" href="/logo.png?v=1.45">
   <link rel="icon" href="/favicon.ico?v=1.45">
   <script>
@@ -1975,10 +1975,11 @@
             </label>
             <label style="display:flex; align-items:center; gap:4px; font-size:11px; color:var(--mute); white-space:nowrap;">
               <span id="vm_h3ScUpscalerEngineLabel">Upscaler:</span>
-              <select id="vm_h3ScUpscalerEngine" style="padding:3px 6px; font-size:11px; border-radius:5px; background:var(--bg); border:1px solid var(--line); color:var(--text);" title="Latent-Upscaler für Pass 2 (A/B-Test)">
-                <option value="auto" selected>Auto</option>
+              <select id="vm_h3ScUpscalerEngine" style="padding:3px 6px; font-size:11px; border-radius:5px; background:var(--bg); border:1px solid var(--line); color:var(--text);" title="Upscaler für Pass 2 / Finalize">
+                <option value="seedvr2">SeedVR2 (aus Latent)</option>
+                <option value="auto" selected>Auto (H3 Latent)</option>
                 <option value="native">Native (H3)</option>
-                <option value="causal">H3 Causal</option>
+                <option value="causal">H3 Causal (immer 2×)</option>
                 <option value="3d">3D Latent</option>
               </select>
             </label>
@@ -5330,7 +5331,7 @@
   <!-- Toast Notification Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="/app.js?v=5.21"></script>
+  <script src="/app.js?v=5.22"></script>
   <script src="/gif_module.js?v=0.79"></script>
   <script src="/gallery_module.js?v=6"></script>
   <script src="/video_module.js?v=5.01"></script>
