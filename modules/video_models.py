@@ -708,7 +708,7 @@ KNOWN_VIDEO_MODELS: Dict[str, dict] = {
     },
 
     # --- ReCaVSR 1-Step Streaming Video Upscaler (Wan2.2 TI2V-5B) ---
-    "recavsr_int8_bundle": {
+    "transformer_int8_convrot.safetensors": {
         "name": "transformer_int8_convrot.safetensors",
         "title": "ReCaVSR Streaming Upscaler (INT8 ConvRot + FlashDecoder + Prompt)",
         "description": "1-Step Streaming-Video-Upscaler mit KV-Cache (lädt transformer_int8_convrot.safetensors, flashdecoder.safetensors und prompt.safetensors nach models/recavsr/)",

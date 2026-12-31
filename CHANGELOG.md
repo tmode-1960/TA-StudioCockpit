@@ -2,6 +2,11 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v5.28] – 2026-12-31
+### Bugfix — `ReCaVSR` Model Key for 1-Click Download
+- **Fixed `Unbekanntes Modell: transformer_int8_convrot.safetensors` (`modules/video_models.py`):**
+  - Renamed the `KNOWN_VIDEO_MODELS` key from `recavsr_int8_bundle` to `transformer_int8_convrot.safetensors` to match all other required model entries and `/api/video/models/download` lookups.
+
 ## [v5.27] – 2026-12-31
 ### Models Hub — Show `ReCaVSR` Card Under Models → VideoMaker
 - **Global Models Hub (`web/models_module.js`):**
