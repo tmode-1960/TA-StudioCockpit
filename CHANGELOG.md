@@ -2,6 +2,13 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v5.32] – 2026-12-31
+### Bugfix — Automatic `PDD Acc` Trunk-Mismatch Retry (`FL2VA` ↔ `Ref2VA`)
+- **Robust `MiniMaxH3PDDAccApply` Pairing (`modules/video_comfy.py`, `tests/test_h3_twopass.py`):**
+  - Added optional `prefer_family` (`"fl2va"` / `"ref2va"`) to `resolve_obvpm_pdd_acc()`.
+  - Added `_execute_with_pdd_acc_retry()` in `render_h3_twopass_draft()` and `render_h3_scene_draft()` so when ComfyUI detects a trunk mismatch (e.g. `Ref2VA-Acc-8Step` on an `fl2va` UNet whose filename didn't contain `fl2v` or contained `hybrid`), the app automatically swaps to the matching `PDD-Acc` file and retries once.
+  - Added unit test `test_execute_with_pdd_acc_retry_swaps_ref2va_to_fl2va`.
+
 ## [v5.31] – 2026-12-31
 ### Bugfix — Ignore Orphaned `final_trimmed.mp4` & Guard Master Audio Against Scene Gaps
 - **H3 Scene Manager `final_chain` (`modules/video_maker.py`, `tests/test_h3_twopass.py`):**

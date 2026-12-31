@@ -7048,7 +7048,7 @@ class ComfyClient:
                 return k, [str(v) for v in spec[0] if str(v).strip() and str(v).strip().lower() != "none" and str(v).strip().lower().endswith(weight_exts)]
         return "", []
 
-    def resolve_obvpm_pdd_acc(self, unet_name: str) -> Optional[dict]:
+    def resolve_obvpm_pdd_acc(self, unet_name: str, prefer_family: str = "") -> Optional[dict]:
         """Resolves live MiniMaxH3PDDAccApply config matching the chosen UNet family."""
         if not self.check_node_exists("MiniMaxH3PDDAccApply"):
             return None
@@ -7060,8 +7060,14 @@ class ComfyClient:
             print("[OBVPM] MiniMaxH3PDDAccApply aktiv, aber keine PDD-Acc-Datei in ComfyUI/models/pdd_acc/ gefunden.")
             return None
 
+        fam_override = str(prefer_family or "").strip().lower()
         u_low = os.path.basename(str(unet_name or "")).lower()
-        is_fl2v = ("fl2v" in u_low or "fl2va" in u_low) and "hybrid" not in u_low
+        if fam_override == "fl2va":
+            is_fl2v = True
+        elif fam_override == "ref2va":
+            is_fl2v = False
+        else:
+            is_fl2v = ("fl2v" in u_low or "fl2va" in u_low) and "hybrid" not in u_low
         if is_fl2v:
             cands = [
                 "minimax_h3_fl2va_pdd_acc_8step_comfyui.safetensors",
@@ -7109,7 +7115,59 @@ class ComfyClient:
             "model_idx": model_idx,
             "sigmas_idx": sigmas_idx,
             "all_inputs": all_inputs,
+            "available_files": list(files),
         }
+
+    def _execute_with_pdd_acc_retry(
+        self,
+        wf: dict,
+        timeout: int = 2400,
+        progress_callback: Optional[Callable[[int, str], None]] = None,
+        cancel_check: Optional[Callable[[], bool]] = None,
+    ) -> list:
+        """Queues wf and retries once with the opposite PDD-Acc family if ComfyUI reports a trunk mismatch."""
+        prompt_id = self.queue_prompt(wf)
+        try:
+            return self.wait_for_completion(
+                prompt_id=prompt_id,
+                timeout=timeout,
+                progress_callback=progress_callback,
+                cancel_check=cancel_check,
+            )
+        except Exception as ex:
+            msg_low = str(ex or "").lower()
+            real_family = ""
+            if "ref2va distill" in msg_low and "fl2va trunk" in msg_low:
+                real_family = "fl2va"
+            elif "fl2va distill" in msg_low and "ref2va trunk" in msg_low:
+                real_family = "ref2va"
+            if not real_family:
+                raise
+            pdd_node = next(
+                (n for n in wf.values() if isinstance(n, dict) and n.get("class_type") == "MiniMaxH3PDDAccApply"),
+                None,
+            )
+            alt_cfg = self.resolve_obvpm_pdd_acc("", prefer_family=real_family) if pdd_node else None
+            if not pdd_node or not alt_cfg:
+                raise
+            param_name = alt_cfg["param_name"]
+            old_file = (pdd_node.get("inputs") or {}).get(param_name)
+            if old_file == alt_cfg["file"]:
+                raise
+            pdd_node.setdefault("inputs", {})[param_name] = alt_cfg["file"]
+            print(
+                f"[H3SC] PDD-Acc Trunk-Mismatch erkannt ({old_file} != {real_family}) "
+                f"— automatischer Retry mit '{alt_cfg['file']}'."
+            )
+            if progress_callback:
+                progress_callback(12, f"PDD-Acc Mismatch korrigiert — Retry mit {alt_cfg['file']}...")
+            retry_pid = self.queue_prompt(wf)
+            return self.wait_for_completion(
+                prompt_id=retry_pid,
+                timeout=timeout,
+                progress_callback=progress_callback,
+                cancel_check=cancel_check,
+            )
 
     def resolve_obvpm_turbo_lora(
         self,
@@ -9836,9 +9894,8 @@ class ComfyClient:
         if progress_callback:
             progress_callback(10, "Reiht Pass-1-Draft in ComfyUI ein...")
         try:
-            prompt_id = self.queue_prompt(wf)
-            outputs = self.wait_for_completion(
-                prompt_id=prompt_id,
+            outputs = self._execute_with_pdd_acc_retry(
+                wf,
                 timeout=2400,
                 progress_callback=progress_callback,
                 cancel_check=cancel_check,
@@ -11109,9 +11166,8 @@ class ComfyClient:
         if progress_callback:
             progress_callback(12, f"Szene #{idx}: Rendere Pass-1-Draft in ComfyUI...")
         try:
-            prompt_id = self.queue_prompt(wf)
-            outputs = self.wait_for_completion(
-                prompt_id=prompt_id,
+            outputs = self._execute_with_pdd_acc_retry(
+                wf,
                 timeout=2400,
                 progress_callback=progress_callback,
                 cancel_check=cancel_check,

@@ -748,6 +748,42 @@ class TestH3SceneChainFinalizeRebuild(unittest.TestCase):
         )
         self.assertEqual(video_maker._h3sc_collect_final_chain_indices(project_id, paths), [1, 2, 3])
 
+    def test_execute_with_pdd_acc_retry_swaps_ref2va_to_fl2va(self):
+        from unittest.mock import patch
+
+        client = _FakeTwoPassComfy({"MiniMaxH3PDDAccApply"})
+        wf = {
+            "pdd_acc": {
+                "class_type": "MiniMaxH3PDDAccApply",
+                "inputs": {"pdd_file": "MiniMax-H3-Ref2VA-Acc-8Step.safetensors"},
+            }
+        }
+        calls = {"wait": 0}
+
+        def _fake_wait(prompt_id, **kwargs):
+            calls["wait"] += 1
+            if calls["wait"] == 1:
+                raise RuntimeError(
+                    "ValueError: MiniMaxH3PDDAccApply: MiniMax-H3-Ref2VA-Acc-8Step.safetensors "
+                    "is a REF2VA distill but the loaded UNET is the fl2va trunk"
+                )
+            return [{"filename": "ok.mp4"}]
+
+        with (
+            patch.object(client, "queue_prompt", side_effect=["p1", "p2"]),
+            patch.object(client, "wait_for_completion", side_effect=_fake_wait),
+            patch.object(
+                client,
+                "resolve_obvpm_pdd_acc",
+                return_value={"param_name": "pdd_file", "file": "MiniMax-H3-FL2VA-Acc-8Step.safetensors"},
+            ),
+        ):
+            outs = client._execute_with_pdd_acc_retry(wf, timeout=60)
+
+        self.assertEqual(calls["wait"], 2)
+        self.assertEqual(wf["pdd_acc"]["inputs"]["pdd_file"], "MiniMax-H3-FL2VA-Acc-8Step.safetensors")
+        self.assertEqual(outs, [{"filename": "ok.mp4"}])
+
 
 if __name__ == "__main__":
     unittest.main()
