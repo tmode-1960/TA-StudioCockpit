@@ -2,6 +2,12 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v5.26] – 2026-12-31
+### Bugfix — Exact `ComfyUI-ReCaVSR` Node Class & V3 Schema
+- **Fixed `1/2 missing` & Workflow Inputs (`server.py`, `modules/video_comfy.py`, `tests/test_h3_twopass.py`):**
+  - Changed the expected loader class name from `ReCaVSRModelLoader` to the real `ReCaVSRLoader` registered in `ComfyUI-ReCaVSR`.
+  - Updated `build_recavsr_workflow()` to match the real V3 schema (`transformer`, `model`, `images`, `scale`, `kernels: "fast"`, `kv_offload`, `encoder`, `fps` → `SaveVideo`).
+
 ## [v5.25] – 2026-12-31
 ### VideoMaker — Integrate Optional `ReCaVSR` 1-Step Streaming Upscaler
 - **Nodes & Models Hub (`server.py`, `modules/video_comfy.py`, `modules/video_models.py`):**

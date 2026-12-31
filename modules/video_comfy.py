@@ -6463,9 +6463,9 @@ class ComfyClient:
         """Resolves installed ReCaVSR transformer filename from ComfyUI object_info."""
         model = "transformer_int8_convrot.safetensors"
         try:
-            info = self._request("/api/object_info/ReCaVSRModelLoader", timeout=4)
-            node_info = info.get("ReCaVSRModelLoader", {}) if isinstance(info, dict) else {}
-            choices = self._extract_combo_choices(node_info, "model")
+            info = self._request("/api/object_info/ReCaVSRLoader", timeout=4)
+            node_info = info.get("ReCaVSRLoader", {}) if isinstance(info, dict) else {}
+            choices = self._extract_combo_choices(node_info, "transformer")
             valid = [c for c in choices if isinstance(c, str) and c and not c.startswith("(")]
             if valid:
                 int8 = [c for c in valid if "int8" in c.lower()]
@@ -6478,16 +6478,18 @@ class ComfyClient:
         self,
         uploaded_video: str,
         model_name: str = "transformer_int8_convrot.safetensors",
-        scale: int = 2,
+        scale: float = 2.0,
         fps: float = 24.0,
         crf: int = 16,
         color_fix: str = "none",
         decoder: str = "flashdecoder",
-        kernels: bool = True,
+        kernels: str = "fast",
+        kv_offload: bool = False,
+        encoder: str = "auto",
         seed: int = 42,
     ) -> dict:
-        """Builds a ComfyUI API workflow for ReCaVSR 1-step streaming video super-resolution."""
-        eff_scale = 4 if int(scale) >= 4 else 2
+        """Builds a ComfyUI API workflow matching PedroMarinhoDev/ComfyUI-ReCaVSR's real V3 schema."""
+        eff_scale = max(0.5, min(8.0, float(scale or 2.0)))
         return {
             "1": {
                 "class_type": "VHS_LoadVideo",
@@ -6502,40 +6504,33 @@ class ComfyClient:
                 },
             },
             "2": {
-                "class_type": "ReCaVSRModelLoader",
+                "class_type": "ReCaVSRLoader",
                 "inputs": {
-                    "model": model_name,
-                    "dtype": "bf16",
-                    "offload": True,
+                    "transformer": model_name,
                 },
             },
             "3": {
                 "class_type": "ReCaVSRUpscale",
                 "inputs": {
-                    "recavsr_model": ["2", 0],
-                    "video": ["1", 0],
+                    "model": ["2", 0],
+                    "images": ["1", 0],
                     "scale": eff_scale,
                     "color_fix": color_fix,
-                    "decoder": decoder,
-                    "kernels": bool(kernels),
                     "seed": int(seed),
+                    "decoder": decoder,
+                    "kernels": kernels,
+                    "kv_offload": bool(kv_offload),
+                    "encoder": encoder,
+                    "fps": float(fps),
                 },
             },
             "4": {
-                "class_type": "VHS_VideoCombine",
+                "class_type": "SaveVideo",
                 "inputs": {
-                    "images": ["3", 0],
-                    "audio": ["1", 2],
-                    "frame_rate": float(fps),
-                    "loop_count": 0,
+                    "video": ["3", 0],
                     "filename_prefix": "tA_VideoMaker/ReCaVSR",
-                    "format": "video/h264-mp4",
-                    "pix_fmt": "yuv420p",
-                    "crf": max(0, min(51, int(crf))),
-                    "save_metadata": True,
-                    "trim_to_audio": False,
-                    "pingpong": False,
-                    "save_output": True,
+                    "format": "auto",
+                    "codec": "auto",
                 },
             },
         }
@@ -6544,7 +6539,7 @@ class ComfyClient:
         self,
         video_path: str,
         dest_path: str,
-        scale: int = 2,
+        scale: float = 2.0,
         fps: float = 24.0,
         crf: int = 16,
         progress_callback: Optional[Callable[[int, str], None]] = None,
@@ -6553,10 +6548,10 @@ class ComfyClient:
         """Upscales an existing MP4 video using ComfyUI-ReCaVSR 1-step streaming super-resolution."""
         if not self.is_alive(timeout=6.0, retries=3, retry_delay=1.5):
             return False, "ComfyUI ist nicht erreichbar."
-        if not self.check_node_exists("ReCaVSRModelLoader") or not self.check_node_exists("ReCaVSRUpscale"):
-            return False, "ReCaVSR Nodes (ReCaVSRModelLoader / ReCaVSRUpscale) fehlen in ComfyUI (ComfyUI-ReCaVSR)."
-        if not self.check_node_exists("VHS_LoadVideo") or not self.check_node_exists("VHS_VideoCombine"):
-            return False, "VideoHelperSuite (VHS_LoadVideo / VHS_VideoCombine) fehlt in ComfyUI."
+        if not self.check_node_exists("ReCaVSRLoader") or not self.check_node_exists("ReCaVSRUpscale"):
+            return False, "ReCaVSR Nodes (ReCaVSRLoader / ReCaVSRUpscale) fehlen in ComfyUI (ComfyUI-ReCaVSR)."
+        if not self.check_node_exists("VHS_LoadVideo") or not self.check_node_exists("SaveVideo"):
+            return False, "VHS_LoadVideo oder SaveVideo fehlt in ComfyUI."
 
         models = self.resolve_recavsr_models()
         if progress_callback:

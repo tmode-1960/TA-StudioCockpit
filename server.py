@@ -43,7 +43,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, image_edit_presets, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "5.25"
+APP_VERSION = "5.26"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -724,7 +724,7 @@ OPTIONAL_NODE_PACKS = [
         "feature_en": "Video · ReCaVSR Upscaler",
         "description_de": "Optionaler 1-Step-Streaming-Video-Upscaler (Wan2.2 TI2V-5B + FlashDecoder + INT8 ConvRot; Modelle nach models/recavsr/)",
         "description_en": "Optional 1-step streaming video super-resolution upscaler (Wan2.2 TI2V-5B + FlashDecoder + INT8 ConvRot; models in models/recavsr/)",
-        "nodes": ["ReCaVSRModelLoader", "ReCaVSRUpscale"],
+        "nodes": ["ReCaVSRLoader", "ReCaVSRUpscale"],
     },
     {
         "id": "Minimax-H3-Temporal-Latent-Upscaler",
