@@ -352,12 +352,14 @@ def build_flexmod_api_prompt(
     seedvr2_resolution: int = 3840,
     seedvr2_max_resolution: int = 3840,
     seedvr2_color_correction: str = "lab",
-    seedvr2_blocks_to_swap: int = 15,
+    seedvr2_blocks_to_swap: int = 4,
     seedvr2_attention_mode: str = "sageattn_2",
     seedvr2_input_noise_scale: float = 0.0,
     seedvr2_latent_noise_scale: float = 0.0,
     seedvr2_tiled: bool = True,
     seedvr2_cache_model: bool = False,
+    seedvr2_torch_compile: bool = False,
+    seedvr2_compile_mode: str = "default",
     save_format: str = "webp",
     save_txt_main: bool = False,
     extra_save_enabled: bool = False,
@@ -892,4 +894,26 @@ def build_flexmod_api_prompt(
     if not (overlay_img_enabled and overlay_img_file) and 2134 in converter.top.nodes:
         converter.top.nodes[2134]["mode"] = MODE_BYPASS
     api_prompt = converter.convert(outputs=output_ids, overrides=overrides)
+    if use_seed_vr2 and seedvr2_torch_compile and "1593" in api_prompt:
+        tc_id = "9990"
+        while tc_id in api_prompt:
+            tc_id = str(int(tc_id) + 1)
+        valid_modes = ("default", "reduce-overhead", "max-autotune", "max-autotune-no-cudagraphs")
+        eff_mode = str(seedvr2_compile_mode or "default").strip()
+        if eff_mode not in valid_modes:
+            eff_mode = "default"
+        api_prompt[tc_id] = {
+            "class_type": "SeedVR2TorchCompileSettings",
+            "inputs": {
+                "backend": "inductor",
+                "mode": eff_mode,
+                "fullgraph": False,
+                "dynamic": False,
+                "dynamo_cache_size_limit": 64,
+                "dynamo_recompile_limit": 128,
+            },
+        }
+        # Attach torch.compile only to DiT (node 1593); compiling the 3D VAE decoder
+        # adds massive first-run compile time and slows tiled decoding dramatically.
+        api_prompt["1593"].setdefault("inputs", {})["torch_compile_args"] = [tc_id, 0]
     return api_prompt

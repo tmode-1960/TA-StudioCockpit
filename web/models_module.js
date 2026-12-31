@@ -12,6 +12,7 @@
     vmPollTimer: null,
     lastCatalog: null,
     lastPlato: null,
+    renderSeq: 0,
   };
 
   function isDe() {
@@ -221,7 +222,7 @@
   // ---------------------------------------------------------------------------
   // Sub-Tab 1: Image Studio
   // ---------------------------------------------------------------------------
-  async function renderImageTab(container) {
+  async function renderImageTab(container, seq) {
     const de = isDe();
     container.innerHTML = `<div class="mm-loading">${de ? "Lade Image-Modelle & Plato's Keys…" : "Loading Image models & Plato's Keys…"}</div>`;
 
@@ -299,6 +300,7 @@
       { id: "ComfyUI-PlatoKeys", desc: "Krea 2 / MOSS-Image / Z-Image" }
     );
 
+    if (seq !== undefined && seq !== state.renderSeq) return;
     container.innerHTML = `
       <div class="mm-toolbar">
         <div class="mm-note">
@@ -435,7 +437,7 @@
   // ---------------------------------------------------------------------------
   // Sub-Tab 2: Image Edit
   // ---------------------------------------------------------------------------
-  async function renderImageEditTab(container) {
+  async function renderImageEditTab(container, seq) {
     const de = isDe();
     const ieSel = $("selIeVersion");
     const version = (container.querySelector("#mmIeVersionSelect")?.value) || (ieSel ? ieSel.value : "2511");
@@ -481,6 +483,7 @@
       ? `<div class="mm-status-ok">✅ ${de ? "Alle benötigten Image-Edit-Modelle sind vorhanden!" : "All required Image Edit models are installed!"}</div>`
       : `<div class="mm-status-warn">⚠️ ${de ? `${missingReq.length} von ${reqItems.length} benötigten Modellen fehlen.` : `${missingReq.length} of ${reqItems.length} required models are missing.`}</div>`;
 
+    if (seq !== undefined && seq !== state.renderSeq) return;
     container.innerHTML = `
       <div class="mm-toolbar">
         <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
@@ -571,7 +574,7 @@
   // ---------------------------------------------------------------------------
   // Sub-Tab 3: VideoMaker (all VideoMaker packages as cards, no dropdown)
   // ---------------------------------------------------------------------------
-  async function renderVideoTab(container) {
+  async function renderVideoTab(container, seq) {
     const de = isDe();
     container.innerHTML = `<div class="mm-loading">${de ? "Prüfe VideoMaker-Modelle & Plato's Keys…" : "Checking VideoMaker models & Plato's Keys…"}</div>`;
 
@@ -619,7 +622,7 @@
           ${m.size_gb ? `<span class="mm-size-tag">${escapeHtml(m.size_gb)} GB</span>` : ""}
           ${m.installed
             ? `<span class="mm-badge-ok">${de ? "✓ Installiert" : "✓ Installed"}</span>`
-            : `<button type="button" class="btn-action mm-vm-dl-one" data-name="${escapeHtml(m.name)}" style="padding:4px 10px; font-size:11.5px;">⬇ Download</button>`}
+            : `<button type="button" class="btn-action mm-vm-dl-one" data-name="${escapeHtml(m.model_key || m.name)}" style="padding:4px 10px; font-size:11.5px;">⬇ Download</button>`}
         </div>
       </div>
     `;
@@ -633,13 +636,15 @@
       const allReq = [...present, ...missing].sort((a, b) => roleRank(a.subdir || a.role) - roleRank(b.subdir || b.role));
 
       (d.optional_present_models || []).forEach((m) => {
-        if (!optionalMap.has(m.name)) optionalMap.set(m.name, { ...m, installed: true });
+        const key = m.model_key || m.name;
+        if (!optionalMap.has(key)) optionalMap.set(key, { ...m, installed: true });
       });
       (d.optional_missing_models || []).forEach((m) => {
-        if (!optionalMap.has(m.name)) optionalMap.set(m.name, { ...m, installed: false });
+        const key = m.model_key || m.name;
+        if (!optionalMap.has(key)) optionalMap.set(key, { ...m, installed: false });
       });
 
-      const missingNames = missing.map((m) => m.name);
+      const missingNames = missing.map((m) => m.model_key || m.name);
       const missingSizeGb = d.total_download_size_gb ?? d.total_missing_gb ?? "?";
       const hdrRight = missing.length === 0
         ? `<span class="mm-badge-ok">${de ? "✓ Komplett" : "✓ Ready"}</span>`
@@ -784,6 +789,7 @@
       ]
     );
 
+    if (seq !== undefined && seq !== state.renderSeq) return;
     container.innerHTML = `
       <div class="mm-toolbar">
         <div class="mm-note">
@@ -933,17 +939,18 @@
   function renderActiveSubTab() {
     const content = $("mmContent");
     if (!content) return;
+    const seq = ++state.renderSeq;
     document.querySelectorAll("#mmSubTabs .mm-subtab-btn").forEach((b) => {
       b.classList.toggle("active", b.dataset.mmTab === state.activeSubTab);
     });
-    if (state.activeSubTab === "image") renderImageTab(content);
-    else if (state.activeSubTab === "image-edit") renderImageEditTab(content);
-    else if (state.activeSubTab === "video") renderVideoTab(content);
-    else if (state.activeSubTab === "music") renderMusicTab(content);
-    else if (state.activeSubTab === "nodes") renderNodesTab(content);
+    if (state.activeSubTab === "image") renderImageTab(content, seq);
+    else if (state.activeSubTab === "image-edit") renderImageEditTab(content, seq);
+    else if (state.activeSubTab === "video") renderVideoTab(content, seq);
+    else if (state.activeSubTab === "music") renderMusicTab(content, seq);
+    else if (state.activeSubTab === "nodes") renderNodesTab(content, seq);
   }
 
-  async function renderNodesTab(container) {
+  async function renderNodesTab(container, seq) {
     const de = isDe();
     container.innerHTML = `<div class="mm-loading">${de ? "Prüfe ComfyUI Custom Nodes…" : "Checking ComfyUI custom nodes…"}</div>`;
     try {
@@ -1081,6 +1088,7 @@
           </div>
         </div>`;
 
+      if (seq !== undefined && seq !== state.renderSeq) return;
       container.innerHTML = `
         <div class="mm-toolbar">
           <span style="font-size:12.5px;color:var(--mute);">${missingIds.length === 0 ? (de ? "✅ Alle erforderlichen Custom-Node-Pakete sind installiert." : "✅ All required custom node packs are installed.") : (de ? `⚠️ ${missingIds.length} Node-Paket(e) fehlen.` : `⚠️ ${missingIds.length} node pack(s) missing.`)}</span>
@@ -1147,7 +1155,7 @@
     }
   }
 
-  async function renderMusicTab(container) {
+  async function renderMusicTab(container, seq) {
     const de = isDe();
     container.innerHTML = `<div class="mm-loading">${de ? "Lade MusicMaker-Modelle…" : "Loading MusicMaker models…"}</div>`;
     try {
@@ -1226,6 +1234,7 @@
           </div>
         </div>`;
 
+      if (seq !== undefined && seq !== state.renderSeq) return;
       container.innerHTML = `
         <div class="mm-toolbar">
           <button type="button" class="btn-primary mm-btn-dl-sel" id="mmMusicDlBtn">⬇ ${de ? "Ausgewählte herunterladen" : "Download Selected"}</button>

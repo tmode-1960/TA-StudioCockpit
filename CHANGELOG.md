@@ -2,6 +2,55 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v5.21] – 2026-12-31
+### VideoMaker — Pass-2 Latent Upscaler Selector (A/B Testing)
+- **Explicit Upscaler Engine Dropdown (`modules/video_comfy.py`, `modules/video_maker.py`, `web/index.html`, `web/video_module.js`):**
+  - Added `latent_upscaler_engine` (`auto`, `native`, `causal`, `3d`, `latent_by`) to `build_h3_twopass_finalize_workflow()`, `render_h3_twopass_finalize()`, `/api/video/h3_twopass/finalize`, and `/api/video/h3_scenes/finalize`.
+  - Added **Upscaler** selector dropdowns (`Auto`, `Native (H3)`, `H3 Causal`, `3D Latent`) in both the **H3 Scene Manager** toolbar and the **H3 Two-Pass** card so `H3CausalUpsampler` can be explicitly selected and A/B-compared even when native H3 latent upscale nodes are installed.
+  - Added logging of the selected Pass-2 latent upscaler and unit test coverage in `tests/test_h3_twopass.py`.
+
+## [v5.20] – 2026-12-31
+### Bugfix — Exact `H3CausalUpsampler` Node Class & Inputs
+- **Fixed `H3-Causal-Upsampler` detection & Pass-2 wiring (`server.py`, `modules/video_comfy.py`):**
+  - Changed the expected ComfyUI node class name from `H3CausalUpsamplerNode` to the real `NODE_CLASS_MAPPINGS` key `H3CausalUpsampler`, fixing the persistent Restart ComfyUI badge after installation.
+  - Updated `build_h3_twopass_finalize_workflow()` to match the node's exact inputs: `samples`, `model_name`, and string `chunk_size: "5"`.
+
+## [v5.19] – 2026-12-31
+### Bugfix — Models Hub Sub-Tab Race Condition
+- **Prevented late async tab renders from overwriting the active tab (`web/models_module.js`):**
+  - Added a `state.renderSeq` guard across `renderImageTab`, `renderImageEditTab`, `renderVideoTab`, `renderNodesTab`, and `renderMusicTab` so switching to **Nodes** while **VideoMaker** is still loading no longer gets overwritten by the stale VideoMaker render.
+
+## [v5.18] – 2026-12-31
+### Nodes Tab — Add H3-Causal-Upsampler to Global Optional Node Packs
+- **Global Nodes Hub (`server.py`):**
+  - Added `H3-Causal-Upsampler` (`https://github.com/WillWu111/H3-Causal-Upsampler`, `nodes: ["H3CausalUpsamplerNode"]`) to `OPTIONAL_NODE_PACKS` so it appears with a 1-click Install button under the top-level **Nodes** tab (`/api/check_nodes`).
+
+## [v5.17] – 2026-12-31
+### Bugfix — Models Hub Optional Download Key (`model_key`)
+- **Fixed `Unbekanntes Modell: model.safetensors` (`modules/video_models.py`, `web/models_module.js`, `web/video_module.js`):**
+  - Exposed `model_key` on optional model entries returned by `check_models_status()`.
+  - Updated both the global **Models → VideoMaker** hub (`web/models_module.js`) and the VideoMaker inline optional download button (`web/video_module.js`) to pass `m.model_key || m.name` to `/api/video/models/download` instead of `m.name`.
+
+## [v5.16] – 2026-12-31
+### VideoMaker — H3 Causal Upsampler Integration (Nodes, Models & Pass 2)
+- **Nodes Catalog (`modules/video_comfy.py`):**
+  - Added optional `h3_causal_upsampler` entry (`WillWu111/H3-Causal-Upsampler`, `check_node: "H3CausalUpsamplerNode"`) for 1-click installation from the Nodes tab.
+- **Models Catalog & Multi-File Subdir Downloads (`modules/video_models.py`, `modules/video_maker.py`):**
+  - Added optional `H3-Causal-Upsampler` entry (`yunfengWu/H3_Causal_Upsampler`, ~0.73 GB, `model.safetensors` + `config.json`) placed in `latent_upscale_models/H3-Causal-Upsampler/`.
+  - Extended `_download_worker()` to support `subdir` and `companion_files`, and updated `_find_model_entry()` to scope `subdir` lookups cleanly.
+- **Pass 2 Two-Pass Finalize (`modules/video_comfy.py`):**
+  - Wired `H3CausalUpsamplerNode` (with dynamic `/api/object_info/` input resolution) into `build_h3_twopass_finalize_workflow()` ahead of the `MinimaxH3LatentUpscaler3D` fallback.
+
+## [v5.15] – 2026-12-31
+### VideoMaker — SeedVR2 Temporal Stability, Batch Size Control & Double-Upscale Guard
+- **VRAM-Aware `batch_size` Tiering (`modules/video_maker.py`):**
+  - Changed `/api/video/upscale` and `_upscale_video_worker()` to treat omitted `batch_size` as `None` instead of hardcoding `5`, allowing `_auto_seedvr2_params_for_vram()` to scale using SeedVR2's `4n+1` rule (`≥22 GB`: `1080p=17`, `2K=13`, `4K=9`; `≥14 GB`: `1080p=9`).
+- **UI Controls & Source Guard (`web/index.html`, `web/video_module.js`):**
+  - Added a `Batch Size` override input next to `Blocks to Swap` in the Post-Upscale card.
+  - Added a live `Quelle:` / `Source:` indicator showing the currently loaded player filename + resolution, with an amber double-upscale warning when the file already has `_1080P`/`_2K`/`_4K` or meets/exceeds the target resolution.
+- **WebSocket Keepalive (`modules/video_comfy.py`):**
+  - Set `ping_interval=30, ping_timeout=60` on `_ws_connect()` to avoid spurious `aiohttp` PONG disconnect tracebacks during heavy SeedVR2 GPU passes.
+
 ## [v5.14] – 2026-12-30
 ### VideoMaker — Fix H3 Finalize Validation Error (`tp_concat_av` Missing)
 - **Keep `tp_concat_av` When Referenced by `tp_add_guide_audio` (`modules/video_comfy.py`):**

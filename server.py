@@ -43,7 +43,7 @@ import comfy_client
 from comfy_client import ComfyClient, build_flexmod_api_prompt, KNOWN_LORA_TRIGGERS
 from modules import discord_gif, gallery_indexer, image_edit_presets, music_maker, prompt_library, style_library, updater, video_maker
 
-APP_VERSION = "5.14"
+APP_VERSION = "5.21"
 BIND_HOST = "127.0.0.1"
 PORT = 8095
 COMFY_URL = "http://127.0.0.1:8188"
@@ -703,6 +703,17 @@ OPTIONAL_NODE_PACKS = [
         "description_de": "Optionaler 3D-Latent-Upscaler für MiniMax H3 (Original-Pack, nicht der -Plus-Fork)",
         "description_en": "Optional 3D latent upscaler for MiniMax H3 (original pack, not the -Plus fork)",
         "nodes": ["MinimaxH3LatentUpscaler3D"],
+    },
+    {
+        "id": "H3-Causal-Upsampler",
+        "name": "H3-Causal-Upsampler (HQ Pass 2)",
+        "repo": "https://github.com/WillWu111/H3-Causal-Upsampler",
+        "required": False,
+        "feature_de": "Video · HQ Pass 2",
+        "feature_en": "Video · HQ Pass 2",
+        "description_de": "Optionaler kausaler, streamfähiger Latent-Upscaler für MiniMax H3 Pass 2 (VRGDG HQ-Option; benötigt yunfengWu/H3_Causal_Upsampler-Modell)",
+        "description_en": "Optional causal streaming latent upscaler for MiniMax H3 Pass 2 (VRGDG HQ option; requires yunfengWu/H3_Causal_Upsampler model)",
+        "nodes": ["H3CausalUpsampler"],
     },
     {
         "id": "Minimax-H3-Temporal-Latent-Upscaler",
@@ -4718,12 +4729,14 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                 seedvr2_resolution=int(params.get("seedvr2_resolution", 3840)),
                 seedvr2_max_resolution=int(params.get("seedvr2_max_resolution", 3840)),
                 seedvr2_color_correction=str(params.get("seedvr2_color_correction", "lab")),
-                seedvr2_blocks_to_swap=int(params.get("seedvr2_blocks_to_swap", 15)),
+                seedvr2_blocks_to_swap=int(params.get("seedvr2_blocks_to_swap", 4)),
                 seedvr2_attention_mode=str(params.get("seedvr2_attention_mode", "sageattn_2")),
                 seedvr2_input_noise_scale=float(params.get("seedvr2_input_noise_scale", 0.0)),
                 seedvr2_latent_noise_scale=float(params.get("seedvr2_latent_noise_scale", 0.0)),
                 seedvr2_tiled=bool(params.get("seedvr2_tiled", True)),
                 seedvr2_cache_model=bool(params.get("seedvr2_cache_model", False)),
+                seedvr2_torch_compile=bool(params.get("seedvr2_torch_compile", False)),
+                seedvr2_compile_mode=str(params.get("seedvr2_compile_mode", "default")),
                 save_format=params.get("save_format", "webp"),
                 save_txt_main=bool(params.get("save_txt_main", False)),
                 extra_save_enabled=bool(params.get("extra_save_enabled", False)),
@@ -5898,6 +5911,14 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
                 params["seedvr2_attention_mode"] = str(inp1593["attention_mode"])
             if "cache_model" in inp1593:
                 params["seedvr2_cache_model"] = bool(inp1593["cache_model"])
+            tc_ref = inp1593.get("torch_compile_args")
+            if isinstance(tc_ref, list) and tc_ref and str(tc_ref[0]) in pr:
+                tc_node = pr.get(str(tc_ref[0])) or {}
+                if tc_node.get("class_type") == "SeedVR2TorchCompileSettings":
+                    params["seedvr2_torch_compile"] = True
+                    tc_mode = (tc_node.get("inputs") or {}).get("mode")
+                    if isinstance(tc_mode, str) and tc_mode:
+                        params["seedvr2_compile_mode"] = tc_mode
         if "1595" in pr and "inputs" in pr["1595"]:
             inp1595 = pr["1595"]["inputs"]
             if (v := _scalar_int(inp1595.get("resolution"))) is not None:

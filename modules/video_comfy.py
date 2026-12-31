@@ -1359,6 +1359,16 @@ class ComfyClient:
                 "required": False,
             },
             {
+                "id": "h3_causal_upsampler",
+                "folder": "H3-Causal-Upsampler",
+                "folder_aliases": ["H3-Causal-Upsampler", "h3-causal-upsampler"],
+                "title": "H3 Causal Upsampler (HQ Pass 2 • Optional)",
+                "repo_url": "https://github.com/WillWu111/H3-Causal-Upsampler.git",
+                "description": "Optional: Causal streaming latent upscaler for HQ MiniMax H3 Pass 2 (used in VRGDG workflows; requires yunfengWu/H3_Causal_Upsampler weights in models/latent_upscale_models/H3-Causal-Upsampler/)" if is_en else "Optional: Kausaler, streamfähiger Latent-Upscaler für HQ MiniMax H3 Pass 2 (aus VRGDG-Workflows; benötigt yunfengWu/H3_Causal_Upsampler-Gewichte in models/latent_upscale_models/H3-Causal-Upsampler/)",
+                "check_node": "H3CausalUpsampler",
+                "required": False,
+            },
+            {
                 "id": "minimax_h3_temporal_latent_upscaler",
                 "folder": "Minimax-H3-Temporal-Latent-Upscaler",
                 "folder_aliases": ["Minimax-H3-Temporal-Latent-Upscaler", "minimax-h3-temporal-latent-upscaler"],
@@ -1923,7 +1933,7 @@ class ComfyClient:
 
         def _worker():
             try:
-                with _ws_connect(ws_url, open_timeout=5, close_timeout=2) as ws:
+                with _ws_connect(ws_url, open_timeout=5, close_timeout=2, ping_interval=30, ping_timeout=60) as ws:
                     ws_state["connected"] = True
                     while not ws_stop.is_set():
                         try:
@@ -6355,7 +6365,6 @@ class ComfyClient:
                 "inputs": {
                     "video": uploaded_vid,
                     "force_rate": 0,
-                    "force_size": "Disabled",
                     "custom_width": 0,
                     "custom_height": 0,
                     "frame_load_cap": 0,
@@ -6475,9 +6484,18 @@ class ComfyClient:
             pass
 
         dit = None
-        for pref in ("7b", "3b", "seedvr2"):
+        dit_preferences = (
+            lambda ml: ml == "seedvr2_ema_7b_fp16.safetensors",
+            lambda ml: "7b" in ml and "fp16" in ml and "sharp" not in ml and ml.endswith(".safetensors"),
+            lambda ml: "7b" in ml and "fp16" in ml and ml.endswith(".safetensors"),
+            lambda ml: "3b" in ml and "fp16" in ml and ml.endswith(".safetensors"),
+            lambda ml: "7b" in ml,
+            lambda ml: "3b" in ml,
+            lambda ml: "seedvr2" in ml,
+        )
+        for pred in dit_preferences:
             for m in dit_models:
-                if pref in m.lower():
+                if pred(m.lower()):
                     dit = m
                     break
             if dit:
@@ -6516,8 +6534,12 @@ class ComfyClient:
         target_res: str = "2k",
         fps: float = 24.0,
         dit_model: Optional[str] = None,
-        blocks_to_swap: int = 15,
+        blocks_to_swap: int = 4,
         batch_size: int = 5,
+        cache_model: bool = False,
+        torch_compile: bool = False,
+        torch_compile_mode: str = "default",
+        vae_tiled: bool = True,
         crf: int = 16,
         progress_callback: Optional[Callable[[int, str], None]] = None,
         cancel_check: Optional[Callable[[], bool]] = None,
@@ -6541,6 +6563,10 @@ class ComfyClient:
         short_edge, long_edge = get_upscale_dimensions(target_res)
         safe_batch = max(1, int(batch_size))
         temporal_overlap = 2 if safe_batch <= 5 else 4
+        # Decoding >=9 full 1080p/2K/4K frames untiled in SeedVR2's 3D VAE spills
+        # past 24 GB VRAM into shared system RAM and stalls Phase 3.
+        eff_encode_tiled = bool(vae_tiled)
+        eff_decode_tiled = bool(vae_tiled) or (safe_batch >= 9)
 
         if progress_callback:
             progress_callback(10, f"SeedVR2 KI-Upscaling ({target_res.upper()}) wird vorbereitet...")
@@ -6559,7 +6585,7 @@ class ComfyClient:
                     "blocks_to_swap": int(blocks_to_swap),
                     "swap_io_components": False,
                     "offload_device": "cpu",
-                    "cache_model": False,
+                    "cache_model": bool(cache_model),
                     "attention_mode": resolved.get("attention_mode", "sdpa"),
                 },
             },
@@ -6568,15 +6594,15 @@ class ComfyClient:
                 "inputs": {
                     "model": chosen_vae,
                     "device": "cuda:0",
-                    "encode_tiled": True,
+                    "encode_tiled": eff_encode_tiled,
                     "encode_tile_size": 1024,
                     "encode_tile_overlap": 128,
-                    "decode_tiled": True,
+                    "decode_tiled": eff_decode_tiled,
                     "decode_tile_size": 1024,
                     "decode_tile_overlap": 128,
                     "tile_debug": "false",
                     "offload_device": "cpu",
-                    "cache_model": False,
+                    "cache_model": bool(cache_model),
                 },
             },
             "3": {
@@ -6584,7 +6610,6 @@ class ComfyClient:
                 "inputs": {
                     "video": uploaded_vid,
                     "force_rate": 0,
-                    "force_size": "Disabled",
                     "custom_width": 0,
                     "custom_height": 0,
                     "frame_load_cap": 0,
@@ -6630,6 +6655,26 @@ class ComfyClient:
                 },
             },
         }
+
+        if torch_compile and self.check_node_exists("SeedVR2TorchCompileSettings"):
+            valid_modes = ("default", "reduce-overhead", "max-autotune", "max-autotune-no-cudagraphs")
+            eff_mode = str(torch_compile_mode or "default").strip()
+            if eff_mode not in valid_modes:
+                eff_mode = "default"
+            wf["6"] = {
+                "class_type": "SeedVR2TorchCompileSettings",
+                "inputs": {
+                    "backend": "inductor",
+                    "mode": eff_mode,
+                    "fullgraph": False,
+                    "dynamic": False,
+                    "dynamo_cache_size_limit": 64,
+                    "dynamo_recompile_limit": 128,
+                },
+            }
+            # Attach torch.compile only to DiT (node 1); compiling the 3D VAE decoder
+            # causes severe slowdowns (~26s/batch) with tiled decoding.
+            wf["1"]["inputs"]["torch_compile_args"] = ["6", 0]
 
         try:
             prompt_id = self.queue_prompt(wf)
@@ -8998,6 +9043,7 @@ class ComfyClient:
         steps_override: Optional[int] = None,
         upscale_scale: float = 1.0,
         use_latent_upscaler: bool = True,
+        latent_upscaler_engine: str = "auto",
         first_frame_path: Optional[str] = None,
         last_frame_path: Optional[str] = None,
         turbo: bool = True,
@@ -9062,10 +9108,41 @@ class ComfyClient:
         latent_in: list = ["tp_load_latent", 0]
 
         if scale > 1.01 and use_latent_upscaler:
-            if (
+            has_native = (
                 self.check_node_exists("LatentUpscaleModelLoader")
                 and self.check_node_exists("MiniMaxH3LatentUpscaleWithModel")
-            ):
+            )
+            has_causal = self.check_node_exists("H3CausalUpsampler")
+            has_3d = self.check_node_exists("MinimaxH3LatentUpscaler3D")
+            has_latent_by = self.check_node_exists("LatentUpscaleBy")
+
+            req_engine = str(latent_upscaler_engine or "auto").strip().lower()
+            if req_engine not in ("auto", "native", "causal", "3d", "latent_by"):
+                req_engine = "auto"
+
+            order_map = {
+                "auto": ("native", "causal", "3d", "latent_by"),
+                "native": ("native", "causal", "3d", "latent_by"),
+                "causal": ("causal", "native", "3d", "latent_by"),
+                "3d": ("3d", "native", "causal", "latent_by"),
+                "latent_by": ("latent_by", "native", "causal", "3d"),
+            }
+            avail_map = {
+                "native": has_native,
+                "causal": has_causal,
+                "3d": has_3d,
+                "latent_by": has_latent_by,
+            }
+            chosen_engine = next((e for e in order_map[req_engine] if avail_map.get(e)), "")
+            if req_engine != "auto" and chosen_engine and chosen_engine != req_engine:
+                print(
+                    f"[H3TP] WARN: Angeforderter Latent-Upscaler '{req_engine}' nicht verfügbar "
+                    f"— Fallback auf '{chosen_engine}'."
+                )
+            elif chosen_engine:
+                print(f"[H3TP] Pass-2 Latent-Upscaler: {chosen_engine} (angefordert: {req_engine})")
+
+            if chosen_engine == "native":
                 native_model = self._resolve_latent_upscale_model(
                     "LatentUpscaleModelLoader", prefer_bf16=bool(dp_cfg)
                 )
@@ -9085,7 +9162,38 @@ class ComfyClient:
                     },
                 }
                 latent_in = ["tp_latent_up", 0]
-            elif self.check_node_exists("MinimaxH3LatentUpscaler3D"):
+            elif chosen_engine == "causal":
+                causal_model = "H3-Causal-Upsampler/model.safetensors"
+                try:
+                    info = self._request("/api/object_info/H3CausalUpsampler", timeout=3)
+                    node_info = info.get("H3CausalUpsampler", {}) if isinstance(info, dict) else {}
+                    spec = (
+                        node_info.get("input", {})
+                        .get("required", {})
+                        .get("model_name", [None, {}])
+                    )
+                    opts_list = []
+                    if isinstance(spec, list) and len(spec) >= 2 and isinstance(spec[1], dict):
+                        opts_list = spec[1].get("options") or []
+                    elif isinstance(spec, list) and len(spec) >= 1 and isinstance(spec[0], list):
+                        opts_list = spec[0]
+                    valid_opts = [m for m in opts_list if isinstance(m, str) and m and not m.startswith("(")]
+                    causal_opts = [m for m in valid_opts if "h3-causal-upsampler" in m.replace("\\", "/").lower() or "causal" in m.lower()]
+                    if causal_opts:
+                        causal_model = causal_opts[0]
+                except Exception:
+                    pass
+                print(f"[H3TP] H3CausalUpsampler Modell: {causal_model} (chunk_size=5)")
+                wf["tp_latent_up"] = {
+                    "class_type": "H3CausalUpsampler",
+                    "inputs": {
+                        "samples": latent_in,
+                        "model_name": causal_model,
+                        "chunk_size": "5",
+                    },
+                }
+                latent_in = ["tp_latent_up", 0]
+            elif chosen_engine == "3d":
                 upscaler_model = "minimax_h3/minimax_h3_latent_upscaler_3d_conv_v1_fp16.safetensors"
                 upscaler_precision = "fp16"
                 try:
@@ -9126,7 +9234,7 @@ class ComfyClient:
                     },
                 }
                 latent_in = ["tp_latent_up", 0]
-            elif self.check_node_exists("LatentUpscaleBy"):
+            elif chosen_engine == "latent_by":
                 wf["tp_latent_up"] = {
                     "class_type": "LatentUpscaleBy",
                     "inputs": {
@@ -9630,6 +9738,7 @@ class ComfyClient:
         steps_override: Optional[int] = None,
         upscale_scale: float = 1.0,
         use_latent_upscaler: bool = True,
+        latent_upscaler_engine: str = "auto",
         first_frame_path: Optional[str] = None,
         last_frame_path: Optional[str] = None,
         turbo: bool = True,
@@ -9706,6 +9815,7 @@ class ComfyClient:
                 steps_override=steps_override,
                 upscale_scale=upscale_scale,
                 use_latent_upscaler=use_latent_upscaler,
+                latent_upscaler_engine=latent_upscaler_engine,
                 first_frame_path=first_frame_path,
                 last_frame_path=last_frame_path,
                 turbo=turbo,

@@ -226,6 +226,56 @@ class TestH3TwoPassWorkflows(unittest.TestCase):
             self.assertEqual(wf["tp_latent_up"]["inputs"]["width"], 1440)
             self.assertEqual(wf["tp_latent_up"]["inputs"]["height"], 800)
 
+    def test_finalize_latent_upscaler_engine_selector(self):
+        client = _FakeTwoPassComfy(
+            self.BASE_NODES
+            | {
+                "LatentUpscaleModelLoader",
+                "MiniMaxH3LatentUpscaleWithModel",
+                "H3CausalUpsampler",
+                "MinimaxH3LatentUpscaler3D",
+            }
+        )
+        wf_auto = client.build_h3_twopass_finalize_workflow(
+            latent_filename="s1.latent",
+            prompt="test",
+            duration=4.0,
+            upscale_scale=1.5,
+            latent_upscaler_engine="auto",
+        )
+        self.assertEqual(wf_auto["tp_latent_up"]["class_type"], "MiniMaxH3LatentUpscaleWithModel")
+
+        wf_causal = client.build_h3_twopass_finalize_workflow(
+            latent_filename="s1.latent",
+            prompt="test",
+            duration=4.0,
+            upscale_scale=1.5,
+            latent_upscaler_engine="causal",
+        )
+        self.assertEqual(wf_causal["tp_latent_up"]["class_type"], "H3CausalUpsampler")
+        self.assertEqual(wf_causal["tp_latent_up"]["inputs"]["chunk_size"], "5")
+        self.assertEqual(wf_causal["tp_latent_up"]["inputs"]["samples"], ["tp_load_latent", 0])
+
+        wf_3d = client.build_h3_twopass_finalize_workflow(
+            latent_filename="s1.latent",
+            prompt="test",
+            duration=4.0,
+            upscale_scale=1.5,
+            latent_upscaler_engine="3d",
+        )
+        self.assertEqual(wf_3d["tp_latent_up"]["class_type"], "MinimaxH3LatentUpscaler3D")
+
+        wf_fallback = _FakeTwoPassComfy(
+            self.BASE_NODES | {"LatentUpscaleModelLoader", "MiniMaxH3LatentUpscaleWithModel"}
+        ).build_h3_twopass_finalize_workflow(
+            latent_filename="s1.latent",
+            prompt="test",
+            duration=4.0,
+            upscale_scale=1.5,
+            latent_upscaler_engine="causal",
+        )
+        self.assertEqual(wf_fallback["tp_latent_up"]["class_type"], "MiniMaxH3LatentUpscaleWithModel")
+
     def test_render_finalize_resolves_sibling_pass1_audio_latent(self):
         from unittest.mock import patch
 

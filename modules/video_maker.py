@@ -697,8 +697,9 @@ def _download_worker(missing_models: List[dict], target_dir: str, comfy_base_dir
 
         fname = model["name"]
         cat_dir = model.get("directory", "diffusion_models")
+        subdir = str(model.get("subdir") or "").strip().strip("/\\")
         url = model["url"]
-        dest_folder = os.path.join(target_dir, cat_dir)
+        dest_folder = os.path.join(target_dir, cat_dir, subdir) if subdir else os.path.join(target_dir, cat_dir)
         os.makedirs(dest_folder, exist_ok=True)
         try:
             ensure_extra_model_paths_entry(cat_dir, comfy_base_dir=comfy_base_dir)
@@ -706,7 +707,7 @@ def _download_worker(missing_models: List[dict], target_dir: str, comfy_base_dir
             pass
         dest_path = os.path.join(dest_folder, fname)
 
-        download_state["current_file"] = fname
+        download_state["current_file"] = f"{subdir}/{fname}" if subdir else fname
         temp_dest = dest_path + ".download"
 
         try:
@@ -719,6 +720,22 @@ def _download_worker(missing_models: List[dict], target_dir: str, comfy_base_dir
                 total_job_bytes=int(total_size),
                 num_workers=8,
             )
+            for comp in model.get("companion_files") or []:
+                c_name = comp.get("name")
+                c_url = comp.get("url")
+                if not c_name or not c_url:
+                    continue
+                c_dest = os.path.join(dest_folder, c_name)
+                if not os.path.isfile(c_dest):
+                    _download_file_highspeed(
+                        url=c_url,
+                        dest_path=c_dest,
+                        temp_dest=c_dest + ".download",
+                        stats_lock=stats_lock,
+                        base_downloaded_ref=overall_downloaded,
+                        total_job_bytes=int(total_size),
+                        num_workers=1,
+                    )
         except Exception as ex:
             download_state["error"] = f"Download von {fname} fehlgeschlagen: {ex}"
             download_state["is_downloading"] = False
@@ -2625,8 +2642,15 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
         upscale_engine = str(body.get("upscale_engine") or "seedvr2").strip().lower()
         upscale_target = normalize_upscale_target(body.get("upscale_target", "2k"))
         dit_model = str(body.get("dit_model") or "").strip() or None
-        blocks_to_swap = int(body.get("blocks_to_swap", 15))
-        batch_size = int(body.get("batch_size", 5))
+        raw_swap = body.get("blocks_to_swap")
+        blocks_to_swap = None if (raw_swap is None or str(raw_swap).strip() == "") else int(raw_swap)
+        raw_batch = body.get("batch_size")
+        batch_size = None if (raw_batch is None or str(raw_batch).strip() == "") else max(1, int(raw_batch))
+        cache_model = bool(body.get("cache_model", False))
+        torch_compile = bool(body.get("torch_compile", False))
+        torch_compile_mode = str(body.get("torch_compile_mode") or "default").strip()
+        raw_vae_tiled = body.get("vae_tiled")
+        vae_tiled = None if raw_vae_tiled is None else bool(raw_vae_tiled)
 
         # Resolve source video path
         src_path = _resolve_video_url_to_path(video_url)
@@ -2653,7 +2677,7 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
 
         t = threading.Thread(
             target=_upscale_video_worker,
-            args=(src_path, upscale_engine, upscale_target, dit_model, blocks_to_swap, batch_size),
+            args=(src_path, upscale_engine, upscale_target, dit_model, blocks_to_swap, batch_size, cache_model, torch_compile, torch_compile_mode, vae_tiled),
             daemon=True,
         )
         t.start()
@@ -2960,6 +2984,7 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
         denoise = max(0.05, min(1.0, float(body.get("denoise") if body.get("denoise") is not None else 0.45)))
         upscale_scale = max(1.0, min(2.0, float(body.get("upscale_scale") if body.get("upscale_scale") is not None else 1.0)))
         use_latent_upscaler = bool(body.get("use_latent_upscaler", True))
+        latent_upscaler_engine = str(body.get("latent_upscaler_engine") or "auto").strip().lower()
         crf = max(0, min(51, int(body.get("crf") if body.get("crf") is not None else 19)))
         keep_draft_audio = bool(body.get("keep_draft_audio", False))
         steps_raw = body.get("steps")
@@ -3004,6 +3029,7 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
                 "steps_override": steps_override,
                 "upscale_scale": upscale_scale,
                 "use_latent_upscaler": use_latent_upscaler,
+                "latent_upscaler_engine": latent_upscaler_engine,
                 "crf": crf,
                 "keep_draft_audio": keep_draft_audio,
                 "plato_key": plato_key,
@@ -3508,6 +3534,7 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
         steps_override_raw = body.get("steps_override")
         steps_override = int(steps_override_raw) if steps_override_raw not in (None, "", 0, "0") else None
         use_latent_upscaler = bool(body.get("use_latent_upscaler", True))
+        latent_upscaler_engine_sc = str(body.get("latent_upscaler_engine") or "auto").strip().lower()
         keep_draft_audio = bool(body.get("keep_draft_audio", True))
         plato_key = str(body.get("plato_key") or "").strip()
         master_audio = str(body.get("master_audio") or "").strip()
@@ -3569,6 +3596,7 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
                 "crf": crf,
                 "steps_override": steps_override,
                 "use_latent_upscaler": use_latent_upscaler,
+                "latent_upscaler_engine": latent_upscaler_engine_sc,
                 "keep_draft_audio": keep_draft_audio,
                 "plato_key": plato_key,
                 "master_audio": master_audio,
@@ -4065,23 +4093,45 @@ def apply_end_frame_hold(video_path: str, hold_seconds: float) -> None:
                 pass
 
 
-def _auto_seedvr2_params_for_vram() -> Tuple[int, int, float]:
-    """Selects safe, fast SeedVR2 (blocks_to_swap, batch_size, vram_gb) based on GPU VRAM."""
+def _auto_seedvr2_params_for_vram(target_res: str = "2k") -> Tuple[int, int, float]:
+    """Selects safe, temporally stable SeedVR2 (blocks_to_swap, batch_size, vram_gb) based on GPU VRAM and target resolution.
+
+    Uses 4n+1 batch sizes large enough to avoid 50+ mini-batches (which cause texture boiling and seam flicker).
+    """
     vram_gb = 0.0
     try:
         hw = _get_comfy().get_hardware_profile() or {}
         vram_gb = float(hw.get("vram_gb") or 0.0)
     except Exception:
         vram_gb = 0.0
+    target_norm = normalize_upscale_target(target_res)
+    is_4k = (target_norm == "4k")
+    is_1080p = (target_norm == "1080p")
     if vram_gb >= 22.0:
-        return 0, 17, vram_gb
+        if is_1080p:
+            return 0, 17, vram_gb
+        if is_4k:
+            return 6, 9, vram_gb
+        return 2, 13, vram_gb
     if vram_gb >= 14.0:
-        return 6, 9, vram_gb
+        if is_1080p:
+            return 6, 9, vram_gb
+        return (10 if is_4k else 6), 5, vram_gb
     if vram_gb >= 10.0:
         return 15, 5, vram_gb
     if vram_gb > 0.0:
-        return 24, 3, vram_gb
-    return 15, 5, vram_gb
+        return 24, 5, vram_gb
+    return (8 if is_4k else 4), 5, vram_gb
+
+
+def _auto_seedvr2_vae_tiled(target_res: str = "2k", vram_gb: float = 0.0) -> bool:
+    """Disables SeedVR2 VAE tiling on 24 GB+ GPUs for 1080p/2K to avoid 4x redundant tile decoding."""
+    target_norm = normalize_upscale_target(target_res)
+    if target_norm == "4k":
+        return True
+    if vram_gb >= 22.0:
+        return False
+    return True
 
 
 def apply_upscale_if_requested(
@@ -4092,6 +4142,10 @@ def apply_upscale_if_requested(
     dit_model: Optional[str] = None,
     blocks_to_swap: Optional[int] = None,
     batch_size: Optional[int] = None,
+    cache_model: bool = False,
+    torch_compile: bool = False,
+    torch_compile_mode: str = "default",
+    vae_tiled: Optional[bool] = None,
     crf: int = 16,
     progress_cb=None,
     cancel_cb=None,
@@ -4104,10 +4158,15 @@ def apply_upscale_if_requested(
     engine_norm = str(upscale_engine or "ffmpeg").strip().lower()
 
     if engine_norm == "seedvr2" and _get_comfy().is_alive():
-        auto_swap, auto_batch, vram_gb = _auto_seedvr2_params_for_vram()
+        auto_swap, auto_batch, vram_gb = _auto_seedvr2_params_for_vram(target_norm)
         eff_swap = auto_swap if blocks_to_swap is None else int(blocks_to_swap)
         eff_batch = auto_batch if batch_size is None else int(batch_size)
-        print(f"[SeedVR2] VRAM={vram_gb:.1f}GB -> blocks_to_swap={eff_swap}, batch_size={eff_batch}")
+        eff_vae_tiled = _auto_seedvr2_vae_tiled(target_norm, vram_gb) if vae_tiled is None else bool(vae_tiled)
+        print(
+            f"[SeedVR2] target={target_norm}, VRAM={vram_gb:.1f}GB -> "
+            f"blocks_to_swap={eff_swap}, batch_size={eff_batch}, "
+            f"vae_tiled={eff_vae_tiled}, cache_model={bool(cache_model)}, torch_compile={bool(torch_compile)}"
+        )
         tmp_svr = video_path + ".seedvr2.mp4"
         ok_svr, res_svr = _get_comfy().upscale_video_seedvr2(
             video_path=video_path,
@@ -4117,6 +4176,10 @@ def apply_upscale_if_requested(
             dit_model=dit_model,
             blocks_to_swap=eff_swap,
             batch_size=eff_batch,
+            cache_model=cache_model,
+            torch_compile=torch_compile,
+            torch_compile_mode=torch_compile_mode,
+            vae_tiled=eff_vae_tiled,
             crf=int(crf),
             progress_callback=progress_cb,
             cancel_check=cancel_cb,
@@ -4181,8 +4244,12 @@ def _upscale_video_worker(
     upscale_engine: str,
     upscale_target: str,
     dit_model: Optional[str] = None,
-    blocks_to_swap: int = 15,
-    batch_size: int = 5,
+    blocks_to_swap: Optional[int] = None,
+    batch_size: Optional[int] = None,
+    cache_model: bool = False,
+    torch_compile: bool = False,
+    torch_compile_mode: str = "default",
+    vae_tiled: Optional[bool] = None,
 ):
     """Background worker for standalone /api/video/upscale jobs."""
     global active_job
@@ -4216,6 +4283,10 @@ def _upscale_video_worker(
             dit_model=dit_model,
             blocks_to_swap=blocks_to_swap,
             batch_size=batch_size,
+            cache_model=cache_model,
+            torch_compile=torch_compile,
+            torch_compile_mode=torch_compile_mode,
+            vae_tiled=vae_tiled,
             progress_cb=_prog,
             cancel_cb=lambda: bool(active_job.get("cancel_requested")),
         )
@@ -6841,6 +6912,7 @@ def _h3tp_finalize_worker(
     plato_key: str,
     profile: str = "",
     project_dir: str = "",
+    latent_upscaler_engine: str = "auto",
 ) -> None:
     t_start = time.time()
     try:
@@ -6890,6 +6962,7 @@ def _h3tp_finalize_worker(
             steps_override=steps_override,
             upscale_scale=upscale_scale,
             use_latent_upscaler=use_latent_upscaler,
+            latent_upscaler_engine=latent_upscaler_engine,
             first_frame_path=meta.get("first_frame") or None,
             last_frame_path=meta.get("last_frame") or None,
             turbo=bool(meta.get("turbo", True)),
@@ -8604,6 +8677,7 @@ def _h3sc_finalize_worker(
     refpacks: Optional[List[dict]] = None,
     project_dir: str = "",
     profile: str = "",
+    latent_upscaler_engine: str = "auto",
 ) -> None:
     t_start = time.time()
     try:
@@ -8685,6 +8759,7 @@ def _h3sc_finalize_worker(
                 steps_override=eff_steps_sc,
                 upscale_scale=eff_scale_sc,
                 use_latent_upscaler=use_latent_upscaler,
+                latent_upscaler_engine=latent_upscaler_engine,
                 first_frame_path=str(meta.get("first_frame") or "") or None,
                 last_frame_path=str(meta.get("last_frame") or "") or None,
                 turbo=bool(meta.get("turbo", True)),
