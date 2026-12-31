@@ -3530,7 +3530,7 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
         scene_indices_in = body.get("scene_indices") if isinstance(body.get("scene_indices"), list) else []
         upscale_scale = max(1.0, min(2.0, float(body.get("upscale_scale", 1.5) or 1.5)))
         denoise = max(0.05, min(1.0, float(body.get("denoise", 0.45) or 0.45)))
-        crf = max(12, min(28, int(body.get("crf", 14) if body.get("crf") is not None else 14)))
+        crf = max(0, min(51, int(body.get("crf", 14) if body.get("crf") is not None else 14)))
         steps_override_raw = body.get("steps_override")
         steps_override = int(steps_override_raw) if steps_override_raw not in (None, "", 0, "0") else None
         use_latent_upscaler = bool(body.get("use_latent_upscaler", True))
@@ -8744,7 +8744,8 @@ def _h3sc_finalize_worker(
             eff_denoise_sc = float(dp_cfg_sc["pass2_denoise"]) if (scene_profile_override and dp_cfg_sc) else denoise
             eff_steps_sc = int(dp_cfg_sc["pass2_steps"]) if (scene_profile_override and dp_cfg_sc) else steps_override
             eff_scale_sc = float(dp_cfg_sc["upscale_scale"]) if (scene_profile_override and dp_cfg_sc) else upscale_scale
-            eff_crf_sc = int(dp_cfg_sc["crf"]) if (scene_profile_override and dp_cfg_sc) else crf
+            # Always honor the user's explicit toolbar CRF (never silently override with profile default 15).
+            eff_crf_sc = int(crf) if crf is not None else (int(dp_cfg_sc["crf"]) if (scene_profile_override and dp_cfg_sc) else 14)
             n_win_sc = 1
             if dp_cfg_sc:
                 try:

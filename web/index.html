@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>thomo.ART StudioCockpit v5.29 (FLEXMOD Edition)</title>
+  <title>thomo.ART StudioCockpit v5.30 (FLEXMOD Edition)</title>
   <link rel="icon" type="image/png" href="/logo.png?v=1.45">
   <link rel="icon" href="/favicon.ico?v=1.45">
   <script>
@@ -1988,9 +1988,9 @@
               <span>Denoise:</span>
               <input type="number" id="vm_h3ScDenoise" value="0.30" min="0.1" max="1.0" step="0.05" style="width:52px; padding:2px 5px; font-size:11px; border-radius:5px; background:var(--bg); border:1px solid var(--line); color:var(--text);">
             </label>
-            <label style="display:flex; align-items:center; gap:4px; font-size:11px; color:var(--mute);">
+            <label style="display:flex; align-items:center; gap:4px; font-size:11px; color:var(--mute);" title="H.264-Qualität (CRF): niedriger = höhere Bitrate &amp; schärfere Schatten (z. B. 10–12 = sehr hoch, 14 = YouTube-Sweet-Spot, 18+ = kleiner)">
               <span>CRF:</span>
-              <input type="number" id="vm_h3ScFinalCrf" value="14" min="12" max="26" step="1" style="width:46px; padding:2px 5px; font-size:11px; border-radius:5px; background:var(--bg); border:1px solid var(--line); color:var(--text);">
+              <input type="number" id="vm_h3ScFinalCrf" value="14" min="0" max="51" step="1" style="width:48px; padding:2px 5px; font-size:11px; border-radius:5px; background:var(--bg); border:1px solid var(--line); color:var(--text);">
             </label>
             <label style="display:flex; align-items:center; gap:4px; font-size:11px; color:var(--mute); white-space:nowrap;">
               <span id="vm_h3ScFinalExportLabel" style="white-space:nowrap;">Final Export:</span>
@@ -5334,7 +5334,7 @@
   <!-- Toast Notification Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="/app.js?v=5.29"></script>
+  <script src="/app.js?v=5.30"></script>
   <script src="/gif_module.js?v=0.79"></script>
   <script src="/gallery_module.js?v=6"></script>
   <script src="/video_module.js?v=5.01"></script>

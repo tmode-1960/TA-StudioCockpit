@@ -681,6 +681,47 @@ class TestH3SceneChainFinalizeRebuild(unittest.TestCase):
         self.assertEqual(wf["4"]["class_type"], "SaveVideo")
         self.assertEqual(wf["4"]["inputs"]["video"], ["3", 0])
 
+    def test_finalize_honors_explicit_crf_over_scene_profile(self):
+        from unittest.mock import patch
+
+        project_id = "crf_honor_v5"
+        proj_dir, _paths = self._setup_project(project_id, scene_count=1)
+        video_maker._save_h3sc_scene_meta(project_id, 1, {"d_premium_profile": "d_premium_plus"})
+        target_meta = video_maker._load_h3sc_scene_meta(project_id, 1)
+        captured = {}
+
+        class _FakeComfy:
+            def get_h3_d_premium_profile(self, name):
+                return {"upscale_scale": 2.0, "pass2_denoise": 0.25, "pass2_steps": 4, "crf": 15} if name else None
+
+            def render_h3_twopass_finalize(self, **kwargs):
+                captured.update(kwargs)
+                with open(kwargs["dest_path"], "wb") as f:
+                    f.write(b"crf10_final")
+                return True, kwargs["dest_path"]
+
+        with (
+            patch.object(video_maker, "_get_comfy", return_value=_FakeComfy()),
+            patch.object(video_maker, "_h3sc_trim_clip_exact", return_value=False),
+            patch.object(video_maker, "concat_segments"),
+        ):
+            video_maker._h3sc_finalize_worker(
+                project_id=project_id,
+                targets=[target_meta],
+                upscale_scale=2.0,
+                denoise=0.30,
+                crf=10,
+                steps_override=None,
+                use_latent_upscaler=True,
+                keep_draft_audio=False,
+                plato_key="",
+                master_audio="",
+                master_audio_start=0.0,
+                project_dir=proj_dir,
+            )
+
+        self.assertEqual(captured["crf"], 10)
+
 
 if __name__ == "__main__":
     unittest.main()

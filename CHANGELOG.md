@@ -2,6 +2,13 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v5.30] – 2026-12-31
+### Bugfix — Always Honor Explicit `CRF` (No Silent `8+4` Profile Override & Full `0–51` Range)
+- **H3 Scene Manager Finalize (`modules/video_maker.py`, `modules/video_comfy.py`, `web/index.html`, `tests/test_h3_twopass.py`):**
+  - Removed the silent override that replaced the user's toolbar `CRF` (e.g. `14` or `10`) with a card's `Pass 2 Profile` default (`15`).
+  - Widened `/api/video/h3_scenes/finalize` and `#vm_h3ScFinalCrf` from `12–28`/`12–26` to the full H.264 range `0–51` with a clear tooltip explaining how CRF controls bitrate.
+  - Added unit test `test_finalize_honors_explicit_crf_over_scene_profile`.
+
 ## [v5.29] – 2026-12-31
 ### Bugfix — Preserve Audio & Avoid Unnecessary `2560×1408 → 2618×1440` Re-Encode for `ReCaVSR`
 - **`ReCaVSR` Post-Processing (`modules/video_maker.py`):**

@@ -9220,9 +9220,7 @@ class ComfyClient:
         eff_w = max(64, (int(round(width * scale)) // 32) * 32) if scale > 1.01 else max(64, (int(width) // 32) * 32)
         eff_h = max(64, (int(round(height * scale)) // 32) * 32) if scale > 1.01 else max(64, (int(height) // 32) * 32)
         eff_denoise = max(0.05, min(1.0, float(dp_cfg["pass2_denoise"] if (dp_cfg and denoise is None) else denoise)))
-        eff_crf = int(crf) if (crf is not None and not dp_cfg) else int(dp_cfg["crf"] if dp_cfg else 19)
-        if dp_cfg and crf not in (None, 18, 19):
-            eff_crf = int(crf)
+        eff_crf = int(crf) if crf is not None else int(dp_cfg["crf"] if dp_cfg else 19)
 
         wf, sampler_model, pos_cond, neg_cond, empty_lat, video_vae, audio_vae, steps, _length = (
             self._build_h3_twopass_conditioning_graph(
