@@ -2,6 +2,11 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v5.27] – 2026-12-31
+### Models Hub — Show `ReCaVSR` Card Under Models → VideoMaker
+- **Global Models Hub (`web/models_module.js`):**
+  - Added the `recavsr` package card (`⚡ ReCaVSR AI Streaming Upscaler`) to the VideoMaker overview list so it appears directly alongside `RelayVSR` and `H3 D-Premium`.
+
 ## [v5.26] – 2026-12-31
 ### Bugfix — Exact `ComfyUI-ReCaVSR` Node Class & V3 Schema
 - **Fixed `1/2 missing` & Workflow Inputs (`server.py`, `modules/video_comfy.py`, `tests/test_h3_twopass.py`):**

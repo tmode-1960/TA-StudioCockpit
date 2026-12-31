@@ -582,6 +582,7 @@
       { id: "minimax_h3", title: "MiniMax H3 Video (FL2VA / FastH3)", desc: de ? "Standard Video-Workflows (Director, Quick Clip, Long Clip, Lipsync)" : "Standard video workflows (Director, Quick Clip, Long Clip, Lipsync)" },
       { id: "morph_lora", title: "🌀 Morph & Transform LoRA", desc: de ? "AnimateDiff-Stil Übergänge" : "AnimateDiff-style transitions" },
       { id: "relayvsr", title: "✨ RelayVSR AI 2x Upscaler", desc: "480p → 1080p AI Upscaling" },
+      { id: "recavsr", title: "⚡ ReCaVSR AI Streaming Upscaler", desc: de ? "1-Step Streaming-Upscaler (INT8 + FlashDecoder)" : "1-step streaming upscaler (INT8 + FlashDecoder)" },
       { id: "h3_d_premium", title: "💎 H3 D-Premium Upscaler & Refiner", desc: de ? "2K Two-Pass (960×544 → 1920×1088, Pass 1/2 LoRAs & BF16-Upscaler)" : "2K Two-Pass (960×544 → 1920×1088, Pass 1/2 LoRAs & BF16 upscaler)" },
       { id: "wan_2.2", title: "Wan 2.2 (TI2V 5B / 14B MoE / LightX2V)", desc: de ? "Alternative Video-Pipeline" : "Alternative video pipeline" },
       { id: "wan_2.1", title: "Wan 2.1 (Legacy / InfiniteTalk)", desc: de ? "Legacy & InfiniteTalk Workflows" : "Legacy & InfiniteTalk workflows" },
