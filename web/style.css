@@ -278,6 +278,65 @@ body {
 ::-webkit-scrollbar-thumb { background: var(--line); border-radius: 4px; }
 ::-webkit-scrollbar-thumb:hover { background: var(--line-hover); }
 
+/* Header UI Zoom Control */
+.zoom-picker-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.zoom-badge-btn {
+  padding: 5px 9px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  min-width: 50px;
+  justify-content: center;
+}
+.zoom-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  width: 224px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  z-index: 250;
+}
+.zoom-popover-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.zoom-popover-value {
+  color: var(--txt);
+  font-variant-numeric: tabular-nums;
+}
+.zoom-popover-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.zoom-step-btn {
+  padding: 3px 9px;
+  font-size: 14px;
+  line-height: 1.2;
+  min-width: 30px;
+  justify-content: center;
+}
+.zoom-range {
+  flex: 1;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.zoom-popover-hint {
+  font-size: 10px;
+  color: var(--mute);
+  text-align: center;
+  margin-bottom: 8px;
+}
+
 /* Header Theme Switcher */
 .theme-picker-wrap {
   position: relative;

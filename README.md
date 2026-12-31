@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v5.15 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v5.16 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -200,6 +200,12 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v5.16:**
+  * **UI — Direct UI Zoom Control (`web/index.html`, `web/style.css`, `web/app.js`):** Added a compact `100%` zoom badge with popover slider (`70%–150%`, `−` / `+`, **Reset**, double-click to reset) in the topbar next to the Theme picker, plus global `Ctrl + / − / 0` (`±10%` / reset) and `Ctrl + mouse wheel` (`±5%`) shortcuts persisted in `localStorage` (`ta_ui_zoom`) with DE/EN tooltips and toast feedback.
+
+* **v5.15:**
+  * **Bugfix — Automatic `PDD Acc` Trunk-Mismatch Retry (`modules/video_comfy.py`, `tests/test_h3_twopass.py`):** Added `prefer_family` (`fl2va` / `ref2va`) to `resolve_obvpm_pdd_acc()` and `_execute_with_pdd_acc_retry()` in `render_h3_twopass_draft()` and `render_h3_scene_draft()` to automatically swap to the matching `PDD-Acc` file and retry once if ComfyUI reports a trunk mismatch.
+
 * **v5.14:**
   * **VideoMaker — Fix H3 Finalize Validation Error (`modules/video_comfy.py`):** Only remove `tp_concat_av` in the chunked Pass-2 path when `tp_add_guide_audio` is not present, fixing ComfyUI validation errors (`'tp_concat_av'`) during finalize with an audio reference.
 
@@ -209,14 +215,14 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v5.12:**
   * **VideoMaker — RefPack Thumbnail Previews & On-Demand VAE Decode (`modules/video_comfy.py`, `modules/video_maker.py`, `web/video_module.js`, `web/style.css`):** Saves automatic `.preview.jpg` sidecar thumbnails (single image or aspect-ratio-preserving contact sheet) for new RefPacks inside `models/refpacks/`, keeps them synced on **Rename** and **Delete**, displays `44×44 px` thumbnails with a click-to-enlarge **Lightbox** (including an inline **Regenerate** button and `no-cache` preview headers) in the expanded **Saved RefPacks** list, and adds on-demand preview generation (`BExplainsInspectRefPacks` + H3 VAE) per item or in batch for existing packs.
 
+<details>
+<summary>Older releases (v1.21 – v5.11)</summary>
+
 * **v5.11:**
   * **VideoMaker — Stable `.tav.json` Save Filename & RefPack Rename (`modules/video_comfy.py`, `modules/video_maker.py`, `web/video_module.js`):** Loaded projects now overwrite their existing `.tav.json` filename (new projects save without a changing date suffix). Added `rename_refpack()`, `POST /api/video/refpacks/rename`, and a `✏️` rename button in the RefPacks Manager that safely renames `.safetensors` files on disk, shows the new name immediately without restarting ComfyUI, and updates active references in open tabs and scenes.
 
 * **v5.10:**
   * **VideoMaker — Move Whisper Timeline Button to Master Audio Card (`web/index.html`, `web/video_module.js`):** Moved the **`🎙 Timeline aus Audio` / `🎙 Timeline from Audio`** button into the **Master Audio** card directly beside **Choose audio** (removing the duplicate below the lyrics textarea). Clicking it automatically opens the H3 Scene Manager panel, scrolls smoothly to the timeline status/preview, and runs local `faster-whisper` analysis.
-
-<details>
-<summary>Older releases (v1.21 – v5.09)</summary>
 
 * **v5.09:**
 

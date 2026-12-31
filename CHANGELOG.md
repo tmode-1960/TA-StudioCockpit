@@ -2,6 +2,13 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v5.16] – 2026-12-31
+### UI — Direct UI Zoom Control (`Ctrl + / - / 0`, `Ctrl + Wheel`, Header Popover)
+- **Always-Accessible Zoom Badge & Popover (`web/index.html`, `web/style.css`, `web/app.js`):**
+  - Added a compact `100%` zoom badge next to the Theme picker in the topbar that opens a popover with `−` / `+` buttons, a `70%–150%` slider (step `5%`), shortcut hint, and a **Reset (100%)** button. Double-clicking the badge resets zoom immediately to `100%`.
+  - Added global `Ctrl` / `Cmd` + `+` / `=` / `NumpadAdd` (`+10%`), `Ctrl` / `Cmd` + `-` / `NumpadSubtract` (`−10%`), `Ctrl` / `Cmd` + `0` / `Numpad0` (reset to `100%`), and `Ctrl` / `Cmd` + mouse wheel (`±5%`) handlers with `e.preventDefault()` so WebView2/browser zoom does not stack.
+  - Persists the selected zoom level in `localStorage` (`ta_ui_zoom`) and includes full DE/EN localization keys and toast feedback.
+
 ## [v5.15] – 2026-12-31
 ### Bugfix — Automatic `PDD Acc` Trunk-Mismatch Retry (`FL2VA` ↔ `Ref2VA`)
 - **Robust `MiniMaxH3PDDAccApply` Pairing (`modules/video_comfy.py`, `tests/test_h3_twopass.py`):**

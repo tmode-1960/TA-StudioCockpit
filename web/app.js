@@ -581,6 +581,14 @@
       settings_desc: "Die GUI erkennt ein laufendes ComfyUI automatisch (z. B. auf Port 8188). Auch wenn ComfyUI in WSL oder auf einem anderen Rechner läuft, kannst du die Adresse hier anpassen.",
       settings_lang: "Sprache / Language",
       btn_theme_title: "Design & Akzentfarbe wechseln",
+      btn_zoom_title: "UI-Zoom anpassen (Strg + / - / 0 oder Strg + Mausrad, Doppelklick = 100 %)",
+      zoom_popover_aria: "UI-Zoom",
+      zoom_label: "UI-Zoom",
+      zoom_out_title: "Verkleinern (Strg -)",
+      zoom_in_title: "Vergrößern (Strg +)",
+      zoom_hint: "Strg + / − / 0 · Strg + Mausrad",
+      zoom_reset_btn: "↺ Zurücksetzen (100%)",
+      zoom_toast: "UI-Zoom: {pct}%",
       theme_base_label: "Hintergrund / Design",
       theme_accent_label: "Akzentfarbe",
       theme_base_midnight: "Midnight",
@@ -1350,6 +1358,14 @@
       settings_desc: "The GUI automatically detects running ComfyUI instances (e.g. on port 8188). If ComfyUI is running in WSL or another machine, customize the address here.",
       settings_lang: "Language / Sprache",
       btn_theme_title: "Switch theme & accent color",
+      btn_zoom_title: "Adjust UI zoom (Ctrl + / - / 0 or Ctrl + wheel, double-click = 100%)",
+      zoom_popover_aria: "UI Zoom",
+      zoom_label: "UI Zoom",
+      zoom_out_title: "Zoom out (Ctrl -)",
+      zoom_in_title: "Zoom in (Ctrl +)",
+      zoom_hint: "Ctrl + / − / 0 · Ctrl + wheel",
+      zoom_reset_btn: "↺ Reset (100%)",
+      zoom_toast: "UI Zoom: {pct}%",
       theme_base_label: "Background / Theme",
       theme_accent_label: "Accent Color",
       theme_base_midnight: "Midnight",
@@ -8975,6 +8991,127 @@
       reloadStudioUI();
     }
   });
+
+  // UI Zoom (header badge popover + Ctrl+/−/0 + Ctrl+wheel)
+  (function initUiZoom() {
+    const STORAGE_KEY = "ta_ui_zoom";
+    const MIN_ZOOM = 70;
+    const MAX_ZOOM = 150;
+    const KEY_STEP = 10;
+    const WHEEL_STEP = 5;
+
+    const wrap = document.getElementById("zoomPickerWrap");
+    const btnToggle = document.getElementById("btnZoomPicker");
+    const popover = document.getElementById("zoomPopover");
+    const badgeText = document.getElementById("zoomBadgeText");
+    const popVal = document.getElementById("zoomPopoverValue");
+    const inpRange = document.getElementById("inpZoomRange");
+    const btnOut = document.getElementById("btnZoomOut");
+    const btnIn = document.getElementById("btnZoomIn");
+    const btnReset = document.getElementById("btnZoomReset");
+
+    const clampZoom = (v) => {
+      const n = Number(v);
+      if (!Number.isFinite(n)) return 100;
+      return Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Math.round(n)));
+    };
+
+    let currentZoom = 100;
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved !== null) currentZoom = clampZoom(saved);
+    } catch (_) {}
+
+    function applyZoom(pct, { persist = true, notify = false } = {}) {
+      currentZoom = clampZoom(pct);
+      document.documentElement.style.zoom = currentZoom === 100 ? "" : `${currentZoom}%`;
+      const label = `${currentZoom}%`;
+      if (badgeText) badgeText.textContent = label;
+      if (popVal) popVal.textContent = label;
+      if (inpRange && Number(inpRange.value) !== currentZoom) inpRange.value = String(currentZoom);
+      if (persist) {
+        try { localStorage.setItem(STORAGE_KEY, String(currentZoom)); } catch (_) {}
+      }
+      if (notify && typeof showToast === "function") {
+        const tmpl = (typeof t === "function" && t("zoom_toast")) || "UI-Zoom: {pct}%";
+        showToast(tmpl.replace("{pct}", String(currentZoom)), "info", 1400);
+      }
+    }
+
+    function setPopoverOpen(open) {
+      if (!popover || !btnToggle) return;
+      if (open) {
+        if (themePopover && !themePopover.hasAttribute("hidden")) {
+          themePopover.setAttribute("hidden", "");
+          if (btnThemePicker) btnThemePicker.setAttribute("aria-expanded", "false");
+        }
+        popover.removeAttribute("hidden");
+        btnToggle.setAttribute("aria-expanded", "true");
+      } else {
+        popover.setAttribute("hidden", "");
+        btnToggle.setAttribute("aria-expanded", "false");
+      }
+    }
+
+    applyZoom(currentZoom, { persist: false, notify: false });
+
+    if (btnToggle && popover && wrap) {
+      btnToggle.addEventListener("click", (e) => {
+        e.stopPropagation();
+        setPopoverOpen(popover.hasAttribute("hidden"));
+      });
+      btnToggle.addEventListener("dblclick", (e) => {
+        e.stopPropagation();
+        applyZoom(100, { persist: true, notify: true });
+      });
+      document.addEventListener("click", (e) => {
+        if (!popover.hasAttribute("hidden") && !wrap.contains(e.target)) {
+          setPopoverOpen(false);
+        }
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && !popover.hasAttribute("hidden")) {
+          setPopoverOpen(false);
+        }
+      });
+    }
+
+    if (inpRange) {
+      inpRange.addEventListener("input", () => applyZoom(inpRange.value, { persist: true, notify: false }));
+    }
+    if (btnOut) {
+      btnOut.addEventListener("click", () => applyZoom(currentZoom - WHEEL_STEP, { persist: true, notify: false }));
+    }
+    if (btnIn) {
+      btnIn.addEventListener("click", () => applyZoom(currentZoom + WHEEL_STEP, { persist: true, notify: false }));
+    }
+    if (btnReset) {
+      btnReset.addEventListener("click", () => applyZoom(100, { persist: true, notify: true }));
+    }
+
+    window.addEventListener("keydown", (e) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+      const k = e.key;
+      const code = e.code;
+      if (k === "+" || k === "=" || code === "NumpadAdd") {
+        e.preventDefault();
+        applyZoom(currentZoom + KEY_STEP, { persist: true, notify: true });
+      } else if (k === "-" || k === "_" || code === "NumpadSubtract") {
+        e.preventDefault();
+        applyZoom(currentZoom - KEY_STEP, { persist: true, notify: true });
+      } else if (k === "0" || code === "Numpad0") {
+        e.preventDefault();
+        applyZoom(100, { persist: true, notify: true });
+      }
+    });
+
+    window.addEventListener("wheel", (e) => {
+      if (!(e.ctrlKey || e.metaKey)) return;
+      e.preventDefault();
+      const delta = e.deltaY < 0 ? WHEEL_STEP : -WHEEL_STEP;
+      applyZoom(currentZoom + delta, { persist: true, notify: true });
+    }, { passive: false });
+  })();
 
   function openSettingsModal({ focusLaunchCmd = false, launchAfterSave = false } = {}) {
     if (!settingsModal) return;
