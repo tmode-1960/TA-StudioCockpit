@@ -4238,7 +4238,7 @@ def apply_upscale_if_requested(
             short_target, _ = get_upscale_dimensions(target_norm)
             vinfo = probe_video_info(tmp_rec)
             cur_short = min(vinfo.get("width", 0), vinfo.get("height", 0))
-            if cur_short > 0 and abs(cur_short - short_target) > 16:
+            if cur_short > 0 and abs(cur_short - short_target) > 40:
                 tmp_rec_scaled = video_path + ".recavsr_scaled.mp4"
                 ok_sc, _ = upscale_video_ffmpeg(tmp_rec, tmp_rec_scaled, target_res=target_norm)
                 if ok_sc and os.path.isfile(tmp_rec_scaled) and os.path.getsize(tmp_rec_scaled) > 0:
@@ -4246,8 +4246,10 @@ def apply_upscale_if_requested(
                         os.remove(tmp_rec)
                     except Exception:
                         pass
+                    _remux_audio_from_source(tmp_rec_scaled, video_path)
                     os.replace(tmp_rec_scaled, video_path)
                     return True, f"ReCaVSR + Lanczos ({target_norm.upper()})"
+            _remux_audio_from_source(tmp_rec, video_path)
             os.replace(tmp_rec, video_path)
             return True, f"ReCaVSR ({target_norm.upper()})"
         if cancel_cb and cancel_cb():

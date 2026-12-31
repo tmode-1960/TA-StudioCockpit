@@ -2,6 +2,12 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v5.29] – 2026-12-31
+### Bugfix — Preserve Audio & Avoid Unnecessary `2560×1408 → 2618×1440` Re-Encode for `ReCaVSR`
+- **`ReCaVSR` Post-Processing (`modules/video_maker.py`):**
+  - Remuxed the original audio stream from `video_path` into the `ReCaVSR` output via `_remux_audio_from_source()`, fixing silent outputs caused by `images`-mode input.
+  - Widened the skip tolerance from `16` to `40` px so `2560×1408` (`2K`) is kept natively without an extra `2618×1440` FFmpeg Lanczos re-encode.
+
 ## [v5.28] – 2026-12-31
 ### Bugfix — `ReCaVSR` Model Key for 1-Click Download
 - **Fixed `Unbekanntes Modell: transformer_int8_convrot.safetensors` (`modules/video_models.py`):**
