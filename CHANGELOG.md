@@ -2,6 +2,13 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v5.23] – 2026-12-31
+### Bugfix — Safe 24 GB SeedVR2 Params & Clean Progress Label
+- **Prevented 24 GB VRAM Spill / OOM Crash (`modules/video_maker.py`):**
+  - Tightened `_auto_seedvr2_params_for_vram()` for `≥22 GB` GPUs (`1080p`: `blocks_to_swap=8, batch_size=9`; `2K`: `blocks_to_swap=10, batch_size=9`; `4K`: `blocks_to_swap=15, batch_size=5`) after `blocks_to_swap=0, batch_size=17` spilled into RAM and crashed ComfyUI with exit code `1` on batch `10/19`.
+- **Clean Progress Label for `SeedVR2 (from Latent)` (`modules/video_maker.py`):**
+  - Used a single-pass progress tracker (`total_windows=1`, `SeedVR2 · ...`) instead of reusing the H3 Pass-2 `Window 1/4` label.
+
 ## [v5.22] – 2026-12-31
 ### VideoMaker — Direct `SeedVR2 (from Latent)` Finalize & `H3 Causal` 2× Guard
 - **Direct Lossless SeedVR2 Path (`modules/video_comfy.py`, `modules/video_maker.py`, `web/index.html`, `web/video_module.js`):**

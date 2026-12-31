@@ -4109,10 +4109,10 @@ def _auto_seedvr2_params_for_vram(target_res: str = "2k") -> Tuple[int, int, flo
     is_1080p = (target_norm == "1080p")
     if vram_gb >= 22.0:
         if is_1080p:
-            return 0, 17, vram_gb
+            return 8, 9, vram_gb
         if is_4k:
-            return 6, 9, vram_gb
-        return 2, 13, vram_gb
+            return 15, 5, vram_gb
+        return 10, 9, vram_gb
     if vram_gb >= 14.0:
         if is_1080p:
             return 6, 9, vram_gb
@@ -8748,7 +8748,14 @@ def _h3sc_finalize_worker(
             if str(latent_upscaler_engine or "").strip().lower() == "seedvr2":
                 svr_target = "2k" if float(eff_scale_sc) >= 1.9 else "1080p"
                 auto_blocks, auto_batch, _vram_gb = _auto_seedvr2_params_for_vram(svr_target)
-                _prog(8, f"Starte SeedVR2 aus Latent ({svr_target.upper()}, Batch {auto_batch}, Swap {auto_blocks})...")
+                _svr_prog = _make_dp_window_progress_tracker(
+                    total_windows=1,
+                    prefix=f"SeedVR2 · {pos + 1}/{total} · {'Scene' if is_en_sc else 'Szene'} #{idx}",
+                    scene_pos=pos,
+                    scene_total=total,
+                    pct_span=96.0,
+                )
+                _svr_prog(8, f"Starte SeedVR2 aus Latent ({svr_target.upper()}, Batch {auto_batch}, Swap {auto_blocks})...")
                 ok, res = comfy.render_h3_latent_seedvr2_upscale(
                     draft_id=f"{project_id}_s{idx:03d}",
                     latent_path=lat_path,
@@ -8762,7 +8769,7 @@ def _h3sc_finalize_worker(
                     decode_audio=(not keep_draft_audio),
                     audio_latent_path=str(meta.get("pass1_audio_latent") or ""),
                     configured_comfy_dir=str(cfg_now.get("comfy_dir") or ""),
-                    progress_callback=_prog,
+                    progress_callback=_svr_prog,
                     cancel_check=lambda: bool(active_job.get("cancel_requested")),
                 )
             else:
