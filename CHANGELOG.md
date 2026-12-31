@@ -2,6 +2,13 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v5.31] – 2026-12-31
+### Bugfix — Ignore Orphaned `final_trimmed.mp4` & Guard Master Audio Against Scene Gaps
+- **H3 Scene Manager `final_chain` (`modules/video_maker.py`, `tests/test_h3_twopass.py`):**
+  - Updated `_h3sc_collect_final_chain_inputs()` to ignore orphaned `latents/scene_XXX.final_trimmed.mp4` files whenever the matching `finals/*.mp4` has been deleted (fixes removed scenes reappearing in `final_chain.mp4`).
+  - Added `_h3sc_collect_final_chain_indices()` and skipped continuous `master_audio` overlay whenever there is a gap in finalized scene indices (e.g. `1, 2, 3, 5`), preventing silent lipsync shifts.
+  - Added unit test `test_collect_final_chain_ignores_orphaned_trimmed_without_final_mp4`.
+
 ## [v5.30] – 2026-12-31
 ### Bugfix — Always Honor Explicit `CRF` (No Silent `8+4` Profile Override & Full `0–51` Range)
 - **H3 Scene Manager Finalize (`modules/video_maker.py`, `modules/video_comfy.py`, `web/index.html`, `tests/test_h3_twopass.py`):**

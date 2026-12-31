@@ -722,6 +722,32 @@ class TestH3SceneChainFinalizeRebuild(unittest.TestCase):
 
         self.assertEqual(captured["crf"], 10)
 
+    def test_collect_final_chain_ignores_orphaned_trimmed_without_final_mp4(self):
+        project_id = "orphan_trim_v5"
+        _proj_dir, paths = self._setup_project(project_id, scene_count=5)
+        # Remove finals/s005_final.mp4 while leaving latents/scene_005.final_trimmed.mp4 behind
+        s5_final = os.path.join(paths["finals"], video_maker.sanitize_video_title(f"{project_id}_s005_final", default_prefix="h3sc_s005_final"))
+        if os.path.isfile(s5_final):
+            os.remove(s5_final)
+        # Also remove scene 4 final + trimmed
+        s4_final = os.path.join(paths["finals"], video_maker.sanitize_video_title(f"{project_id}_s004_final", default_prefix="h3sc_s004_final"))
+        s4_trim = os.path.join(paths["latents"], "scene_004.final_trimmed.mp4")
+        for fp in (s4_final, s4_trim):
+            if os.path.isfile(fp):
+                os.remove(fp)
+
+        collected = video_maker._h3sc_collect_final_chain_inputs(project_id, paths)
+        basenames = [os.path.basename(p) for p in collected]
+        self.assertEqual(
+            basenames,
+            [
+                "scene_001.final_trimmed.mp4",
+                "scene_002.final_trimmed.mp4",
+                "scene_003.final_trimmed.mp4",
+            ],
+        )
+        self.assertEqual(video_maker._h3sc_collect_final_chain_indices(project_id, paths), [1, 2, 3])
+
 
 if __name__ == "__main__":
     unittest.main()

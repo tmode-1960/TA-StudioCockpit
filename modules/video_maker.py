@@ -8660,30 +8660,30 @@ def _h3sc_collect_final_chain_inputs(
     paths: dict,
     current_run_by_idx: Optional[Dict[int, str]] = None,
 ) -> List[str]:
-    """Collect ordered final clip paths for all finalized scenes of a project."""
+    """Collect ordered final clip paths for all finalized scenes of a project.
+
+    Ignores orphaned latents/scene_XXX.final_trimmed.mp4 files whose corresponding
+    finals/*.mp4 has been deleted from disk (unless rendered in current_run_by_idx).
+    """
     chain_map: Dict[int, str] = {}
     lat_dir = str(paths.get("latents") or "")
     fin_dir = str(paths.get("finals") or "")
 
-    if lat_dir and os.path.isdir(lat_dir):
-        for fn in sorted(os.listdir(lat_dir)):
-            m = re.match(r"^scene_(\d{3})\.final_trimmed\.mp4$", fn)
-            if not m:
-                continue
-            full_path = os.path.join(lat_dir, fn)
-            if os.path.isfile(full_path):
-                chain_map[int(m.group(1))] = full_path
-
-    # Fallback for finalized scenes without a trimmed clip in latents/
+    # Only include scenes whose finals/*.mp4 actually still exists (or was just rendered).
     for meta in _list_h3sc_scenes(project_id):
         idx = int(meta.get("scene_index") or 0)
-        if idx <= 0 or idx in chain_map:
+        if idx <= 0:
             continue
         fin_file = str(meta.get("final_file") or "").strip()
         if not fin_file:
             continue
         fin_path = os.path.join(fin_dir, os.path.basename(fin_file))
-        if os.path.isfile(fin_path):
+        if not os.path.isfile(fin_path):
+            continue
+        trimmed_path = os.path.join(lat_dir, f"scene_{idx:03d}.final_trimmed.mp4") if lat_dir else ""
+        if trimmed_path and os.path.isfile(trimmed_path):
+            chain_map[idx] = trimmed_path
+        else:
             chain_map[idx] = fin_path
 
     # Always prefer freshly rendered outputs from the current finalize run
@@ -8693,6 +8693,29 @@ def _h3sc_collect_final_chain_inputs(
                 chain_map[int(idx)] = clip_path
 
     return [chain_map[k] for k in sorted(chain_map)]
+
+
+def _h3sc_collect_final_chain_indices(
+    project_id: str,
+    paths: dict,
+    current_run_by_idx: Optional[Dict[int, str]] = None,
+) -> List[int]:
+    """Return sorted scene indices included in _h3sc_collect_final_chain_inputs."""
+    indices = set()
+    lat_dir = str(paths.get("latents") or "")
+    fin_dir = str(paths.get("finals") or "")
+    for meta in _list_h3sc_scenes(project_id):
+        idx = int(meta.get("scene_index") or 0)
+        if idx <= 0:
+            continue
+        fin_file = str(meta.get("final_file") or "").strip()
+        if fin_file and os.path.isfile(os.path.join(fin_dir, os.path.basename(fin_file))):
+            indices.add(idx)
+    if current_run_by_idx:
+        for idx, clip_path in current_run_by_idx.items():
+            if idx > 0 and clip_path and os.path.isfile(clip_path):
+                indices.add(int(idx))
+    return sorted(indices)
 
 
 def _h3sc_finalize_worker(
@@ -8914,19 +8937,27 @@ def _h3sc_finalize_worker(
                 )
                 if ok_st and os.path.isfile(stitch_path):
                     if master_audio:
-                        resolved_aud = resolve_audio_file(master_audio)
-                        if resolved_aud and os.path.isfile(resolved_aud):
-                            ok_fcmix, fcmix_msg = mix_audio_to_quick_clip(
-                                video_path=stitch_path,
-                                audio_path=resolved_aud,
-                                output_path=stitch_path,
-                                start_time=master_audio_start,
-                                volume=1.0,
+                        stitched_indices = _h3sc_collect_final_chain_indices(project_id, paths, final_by_idx)
+                        has_gap = bool(stitched_indices) and (stitched_indices != list(range(1, len(stitched_indices) + 1)))
+                        if has_gap:
+                            _h3sc_record_audio_warning(
+                                audio_warnings_fin,
+                                f"Final-Chain Master-Audio übersprungen: Lücke in Szenenfolge {stitched_indices} (würde Lipsync verschieben).",
                             )
-                            if not ok_fcmix:
-                                _h3sc_record_audio_warning(audio_warnings_fin, f"Final-Chain Master-Audio Muxing fehlgeschlagen: {fcmix_msg}")
                         else:
-                            _h3sc_record_audio_warning(audio_warnings_fin, f"Final-Chain Master-Audio nicht gefunden: {os.path.basename(master_audio)}")
+                            resolved_aud = resolve_audio_file(master_audio)
+                            if resolved_aud and os.path.isfile(resolved_aud):
+                                ok_fcmix, fcmix_msg = mix_audio_to_quick_clip(
+                                    video_path=stitch_path,
+                                    audio_path=resolved_aud,
+                                    output_path=stitch_path,
+                                    start_time=master_audio_start,
+                                    volume=1.0,
+                                )
+                                if not ok_fcmix:
+                                    _h3sc_record_audio_warning(audio_warnings_fin, f"Final-Chain Master-Audio Muxing fehlgeschlagen: {fcmix_msg}")
+                            else:
+                                _h3sc_record_audio_warning(audio_warnings_fin, f"Final-Chain Master-Audio nicht gefunden: {os.path.basename(master_audio)}")
                     st_mt = int(os.path.getmtime(stitch_path))
                     final_out_url = (
                         f"/api/video/h3_scenes/file?project={urllib.parse.quote(_sanitize_h3sc_id(project_id))}&kind=final&name={urllib.parse.quote(stitch_name)}&v={st_mt}"
