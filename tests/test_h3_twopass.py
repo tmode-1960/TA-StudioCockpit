@@ -616,6 +616,51 @@ class TestH3SceneChainFinalizeRebuild(unittest.TestCase):
         mock_concat.assert_not_called()
         self.assertIn("solo_v5_s001_final.mp4", video_maker.active_job["output_file"])
 
+    def test_seedvr2_from_latent_ignores_scene_profile_scale_override(self):
+        from unittest.mock import patch
+
+        project_id = "svr_override_v5"
+        proj_dir, _paths = self._setup_project(project_id, scene_count=1)
+        video_maker._save_h3sc_scene_meta(project_id, 1, {"d_premium_profile": "d_premium_plus"})
+        target_meta = video_maker._load_h3sc_scene_meta(project_id, 1)
+        captured = {}
+
+        class _FakeComfy:
+            def get_h3_d_premium_profile(self, name):
+                return {"upscale_scale": 2.0, "pass2_denoise": 0.25, "pass2_steps": 4, "crf": 15} if name else None
+
+            def render_h3_latent_seedvr2_upscale(self, **kwargs):
+                captured.update(kwargs)
+                with open(kwargs["dest_path"], "wb") as f:
+                    f.write(b"svr_1080p")
+                return True, kwargs["dest_path"]
+
+        with (
+            patch.object(video_maker, "_get_comfy", return_value=_FakeComfy()),
+            patch.object(video_maker, "_auto_seedvr2_params_for_vram", return_value=(8, 9, 24.0)),
+            patch.object(video_maker, "_h3sc_trim_clip_exact", return_value=False),
+            patch.object(video_maker, "concat_segments"),
+        ):
+            video_maker._h3sc_finalize_worker(
+                project_id=project_id,
+                targets=[target_meta],
+                upscale_scale=1.5,
+                denoise=0.30,
+                crf=14,
+                steps_override=None,
+                use_latent_upscaler=True,
+                latent_upscaler_engine="seedvr2",
+                keep_draft_audio=False,
+                plato_key="",
+                master_audio="",
+                master_audio_start=0.0,
+                project_dir=proj_dir,
+            )
+
+        self.assertEqual(captured["target_res"], "1080p")
+        self.assertEqual(captured["blocks_to_swap"], 8)
+        self.assertEqual(captured["batch_size"], 9)
+
 
 if __name__ == "__main__":
     unittest.main()

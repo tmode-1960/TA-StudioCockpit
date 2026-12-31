@@ -2,6 +2,11 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v5.24] – 2026-12-31
+### Bugfix — `SeedVR2 (from Latent)` Honors Selected `1080p` / `2K` Dropdown
+- **Stop Per-Scene `8+4` Profile from Overriding SeedVR2 Target (`modules/video_maker.py`, `tests/test_h3_twopass.py`):**
+  - Used the toolbar `upscale_scale` directly (instead of `eff_scale_sc` from a card's `d_premium_profile` override like `8+4` -> `2.0`) when `latent_upscaler_engine == "seedvr2"`, preventing accidental `2560×1408` (2K) runs when **`1080p (SeedVR2)`** is selected.
+
 ## [v5.23] – 2026-12-31
 ### Bugfix — Safe 24 GB SeedVR2 Params & Clean Progress Label
 - **Prevented 24 GB VRAM Spill / OOM Crash (`modules/video_maker.py`):**

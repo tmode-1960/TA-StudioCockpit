@@ -8746,7 +8746,9 @@ def _h3sc_finalize_worker(
                 _fin_refpacks = _fin_rp_list or None
 
             if str(latent_upscaler_engine or "").strip().lower() == "seedvr2":
-                svr_target = "2k" if float(eff_scale_sc) >= 1.9 else "1080p"
+                # Ignore per-scene H3 Pass-2 profile override (e.g. 8+4 -> 2.0) for SeedVR2;
+                # always honor the user's explicit Upscale dropdown selection.
+                svr_target = "2k" if float(upscale_scale) >= 1.9 else "1080p"
                 auto_blocks, auto_batch, _vram_gb = _auto_seedvr2_params_for_vram(svr_target)
                 _svr_prog = _make_dp_window_progress_tracker(
                     total_windows=1,
