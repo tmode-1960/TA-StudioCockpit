@@ -156,8 +156,18 @@
         </div>
       </div>
     </div>
+    <button type="button" class="btn-action layout-edit-toggle" id="btnLayoutEdit" title="Kachel-Layout bearbeiten / sperren" data-i18n-title="btn_layout_edit_title" aria-pressed="false" style="padding: 5px 10px;">🔒 <span data-i18n="btn_layout_edit">Layout</span></button>
     <button class="btn-action" id="btnSettings" title="ComfyUI Verbindungseinstellungen" data-i18n-title="btn_settings_title" style="padding: 5px 10px;">⚙️</button>
   </header>
+
+  <!-- Image Module Layout Edit Bar (shown only while editing layout) -->
+  <div class="layout-edit-bar" id="layoutEditBar" hidden>
+    <span class="layout-edit-hint" data-i18n="layout_edit_hint">Ziehe Kacheln am ⋮⋮-Griff (auch zwischen den Spalten) · 📌 klebt Generate/Cancel unten fest</span>
+    <div class="layout-edit-actions">
+      <button type="button" class="btn-action" id="btnLayoutReset" data-i18n="layout_reset_btn">↺ Standard-Layout</button>
+      <button type="button" class="btn-action layout-done-btn" id="btnLayoutDone" data-i18n="layout_done_btn">✓ Fertig</button>
+    </div>
+  </div>
 
   <!-- Main 3-Column Studio Layout (Image Module - Default) -->
   <div class="studio-layout" id="moduleImageView">
@@ -1249,7 +1259,8 @@
       </section>
 
       <!-- Generate & Cancel Action Buttons -->
-      <div class="generate-action-wrap render-action-wrap" style="margin: 2px 0;">
+      <div class="generate-action-wrap render-action-wrap" id="cardGenerateActions" style="margin: 2px 0;">
+        <span class="layout-drag-handle layout-drag-handle-gen" role="button" tabindex="-1" title="Generate/Cancel-Block verschieben" data-i18n-title="layout_drag_title" aria-label="Verschieben">⋮⋮</span>
         <button class="btn-generate" id="btnGenerate">
           <div class="generate-progress-fill" id="btnProgressFill"></div>
           <span class="icon" id="btnGenerateIcon">🚀</span>
@@ -1259,6 +1270,8 @@
         <button type="button" class="btn-cancel-compact" id="btnCancelGenerate" disabled title="Laufende Generierung in ComfyUI sofort abbrechen" data-i18n-title="btn_cancel_generate_title" aria-label="Abbrechen">
           <svg class="vm-cancel-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
         </button>
+
+        <button type="button" class="layout-pin-btn" id="btnPinGenerate" title="Generate/Cancel unten in der Spalte anheften (Sticky)" data-i18n-title="layout_pin_title" aria-pressed="false" aria-label="Unten anheften">📌</button>
       </div>
 
       <!-- Prompt Controller Card (TAPromptController) -->

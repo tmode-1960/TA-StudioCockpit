@@ -8667,3 +8667,155 @@ button.btn-launch-comfy.is-offline:hover {
   padding: 7px 10px;
   line-height: 1.4;
 }
+
+/* ============================================================
+   Image Module: Customizable Card Layout & Sticky Generate Bar
+   ============================================================ */
+.layout-edit-toggle.is-active {
+  background: rgba(var(--accent-rgb), 0.22);
+  border-color: var(--accent);
+  color: var(--text);
+  box-shadow: 0 0 0 1px rgba(var(--accent-rgb), 0.35);
+}
+
+.layout-edit-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 14px;
+  background: linear-gradient(rgba(var(--accent-rgb), 0.14), rgba(var(--accent-rgb), 0.08)), var(--panel);
+  border-bottom: 1px solid rgba(var(--accent-rgb), 0.4);
+  font-size: 12px;
+  color: var(--text);
+  flex-shrink: 0;
+  z-index: 40;
+}
+.layout-edit-bar[hidden] {
+  display: none !important;
+}
+.layout-edit-hint {
+  opacity: 0.92;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.layout-edit-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.layout-edit-actions .btn-action {
+  padding: 4px 10px;
+  font-size: 12px;
+}
+.layout-done-btn {
+  background: var(--accent) !important;
+  border-color: var(--accent) !important;
+  color: #fff !important;
+  font-weight: 600;
+}
+
+/* Drag handles & Pin button are hidden in normal (locked) mode */
+.layout-drag-handle,
+.layout-pin-btn {
+  display: none;
+}
+
+#moduleImageView.layout-edit-mode .layout-drag-handle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: grab;
+  user-select: none;
+  color: var(--accent);
+  font-size: 14px;
+  line-height: 1;
+  letter-spacing: -1px;
+  padding: 2px 5px;
+  border-radius: 5px;
+  border: 1px dashed rgba(var(--accent-rgb), 0.45);
+  background: rgba(var(--accent-rgb), 0.12);
+  flex-shrink: 0;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+#moduleImageView.layout-edit-mode .layout-drag-handle:hover {
+  background: rgba(var(--accent-rgb), 0.28);
+  border-color: var(--accent);
+}
+#moduleImageView.layout-edit-mode .layout-drag-handle:active {
+  cursor: grabbing;
+}
+#moduleImageView.layout-edit-mode .layout-drag-handle-gen {
+  align-self: stretch;
+  padding: 0 7px;
+}
+
+#moduleImageView.layout-edit-mode .layout-pin-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 38px;
+  border-radius: 8px;
+  border: 1px dashed rgba(var(--accent-rgb), 0.45);
+  background: rgba(var(--accent-rgb), 0.1);
+  color: var(--text);
+  cursor: pointer;
+  font-size: 14px;
+  opacity: 0.72;
+  transition: background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+}
+#moduleImageView.layout-edit-mode .layout-pin-btn:hover {
+  opacity: 1;
+  background: rgba(var(--accent-rgb), 0.24);
+  border-color: var(--accent);
+}
+#moduleImageView.layout-edit-mode .layout-pin-btn.is-pinned {
+  opacity: 1;
+  border-style: solid;
+  border-color: var(--accent);
+  background: rgba(var(--accent-rgb), 0.3);
+  box-shadow: 0 0 0 1px rgba(var(--accent-rgb), 0.4);
+}
+
+#moduleImageView.layout-edit-mode .controls-col > [data-layout-id] {
+  outline: 1px dashed rgba(var(--accent-rgb), 0.55);
+  outline-offset: 2px;
+  border-radius: 10px;
+}
+#moduleImageView.layout-edit-mode .controls-col {
+  outline: 1px dashed rgba(var(--accent-rgb), 0.25);
+  outline-offset: -4px;
+}
+#moduleImageView.layout-edit-mode .controls-col.is-drop-target {
+  background: linear-gradient(rgba(var(--accent-rgb), 0.05), rgba(var(--accent-rgb), 0.05)), var(--panel);
+  outline-color: rgba(var(--accent-rgb), 0.65);
+}
+
+.controls-col > [data-layout-id].is-layout-dragging {
+  opacity: 0.4;
+}
+
+.layout-drop-indicator {
+  height: 3px;
+  border-radius: 999px;
+  background: var(--accent);
+  box-shadow: 0 0 10px rgba(var(--accent-rgb), 0.9);
+  margin: -4px 0;
+  pointer-events: none;
+  flex-shrink: 0;
+}
+
+/* Optional sticky pin for Generate/Cancel block */
+#moduleImageView .controls-col > #cardGenerateActions.layout-pinned {
+  position: sticky;
+  bottom: -20px;
+  z-index: 25;
+  background: var(--panel);
+  padding: 10px 0 14px;
+  margin: 0 !important;
+  border-top: 1px solid rgba(var(--accent-rgb), 0.35);
+  box-shadow: 0 -10px 24px -12px rgba(0, 0, 0, 0.8);
+}
