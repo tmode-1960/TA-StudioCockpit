@@ -3056,7 +3056,7 @@ async function checkModels(showModalIfMissing = true, tierOverride = null) {
             </div>
             <div style="display:flex; align-items:center; gap:8px;">
               <span class="model-size">${m.size_gb} GB</span>
-              <button class="secondary" style="padding:4px 10px; font-size:11px; white-space:nowrap;" onclick="downloadOptionalModel('${escapeHtml(m.name)}', this)">⬇ Download</button>
+              <button class="secondary" style="padding:4px 10px; font-size:11px; white-space:nowrap;" onclick="downloadOptionalModel('${escapeHtml(m.model_key || m.name)}', this)">⬇ Download</button>
             </div>
           </div>
         `),
@@ -6287,6 +6287,99 @@ function initEventListeners() {
   }
   vmGetEl("btnStitch").addEventListener("click", stitchAllScenes);
   vmGetEl("btnReStitch").addEventListener("click", stitchAllScenes);
+  const selPostUpscaleEngine = vmGetEl("selPostUpscaleEngine");
+  const postSeedVR2Options = vmGetEl("postSeedVR2Options");
+  const chkPostSeedVR2Cache = vmGetEl("chkPostSeedVR2Cache");
+  const chkPostSeedVR2Compile = vmGetEl("chkPostSeedVR2Compile");
+  const selPostSeedVR2CompileMode = vmGetEl("selPostSeedVR2CompileMode");
+  const inpPostSeedVR2BatchSize = vmGetEl("inpPostSeedVR2BatchSize");
+  const inpPostSeedVR2Blocks = vmGetEl("inpPostSeedVR2Blocks");
+  function syncPostSeedVR2OptionsUI() {
+    const isSeedVR2 = (selPostUpscaleEngine?.value || "seedvr2") === "seedvr2";
+    if (postSeedVR2Options) postSeedVR2Options.style.display = isSeedVR2 ? "flex" : "none";
+    if (selPostSeedVR2CompileMode) {
+      selPostSeedVR2CompileMode.style.display = (isSeedVR2 && chkPostSeedVR2Compile?.checked) ? "inline-block" : "none";
+    }
+  }
+  if (selPostUpscaleEngine) selPostUpscaleEngine.addEventListener("change", syncPostSeedVR2OptionsUI);
+  if (chkPostSeedVR2Compile) chkPostSeedVR2Compile.addEventListener("change", syncPostSeedVR2OptionsUI);
+  syncPostSeedVR2OptionsUI();
+
+  const postUpscaleSourceInfo = vmGetEl("postUpscaleSourceInfo");
+  const postUpscaleSourceLabel = vmGetEl("postUpscaleSourceLabel");
+  const postUpscaleSourceWarn = vmGetEl("postUpscaleSourceWarn");
+  const selPostUpscaleTarget = vmGetEl("selPostUpscaleTarget");
+  function _extractPlayerFileName(src) {
+    if (!src) return "";
+    try {
+      const u = new URL(src, window.location.origin);
+      if (u.pathname === "/api/video/h3_scenes/file") {
+        const n = u.searchParams.get("name") || "";
+        return decodeURIComponent(n);
+      }
+      const parts = u.pathname.split("/").filter(Boolean);
+      return parts.length ? decodeURIComponent(parts[parts.length - 1]) : "";
+    } catch (_) {
+      const clean = String(src).split("?")[0];
+      const parts = clean.split("/").filter(Boolean);
+      return parts.length ? parts[parts.length - 1] : clean;
+    }
+  }
+  function syncPostUpscaleSourceUI() {
+    if (!postUpscaleSourceLabel) return;
+    const player = vmGetEl("studioVideoPlayer");
+    const src = player?.getAttribute("src") || player?.currentSrc || "";
+    if (!src) {
+      postUpscaleSourceLabel.textContent = currentLang === "de"
+        ? "Quelle: kein Video im Player geladen"
+        : "Source: no video loaded in player";
+      if (postUpscaleSourceWarn) {
+        postUpscaleSourceWarn.style.display = "none";
+        postUpscaleSourceWarn.textContent = "";
+      }
+      if (postUpscaleSourceInfo) postUpscaleSourceInfo.style.borderColor = "var(--line)";
+      return;
+    }
+    const fname = _extractPlayerFileName(src) || src;
+    const vw = player?.videoWidth || 0;
+    const vh = player?.videoHeight || 0;
+    const resTxt = (vw > 0 && vh > 0) ? ` (${vw}×${vh})` : "";
+    postUpscaleSourceLabel.textContent = (currentLang === "de" ? "Quelle: " : "Source: ") + fname + resTxt;
+
+    const targetVal = selPostUpscaleTarget?.value || "2k";
+    const targetShort = targetVal === "4k" ? 2160 : (targetVal === "2k" ? 1440 : 1080);
+    const shortEdge = (vw > 0 && vh > 0) ? Math.min(vw, vh) : 0;
+    const hasUpscaleTag = /_(1080P|2K|4K)(?:_\d+)?\./i.test(fname);
+    const alreadyTargetOrHigher = shortEdge > 0 && shortEdge >= (targetShort - 16);
+
+    if (postUpscaleSourceWarn) {
+      if (hasUpscaleTag || alreadyTargetOrHigher) {
+        const msg = alreadyTargetOrHigher
+          ? (currentLang === "de"
+            ? `⚠ Bereits ${shortEdge}p — Doppel-Upscale vermeiden!`
+            : `⚠ Already ${shortEdge}p — avoid double upscale!`)
+          : (currentLang === "de"
+            ? "⚠ Datei wirkt bereits hochskaliert (Doppel-Upscale?)"
+            : "⚠ File looks already upscaled (double upscale?)");
+        postUpscaleSourceWarn.textContent = msg;
+        postUpscaleSourceWarn.style.display = "inline";
+        if (postUpscaleSourceInfo) postUpscaleSourceInfo.style.borderColor = "rgba(245, 158, 11, 0.55)";
+      } else {
+        postUpscaleSourceWarn.style.display = "none";
+        postUpscaleSourceWarn.textContent = "";
+        if (postUpscaleSourceInfo) postUpscaleSourceInfo.style.borderColor = "var(--line)";
+      }
+    }
+  }
+  const _postUpscalePlayer = vmGetEl("studioVideoPlayer");
+  if (_postUpscalePlayer) {
+    _postUpscalePlayer.addEventListener("loadedmetadata", syncPostUpscaleSourceUI);
+    _postUpscalePlayer.addEventListener("loadstart", syncPostUpscaleSourceUI);
+    _postUpscalePlayer.addEventListener("emptied", syncPostUpscaleSourceUI);
+  }
+  if (selPostUpscaleTarget) selPostUpscaleTarget.addEventListener("change", syncPostUpscaleSourceUI);
+  syncPostUpscaleSourceUI();
+
   const btnRunPostUpscale = vmGetEl("btnRunPostUpscale");
   if (btnRunPostUpscale) {
     btnRunPostUpscale.addEventListener("click", async () => {
@@ -6297,7 +6390,27 @@ function initEventListeners() {
         return;
       }
       const upscaleTarget = vmGetEl("selPostUpscaleTarget")?.value || "2k";
-      const upscaleEngine = vmGetEl("selPostUpscaleEngine")?.value || "seedvr2";
+      const upscaleEngine = selPostUpscaleEngine?.value || "seedvr2";
+      const rawBatchSize = inpPostSeedVR2BatchSize ? String(inpPostSeedVR2BatchSize.value || "").trim() : "";
+      const rawBlocks = inpPostSeedVR2Blocks ? String(inpPostSeedVR2Blocks.value || "").trim() : "";
+      const payload = {
+        video_url: "",
+        upscale_engine: upscaleEngine,
+        upscale_target: upscaleTarget,
+      };
+      if (upscaleEngine === "seedvr2") {
+        payload.cache_model = Boolean(chkPostSeedVR2Cache?.checked);
+        payload.torch_compile = Boolean(chkPostSeedVR2Compile?.checked);
+        payload.torch_compile_mode = selPostSeedVR2CompileMode?.value || "default";
+        if (rawBatchSize !== "") {
+          const parsedBatch = parseInt(rawBatchSize, 10);
+          if (!Number.isNaN(parsedBatch)) payload.batch_size = Math.max(1, Math.min(65, parsedBatch));
+        }
+        if (rawBlocks !== "") {
+          const parsedBlocks = parseInt(rawBlocks, 10);
+          if (!Number.isNaN(parsedBlocks)) payload.blocks_to_swap = Math.max(0, Math.min(36, parsedBlocks));
+        }
+      }
       const pBox = vmGetEl("postUpscaleProgressBox");
       const pBar = vmGetEl("postUpscaleProgressBar");
       const pStage = vmGetEl("postUpscaleStage");
@@ -6322,17 +6435,13 @@ function initEventListeners() {
 
       try {
         const rawVideoUrl = src.replace(window.location.origin, "");
-        const videoUrlForApi = rawVideoUrl.includes("/api/video/h3_scenes/file?")
+        payload.video_url = rawVideoUrl.includes("/api/video/h3_scenes/file?")
           ? rawVideoUrl
           : rawVideoUrl.split("?")[0];
         const res = await fetch("/api/video/upscale", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            video_url: videoUrlForApi,
-            upscale_engine: upscaleEngine,
-            upscale_target: upscaleTarget,
-          }),
+          body: JSON.stringify(payload),
         });
         const data = await res.json();
         if (!data.ok) {
@@ -7107,6 +7216,8 @@ function initEventListeners() {
     selUpscaleEngine.addEventListener("change", () => {
       if (selUpscaleEngine.value === "relayvsr") {
         checkModels(true, "relayvsr");
+      } else if (selUpscaleEngine.value === "recavsr") {
+        checkModels(true, "recavsr");
       }
     });
   }
@@ -9694,6 +9805,7 @@ async function renderMorphClip() {
       crf: Number.isFinite(crf) ? crf : 18,
       keep_draft_audio: keepDraftAudio,
       use_latent_upscaler: true,
+      latent_upscaler_engine: String(vmGetEl("h3tpUpscalerEngine")?.value || "auto"),
       profile: profileKey,
       project_dir: String(vmGetEl("h3tpProjectDir")?.value || "").trim(),
     };
@@ -9938,17 +10050,54 @@ async function renderMorphClip() {
   function updateH3ScUpscaleLabels(resOverride = "") {
     const sel = vmGetEl("h3ScUpscaleScale");
     if (!sel) return;
+    const eng = String(vmGetEl("h3ScUpscalerEngine")?.value || "auto").toLowerCase();
     const resMap = _H3SC_RES_MAP || { "480p": [832, 480], "544p": [960, 544], "720p": [1280, 704] };
     const resKey = String(resOverride || vmGetEl("h3ScDraftRes")?.value || "480p").toLowerCase();
     const [w, h] = resMap[resKey] || [832, 480];
     const en = _h3ScIsEn();
-    const curVal = sel.value || "1.5";
-    const opts = [
-      { v: "1.0", lbl: en ? `1.0× (Refine — ${w}×${h})` : `1.0× (Refine — ${w}×${h})` },
-      { v: "1.5", lbl: `1.5× (HD — ${_h3ScAlign32(w * 1.5)}×${_h3ScAlign32(h * 1.5)})` },
-      { v: "2.0", lbl: `2.0× (HD+ — ${_h3ScAlign32(w * 2.0)}×${_h3ScAlign32(h * 2.0)})` },
-    ];
+    let curVal = sel.value || "1.5";
+    let opts;
+    if (eng === "causal") {
+      curVal = "2.0";
+      opts = [
+        { v: "2.0", lbl: en ? `2.0× (fixed 2× — ${_h3ScAlign32(w * 2.0)}×${_h3ScAlign32(h * 2.0)})` : `2.0× (immer 2× — ${_h3ScAlign32(w * 2.0)}×${_h3ScAlign32(h * 2.0)})` },
+      ];
+      sel.title = en ? "H3 Causal always upscales by a fixed 2× factor." : "H3 Causal skaliert immer fest 2×.";
+    } else if (eng === "seedvr2") {
+      if (curVal !== "1.5" && curVal !== "2.0") curVal = "1.5";
+      opts = [
+        { v: "1.5", lbl: "1080p (SeedVR2)" },
+        { v: "2.0", lbl: "2K (SeedVR2)" },
+      ];
+      sel.title = en ? "Direct SeedVR2 pixel upscale from lossless Pass-1 latent." : "Direktes SeedVR2-Pixel-Upscaling aus dem verlustfreien Pass-1-Latent.";
+    } else {
+      opts = [
+        { v: "1.0", lbl: en ? `1.0× (Refine — ${w}×${h})` : `1.0× (Refine — ${w}×${h})` },
+        { v: "1.5", lbl: `1.5× (HD — ${_h3ScAlign32(w * 1.5)}×${_h3ScAlign32(h * 1.5)})` },
+        { v: "2.0", lbl: `2.0× (HD+ — ${_h3ScAlign32(w * 2.0)}×${_h3ScAlign32(h * 2.0)})` },
+      ];
+      sel.title = "";
+    }
     sel.innerHTML = opts.map((o) => `<option value="${o.v}"${o.v === curVal ? " selected" : ""}>${o.lbl}</option>`).join("");
+    sel.value = curVal;
+  }
+
+  function syncH3tpUpscaleScaleForEngine() {
+    const eng = String(vmGetEl("h3tpUpscalerEngine")?.value || "auto").toLowerCase();
+    const sel = vmGetEl("h3tpScale");
+    if (!sel) return;
+    const isCausal = eng === "causal";
+    Array.from(sel.options).forEach((opt) => {
+      const hide = isCausal && opt.value !== "2.0";
+      opt.hidden = hide;
+      opt.disabled = hide;
+    });
+    if (isCausal) {
+      sel.value = "2.0";
+      sel.title = _h3ScIsEn() ? "H3 Causal always upscales by a fixed 2× factor." : "H3 Causal skaliert immer fest 2×.";
+    } else {
+      sel.title = "";
+    }
   }
 
   function applyH3ScAndCompactI18n() {
@@ -10029,8 +10178,19 @@ async function renderMorphClip() {
       feSel.options[0].textContent = en ? "Original (Pass 2 res)" : "Original (Pass-2-Auflösung)";
       feSel.options[1].textContent = "1080p (1920×1080) FFmpeg";
     }
+    const engSel = vmGetEl("h3ScUpscalerEngine");
+    if (engSel && !engSel.dataset.bound) {
+      engSel.dataset.bound = "1";
+      engSel.addEventListener("change", () => updateH3ScUpscaleLabels());
+    }
+    const tpEngSel = vmGetEl("h3tpUpscalerEngine");
+    if (tpEngSel && !tpEngSel.dataset.bound) {
+      tpEngSel.dataset.bound = "1";
+      tpEngSel.addEventListener("change", () => syncH3tpUpscaleScaleForEngine());
+    }
     if (typeof _updateH3ScFinalizeScopeLabels === "function") _updateH3ScFinalizeScopeLabels();
     updateH3ScUpscaleLabels();
+    syncH3tpUpscaleScaleForEngine();
 
     setTxt("btnScBulkAll", en ? "All" : "Alle");
     setTxt("btnScBulkNone", en ? "None" : "Keine");
@@ -10761,6 +10921,15 @@ async function renderMorphClip() {
     }
 
     try {
+      const sceneDurations = {};
+      if (Array.isArray(state.scenes)) {
+        state.scenes.forEach((sc, i) => {
+          const d = parseFloat(sc?.duration);
+          if (Number.isFinite(d) && d > 0) {
+            sceneDurations[String(i + 1)] = d;
+          }
+        });
+      }
       const payload = {
         project: projectId,
         upscale_scale: upscaleScale,
@@ -10768,6 +10937,7 @@ async function renderMorphClip() {
         crf,
         final_export: finalExport,
         use_latent_upscaler: true,
+        latent_upscaler_engine: String(vmGetEl("h3ScUpscalerEngine")?.value || "auto"),
         keep_draft_audio: true,
         plato_key: platoKey,
         refpacks: Array.isArray(state.storyboardRefpacks) ? state.storyboardRefpacks : [],
@@ -10775,6 +10945,7 @@ async function renderMorphClip() {
         master_audio_start: masterAudioStart,
         project_dir: _getH3ScProjectDir(),
         profile: String(vmGetEl("h3ScProfile")?.value || ""),
+        scene_durations: sceneDurations,
       };
       if (sceneIndices.length) {
         payload.scene_indices = sceneIndices;

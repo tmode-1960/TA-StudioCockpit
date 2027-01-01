@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>thomo.ART StudioCockpit v5.20 (FLEXMOD Edition)</title>
+  <title>thomo.ART StudioCockpit v5.21 (FLEXMOD Edition)</title>
   <link rel="icon" type="image/png" href="/logo.png?v=1.45">
   <link rel="icon" href="/favicon.ico?v=1.45">
   <script>
@@ -518,7 +518,7 @@
                   <div class="overlay-details-row">
                     <div class="overlay-mini-field">
                       <label for="inpSeedVR2Blocks" data-i18n="seedvr2_blocks">Blocks to Swap (0–36)</label>
-                      <input type="number" id="inpSeedVR2Blocks" min="0" max="36" step="1" value="15">
+                      <input type="number" id="inpSeedVR2Blocks" min="0" max="36" step="1" value="4">
                     </div>
                     <div class="overlay-mini-field">
                       <label for="selSeedVR2Attn" data-i18n="seedvr2_attn">Attention Mode</label>
@@ -552,6 +552,20 @@
                       <input type="checkbox" id="chkSeedVR2Cache">
                       <span data-i18n="seedvr2_cache">Cache Model</span>
                     </label>
+                    <label class="switch-label" style="font-size: 12px; margin-bottom: 0;">
+                      <input type="checkbox" id="chkSeedVR2TorchCompile">
+                      <span data-i18n="seedvr2_torch_compile">torch.compile (Triton)</span>
+                    </label>
+                  </div>
+
+                  <div id="seedVR2CompileModeWrap" class="overlay-mini-field" style="display: none;">
+                    <label for="selSeedVR2CompileMode" data-i18n="seedvr2_compile_mode">Compile-Modus</label>
+                    <select id="selSeedVR2CompileMode" style="font-size: 11px; padding: 6px 8px;">
+                      <option value="default" selected>default</option>
+                      <option value="reduce-overhead">reduce-overhead</option>
+                      <option value="max-autotune">max-autotune</option>
+                      <option value="max-autotune-no-cudagraphs">max-autotune-no-cudagraphs</option>
+                    </select>
                   </div>
                 </div>
               </details>
@@ -1630,6 +1644,7 @@
         <select id="vm_selUpscaleEngine">
           <option value="ffmpeg" selected data-video-i18n="upscaleFfmpeg">⚡ FFmpeg Lanczos (Schnell)</option>
           <option value="relayvsr" data-video-i18n="upscaleRelayvsr">✨ RelayVSR AI 2x (KI-HD)</option>
+          <option value="recavsr">⚡ ReCaVSR AI (1-Step Streaming)</option>
           <option value="seedvr2" data-video-i18n="upscaleSeedvr2">💎 SeedVR2 AI (Diffusion 2K/4K)</option>
         </select>
       </div>
@@ -1988,13 +2003,23 @@
                 <option value="2.0">2.0× (HD+ — 1664×960)</option>
               </select>
             </label>
+            <label style="display:flex; align-items:center; gap:4px; font-size:11px; color:var(--mute); white-space:nowrap;">
+              <span id="vm_h3ScUpscalerEngineLabel">Upscaler:</span>
+              <select id="vm_h3ScUpscalerEngine" style="padding:3px 6px; font-size:11px; border-radius:5px; background:var(--bg); border:1px solid var(--line); color:var(--text);" title="Upscaler für Pass 2 / Finalize">
+                <option value="seedvr2">SeedVR2 (aus Latent)</option>
+                <option value="auto" selected>Auto (H3 Latent)</option>
+                <option value="native">Native (H3)</option>
+                <option value="causal">H3 Causal (immer 2×)</option>
+                <option value="3d">3D Latent</option>
+              </select>
+            </label>
             <label style="display:flex; align-items:center; gap:4px; font-size:11px; color:var(--mute);">
               <span>Denoise:</span>
               <input type="number" id="vm_h3ScDenoise" value="0.30" min="0.1" max="1.0" step="0.05" style="width:52px; padding:2px 5px; font-size:11px; border-radius:5px; background:var(--bg); border:1px solid var(--line); color:var(--text);">
             </label>
-            <label style="display:flex; align-items:center; gap:4px; font-size:11px; color:var(--mute);">
+            <label style="display:flex; align-items:center; gap:4px; font-size:11px; color:var(--mute);" title="H.264-Qualität (CRF): niedriger = höhere Bitrate &amp; schärfere Schatten (z. B. 10–12 = sehr hoch, 14 = YouTube-Sweet-Spot, 18+ = kleiner)">
               <span>CRF:</span>
-              <input type="number" id="vm_h3ScFinalCrf" value="14" min="12" max="26" step="1" style="width:46px; padding:2px 5px; font-size:11px; border-radius:5px; background:var(--bg); border:1px solid var(--line); color:var(--text);">
+              <input type="number" id="vm_h3ScFinalCrf" value="14" min="0" max="51" step="1" style="width:48px; padding:2px 5px; font-size:11px; border-radius:5px; background:var(--bg); border:1px solid var(--line); color:var(--text);">
             </label>
             <label style="display:flex; align-items:center; gap:4px; font-size:11px; color:var(--mute); white-space:nowrap;">
               <span id="vm_h3ScFinalExportLabel" style="white-space:nowrap;">Final Export:</span>
@@ -2430,6 +2455,15 @@
                       <option value="1.25">1.25×</option>
                       <option value="1.5">1.5×</option>
                       <option value="2.0">2.0×</option>
+                    </select>
+                  </label>
+                  <label style="display:flex; flex-direction:column; gap:3px; font-size:11px; color:var(--mute);">
+                    <span style="white-space:nowrap;">Upscaler</span>
+                    <select id="vm_h3tpUpscalerEngine" style="padding:4px 6px; font-size:11.5px;" title="Latent-Upscaler für Pass 2 (A/B-Test)">
+                      <option value="auto" selected>Auto</option>
+                      <option value="native">Native (H3)</option>
+                      <option value="causal">H3 Causal</option>
+                      <option value="3d">3D Latent</option>
                     </select>
                   </label>
                   <label style="display:flex; flex-direction:column; gap:3px; font-size:11px; color:var(--mute);">
@@ -3053,6 +3087,10 @@
           <h2 style="margin:0; font-size:14px;" data-video-i18n="postUpscaleTitle">💎 KI Video-Upscaler (YouTube 2K / 4K)</h2>
           <span style="font-size:11px; color:var(--mute);" data-video-i18n="postUpscaleHint">1440p (2K) aktiviert YouTube VP9/AV1 High-Bitrate</span>
         </div>
+        <div id="vm_postUpscaleSourceInfo" style="font-size:11px; color:var(--mute); margin-bottom:8px; padding:6px 10px; border-radius:6px; border:1px solid var(--line); background:rgba(255,255,255,0.02); display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+          <span id="vm_postUpscaleSourceLabel">Quelle: kein Video im Player geladen</span>
+          <span id="vm_postUpscaleSourceWarn" style="display:none; color:#f59e0b; font-weight:600;"></span>
+        </div>
         <div style="display:grid; grid-template-columns:1fr 1fr auto; gap:10px; align-items:end;">
           <div class="field">
             <span data-video-i18n="upscaleTargetLabel">Zielauflösung</span>
@@ -3067,10 +3105,33 @@
             <select id="vm_selPostUpscaleEngine">
               <option value="seedvr2" selected data-video-i18n="upscaleSeedvr2">💎 SeedVR2 AI (Diffusion 2K/4K)</option>
               <option value="relayvsr" data-video-i18n="upscaleRelayvsr">✨ RelayVSR AI 2x (KI-HD)</option>
+          <option value="recavsr">⚡ ReCaVSR AI (1-Step Streaming)</option>
               <option value="ffmpeg" data-video-i18n="upscaleFfmpeg">⚡ FFmpeg Lanczos (Schnell)</option>
             </select>
           </div>
           <button type="button" class="primary" id="vm_btnRunPostUpscale" data-video-i18n="btnRunPostUpscale">✨ Video upscalen</button>
+        </div>
+        <div id="vm_postSeedVR2Options" style="display:flex; flex-wrap:wrap; gap:14px; align-items:center; margin-top:10px; padding-top:10px; border-top:1px solid var(--line); font-size:12px;">
+          <label class="switch-label" style="margin:0; gap:6px; cursor:pointer;" title="Keep SeedVR2 DiT & VAE cached in RAM/VRAM between upscales">
+            <input type="checkbox" id="vm_chkPostSeedVR2Cache">
+            <span>Cache Model</span>
+          </label>
+          <label class="switch-label" style="margin:0; gap:6px; cursor:pointer;" title="Enable SeedVR2TorchCompileSettings (Inductor/Triton)">
+            <input type="checkbox" id="vm_chkPostSeedVR2Compile">
+            <span>torch.compile (Triton)</span>
+          </label>
+          <select id="vm_selPostSeedVR2CompileMode" style="display:none; width:auto; font-size:11px; padding:4px 8px;">
+            <option value="default" selected>default</option>
+            <option value="reduce-overhead">reduce-overhead</option>
+            <option value="max-autotune">max-autotune</option>
+            <option value="max-autotune-no-cudagraphs">max-autotune-no-cudagraphs</option>
+          </select>
+          <div style="display:flex; align-items:center; gap:6px; margin-left:auto;">
+            <label for="vm_inpPostSeedVR2BatchSize" style="font-size:11px; color:var(--mute);">Batch Size</label>
+            <input type="number" id="vm_inpPostSeedVR2BatchSize" min="1" max="65" step="4" placeholder="Auto" style="width:68px; font-size:11px; padding:4px 6px;" title="Leave empty for automatic 4n+1 tiering by VRAM & resolution (24GB: 1080p=17, 2K=13, 4K=9)">
+            <label for="vm_inpPostSeedVR2Blocks" style="font-size:11px; color:var(--mute); margin-left:8px;">Blocks to Swap</label>
+            <input type="number" id="vm_inpPostSeedVR2Blocks" min="0" max="36" step="1" placeholder="Auto" style="width:68px; font-size:11px; padding:4px 6px;" title="Leave empty for automatic tiering by VRAM & resolution (24GB: 1080p=0, 2K=2, 4K=6)">
+          </div>
         </div>
         <div id="vm_postUpscaleProgressBox" style="display:none; margin-top:10px;">
           <div style="display:flex; justify-content:space-between; align-items:center; font-size:12px; margin-bottom:4px;">
@@ -3141,6 +3202,7 @@
             <option value="minimax_h3" data-video-i18n="tierMinimaxH3">MiniMax H3 Video (FL2VA / FastH3)</option>
             <option value="morph_lora" data-video-i18n="tierMorphLora">🌀 Morph & Transform LoRA (AnimateDiff Style)</option>
             <option value="relayvsr" data-video-i18n="tierRelayVsr">✨ RelayVSR AI 2x Upscaler (480p → 1080p)</option>
+            <option value="recavsr">⚡ ReCaVSR AI Streaming Upscaler (INT8)</option>
             <option value="h3_d_premium" data-video-i18n="tierH3DPremium">💎 H3 D-Premium Upscaler &amp; Refiner (2K Two-Pass)</option>
             <option value="minimax_h3_image" data-video-i18n="tierMinimaxH3Image">MiniMax H3 Image (Startbild / Multi-Ref)</option>
             <option value="wan_2.2" data-video-i18n="tierWan22">Wan 2.2 (TI2V 5B / 14B MoE / LightX2V)</option>
@@ -5301,7 +5363,7 @@
   <!-- Toast Notification Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="/app.js?v=5.20"></script>
+  <script src="/app.js?v=5.21"></script>
   <script src="/gif_module.js?v=0.79"></script>
   <script src="/gallery_module.js?v=6"></script>
   <script src="/video_module.js?v=5.01"></script>

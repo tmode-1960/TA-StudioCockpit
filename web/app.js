@@ -244,6 +244,8 @@
       seedvr2_lat_noise: "Latent-Noise-Skala",
       seedvr2_tiled: "VAE Tiling (Encode/Decode)",
       seedvr2_cache: "Modell cachen",
+      seedvr2_torch_compile: "torch.compile (Triton)",
+      seedvr2_compile_mode: "Compile-Modus",
       laplacian_sharpen: "Laplacian-Schärfe (TAFastLaplacianSharpen)",
       film_grain: "🎞️ Filmkorn (ProPostFilmGrain)",
       film_grain_off: "Aus",
@@ -1021,6 +1023,8 @@
       seedvr2_lat_noise: "Latent Noise Scale",
       seedvr2_tiled: "VAE Tiled (Encode/Decode)",
       seedvr2_cache: "Cache Model",
+      seedvr2_torch_compile: "torch.compile (Triton)",
+      seedvr2_compile_mode: "Compile Mode",
       laplacian_sharpen: "Laplacian Sharpness (TAFastLaplacianSharpen)",
       film_grain: "🎞️ Film Grain (ProPostFilmGrain)",
       film_grain_off: "Off",
@@ -2721,6 +2725,9 @@
   const inpSeedVR2LatNoise = document.getElementById("inpSeedVR2LatNoise");
   const chkSeedVR2Tiled = document.getElementById("chkSeedVR2Tiled");
   const chkSeedVR2Cache = document.getElementById("chkSeedVR2Cache");
+  const chkSeedVR2TorchCompile = document.getElementById("chkSeedVR2TorchCompile");
+  const seedVR2CompileModeWrap = document.getElementById("seedVR2CompileModeWrap");
+  const selSeedVR2CompileMode = document.getElementById("selSeedVR2CompileMode");
   const selSaveFormat = document.getElementById("selSaveFormat");
 
   // Export Settings Elements (Tab: Export)
@@ -3298,6 +3305,7 @@
   function updateSeedVR2UI() {
     const isEn = chkSeedVR2 ? chkSeedVR2.checked : false;
     if (seedVR2Options) seedVR2Options.style.display = isEn ? "flex" : "none";
+    if (seedVR2CompileModeWrap) seedVR2CompileModeWrap.style.display = (chkSeedVR2TorchCompile && chkSeedVR2TorchCompile.checked) ? "flex" : "none";
     if (seedVR2Badge) {
       if (isEn) {
         const res = inpSeedVR2Res ? (parseInt(inpSeedVR2Res.value, 10) || 3840) : 3840;
@@ -3311,7 +3319,7 @@
     }
   }
   if (chkSeedVR2) chkSeedVR2.addEventListener("change", () => { updateSeedVR2UI(); saveStateDebounced(); });
-  [selSeedVR2Model, inpSeedVR2Res, inpSeedVR2MaxRes, selSeedVR2ColorCorr, inpSeedVR2Blocks, selSeedVR2Attn, inpSeedVR2InNoise, inpSeedVR2LatNoise, chkSeedVR2Tiled, chkSeedVR2Cache].forEach(el => {
+  [selSeedVR2Model, inpSeedVR2Res, inpSeedVR2MaxRes, selSeedVR2ColorCorr, inpSeedVR2Blocks, selSeedVR2Attn, inpSeedVR2InNoise, inpSeedVR2LatNoise, chkSeedVR2Tiled, chkSeedVR2Cache, chkSeedVR2TorchCompile, selSeedVR2CompileMode].forEach(el => {
     if (el) el.addEventListener("input", () => { updateSeedVR2UI(); saveStateDebounced(); });
   });
   updateSeedVR2UI();
@@ -5831,12 +5839,14 @@
       seedvr2_resolution: inpSeedVR2Res ? (parseInt(inpSeedVR2Res.value, 10) || 3840) : 3840,
       seedvr2_max_resolution: inpSeedVR2MaxRes ? (parseInt(inpSeedVR2MaxRes.value, 10) || 3840) : 3840,
       seedvr2_color_correction: selSeedVR2ColorCorr ? selSeedVR2ColorCorr.value : "lab",
-      seedvr2_blocks_to_swap: inpSeedVR2Blocks ? (parseInt(inpSeedVR2Blocks.value, 10) || 0) : 15,
+      seedvr2_blocks_to_swap: inpSeedVR2Blocks ? (parseInt(inpSeedVR2Blocks.value, 10) || 0) : 4,
       seedvr2_attention_mode: selSeedVR2Attn ? selSeedVR2Attn.value : "sageattn_2",
       seedvr2_input_noise_scale: inpSeedVR2InNoise ? (parseFloat(inpSeedVR2InNoise.value) || 0) : 0,
       seedvr2_latent_noise_scale: inpSeedVR2LatNoise ? (parseFloat(inpSeedVR2LatNoise.value) || 0) : 0,
       seedvr2_tiled: chkSeedVR2Tiled ? chkSeedVR2Tiled.checked : true,
       seedvr2_cache_model: chkSeedVR2Cache ? chkSeedVR2Cache.checked : false,
+      seedvr2_torch_compile: chkSeedVR2TorchCompile ? chkSeedVR2TorchCompile.checked : false,
+      seedvr2_compile_mode: selSeedVR2CompileMode ? selSeedVR2CompileMode.value : "default",
       save_format: selSaveFormat ? selSaveFormat.value : "webp",
       save_txt_main: chkSaveTxtMain ? chkSaveTxtMain.checked : false,
       civitai_auto_embed: chkCivitaiAutoEmbed ? chkCivitaiAutoEmbed.checked : false,
@@ -6139,6 +6149,8 @@
     if (inpSeedVR2LatNoise && s.seedvr2_latent_noise_scale !== undefined) inpSeedVR2LatNoise.value = s.seedvr2_latent_noise_scale;
     if (chkSeedVR2Tiled && s.seedvr2_tiled !== undefined) chkSeedVR2Tiled.checked = Boolean(s.seedvr2_tiled);
     if (chkSeedVR2Cache && s.seedvr2_cache_model !== undefined) chkSeedVR2Cache.checked = Boolean(s.seedvr2_cache_model);
+    if (chkSeedVR2TorchCompile && s.seedvr2_torch_compile !== undefined) chkSeedVR2TorchCompile.checked = Boolean(s.seedvr2_torch_compile);
+    if (selSeedVR2CompileMode && s.seedvr2_compile_mode) selSeedVR2CompileMode.value = s.seedvr2_compile_mode;
     updateSeedVR2UI();
     if (selSaveFormat && s.save_format) selSaveFormat.value = s.save_format;
     if (chkSaveTxtMain && s.save_txt_main !== undefined) chkSaveTxtMain.checked = Boolean(s.save_txt_main);

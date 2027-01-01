@@ -1359,6 +1359,26 @@ class ComfyClient:
                 "required": False,
             },
             {
+                "id": "h3_causal_upsampler",
+                "folder": "H3-Causal-Upsampler",
+                "folder_aliases": ["H3-Causal-Upsampler", "h3-causal-upsampler"],
+                "title": "H3 Causal Upsampler (HQ Pass 2 • Optional)",
+                "repo_url": "https://github.com/WillWu111/H3-Causal-Upsampler.git",
+                "description": "Optional: Causal streaming latent upscaler for HQ MiniMax H3 Pass 2 (used in VRGDG workflows; requires yunfengWu/H3_Causal_Upsampler weights in models/latent_upscale_models/H3-Causal-Upsampler/)" if is_en else "Optional: Kausaler, streamfähiger Latent-Upscaler für HQ MiniMax H3 Pass 2 (aus VRGDG-Workflows; benötigt yunfengWu/H3_Causal_Upsampler-Gewichte in models/latent_upscale_models/H3-Causal-Upsampler/)",
+                "check_node": "H3CausalUpsampler",
+                "required": False,
+            },
+            {
+                "id": "recavsr",
+                "folder": "ComfyUI-ReCaVSR",
+                "folder_aliases": ["ComfyUI-ReCaVSR", "comfyui-recavsr"],
+                "title": "ReCaVSR (1-Step Streaming Video Upscaler • Optional)",
+                "repo_url": "https://github.com/PedroMarinhoDev/ComfyUI-ReCaVSR.git",
+                "description": "Optional: 1-step streaming video super-resolution with KV cache & FlashDecoder (models in models/recavsr/)" if is_en else "Optional: 1-Step-Streaming-Video-Upscaler mit KV-Cache & FlashDecoder (Modelle in models/recavsr/)",
+                "check_node": "ReCaVSRUpscale",
+                "required": False,
+            },
+            {
                 "id": "minimax_h3_temporal_latent_upscaler",
                 "folder": "Minimax-H3-Temporal-Latent-Upscaler",
                 "folder_aliases": ["Minimax-H3-Temporal-Latent-Upscaler", "minimax-h3-temporal-latent-upscaler"],
@@ -1923,7 +1943,7 @@ class ComfyClient:
 
         def _worker():
             try:
-                with _ws_connect(ws_url, open_timeout=5, close_timeout=2) as ws:
+                with _ws_connect(ws_url, open_timeout=5, close_timeout=2, ping_interval=30, ping_timeout=60) as ws:
                     ws_state["connected"] = True
                     while not ws_stop.is_set():
                         try:
@@ -6397,7 +6417,6 @@ class ComfyClient:
                 "inputs": {
                     "video": uploaded_vid,
                     "force_rate": 0,
-                    "force_size": "Disabled",
                     "custom_width": 0,
                     "custom_height": 0,
                     "frame_load_cap": 0,
@@ -6482,6 +6501,145 @@ class ComfyClient:
         except Exception as ex:
             return False, f"Download des RelayVSR Videos fehlgeschlagen: {ex}"
 
+    def resolve_recavsr_models(self) -> dict:
+        """Resolves installed ReCaVSR transformer filename from ComfyUI object_info."""
+        model = "transformer_int8_convrot.safetensors"
+        try:
+            info = self._request("/api/object_info/ReCaVSRLoader", timeout=4)
+            node_info = info.get("ReCaVSRLoader", {}) if isinstance(info, dict) else {}
+            choices = self._extract_combo_choices(node_info, "transformer")
+            valid = [c for c in choices if isinstance(c, str) and c and not c.startswith("(")]
+            if valid:
+                int8 = [c for c in valid if "int8" in c.lower()]
+                model = int8[0] if int8 else valid[0]
+        except Exception:
+            pass
+        return {"model": model}
+
+    def build_recavsr_workflow(
+        self,
+        uploaded_video: str,
+        model_name: str = "transformer_int8_convrot.safetensors",
+        scale: float = 2.0,
+        fps: float = 24.0,
+        crf: int = 16,
+        color_fix: str = "none",
+        decoder: str = "flashdecoder",
+        kernels: str = "fast",
+        kv_offload: bool = False,
+        encoder: str = "auto",
+        seed: int = 42,
+    ) -> dict:
+        """Builds a ComfyUI API workflow matching PedroMarinhoDev/ComfyUI-ReCaVSR's real V3 schema."""
+        eff_scale = max(0.5, min(8.0, float(scale or 2.0)))
+        return {
+            "1": {
+                "class_type": "VHS_LoadVideo",
+                "inputs": {
+                    "video": uploaded_video,
+                    "force_rate": 0,
+                    "custom_width": 0,
+                    "custom_height": 0,
+                    "frame_load_cap": 0,
+                    "skip_first_frames": 0,
+                    "select_every_nth": 1,
+                },
+            },
+            "2": {
+                "class_type": "ReCaVSRLoader",
+                "inputs": {
+                    "transformer": model_name,
+                },
+            },
+            "3": {
+                "class_type": "ReCaVSRUpscale",
+                "inputs": {
+                    "model": ["2", 0],
+                    "images": ["1", 0],
+                    "scale": eff_scale,
+                    "color_fix": color_fix,
+                    "seed": int(seed),
+                    "decoder": decoder,
+                    "kernels": kernels,
+                    "kv_offload": bool(kv_offload),
+                    "encoder": encoder,
+                    "fps": float(fps),
+                },
+            },
+            "4": {
+                "class_type": "SaveVideo",
+                "inputs": {
+                    "video": ["3", 0],
+                    "filename_prefix": "tA_VideoMaker/ReCaVSR",
+                    "format": "auto",
+                    "codec": "auto",
+                },
+            },
+        }
+
+    def upscale_video_recavsr(
+        self,
+        video_path: str,
+        dest_path: str,
+        scale: float = 2.0,
+        fps: float = 24.0,
+        crf: int = 16,
+        progress_callback: Optional[Callable[[int, str], None]] = None,
+        cancel_check: Optional[Callable[[], bool]] = None,
+    ) -> Tuple[bool, str]:
+        """Upscales an existing MP4 video using ComfyUI-ReCaVSR 1-step streaming super-resolution."""
+        if not self.is_alive(timeout=6.0, retries=3, retry_delay=1.5):
+            return False, "ComfyUI ist nicht erreichbar."
+        if not self.check_node_exists("ReCaVSRLoader") or not self.check_node_exists("ReCaVSRUpscale"):
+            return False, "ReCaVSR Nodes (ReCaVSRLoader / ReCaVSRUpscale) fehlen in ComfyUI (ComfyUI-ReCaVSR)."
+        if not self.check_node_exists("VHS_LoadVideo") or not self.check_node_exists("SaveVideo"):
+            return False, "VHS_LoadVideo oder SaveVideo fehlt in ComfyUI."
+
+        models = self.resolve_recavsr_models()
+        if progress_callback:
+            progress_callback(10, "ReCaVSR Streaming-Upscaling wird vorbereitet...")
+
+        try:
+            uploaded_vid = self.upload_image(video_path)
+        except Exception as ex:
+            return False, f"Video-Upload für ReCaVSR fehlgeschlagen: {ex}"
+
+        wf = self.build_recavsr_workflow(
+            uploaded_video=uploaded_vid,
+            model_name=models["model"],
+            scale=scale,
+            fps=fps,
+            crf=crf,
+        )
+        try:
+            prompt_id = self.queue_prompt(wf)
+            outputs = self.wait_for_completion(
+                prompt_id=prompt_id,
+                timeout=1800,
+                progress_callback=progress_callback,
+                cancel_check=cancel_check,
+            )
+        except Exception as ex:
+            return False, f"ReCaVSR Upscaling fehlgeschlagen: {ex}"
+
+        vid_outputs = [
+            o for o in (outputs or [])
+            if str(o.get("filename", "")).lower().endswith((".mp4", ".webm", ".mov", ".mkv"))
+        ]
+        if not vid_outputs:
+            return False, "ReCaVSR hat keine Ausgabedatei erzeugt."
+        try:
+            target = vid_outputs[0]
+            self.download_file(
+                filename=target.get("filename"),
+                subfolder=target.get("subfolder", ""),
+                folder_type=target.get("type", "output"),
+                dest_path=dest_path,
+            )
+            return True, dest_path
+        except Exception as ex:
+            return False, f"Download des ReCaVSR Videos fehlgeschlagen: {ex}"
+
     @staticmethod
     def _extract_combo_choices(node_info: dict, input_name: str) -> List[str]:
         """Extracts COMBO choices from ComfyUI object_info (V1 list or V3 dict schema)."""
@@ -6517,9 +6675,18 @@ class ComfyClient:
             pass
 
         dit = None
-        for pref in ("7b", "3b", "seedvr2"):
+        dit_preferences = (
+            lambda ml: ml == "seedvr2_ema_7b_fp16.safetensors",
+            lambda ml: "7b" in ml and "fp16" in ml and "sharp" not in ml and ml.endswith(".safetensors"),
+            lambda ml: "7b" in ml and "fp16" in ml and ml.endswith(".safetensors"),
+            lambda ml: "3b" in ml and "fp16" in ml and ml.endswith(".safetensors"),
+            lambda ml: "7b" in ml,
+            lambda ml: "3b" in ml,
+            lambda ml: "seedvr2" in ml,
+        )
+        for pred in dit_preferences:
             for m in dit_models:
-                if pref in m.lower():
+                if pred(m.lower()):
                     dit = m
                     break
             if dit:
@@ -6558,8 +6725,12 @@ class ComfyClient:
         target_res: str = "2k",
         fps: float = 24.0,
         dit_model: Optional[str] = None,
-        blocks_to_swap: int = 15,
+        blocks_to_swap: int = 4,
         batch_size: int = 5,
+        cache_model: bool = False,
+        torch_compile: bool = False,
+        torch_compile_mode: str = "default",
+        vae_tiled: bool = True,
         crf: int = 16,
         progress_callback: Optional[Callable[[int, str], None]] = None,
         cancel_check: Optional[Callable[[], bool]] = None,
@@ -6583,6 +6754,10 @@ class ComfyClient:
         short_edge, long_edge = get_upscale_dimensions(target_res)
         safe_batch = max(1, int(batch_size))
         temporal_overlap = 2 if safe_batch <= 5 else 4
+        # Decoding >=9 full 1080p/2K/4K frames untiled in SeedVR2's 3D VAE spills
+        # past 24 GB VRAM into shared system RAM and stalls Phase 3.
+        eff_encode_tiled = bool(vae_tiled)
+        eff_decode_tiled = bool(vae_tiled) or (safe_batch >= 9)
 
         if progress_callback:
             progress_callback(10, f"SeedVR2 KI-Upscaling ({target_res.upper()}) wird vorbereitet...")
@@ -6601,7 +6776,7 @@ class ComfyClient:
                     "blocks_to_swap": int(blocks_to_swap),
                     "swap_io_components": False,
                     "offload_device": "cpu",
-                    "cache_model": False,
+                    "cache_model": bool(cache_model),
                     "attention_mode": resolved.get("attention_mode", "sdpa"),
                 },
             },
@@ -6610,15 +6785,15 @@ class ComfyClient:
                 "inputs": {
                     "model": chosen_vae,
                     "device": "cuda:0",
-                    "encode_tiled": True,
+                    "encode_tiled": eff_encode_tiled,
                     "encode_tile_size": 1024,
                     "encode_tile_overlap": 128,
-                    "decode_tiled": True,
+                    "decode_tiled": eff_decode_tiled,
                     "decode_tile_size": 1024,
                     "decode_tile_overlap": 128,
                     "tile_debug": "false",
                     "offload_device": "cpu",
-                    "cache_model": False,
+                    "cache_model": bool(cache_model),
                 },
             },
             "3": {
@@ -6626,7 +6801,6 @@ class ComfyClient:
                 "inputs": {
                     "video": uploaded_vid,
                     "force_rate": 0,
-                    "force_size": "Disabled",
                     "custom_width": 0,
                     "custom_height": 0,
                     "frame_load_cap": 0,
@@ -6672,6 +6846,26 @@ class ComfyClient:
                 },
             },
         }
+
+        if torch_compile and self.check_node_exists("SeedVR2TorchCompileSettings"):
+            valid_modes = ("default", "reduce-overhead", "max-autotune", "max-autotune-no-cudagraphs")
+            eff_mode = str(torch_compile_mode or "default").strip()
+            if eff_mode not in valid_modes:
+                eff_mode = "default"
+            wf["6"] = {
+                "class_type": "SeedVR2TorchCompileSettings",
+                "inputs": {
+                    "backend": "inductor",
+                    "mode": eff_mode,
+                    "fullgraph": False,
+                    "dynamic": False,
+                    "dynamo_cache_size_limit": 64,
+                    "dynamo_recompile_limit": 128,
+                },
+            }
+            # Attach torch.compile only to DiT (node 1); compiling the 3D VAE decoder
+            # causes severe slowdowns (~26s/batch) with tiled decoding.
+            wf["1"]["inputs"]["torch_compile_args"] = ["6", 0]
 
         try:
             prompt_id = self.queue_prompt(wf)
@@ -9098,6 +9292,7 @@ class ComfyClient:
         steps_override: Optional[int] = None,
         upscale_scale: float = 1.0,
         use_latent_upscaler: bool = True,
+        latent_upscaler_engine: str = "auto",
         first_frame_path: Optional[str] = None,
         last_frame_path: Optional[str] = None,
         turbo: bool = True,
@@ -9125,9 +9320,7 @@ class ComfyClient:
         eff_w = max(64, (int(round(width * scale)) // 32) * 32) if scale > 1.01 else max(64, (int(width) // 32) * 32)
         eff_h = max(64, (int(round(height * scale)) // 32) * 32) if scale > 1.01 else max(64, (int(height) // 32) * 32)
         eff_denoise = max(0.05, min(1.0, float(dp_cfg["pass2_denoise"] if (dp_cfg and denoise is None) else denoise)))
-        eff_crf = int(crf) if (crf is not None and not dp_cfg) else int(dp_cfg["crf"] if dp_cfg else 19)
-        if dp_cfg and crf not in (None, 18, 19):
-            eff_crf = int(crf)
+        eff_crf = int(crf) if crf is not None else int(dp_cfg["crf"] if dp_cfg else 19)
 
         wf, sampler_model, pos_cond, neg_cond, empty_lat, video_vae, audio_vae, steps, _length = (
             self._build_h3_twopass_conditioning_graph(
@@ -9162,10 +9355,41 @@ class ComfyClient:
         latent_in: list = ["tp_load_latent", 0]
 
         if scale > 1.01 and use_latent_upscaler:
-            if (
+            has_native = (
                 self.check_node_exists("LatentUpscaleModelLoader")
                 and self.check_node_exists("MiniMaxH3LatentUpscaleWithModel")
-            ):
+            )
+            has_causal = self.check_node_exists("H3CausalUpsampler")
+            has_3d = self.check_node_exists("MinimaxH3LatentUpscaler3D")
+            has_latent_by = self.check_node_exists("LatentUpscaleBy")
+
+            req_engine = str(latent_upscaler_engine or "auto").strip().lower()
+            if req_engine not in ("auto", "native", "causal", "3d", "latent_by"):
+                req_engine = "auto"
+
+            order_map = {
+                "auto": ("native", "causal", "3d", "latent_by"),
+                "native": ("native", "causal", "3d", "latent_by"),
+                "causal": ("causal", "native", "3d", "latent_by"),
+                "3d": ("3d", "native", "causal", "latent_by"),
+                "latent_by": ("latent_by", "native", "causal", "3d"),
+            }
+            avail_map = {
+                "native": has_native,
+                "causal": has_causal,
+                "3d": has_3d,
+                "latent_by": has_latent_by,
+            }
+            chosen_engine = next((e for e in order_map[req_engine] if avail_map.get(e)), "")
+            if req_engine != "auto" and chosen_engine and chosen_engine != req_engine:
+                print(
+                    f"[H3TP] WARN: Angeforderter Latent-Upscaler '{req_engine}' nicht verfügbar "
+                    f"— Fallback auf '{chosen_engine}'."
+                )
+            elif chosen_engine:
+                print(f"[H3TP] Pass-2 Latent-Upscaler: {chosen_engine} (angefordert: {req_engine})")
+
+            if chosen_engine == "native":
                 native_model = self._resolve_latent_upscale_model(
                     "LatentUpscaleModelLoader", prefer_bf16=bool(dp_cfg)
                 )
@@ -9185,7 +9409,47 @@ class ComfyClient:
                     },
                 }
                 latent_in = ["tp_latent_up", 0]
-            elif self.check_node_exists("MinimaxH3LatentUpscaler3D"):
+            elif chosen_engine == "causal":
+                # H3CausalUpsampler always upscales video latents by a fixed 2x factor
+                eff_w = max(64, ((int(width) * 2) // 32) * 32)
+                eff_h = max(64, ((int(height) * 2) // 32) * 32)
+                for cond_node in ("7", "tp_ff_guide", "tp_lf_guide"):
+                    if cond_node in wf and isinstance(wf[cond_node].get("inputs"), dict):
+                        if "width" in wf[cond_node]["inputs"]:
+                            wf[cond_node]["inputs"]["width"] = eff_w
+                        if "height" in wf[cond_node]["inputs"]:
+                            wf[cond_node]["inputs"]["height"] = eff_h
+                causal_model = "H3-Causal-Upsampler/model.safetensors"
+                try:
+                    info = self._request("/api/object_info/H3CausalUpsampler", timeout=3)
+                    node_info = info.get("H3CausalUpsampler", {}) if isinstance(info, dict) else {}
+                    spec = (
+                        node_info.get("input", {})
+                        .get("required", {})
+                        .get("model_name", [None, {}])
+                    )
+                    opts_list = []
+                    if isinstance(spec, list) and len(spec) >= 2 and isinstance(spec[1], dict):
+                        opts_list = spec[1].get("options") or []
+                    elif isinstance(spec, list) and len(spec) >= 1 and isinstance(spec[0], list):
+                        opts_list = spec[0]
+                    valid_opts = [m for m in opts_list if isinstance(m, str) and m and not m.startswith("(")]
+                    causal_opts = [m for m in valid_opts if "h3-causal-upsampler" in m.replace("\\", "/").lower() or "causal" in m.lower()]
+                    if causal_opts:
+                        causal_model = causal_opts[0]
+                except Exception:
+                    pass
+                print(f"[H3TP] H3CausalUpsampler Modell: {causal_model} (chunk_size=5)")
+                wf["tp_latent_up"] = {
+                    "class_type": "H3CausalUpsampler",
+                    "inputs": {
+                        "samples": latent_in,
+                        "model_name": causal_model,
+                        "chunk_size": "5",
+                    },
+                }
+                latent_in = ["tp_latent_up", 0]
+            elif chosen_engine == "3d":
                 upscaler_model = "minimax_h3/minimax_h3_latent_upscaler_3d_conv_v1_fp16.safetensors"
                 upscaler_precision = "fp16"
                 try:
@@ -9226,7 +9490,7 @@ class ComfyClient:
                     },
                 }
                 latent_in = ["tp_latent_up", 0]
-            elif self.check_node_exists("LatentUpscaleBy"):
+            elif chosen_engine == "latent_by":
                 wf["tp_latent_up"] = {
                     "class_type": "LatentUpscaleBy",
                     "inputs": {
@@ -9729,6 +9993,7 @@ class ComfyClient:
         steps_override: Optional[int] = None,
         upscale_scale: float = 1.0,
         use_latent_upscaler: bool = True,
+        latent_upscaler_engine: str = "auto",
         first_frame_path: Optional[str] = None,
         last_frame_path: Optional[str] = None,
         turbo: bool = True,
@@ -9805,6 +10070,7 @@ class ComfyClient:
                 steps_override=steps_override,
                 upscale_scale=upscale_scale,
                 use_latent_upscaler=use_latent_upscaler,
+                latent_upscaler_engine=latent_upscaler_engine,
                 first_frame_path=first_frame_path,
                 last_frame_path=last_frame_path,
                 turbo=turbo,
@@ -9958,6 +10224,227 @@ class ComfyClient:
                 return False, "Redecode-Video konnte nicht gespeichert werden."
         except Exception as ex:
             return False, f"Fehler beim Speichern des Redecode-Videos: {ex}"
+        return True, dest_path
+
+    def build_h3_latent_seedvr2_workflow(
+        self,
+        latent_filename: str,
+        target_res: str = "1080p",
+        fps: float = 24.0,
+        blocks_to_swap: int = 0,
+        batch_size: int = 17,
+        crf: int = 14,
+        plato_key: str = "",
+        decode_audio: bool = True,
+        audio_latent_filename: str = "",
+        draft_id: str = "",
+    ) -> dict:
+        """Direct lossless path: LoadLatent -> H3 VAEDecode -> SeedVR2VideoUpscaler -> MP4 (no H3 refiner sampling)."""
+        safe_id = re.sub(r"[^A-Za-z0-9_-]", "_", draft_id or uuid.uuid4().hex[:10])
+        h3_resolved = self.resolve_minimax_models(plato_key=plato_key)
+        svr_resolved = self.resolve_seedvr2_models()
+        chosen_dit = svr_resolved.get("dit")
+        chosen_vae = svr_resolved.get("vae")
+        if not chosen_dit or not chosen_vae:
+            raise RuntimeError("SeedVR2 DiT- oder VAE-Modell fehlt in ComfyUI (models/SEEDVR2).")
+
+        from modules.video_stitcher import get_upscale_dimensions
+        short_edge, long_edge = get_upscale_dimensions(target_res)
+        safe_batch = max(1, int(batch_size))
+        temporal_overlap = 2 if safe_batch <= 5 else 4
+        eff_decode_tiled = safe_batch >= 9
+
+        wf: dict = {
+            "tp_load_latent": {
+                "class_type": "LoadLatent",
+                "inputs": {"latent": latent_filename},
+            },
+            "h3_vae_loader": {
+                "class_type": "VAELoader",
+                "inputs": {"vae_name": h3_resolved["vae"]},
+            },
+            "h3_vae_decode": {
+                "class_type": "VAEDecode",
+                "inputs": {
+                    "samples": ["tp_load_latent", 0],
+                    "vae": ["h3_vae_loader", 0],
+                },
+            },
+            "svr_dit": {
+                "class_type": "SeedVR2LoadDiTModel",
+                "inputs": {
+                    "model": chosen_dit,
+                    "device": "cuda:0",
+                    "blocks_to_swap": int(blocks_to_swap),
+                    "swap_io_components": False,
+                    "offload_device": "cpu",
+                    "cache_model": False,
+                    "attention_mode": svr_resolved.get("attention_mode", "sdpa"),
+                },
+            },
+            "svr_vae": {
+                "class_type": "SeedVR2LoadVAEModel",
+                "inputs": {
+                    "model": chosen_vae,
+                    "device": "cuda:0",
+                    "encode_tiled": True,
+                    "encode_tile_size": 1024,
+                    "encode_tile_overlap": 128,
+                    "decode_tiled": eff_decode_tiled,
+                    "decode_tile_size": 1024,
+                    "decode_tile_overlap": 128,
+                    "tile_debug": "false",
+                    "offload_device": "cpu",
+                    "cache_model": False,
+                },
+            },
+            "svr_up": {
+                "class_type": "SeedVR2VideoUpscaler",
+                "inputs": {
+                    "image": ["h3_vae_decode", 0],
+                    "dit": ["svr_dit", 0],
+                    "vae": ["svr_vae", 0],
+                    "seed": 42,
+                    "resolution": int(short_edge),
+                    "max_resolution": int(long_edge),
+                    "batch_size": safe_batch,
+                    "uniform_batch_size": False,
+                    "color_correction": "lab",
+                    "temporal_overlap": temporal_overlap,
+                    "prepend_frames": 0,
+                    "input_noise_scale": 0.0,
+                    "latent_noise_scale": 0.0,
+                    "offload_device": "cpu",
+                    "enable_debug": False,
+                },
+            },
+        }
+        audio_ref: Optional[list] = None
+        if decode_audio and audio_latent_filename and h3_resolved.get("audio_vae") and self.check_node_exists("VAEDecodeAudio"):
+            wf["tp_load_audio_latent"] = {
+                "class_type": "LoadLatent",
+                "inputs": {"latent": audio_latent_filename},
+            }
+            wf["h3_audio_vae"] = {
+                "class_type": "VAELoader",
+                "inputs": {"vae_name": h3_resolved["audio_vae"]},
+            }
+            wf["h3_audio_decode"] = {
+                "class_type": "VAEDecodeAudio",
+                "inputs": {
+                    "samples": ["tp_load_audio_latent", 0],
+                    "vae": ["h3_audio_vae", 0],
+                },
+            }
+            audio_ref = ["h3_audio_decode", 0]
+
+        wf["svr_save"] = {
+            "class_type": "VHS_VideoCombine",
+            "inputs": {
+                "images": ["svr_up", 0],
+                "frame_rate": float(fps),
+                "loop_count": 0,
+                "filename_prefix": f"tA_H3TwoPass/{safe_id}_seedvr2_{target_res}_{uuid.uuid4().hex[:6]}",
+                "format": "video/h264-mp4",
+                "pix_fmt": "yuv420p",
+                "crf": max(0, min(51, int(crf))),
+                "save_metadata": True,
+                "trim_to_audio": False,
+                "pingpong": False,
+                "save_output": True,
+            },
+        }
+        if audio_ref:
+            wf["svr_save"]["inputs"]["audio"] = audio_ref
+        return wf
+
+    def render_h3_latent_seedvr2_upscale(
+        self,
+        draft_id: str,
+        latent_path: str,
+        dest_path: str,
+        target_res: str = "1080p",
+        fps: float = 24.0,
+        blocks_to_swap: int = 0,
+        batch_size: int = 17,
+        crf: int = 14,
+        plato_key: str = "",
+        decode_audio: bool = True,
+        audio_latent_path: str = "",
+        configured_comfy_dir: str = "",
+        progress_callback: Optional[Callable[[int, str], None]] = None,
+        cancel_check: Optional[Callable[[], bool]] = None,
+    ) -> Tuple[bool, str]:
+        """Executes direct Pass-1 Latent -> H3 VAEDecode -> SeedVR2 upscale without H3 refiner sampling."""
+        if not self.is_alive(timeout=6.0, retries=3, retry_delay=1.5):
+            return False, "ComfyUI ist nicht erreichbar."
+        for req_node in ("LoadLatent", "VAELoader", "VAEDecode", "SeedVR2LoadDiTModel", "SeedVR2LoadVAEModel", "SeedVR2VideoUpscaler", "VHS_VideoCombine"):
+            if not self.check_node_exists(req_node):
+                return False, f"Node '{req_node}' fehlt in ComfyUI."
+
+        if progress_callback:
+            progress_callback(5, f"Übertrage Pass-1-Latent für SeedVR2 ({target_res.upper()})...")
+        ok_stage, staged_name = self.stage_latent_to_comfy(
+            latent_path, f"tA_h3svr_{draft_id}.latent", configured_comfy_dir=configured_comfy_dir
+        )
+        if not ok_stage:
+            return False, staged_name
+
+        staged_audio_name = ""
+        aud_candidates = [audio_latent_path] if audio_latent_path else []
+        if latent_path.lower().endswith(".pass1.latent"):
+            aud_candidates.append(latent_path[: -len(".pass1.latent")] + ".pass1.audio.latent")
+        for cand in aud_candidates:
+            if cand and os.path.isfile(cand):
+                ok_a, a_name = self.stage_latent_to_comfy(
+                    cand, f"tA_h3svr_{draft_id}_audio.latent", configured_comfy_dir=configured_comfy_dir
+                )
+                if ok_a:
+                    staged_audio_name = a_name
+                break
+
+        try:
+            wf = self.build_h3_latent_seedvr2_workflow(
+                latent_filename=staged_name,
+                target_res=target_res,
+                fps=fps,
+                blocks_to_swap=blocks_to_swap,
+                batch_size=batch_size,
+                crf=crf,
+                plato_key=plato_key,
+                decode_audio=decode_audio,
+                audio_latent_filename=staged_audio_name,
+                draft_id=draft_id,
+            )
+        except Exception as ex:
+            return False, f"Fehler beim Erstellen des SeedVR2-Latent-Workflows: {ex}"
+
+        if progress_callback:
+            progress_callback(10, f"Starte SeedVR2 aus Latent ({target_res.upper()}, Batch {batch_size})...")
+        try:
+            prompt_id = self.queue_prompt(wf)
+            outputs = self.wait_for_completion(
+                prompt_id=prompt_id,
+                timeout=3600,
+                progress_callback=progress_callback,
+                cancel_check=cancel_check,
+            )
+        except Exception as ex:
+            return False, f"ComfyUI SeedVR2 (aus Latent) fehlgeschlagen: {ex}"
+
+        vid_outputs = [
+            o for o in (outputs or [])
+            if str(o.get("filename", "")).lower().endswith((".mp4", ".webm", ".mov", ".mkv"))
+        ]
+        if not vid_outputs:
+            return False, "SeedVR2 (aus Latent) beendet, aber kein Video erzeugt."
+        if progress_callback:
+            progress_callback(95, "Speichere fertiges SeedVR2-Video...")
+        try:
+            if not self._download_comfy_artifact(vid_outputs[0], dest_path):
+                return False, "SeedVR2-Video konnte nicht gespeichert werden."
+        except Exception as ex:
+            return False, f"Fehler beim Speichern des SeedVR2-Videos: {ex}"
         return True, dest_path
 
     # =========================================================================

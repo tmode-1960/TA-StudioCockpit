@@ -707,6 +707,32 @@ KNOWN_VIDEO_MODELS: Dict[str, dict] = {
         "recommended_for": ["8gb", "12gb", "16gb", "24gb"],
     },
 
+    # --- ReCaVSR 1-Step Streaming Video Upscaler (Wan2.2 TI2V-5B) ---
+    "transformer_int8_convrot.safetensors": {
+        "name": "transformer_int8_convrot.safetensors",
+        "title": "ReCaVSR Streaming Upscaler (INT8 ConvRot + FlashDecoder + Prompt)",
+        "description": "1-Step Streaming-Video-Upscaler mit KV-Cache (lädt transformer_int8_convrot.safetensors, flashdecoder.safetensors und prompt.safetensors nach models/recavsr/)",
+        "description_en": "1-step streaming video super-resolution with KV cache (downloads transformer_int8_convrot.safetensors, flashdecoder.safetensors, and prompt.safetensors into models/recavsr/)",
+        "directory": "recavsr",
+        "alt_directories": ["recavsr"],
+        "comfy_category": "",
+        "size_gb": 6.50,
+        "url": "https://huggingface.co/PedroMarinhoDev/ReCaVSR-ComfyUI/resolve/main/recavsr/transformer_int8_convrot.safetensors",
+        "companion_files": [
+            {
+                "name": "flashdecoder.safetensors",
+                "url": "https://huggingface.co/kopper/ReCaVSR/resolve/main/flashdecoder.safetensors",
+            },
+            {
+                "name": "prompt.safetensors",
+                "url": "https://huggingface.co/kopper/ReCaVSR/resolve/main/prompt.safetensors",
+            },
+        ],
+        "tier": "recavsr",
+        "optional": False,
+        "recommended_for": ["8gb", "12gb", "16gb", "24gb"],
+    },
+
     # --- MiniMax H3 D-Premium Upscaler & Refiner (2K Two-Pass) ---
     "minimax_h3_open_regenerate_2k_refiner_rank_16_bf16.safetensors": {
         "name": "minimax_h3_open_regenerate_2k_refiner_rank_16_bf16.safetensors",
@@ -739,6 +765,28 @@ KNOWN_VIDEO_MODELS: Dict[str, dict] = {
             "minimax_h3_latent_upscaler_3d_conv_v1_bf16.safetensors",
             "minimax_h3_latent_upscaler_3d_bf16.safetensors",
         ],
+    },
+    "H3-Causal-Upsampler": {
+        "name": "model.safetensors",
+        "subdir": "H3-Causal-Upsampler",
+        "title": "H3 Causal Upsampler (FP32 • HQ Pass 2 • Optional)",
+        "description": "Kausaler, streamfähiger Latent-Upscaler (HQ-Option aus VRGDG-Workflows) für Pass 2. Lädt model.safetensors + config.json nach latent_upscale_models/H3-Causal-Upsampler/ (benötigt Node H3-Causal-Upsampler).",
+        "description_en": "Causal streaming latent upscaler (HQ option from VRGDG workflows) for Pass 2. Downloads model.safetensors + config.json into latent_upscale_models/H3-Causal-Upsampler/ (requires H3-Causal-Upsampler node).",
+        "directory": "latent_upscale_models",
+        "alt_directories": ["latent_upscale_models"],
+        "comfy_category": "latent_upscale_models",
+        "size_gb": 0.73,
+        "url": "https://huggingface.co/yunfengWu/H3_Causal_Upsampler/resolve/main/model.safetensors",
+        "companion_files": [
+            {
+                "name": "config.json",
+                "url": "https://huggingface.co/yunfengWu/H3_Causal_Upsampler/resolve/main/config.json",
+            }
+        ],
+        "tier": "h3_d_premium",
+        "tiers": ["h3_d_premium", "minimax_h3", "minimax_h3_hq"],
+        "optional": True,
+        "recommended_for": ["16gb", "24gb"],
     },
     "minimax_h3_ref2v_turbo_8step_v1.0_768p_comfyui_bf16.safetensors": {
         "name": "minimax_h3_ref2v_turbo_8step_v1.0_768p_comfyui_bf16.safetensors",
@@ -1067,6 +1115,7 @@ def check_models_status(
 
     def _find_model_entry(model: dict) -> Optional[dict]:
         fname = model["name"]
+        subdir = str(model.get("subdir") or "").strip().strip("/\\")
         cat_dirs = model.get("alt_directories", [model["directory"]])
         alt_names = model.get("alternatives", [fname])
         alt_names_lower = {a.lower(): a for a in alt_names}
@@ -1075,9 +1124,12 @@ def check_models_status(
             comfy_cat = model.get("comfy_category", "")
             avail_list = comfy_available.get(comfy_cat, [])
             for item in avail_list:
-                base_lower = os.path.basename(str(item).replace("\\", "/")).lower()
+                item_norm = str(item).replace("\\", "/")
+                base_lower = os.path.basename(item_norm).lower()
+                if subdir and subdir.lower() not in item_norm.lower():
+                    continue
                 if base_lower in alt_names_lower:
-                    return {**model, "name": str(item), "local_path": f"ComfyUI ({item})"}
+                    return {**model, "name": item_norm, "local_path": f"ComfyUI ({item_norm})"}
 
         for s_root in search_dirs:
             if not os.path.isdir(s_root):
@@ -1085,6 +1137,13 @@ def check_models_status(
             for c_dir in cat_dirs + [""]:
                 base_cat = os.path.join(s_root, c_dir) if c_dir else s_root
                 if not os.path.isdir(base_cat):
+                    continue
+                if subdir:
+                    folder = os.path.join(base_cat, subdir)
+                    for candidate in alt_names:
+                        cp = os.path.join(folder, candidate)
+                        if os.path.isfile(cp) and os.path.getsize(cp) > 1024 * 1024:
+                            return {**model, "name": f"{subdir}/{candidate}", "local_path": cp}
                     continue
                 for sub in subfolders_to_try:
                     folder = os.path.join(base_cat, sub) if sub else base_cat
@@ -1117,7 +1176,7 @@ def check_models_status(
             total_missing_size += model.get("size_gb", 0.0)
 
     optional_raw = [
-        m for m in KNOWN_VIDEO_MODELS.values()
+        {**m, "model_key": k} for k, m in KNOWN_VIDEO_MODELS.items()
         if (m.get("tier") == tier or tier in m.get("tiers", []))
         and m.get("optional", False)
     ]

@@ -697,8 +697,9 @@ def _download_worker(missing_models: List[dict], target_dir: str, comfy_base_dir
 
         fname = model["name"]
         cat_dir = model.get("directory", "diffusion_models")
+        subdir = str(model.get("subdir") or "").strip().strip("/\\")
         url = model["url"]
-        dest_folder = os.path.join(target_dir, cat_dir)
+        dest_folder = os.path.join(target_dir, cat_dir, subdir) if subdir else os.path.join(target_dir, cat_dir)
         os.makedirs(dest_folder, exist_ok=True)
         try:
             ensure_extra_model_paths_entry(cat_dir, comfy_base_dir=comfy_base_dir)
@@ -706,7 +707,7 @@ def _download_worker(missing_models: List[dict], target_dir: str, comfy_base_dir
             pass
         dest_path = os.path.join(dest_folder, fname)
 
-        download_state["current_file"] = fname
+        download_state["current_file"] = f"{subdir}/{fname}" if subdir else fname
         temp_dest = dest_path + ".download"
 
         try:
@@ -719,6 +720,22 @@ def _download_worker(missing_models: List[dict], target_dir: str, comfy_base_dir
                 total_job_bytes=int(total_size),
                 num_workers=8,
             )
+            for comp in model.get("companion_files") or []:
+                c_name = comp.get("name")
+                c_url = comp.get("url")
+                if not c_name or not c_url:
+                    continue
+                c_dest = os.path.join(dest_folder, c_name)
+                if not os.path.isfile(c_dest):
+                    _download_file_highspeed(
+                        url=c_url,
+                        dest_path=c_dest,
+                        temp_dest=c_dest + ".download",
+                        stats_lock=stats_lock,
+                        base_downloaded_ref=overall_downloaded,
+                        total_job_bytes=int(total_size),
+                        num_workers=1,
+                    )
         except Exception as ex:
             download_state["error"] = f"Download von {fname} fehlgeschlagen: {ex}"
             download_state["is_downloading"] = False
@@ -2661,8 +2678,15 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
         upscale_engine = str(body.get("upscale_engine") or "seedvr2").strip().lower()
         upscale_target = normalize_upscale_target(body.get("upscale_target", "2k"))
         dit_model = str(body.get("dit_model") or "").strip() or None
-        blocks_to_swap = int(body.get("blocks_to_swap", 15))
-        batch_size = int(body.get("batch_size", 5))
+        raw_swap = body.get("blocks_to_swap")
+        blocks_to_swap = None if (raw_swap is None or str(raw_swap).strip() == "") else int(raw_swap)
+        raw_batch = body.get("batch_size")
+        batch_size = None if (raw_batch is None or str(raw_batch).strip() == "") else max(1, int(raw_batch))
+        cache_model = bool(body.get("cache_model", False))
+        torch_compile = bool(body.get("torch_compile", False))
+        torch_compile_mode = str(body.get("torch_compile_mode") or "default").strip()
+        raw_vae_tiled = body.get("vae_tiled")
+        vae_tiled = None if raw_vae_tiled is None else bool(raw_vae_tiled)
 
         # Resolve source video path
         src_path = _resolve_video_url_to_path(video_url)
@@ -2671,7 +2695,7 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
             _send_json(handler, {"ok": False, "error": "Quellvideo wurde nicht gefunden."}, status=404)
             return True
 
-        if upscale_engine in ("seedvr2", "relayvsr") and not _get_comfy().is_alive():
+        if upscale_engine in ("seedvr2", "relayvsr", "recavsr") and not _get_comfy().is_alive():
             _send_json(handler, {"ok": False, "error": msg_comfy_offline()}, status=400)
             return True
 
@@ -2689,7 +2713,7 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
 
         t = threading.Thread(
             target=_upscale_video_worker,
-            args=(src_path, upscale_engine, upscale_target, dit_model, blocks_to_swap, batch_size),
+            args=(src_path, upscale_engine, upscale_target, dit_model, blocks_to_swap, batch_size, cache_model, torch_compile, torch_compile_mode, vae_tiled),
             daemon=True,
         )
         t.start()
@@ -2996,6 +3020,7 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
         denoise = max(0.05, min(1.0, float(body.get("denoise") if body.get("denoise") is not None else 0.45)))
         upscale_scale = max(1.0, min(2.0, float(body.get("upscale_scale") if body.get("upscale_scale") is not None else 1.0)))
         use_latent_upscaler = bool(body.get("use_latent_upscaler", True))
+        latent_upscaler_engine = str(body.get("latent_upscaler_engine") or "auto").strip().lower()
         crf = max(0, min(51, int(body.get("crf") if body.get("crf") is not None else 19)))
         keep_draft_audio = bool(body.get("keep_draft_audio", False))
         steps_raw = body.get("steps")
@@ -3040,6 +3065,7 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
                 "steps_override": steps_override,
                 "upscale_scale": upscale_scale,
                 "use_latent_upscaler": use_latent_upscaler,
+                "latent_upscaler_engine": latent_upscaler_engine,
                 "crf": crf,
                 "keep_draft_audio": keep_draft_audio,
                 "plato_key": plato_key,
@@ -3570,12 +3596,23 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
             return True
         project_id = _sanitize_h3sc_id(body.get("project") or "default")
         scene_indices_in = body.get("scene_indices") if isinstance(body.get("scene_indices"), list) else []
+        scene_durations_raw = body.get("scene_durations") if isinstance(body.get("scene_durations"), dict) else {}
+        scene_durations_in: Dict[int, float] = {}
+        for _k, _v in scene_durations_raw.items():
+            try:
+                _idx = int(_k)
+                _dur = float(_v)
+                if _idx > 0 and _dur > 0:
+                    scene_durations_in[_idx] = _dur
+            except (TypeError, ValueError):
+                continue
         upscale_scale = max(1.0, min(2.0, float(body.get("upscale_scale", 1.5) or 1.5)))
         denoise = max(0.05, min(1.0, float(body.get("denoise", 0.45) or 0.45)))
-        crf = max(12, min(28, int(body.get("crf", 14) if body.get("crf") is not None else 14)))
+        crf = max(0, min(51, int(body.get("crf", 14) if body.get("crf") is not None else 14)))
         steps_override_raw = body.get("steps_override")
         steps_override = int(steps_override_raw) if steps_override_raw not in (None, "", 0, "0") else None
         use_latent_upscaler = bool(body.get("use_latent_upscaler", True))
+        latent_upscaler_engine_sc = str(body.get("latent_upscaler_engine") or "auto").strip().lower()
         keep_draft_audio = bool(body.get("keep_draft_audio", True))
         plato_key = str(body.get("plato_key") or "").strip()
         master_audio = str(body.get("master_audio") or "").strip()
@@ -3637,6 +3674,7 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
                 "crf": crf,
                 "steps_override": steps_override,
                 "use_latent_upscaler": use_latent_upscaler,
+                "latent_upscaler_engine": latent_upscaler_engine_sc,
                 "keep_draft_audio": keep_draft_audio,
                 "plato_key": plato_key,
                 "master_audio": master_audio,
@@ -3645,6 +3683,7 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
                 "refpacks": refpacks_fin,
                 "project_dir": project_dir_fin,
                 "profile": profile_sc_fin,
+                "scene_durations": scene_durations_in,
             },
             daemon=True,
         ).start()
@@ -4133,23 +4172,45 @@ def apply_end_frame_hold(video_path: str, hold_seconds: float) -> None:
                 pass
 
 
-def _auto_seedvr2_params_for_vram() -> Tuple[int, int, float]:
-    """Selects safe, fast SeedVR2 (blocks_to_swap, batch_size, vram_gb) based on GPU VRAM."""
+def _auto_seedvr2_params_for_vram(target_res: str = "2k") -> Tuple[int, int, float]:
+    """Selects safe, temporally stable SeedVR2 (blocks_to_swap, batch_size, vram_gb) based on GPU VRAM and target resolution.
+
+    Uses 4n+1 batch sizes large enough to avoid 50+ mini-batches (which cause texture boiling and seam flicker).
+    """
     vram_gb = 0.0
     try:
         hw = _get_comfy().get_hardware_profile() or {}
         vram_gb = float(hw.get("vram_gb") or 0.0)
     except Exception:
         vram_gb = 0.0
+    target_norm = normalize_upscale_target(target_res)
+    is_4k = (target_norm == "4k")
+    is_1080p = (target_norm == "1080p")
     if vram_gb >= 22.0:
-        return 0, 17, vram_gb
+        if is_1080p:
+            return 8, 9, vram_gb
+        if is_4k:
+            return 15, 5, vram_gb
+        return 10, 9, vram_gb
     if vram_gb >= 14.0:
-        return 6, 9, vram_gb
+        if is_1080p:
+            return 6, 9, vram_gb
+        return (10 if is_4k else 6), 5, vram_gb
     if vram_gb >= 10.0:
         return 15, 5, vram_gb
     if vram_gb > 0.0:
-        return 24, 3, vram_gb
-    return 15, 5, vram_gb
+        return 24, 5, vram_gb
+    return (8 if is_4k else 4), 5, vram_gb
+
+
+def _auto_seedvr2_vae_tiled(target_res: str = "2k", vram_gb: float = 0.0) -> bool:
+    """Disables SeedVR2 VAE tiling on 24 GB+ GPUs for 1080p/2K to avoid 4x redundant tile decoding."""
+    target_norm = normalize_upscale_target(target_res)
+    if target_norm == "4k":
+        return True
+    if vram_gb >= 22.0:
+        return False
+    return True
 
 
 def apply_upscale_if_requested(
@@ -4160,6 +4221,10 @@ def apply_upscale_if_requested(
     dit_model: Optional[str] = None,
     blocks_to_swap: Optional[int] = None,
     batch_size: Optional[int] = None,
+    cache_model: bool = False,
+    torch_compile: bool = False,
+    torch_compile_mode: str = "default",
+    vae_tiled: Optional[bool] = None,
     crf: int = 16,
     progress_cb=None,
     cancel_cb=None,
@@ -4172,10 +4237,15 @@ def apply_upscale_if_requested(
     engine_norm = str(upscale_engine or "ffmpeg").strip().lower()
 
     if engine_norm == "seedvr2" and _get_comfy().is_alive():
-        auto_swap, auto_batch, vram_gb = _auto_seedvr2_params_for_vram()
+        auto_swap, auto_batch, vram_gb = _auto_seedvr2_params_for_vram(target_norm)
         eff_swap = auto_swap if blocks_to_swap is None else int(blocks_to_swap)
         eff_batch = auto_batch if batch_size is None else int(batch_size)
-        print(f"[SeedVR2] VRAM={vram_gb:.1f}GB -> blocks_to_swap={eff_swap}, batch_size={eff_batch}")
+        eff_vae_tiled = _auto_seedvr2_vae_tiled(target_norm, vram_gb) if vae_tiled is None else bool(vae_tiled)
+        print(
+            f"[SeedVR2] target={target_norm}, VRAM={vram_gb:.1f}GB -> "
+            f"blocks_to_swap={eff_swap}, batch_size={eff_batch}, "
+            f"vae_tiled={eff_vae_tiled}, cache_model={bool(cache_model)}, torch_compile={bool(torch_compile)}"
+        )
         tmp_svr = video_path + ".seedvr2.mp4"
         ok_svr, res_svr = _get_comfy().upscale_video_seedvr2(
             video_path=video_path,
@@ -4185,6 +4255,10 @@ def apply_upscale_if_requested(
             dit_model=dit_model,
             blocks_to_swap=eff_swap,
             batch_size=eff_batch,
+            cache_model=cache_model,
+            torch_compile=torch_compile,
+            torch_compile_mode=torch_compile_mode,
+            vae_tiled=eff_vae_tiled,
             crf=int(crf),
             progress_callback=progress_cb,
             cancel_check=cancel_cb,
@@ -4227,6 +4301,40 @@ def apply_upscale_if_requested(
             return False, "Abgebrochen"
         print(f"[Upscale] RelayVSR Fallback auf FFmpeg Lanczos: {res_vsr}")
 
+    if engine_norm == "recavsr" and _get_comfy().is_alive():
+        tmp_rec = video_path + ".recavsr.mp4"
+        rec_scale = 4 if target_norm == "4k" else 2
+        ok_rec, res_rec = _get_comfy().upscale_video_recavsr(
+            video_path=video_path,
+            dest_path=tmp_rec,
+            scale=rec_scale,
+            fps=float(fps),
+            crf=int(crf),
+            progress_callback=progress_cb,
+            cancel_check=cancel_cb,
+        )
+        if ok_rec and os.path.isfile(tmp_rec) and os.path.getsize(tmp_rec) > 0:
+            short_target, _ = get_upscale_dimensions(target_norm)
+            vinfo = probe_video_info(tmp_rec)
+            cur_short = min(vinfo.get("width", 0), vinfo.get("height", 0))
+            if cur_short > 0 and abs(cur_short - short_target) > 40:
+                tmp_rec_scaled = video_path + ".recavsr_scaled.mp4"
+                ok_sc, _ = upscale_video_ffmpeg(tmp_rec, tmp_rec_scaled, target_res=target_norm)
+                if ok_sc and os.path.isfile(tmp_rec_scaled) and os.path.getsize(tmp_rec_scaled) > 0:
+                    try:
+                        os.remove(tmp_rec)
+                    except Exception:
+                        pass
+                    _remux_audio_from_source(tmp_rec_scaled, video_path)
+                    os.replace(tmp_rec_scaled, video_path)
+                    return True, f"ReCaVSR + Lanczos ({target_norm.upper()})"
+            _remux_audio_from_source(tmp_rec, video_path)
+            os.replace(tmp_rec, video_path)
+            return True, f"ReCaVSR ({target_norm.upper()})"
+        if cancel_cb and cancel_cb():
+            return False, "Abgebrochen"
+        print(f"[Upscale] ReCaVSR Fallback auf FFmpeg Lanczos: {res_rec}")
+
     tmp_up = video_path + ".upscale.mp4"
     try:
         ok_ff, err_ff = upscale_video_ffmpeg(video_path, tmp_up, target_res=target_norm)
@@ -4249,8 +4357,12 @@ def _upscale_video_worker(
     upscale_engine: str,
     upscale_target: str,
     dit_model: Optional[str] = None,
-    blocks_to_swap: int = 15,
-    batch_size: int = 5,
+    blocks_to_swap: Optional[int] = None,
+    batch_size: Optional[int] = None,
+    cache_model: bool = False,
+    torch_compile: bool = False,
+    torch_compile_mode: str = "default",
+    vae_tiled: Optional[bool] = None,
 ):
     """Background worker for standalone /api/video/upscale jobs."""
     global active_job
@@ -4284,6 +4396,10 @@ def _upscale_video_worker(
             dit_model=dit_model,
             blocks_to_swap=blocks_to_swap,
             batch_size=batch_size,
+            cache_model=cache_model,
+            torch_compile=torch_compile,
+            torch_compile_mode=torch_compile_mode,
+            vae_tiled=vae_tiled,
             progress_cb=_prog,
             cancel_cb=lambda: bool(active_job.get("cancel_requested")),
         )
@@ -5306,7 +5422,7 @@ def _render_storyboard_worker(
 
                 active_job["stage"] = "Füge RefPack-Szenen zusammen..."
                 active_job["progress_pct"] = 92
-                use_ai_upscale = auto_upscale and upscale_engine in ("seedvr2", "relayvsr")
+                use_ai_upscale = auto_upscale and upscale_engine in ("seedvr2", "relayvsr", "recavsr")
                 ok_s, msg = concat_segments(
                     rendered_clips,
                     film_path,
@@ -5353,7 +5469,7 @@ def _render_storyboard_worker(
             if not ok:
                 raise Exception(out_path)
 
-            use_ai_upscale = auto_upscale and upscale_engine in ("seedvr2", "relayvsr")
+            use_ai_upscale = auto_upscale and upscale_engine in ("seedvr2", "relayvsr", "recavsr")
             if (not has_refpacks) and ((auto_upscale and not use_ai_upscale) or (bgm_path and os.path.isfile(bgm_path)) or lut_path):
                 active_job["stage"] = "Post-Processing Film..."
                 final_film = os.path.join(get_output_dir(), f"final_{film_name}")
@@ -5445,7 +5561,7 @@ def _render_storyboard_worker(
             film_name = sanitize_video_title(title, default_prefix="film_animatic")
             film_path = os.path.join(get_output_dir(), film_name)
 
-            use_ai_upscale = auto_upscale and upscale_engine in ("seedvr2", "relayvsr")
+            use_ai_upscale = auto_upscale and upscale_engine in ("seedvr2", "relayvsr", "recavsr")
             ok_stitch, msg = concat_segments(
                 segment_paths=rendered_clips,
                 output_path=film_path,
@@ -6324,7 +6440,7 @@ def _render_obvpm_chain_worker(
                             pass
                     print(f"[OBVPM] Final-Mux fehlgeschlagen (behalte generiertes Audio): {mux_res}")
 
-        use_ai_upscale = auto_upscale and upscale_engine in ("seedvr2", "relayvsr")
+        use_ai_upscale = auto_upscale and upscale_engine in ("seedvr2", "relayvsr", "recavsr")
         if (auto_upscale and not use_ai_upscale) or (bgm_path and os.path.isfile(bgm_path)) or lut_path:
             active_job["stage"] = "Post-Processing OBVPM-Film..."
             post_name = f"final_{film_name}"
@@ -6909,6 +7025,7 @@ def _h3tp_finalize_worker(
     plato_key: str,
     profile: str = "",
     project_dir: str = "",
+    latent_upscaler_engine: str = "auto",
 ) -> None:
     t_start = time.time()
     try:
@@ -6958,6 +7075,7 @@ def _h3tp_finalize_worker(
             steps_override=steps_override,
             upscale_scale=upscale_scale,
             use_latent_upscaler=use_latent_upscaler,
+            latent_upscaler_engine=latent_upscaler_engine,
             first_frame_path=meta.get("first_frame") or None,
             last_frame_path=meta.get("last_frame") or None,
             turbo=bool(meta.get("turbo", True)),
@@ -8621,30 +8739,30 @@ def _h3sc_collect_final_chain_inputs(
     paths: dict,
     current_run_by_idx: Optional[Dict[int, str]] = None,
 ) -> List[str]:
-    """Collect ordered final clip paths for all finalized scenes of a project."""
+    """Collect ordered final clip paths for all finalized scenes of a project.
+
+    Ignores orphaned latents/scene_XXX.final_trimmed.mp4 files whose corresponding
+    finals/*.mp4 has been deleted from disk (unless rendered in current_run_by_idx).
+    """
     chain_map: Dict[int, str] = {}
     lat_dir = str(paths.get("latents") or "")
     fin_dir = str(paths.get("finals") or "")
 
-    if lat_dir and os.path.isdir(lat_dir):
-        for fn in sorted(os.listdir(lat_dir)):
-            m = re.match(r"^scene_(\d{3})\.final_trimmed\.mp4$", fn)
-            if not m:
-                continue
-            full_path = os.path.join(lat_dir, fn)
-            if os.path.isfile(full_path):
-                chain_map[int(m.group(1))] = full_path
-
-    # Fallback for finalized scenes without a trimmed clip in latents/
+    # Only include scenes whose finals/*.mp4 actually still exists (or was just rendered).
     for meta in _list_h3sc_scenes(project_id):
         idx = int(meta.get("scene_index") or 0)
-        if idx <= 0 or idx in chain_map:
+        if idx <= 0:
             continue
         fin_file = str(meta.get("final_file") or "").strip()
         if not fin_file:
             continue
         fin_path = os.path.join(fin_dir, os.path.basename(fin_file))
-        if os.path.isfile(fin_path):
+        if not os.path.isfile(fin_path):
+            continue
+        trimmed_path = os.path.join(lat_dir, f"scene_{idx:03d}.final_trimmed.mp4") if lat_dir else ""
+        if trimmed_path and os.path.isfile(trimmed_path):
+            chain_map[idx] = trimmed_path
+        else:
             chain_map[idx] = fin_path
 
     # Always prefer freshly rendered outputs from the current finalize run
@@ -8654,6 +8772,29 @@ def _h3sc_collect_final_chain_inputs(
                 chain_map[int(idx)] = clip_path
 
     return [chain_map[k] for k in sorted(chain_map)]
+
+
+def _h3sc_collect_final_chain_indices(
+    project_id: str,
+    paths: dict,
+    current_run_by_idx: Optional[Dict[int, str]] = None,
+) -> List[int]:
+    """Return sorted scene indices included in _h3sc_collect_final_chain_inputs."""
+    indices = set()
+    lat_dir = str(paths.get("latents") or "")
+    fin_dir = str(paths.get("finals") or "")
+    for meta in _list_h3sc_scenes(project_id):
+        idx = int(meta.get("scene_index") or 0)
+        if idx <= 0:
+            continue
+        fin_file = str(meta.get("final_file") or "").strip()
+        if fin_file and os.path.isfile(os.path.join(fin_dir, os.path.basename(fin_file))):
+            indices.add(idx)
+    if current_run_by_idx:
+        for idx, clip_path in current_run_by_idx.items():
+            if idx > 0 and clip_path and os.path.isfile(clip_path):
+                indices.add(int(idx))
+    return sorted(indices)
 
 
 def _h3sc_finalize_worker(
@@ -8672,6 +8813,8 @@ def _h3sc_finalize_worker(
     refpacks: Optional[List[dict]] = None,
     project_dir: str = "",
     profile: str = "",
+    latent_upscaler_engine: str = "auto",
+    scene_durations: Optional[Dict[int, float]] = None,
 ) -> None:
     t_start = time.time()
     try:
@@ -8704,7 +8847,8 @@ def _h3sc_finalize_worker(
             eff_denoise_sc = float(dp_cfg_sc["pass2_denoise"]) if (scene_profile_override and dp_cfg_sc) else denoise
             eff_steps_sc = int(dp_cfg_sc["pass2_steps"]) if (scene_profile_override and dp_cfg_sc) else steps_override
             eff_scale_sc = float(dp_cfg_sc["upscale_scale"]) if (scene_profile_override and dp_cfg_sc) else upscale_scale
-            eff_crf_sc = int(dp_cfg_sc["crf"]) if (scene_profile_override and dp_cfg_sc) else crf
+            # Always honor the user's explicit toolbar CRF (never silently override with profile default 15).
+            eff_crf_sc = int(crf) if crf is not None else (int(dp_cfg_sc["crf"]) if (scene_profile_override and dp_cfg_sc) else 14)
             n_win_sc = 1
             if dp_cfg_sc:
                 try:
@@ -8739,39 +8883,70 @@ def _h3sc_finalize_worker(
                 )
                 _fin_refpacks = _fin_rp_list or None
 
-            ok, res = comfy.render_h3_twopass_finalize(
-                draft_id=f"{project_id}_s{idx:03d}",
-                latent_path=lat_path,
-                prompt=_fin_prompt,
-                duration=float(meta.get("duration") or 4.0),
-                fps=int(meta.get("fps") or 24),
-                width=int(meta.get("width") or 832),
-                height=int(meta.get("height") or 480),
-                seed=int(meta.get("seed") or 424242),
-                dest_path=out_path,
-                denoise=eff_denoise_sc,
-                steps_override=eff_steps_sc,
-                upscale_scale=eff_scale_sc,
-                use_latent_upscaler=use_latent_upscaler,
-                first_frame_path=str(meta.get("first_frame") or "") or None,
-                last_frame_path=str(meta.get("last_frame") or "") or None,
-                turbo=bool(meta.get("turbo", True)),
-                turbo_mode=str(meta.get("turbo_mode") or ""),
-                extra_lora=str(meta.get("extra_lora") or "") or None,
-                extra_lora_strength=float(meta.get("extra_lora_strength") if meta.get("extra_lora_strength") is not None else 0.85),
-                refpacks=_fin_refpacks,
-                plato_key=plato_key or str(meta.get("plato_key") or ""),
-                image_mode=str(meta.get("image_mode") or "first_frame"),
-                crf=eff_crf_sc,
-                decode_audio=(not keep_draft_audio),
-                audio_path=(str(meta.get("audio_slice_path") or "") or None),
-                audio_latent_path=str(meta.get("pass1_audio_latent") or ""),
-                overlap_frames=int(meta.get("overlap_frames") or 0),
-                profile=eff_profile,
-                configured_comfy_dir=str(cfg_now.get("comfy_dir") or ""),
-                progress_callback=_prog,
-                cancel_check=lambda: bool(active_job.get("cancel_requested")),
-            )
+            if str(latent_upscaler_engine or "").strip().lower() == "seedvr2":
+                # Ignore per-scene H3 Pass-2 profile override (e.g. 8+4 -> 2.0) for SeedVR2;
+                # always honor the user's explicit Upscale dropdown selection.
+                svr_target = "2k" if float(upscale_scale) >= 1.9 else "1080p"
+                auto_blocks, auto_batch, _vram_gb = _auto_seedvr2_params_for_vram(svr_target)
+                _svr_prog = _make_dp_window_progress_tracker(
+                    total_windows=1,
+                    prefix=f"SeedVR2 · {pos + 1}/{total} · {'Scene' if is_en_sc else 'Szene'} #{idx}",
+                    scene_pos=pos,
+                    scene_total=total,
+                    pct_span=96.0,
+                )
+                _svr_prog(8, f"Starte SeedVR2 aus Latent ({svr_target.upper()}, Batch {auto_batch}, Swap {auto_blocks})...")
+                ok, res = comfy.render_h3_latent_seedvr2_upscale(
+                    draft_id=f"{project_id}_s{idx:03d}",
+                    latent_path=lat_path,
+                    dest_path=out_path,
+                    target_res=svr_target,
+                    fps=float(meta.get("fps") or 24),
+                    blocks_to_swap=auto_blocks,
+                    batch_size=auto_batch,
+                    crf=eff_crf_sc,
+                    plato_key=plato_key or str(meta.get("plato_key") or ""),
+                    decode_audio=(not keep_draft_audio),
+                    audio_latent_path=str(meta.get("pass1_audio_latent") or ""),
+                    configured_comfy_dir=str(cfg_now.get("comfy_dir") or ""),
+                    progress_callback=_svr_prog,
+                    cancel_check=lambda: bool(active_job.get("cancel_requested")),
+                )
+            else:
+                ok, res = comfy.render_h3_twopass_finalize(
+                    draft_id=f"{project_id}_s{idx:03d}",
+                    latent_path=lat_path,
+                    prompt=_fin_prompt,
+                    duration=float(meta.get("duration") or 4.0),
+                    fps=int(meta.get("fps") or 24),
+                    width=int(meta.get("width") or 832),
+                    height=int(meta.get("height") or 480),
+                    seed=int(meta.get("seed") or 424242),
+                    dest_path=out_path,
+                    denoise=eff_denoise_sc,
+                    steps_override=eff_steps_sc,
+                    upscale_scale=eff_scale_sc,
+                    use_latent_upscaler=use_latent_upscaler,
+                    latent_upscaler_engine=latent_upscaler_engine,
+                    first_frame_path=str(meta.get("first_frame") or "") or None,
+                    last_frame_path=str(meta.get("last_frame") or "") or None,
+                    turbo=bool(meta.get("turbo", True)),
+                    turbo_mode=str(meta.get("turbo_mode") or ""),
+                    extra_lora=str(meta.get("extra_lora") or "") or None,
+                    extra_lora_strength=float(meta.get("extra_lora_strength") if meta.get("extra_lora_strength") is not None else 0.85),
+                    refpacks=_fin_refpacks,
+                    plato_key=plato_key or str(meta.get("plato_key") or ""),
+                    image_mode=str(meta.get("image_mode") or "first_frame"),
+                    crf=eff_crf_sc,
+                    decode_audio=(not keep_draft_audio),
+                    audio_path=(str(meta.get("audio_slice_path") or "") or None),
+                    audio_latent_path=str(meta.get("pass1_audio_latent") or ""),
+                    overlap_frames=int(meta.get("overlap_frames") or 0),
+                    profile=eff_profile,
+                    configured_comfy_dir=str(cfg_now.get("comfy_dir") or ""),
+                    progress_callback=_prog,
+                    cancel_check=lambda: bool(active_job.get("cancel_requested")),
+                )
             if not ok:
                 active_job["error"] = str(res)
                 active_job["stage"] = "error"
@@ -8788,7 +8963,15 @@ def _h3sc_finalize_worker(
                 if use_custom_url
                 else f"/api/video/output/{out_name}?v={fin_mt}"
             )
-            _save_h3sc_scene_meta(project_id, idx, {
+            _explicit_trim_dur = None
+            if isinstance(scene_durations, dict) and idx in scene_durations:
+                try:
+                    _cand_dur = float(scene_durations[idx])
+                    if _cand_dur > 0:
+                        _explicit_trim_dur = _cand_dur
+                except (TypeError, ValueError):
+                    pass
+            _meta_save = {
                 "final_file": out_name,
                 "final_url": fin_url,
                 "final_take_id": int(meta.get("active_take") or 0),
@@ -8796,12 +8979,23 @@ def _h3sc_finalize_worker(
                 "final_denoise": denoise,
                 "final_crf": crf,
                 "status": "finalized",
-            })
+            }
+            if _explicit_trim_dur is not None:
+                _meta_save["trim_duration"] = _explicit_trim_dur
+            _save_h3sc_scene_meta(project_id, idx, _meta_save)
             active_job["h3sc_rev"] = int(active_job.get("h3sc_rev") or 0) + 1
             if os.path.isfile(out_path):
                 trimmed_fin = os.path.join(paths["latents"], f"scene_{idx:03d}.final_trimmed.mp4")
                 trim_start_fin = max(0.0, float(meta.get("trim_prefix_frames") or 0) / float(max(1, int(meta.get("fps") or 24))))
-                if _h3sc_trim_clip_exact(out_path, trimmed_fin, trim_start_fin, float(meta.get("duration") or 4.0)):
+                if _explicit_trim_dur is not None:
+                    trim_dur_fin = _explicit_trim_dur
+                else:
+                    try:
+                        _saved_trim_dur = float(meta.get("trim_duration") or 0.0)
+                    except (TypeError, ValueError):
+                        _saved_trim_dur = 0.0
+                    trim_dur_fin = _saved_trim_dur if _saved_trim_dur > 0 else float(meta.get("duration") or 4.0)
+                if _h3sc_trim_clip_exact(out_path, trimmed_fin, trim_start_fin, trim_dur_fin):
                     fin_aud_slice = str(meta.get("audio_slice_path") or "").strip()
                     if trim_start_fin > 0.0 and fin_aud_slice and os.path.isfile(fin_aud_slice):
                         try:
@@ -8842,19 +9036,27 @@ def _h3sc_finalize_worker(
                 )
                 if ok_st and os.path.isfile(stitch_path):
                     if master_audio:
-                        resolved_aud = resolve_audio_file(master_audio)
-                        if resolved_aud and os.path.isfile(resolved_aud):
-                            ok_fcmix, fcmix_msg = mix_audio_to_quick_clip(
-                                video_path=stitch_path,
-                                audio_path=resolved_aud,
-                                output_path=stitch_path,
-                                start_time=master_audio_start,
-                                volume=1.0,
+                        stitched_indices = _h3sc_collect_final_chain_indices(project_id, paths, final_by_idx)
+                        has_gap = bool(stitched_indices) and (stitched_indices != list(range(1, len(stitched_indices) + 1)))
+                        if has_gap:
+                            _h3sc_record_audio_warning(
+                                audio_warnings_fin,
+                                f"Final-Chain Master-Audio übersprungen: Lücke in Szenenfolge {stitched_indices} (würde Lipsync verschieben).",
                             )
-                            if not ok_fcmix:
-                                _h3sc_record_audio_warning(audio_warnings_fin, f"Final-Chain Master-Audio Muxing fehlgeschlagen: {fcmix_msg}")
                         else:
-                            _h3sc_record_audio_warning(audio_warnings_fin, f"Final-Chain Master-Audio nicht gefunden: {os.path.basename(master_audio)}")
+                            resolved_aud = resolve_audio_file(master_audio)
+                            if resolved_aud and os.path.isfile(resolved_aud):
+                                ok_fcmix, fcmix_msg = mix_audio_to_quick_clip(
+                                    video_path=stitch_path,
+                                    audio_path=resolved_aud,
+                                    output_path=stitch_path,
+                                    start_time=master_audio_start,
+                                    volume=1.0,
+                                )
+                                if not ok_fcmix:
+                                    _h3sc_record_audio_warning(audio_warnings_fin, f"Final-Chain Master-Audio Muxing fehlgeschlagen: {fcmix_msg}")
+                            else:
+                                _h3sc_record_audio_warning(audio_warnings_fin, f"Final-Chain Master-Audio nicht gefunden: {os.path.basename(master_audio)}")
                     st_mt = int(os.path.getmtime(stitch_path))
                     final_out_url = (
                         f"/api/video/h3_scenes/file?project={urllib.parse.quote(_sanitize_h3sc_id(project_id))}&kind=final&name={urllib.parse.quote(stitch_name)}&v={st_mt}"

@@ -2,6 +2,24 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v5.21] – 2027-01-01
+### VideoMaker — SeedVR2 Performance, `H3 Causal` Upsampler & Optional `ReCaVSR`
+*(Merged from `feature/seedvr2-perf`)*
+- **SeedVR2 Performance & Direct-from-Latent Finalize (`modules/video_comfy.py`, `modules/video_maker.py`, `web/index.html`, `web/video_module.js`):**
+  - Added VRAM-aware `batch_size` tiering (`4n+1` rule) with safe 24 GB defaults (`1080p`: `blocks_to_swap=8, batch_size=9`; `2K`: `blocks_to_swap=10, batch_size=9`; `4K`: `blocks_to_swap=15, batch_size=5`), a `Batch Size` override input, a live source-resolution double-upscale warning, and WebSocket keepalives (`ping_interval=30, ping_timeout=60`).
+  - Added `build_h3_latent_seedvr2_workflow()` / `render_h3_latent_seedvr2_upscale()` (**`SeedVR2 (aus Latent)`** in H3 Scene Manager Finalize) bypassing heavy `4×4` H3 refiner sampling and intermediate draft compression, honoring the toolbar `1080p`/`2K` dropdown over per-scene `8+4` profiles, and showing a clean single-pass progress label.
+- **Pass-2 Latent Upscaler Selector & `H3-Causal-Upsampler` (`modules/video_comfy.py`, `modules/video_models.py`, `modules/video_maker.py`, `server.py`, `web/models_module.js`, `web/index.html`, `web/video_module.js`):**
+  - Added optional `H3-Causal-Upsampler` (`WillWu111/H3-Causal-Upsampler`, real node `H3CausalUpsampler`, model `yunfengWu/H3_Causal_Upsampler`) with `subdir` / `companion_files` download support and `model_key` propagation.
+  - Added `latent_upscaler_engine` (`auto`, `native`, `causal`, `3d`, `latent_by`, `seedvr2`) selector dropdowns for A/B testing in H3 Scene Manager and H3 Two-Pass, locking scale to fixed `2×` for `H3 Causal`.
+- **Optional `ReCaVSR` 1-Step Streaming Upscaler (`modules/video_comfy.py`, `modules/video_models.py`, `modules/video_maker.py`, `server.py`, `web/models_module.js`, `web/index.html`, `web/video_module.js`):**
+  - Integrated `ComfyUI-ReCaVSR` (`PedroMarinhoDev/ComfyUI-ReCaVSR`, real V3 loader `ReCaVSRLoader` + `ReCaVSRUpscale`, model key `transformer_int8_convrot.safetensors` + companion files) into Nodes, Models → VideoMaker hub, Auto-Upscale, and Player-Tab Post-Upscaler.
+  - Remuxed source audio into `ReCaVSR` outputs and widened skip tolerance to `40` px so `2560×1408` (`2K`) is kept without an unnecessary re-encode.
+- **H3 Scene Manager Finalize & Models Hub Fixes (`modules/video_maker.py`, `modules/video_comfy.py`, `web/models_module.js`, `web/index.html`, `web/video_module.js`, `tests/test_h3_twopass.py`):**
+  - Always honor explicit toolbar `CRF` (`0–51`) without silent `8+4` profile override.
+  - Honor explicit `scene_durations` sent from the UI during `final_trimmed.mp4` trimming and persist `trim_duration` in scene metadata.
+  - Ignore orphaned `latents/scene_XXX.final_trimmed.mp4` files without matching `finals/*.mp4` and skip continuous `master_audio` overlay across scene gaps.
+  - Added `state.renderSeq` guard in `web/models_module.js` to prevent late async tab renders from overwriting the active Models Hub sub-tab.
+
 ## [v5.20] – 2027-01-01
 ### UI — Compact Topbar ComfyUI & Action Buttons
 - **Save Horizontal Space in the Top Header (`web/index.html`, `web/app.js`):**
@@ -46,7 +64,6 @@ All notable changes to **thomo.ART StudioCockpit** are documented in this file.
   - Added optional `prefer_family` (`"fl2va"` / `"ref2va"`) to `resolve_obvpm_pdd_acc()`.
   - Added `_execute_with_pdd_acc_retry()` in `render_h3_twopass_draft()` and `render_h3_scene_draft()` so when ComfyUI reports a trunk mismatch (e.g. `Ref2VA-Acc-8Step` on an `fl2va` UNet whose filename lacks `fl2v` or contains `hybrid`), the app automatically swaps to the matching `PDD-Acc` file and retries once.
   - Added unit test `test_execute_with_pdd_acc_retry_swaps_ref2va_to_fl2va`.
-
 ## [v5.14] – 2026-12-30
 ### VideoMaker — Fix H3 Finalize Validation Error (`tp_concat_av` Missing)
 - **Keep `tp_concat_av` When Referenced by `tp_add_guide_audio` (`modules/video_comfy.py`):**
