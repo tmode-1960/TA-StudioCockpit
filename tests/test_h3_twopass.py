@@ -784,6 +784,58 @@ class TestH3SceneChainFinalizeRebuild(unittest.TestCase):
         self.assertEqual(wf["pdd_acc"]["inputs"]["pdd_file"], "MiniMax-H3-FL2VA-Acc-8Step.safetensors")
         self.assertEqual(outs, [{"filename": "ok.mp4"}])
 
+    def test_finalize_worker_prefers_explicit_scene_durations_over_meta_duration(self):
+        from unittest.mock import patch
+
+        project_id = "explicit_trim_dur_test"
+        proj_dir, paths = self._setup_project(project_id, scene_count=1)
+        meta = video_maker._load_h3sc_scene_meta(project_id, 1)
+        meta["duration"] = 7.0
+        video_maker._save_h3sc_scene_meta(project_id, 1, meta)
+        target_meta = video_maker._load_h3sc_scene_meta(project_id, 1)
+
+        trim_calls = []
+
+        def _fake_trim(src, dst, start_sec, duration_sec):
+            trim_calls.append((start_sec, duration_sec))
+            with open(dst, "wb") as f:
+                f.write(b"fake-trimmed-mp4")
+            return True
+
+        class _FakeComfy:
+            def get_h3_d_premium_profile(self, name):
+                return None
+
+            def render_h3_twopass_finalize(self, **kwargs):
+                with open(kwargs["dest_path"], "wb") as f:
+                    f.write(b"fake-final-mp4")
+                return True, kwargs["dest_path"]
+
+        with (
+            patch.object(video_maker, "_get_comfy", return_value=_FakeComfy()),
+            patch.object(video_maker, "_h3sc_trim_clip_exact", side_effect=_fake_trim),
+        ):
+            video_maker._h3sc_finalize_worker(
+                project_id=project_id,
+                targets=[target_meta],
+                upscale_scale=2.0,
+                denoise=0.3,
+                crf=12,
+                steps_override=None,
+                use_latent_upscaler=True,
+                keep_draft_audio=True,
+                plato_key="",
+                master_audio="",
+                master_audio_start=0.0,
+                project_dir=proj_dir,
+                scene_durations={1: 6.0},
+            )
+
+        self.assertEqual(len(trim_calls), 1)
+        self.assertAlmostEqual(trim_calls[0][1], 6.0, places=3)
+        saved_meta = video_maker._load_h3sc_scene_meta(project_id, 1)
+        self.assertAlmostEqual(float(saved_meta.get("trim_duration") or 0.0), 6.0, places=3)
+
 
 if __name__ == "__main__":
     unittest.main()

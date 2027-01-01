@@ -3528,6 +3528,16 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
             return True
         project_id = _sanitize_h3sc_id(body.get("project") or "default")
         scene_indices_in = body.get("scene_indices") if isinstance(body.get("scene_indices"), list) else []
+        scene_durations_raw = body.get("scene_durations") if isinstance(body.get("scene_durations"), dict) else {}
+        scene_durations_in: Dict[int, float] = {}
+        for _k, _v in scene_durations_raw.items():
+            try:
+                _idx = int(_k)
+                _dur = float(_v)
+                if _idx > 0 and _dur > 0:
+                    scene_durations_in[_idx] = _dur
+            except (TypeError, ValueError):
+                continue
         upscale_scale = max(1.0, min(2.0, float(body.get("upscale_scale", 1.5) or 1.5)))
         denoise = max(0.05, min(1.0, float(body.get("denoise", 0.45) or 0.45)))
         crf = max(0, min(51, int(body.get("crf", 14) if body.get("crf") is not None else 14)))
@@ -3605,6 +3615,7 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
                 "refpacks": refpacks_fin,
                 "project_dir": project_dir_fin,
                 "profile": profile_sc_fin,
+                "scene_durations": scene_durations_in,
             },
             daemon=True,
         ).start()
@@ -8735,6 +8746,7 @@ def _h3sc_finalize_worker(
     project_dir: str = "",
     profile: str = "",
     latent_upscaler_engine: str = "auto",
+    scene_durations: Optional[Dict[int, float]] = None,
 ) -> None:
     t_start = time.time()
     try:
@@ -8883,7 +8895,15 @@ def _h3sc_finalize_worker(
                 if use_custom_url
                 else f"/api/video/output/{out_name}?v={fin_mt}"
             )
-            _save_h3sc_scene_meta(project_id, idx, {
+            _explicit_trim_dur = None
+            if isinstance(scene_durations, dict) and idx in scene_durations:
+                try:
+                    _cand_dur = float(scene_durations[idx])
+                    if _cand_dur > 0:
+                        _explicit_trim_dur = _cand_dur
+                except (TypeError, ValueError):
+                    pass
+            _meta_save = {
                 "final_file": out_name,
                 "final_url": fin_url,
                 "final_take_id": int(meta.get("active_take") or 0),
@@ -8891,12 +8911,23 @@ def _h3sc_finalize_worker(
                 "final_denoise": denoise,
                 "final_crf": crf,
                 "status": "finalized",
-            })
+            }
+            if _explicit_trim_dur is not None:
+                _meta_save["trim_duration"] = _explicit_trim_dur
+            _save_h3sc_scene_meta(project_id, idx, _meta_save)
             active_job["h3sc_rev"] = int(active_job.get("h3sc_rev") or 0) + 1
             if os.path.isfile(out_path):
                 trimmed_fin = os.path.join(paths["latents"], f"scene_{idx:03d}.final_trimmed.mp4")
                 trim_start_fin = max(0.0, float(meta.get("trim_prefix_frames") or 0) / float(max(1, int(meta.get("fps") or 24))))
-                if _h3sc_trim_clip_exact(out_path, trimmed_fin, trim_start_fin, float(meta.get("duration") or 4.0)):
+                if _explicit_trim_dur is not None:
+                    trim_dur_fin = _explicit_trim_dur
+                else:
+                    try:
+                        _saved_trim_dur = float(meta.get("trim_duration") or 0.0)
+                    except (TypeError, ValueError):
+                        _saved_trim_dur = 0.0
+                    trim_dur_fin = _saved_trim_dur if _saved_trim_dur > 0 else float(meta.get("duration") or 4.0)
+                if _h3sc_trim_clip_exact(out_path, trimmed_fin, trim_start_fin, trim_dur_fin):
                     fin_aud_slice = str(meta.get("audio_slice_path") or "").strip()
                     if trim_start_fin > 0.0 and fin_aud_slice and os.path.isfile(fin_aud_slice):
                         try:

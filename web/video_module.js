@@ -10816,6 +10816,15 @@ async function renderMorphClip() {
     }
 
     try {
+      const sceneDurations = {};
+      if (Array.isArray(state.scenes)) {
+        state.scenes.forEach((sc, i) => {
+          const d = parseFloat(sc?.duration);
+          if (Number.isFinite(d) && d > 0) {
+            sceneDurations[String(i + 1)] = d;
+          }
+        });
+      }
       const payload = {
         project: projectId,
         upscale_scale: upscaleScale,
@@ -10831,6 +10840,7 @@ async function renderMorphClip() {
         master_audio_start: masterAudioStart,
         project_dir: _getH3ScProjectDir(),
         profile: String(vmGetEl("h3ScProfile")?.value || ""),
+        scene_durations: sceneDurations,
       };
       if (sceneIndices.length) {
         payload.scene_indices = sceneIndices;
