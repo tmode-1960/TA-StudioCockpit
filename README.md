@@ -201,6 +201,7 @@ Nothing is written into your media directories unless you explicitly trigger an 
 ## 📝 Recent Changes (Changelog)
 
 * **v5.20:**
+  * **UI — Compact Topbar Buttons (`web/index.html`, `web/app.js`):** Shortened header button labels (DE & EN) to **`✓ ComfyUI ON`** / **`⚡ ComfyUI OFF`**, **`🔄 Restart`**, and **`🔄 Reload`** (keeping descriptive tooltips) so the **`⚙️` Settings** button stays visible instead of getting clipped.
   * **VideoMaker — Storage Paths Info Modal (`ℹ️`) (`web/index.html`, `web/video_module.js`, `modules/video_maker.py`):** Added an **`ℹ️`** button beside **`Browse…`** in the H3 Scene Manager Project Folder bar that shows all live storage paths (Project Folder, Drafts & Draft Film, Finals & Final Film, AV-Latents, Metadata) with a **📂 Open** button for each folder (`GET /api/video/h3_scenes/paths`, `POST /api/video/h3_scenes/open_path`).
 
 * **v5.19:**

@@ -3,6 +3,10 @@
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
 ## [v5.20] – 2027-01-01
+### UI — Compact Topbar ComfyUI & Action Buttons
+- **Save Horizontal Space in the Top Header (`web/index.html`, `web/app.js`):**
+  - Shortened topbar button labels (DE & EN) to **`✓ ComfyUI ON`** / **`⚡ ComfyUI OFF`**, **`🔄 Restart`**, and **`🔄 Reload`** so the **`⚙️` Settings** button is no longer clipped off-screen on mid-wide viewports.
+  - Preserved descriptive tooltips (`title` / `data-i18n-title`) on all buttons, including adding `btn_launch_comfy_title` to `#btnLaunchComfyFromPreset` in the Preset Editor modal.
 ### VideoMaker — Storage Paths Info Modal (`ℹ️`) in H3 Scene Manager
 - **Inspect & Open All Project Folders (`web/index.html`, `web/video_module.js`, `modules/video_maker.py`):**
   - Added an **`ℹ️`** button next to **`Browse…`** in the H3 Scene Manager Project Folder bar that opens a compact modal listing all resolved storage paths for the current project: Project Folder (when configured), Draft Scenes & Draft Film (`<draft_chain_name>`), Final Scenes & Final Film (`<final_chain_name>`), AV-Latents, and Project Metadata.

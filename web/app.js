@@ -55,9 +55,9 @@
       comfy_connecting: "Verbinde ComfyUI...",
       comfy_connected: "ComfyUI verbunden",
       comfy_disconnected: "ComfyUI getrennt",
-      btn_launch_comfy: "⚡ ComfyUI starten",
-      btn_launch_comfy_running: "✓ ComfyUI läuft",
-      btn_restart_comfy: "🔄 ComfyUI neu starten",
+      btn_launch_comfy: "⚡ ComfyUI OFF",
+      btn_launch_comfy_running: "✓ ComfyUI ON",
+      btn_restart_comfy: "🔄 Restart",
       btn_restart_comfy_title: "Laufendes ComfyUI stoppen und neu starten",
       btn_restart_comfy_restarting: "⏳ Neustart…",
       restart_comfy_modal_title: "ComfyUI neu starten?",
@@ -92,7 +92,7 @@
       btn_launch_comfy_running_title: "ComfyUI ist verbunden und läuft",
       btn_settings_title: "ComfyUI Verbindungseinstellungen",
       btn_reload_title: "Oberfläche neu laden (F5)",
-      btn_reload_app: "🔄 App neu laden",
+      btn_reload_app: "🔄 Reload",
 
       // Setup
       card_model: "Modell-Preset",
@@ -832,9 +832,9 @@
       comfy_connecting: "Connecting to ComfyUI...",
       comfy_connected: "ComfyUI connected",
       comfy_disconnected: "ComfyUI disconnected",
-      btn_launch_comfy: "⚡ Launch ComfyUI",
-      btn_launch_comfy_running: "✓ ComfyUI running",
-      btn_restart_comfy: "🔄 Restart ComfyUI",
+      btn_launch_comfy: "⚡ ComfyUI OFF",
+      btn_launch_comfy_running: "✓ ComfyUI ON",
+      btn_restart_comfy: "🔄 Restart",
       btn_restart_comfy_title: "Stop and restart running ComfyUI",
       btn_restart_comfy_restarting: "⏳ Restarting…",
       restart_comfy_modal_title: "Restart ComfyUI?",
@@ -869,7 +869,7 @@
       btn_launch_comfy_running_title: "ComfyUI is connected and running",
       btn_settings_title: "ComfyUI Connection Settings",
       btn_reload_title: "Reload UI (F5)",
-      btn_reload_app: "🔄 Reload App",
+      btn_reload_app: "🔄 Reload",
 
       // Setup
       card_model: "Model Preset",
@@ -8215,12 +8215,12 @@
       btnLaunchComfy.classList.remove("is-offline");
       btnLaunchComfy.classList.add("is-online");
       btnLaunchComfy.disabled = true;
-      btnLaunchComfy.textContent = t("btn_launch_comfy_running", "✓ ComfyUI läuft");
+      btnLaunchComfy.textContent = t("btn_launch_comfy_running", "✓ ComfyUI ON");
       btnLaunchComfy.title = t("btn_launch_comfy_running_title", "ComfyUI ist verbunden und läuft");
       if (btnRestartComfy) {
         btnRestartComfy.style.display = "inline-flex";
         btnRestartComfy.disabled = false;
-        btnRestartComfy.textContent = t("btn_restart_comfy", "🔄 ComfyUI neu starten");
+        btnRestartComfy.textContent = t("btn_restart_comfy", "🔄 Restart");
         btnRestartComfy.classList.toggle("btn-restart-blink", comfyRestartReasons.size > 0);
       }
       const presetOffline = document.getElementById("presetEditorOfflineNotice");
@@ -8235,7 +8235,7 @@
       btnLaunchComfy.classList.remove("is-online");
       btnLaunchComfy.classList.add("is-offline");
       btnLaunchComfy.disabled = false;
-      btnLaunchComfy.textContent = t("btn_launch_comfy", "⚡ ComfyUI starten");
+      btnLaunchComfy.textContent = t("btn_launch_comfy", "⚡ ComfyUI OFF");
       btnLaunchComfy.title = t("btn_launch_comfy_title", "ComfyUI im Terminal-Fenster starten");
       if (btnRestartComfy) {
         btnRestartComfy.style.display = "none";
@@ -8788,7 +8788,7 @@
             } catch (err) {}
             if (tries > 60) {
               clearInterval(pollComfy);
-              btnLaunchComfy.textContent = t("btn_launch_comfy", "⚡ ComfyUI starten");
+              btnLaunchComfy.textContent = t("btn_launch_comfy", "⚡ ComfyUI OFF");
               btnLaunchComfy.disabled = false;
             }
           }, 2000);
@@ -8810,12 +8810,12 @@
               openSettingsModal({ focusLaunchCmd: true, launchAfterSave: true });
             }
           }
-          btnLaunchComfy.textContent = t("btn_launch_comfy", "⚡ ComfyUI starten");
+          btnLaunchComfy.textContent = t("btn_launch_comfy", "⚡ ComfyUI OFF");
           btnLaunchComfy.disabled = false;
         }
       } catch (e) {
         showToast(t("toast_network_error", "Netzwerkfehler: ") + e.message, "error", 5000);
-        btnLaunchComfy.textContent = t("btn_launch_comfy", "⚡ ComfyUI starten");
+        btnLaunchComfy.textContent = t("btn_launch_comfy", "⚡ ComfyUI OFF");
         btnLaunchComfy.disabled = false;
       }
     });
@@ -8888,7 +8888,7 @@
         b.disabled = busy;
         b.textContent = busy
           ? t("btn_restart_comfy_restarting", "⏳ Neustart…")
-          : t("btn_restart_comfy", "🔄 ComfyUI neu starten");
+          : t("btn_restart_comfy", "🔄 Restart");
       });
     };
 

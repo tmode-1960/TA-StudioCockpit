@@ -201,6 +201,7 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 ## 📝 Letzte Änderungen (Changelog)
 
 * **v5.20:**
+  * **UI — Kompaktere Topbar-Buttons (`web/index.html`, `web/app.js`):** Verkürzt die Header-Button-Beschriftungen (DE & EN) auf **`✓ ComfyUI ON`** / **`⚡ ComfyUI OFF`**, **`🔄 Restart`** und **`🔄 Reload`** (mit aussagekräftigen Tooltips), damit der **`⚙️` Einstellungen**-Button rechts nicht mehr abgeschnitten wird.
   * **VideoMaker — Speicherorte-Info-Modal (`ℹ️`) (`web/index.html`, `web/video_module.js`, `modules/video_maker.py`):** Ergänzt einen **`ℹ️`**-Button neben **`Browse…`** in der Projektordner-Leiste des H3 Scene Managers, der alle aktuellen Speicherorte (Projektordner, Drafts & Draft-Film, Finals & Final-Film, AV-Latents, Metadaten) jeweils mit einem **📂 Öffnen**-Button anzeigt (`GET /api/video/h3_scenes/paths`, `POST /api/video/h3_scenes/open_path`).
 
 * **v5.19:**
