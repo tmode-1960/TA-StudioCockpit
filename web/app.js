@@ -9077,7 +9077,15 @@
     }
 
     if (inpRange) {
-      inpRange.addEventListener("input", () => applyZoom(inpRange.value, { persist: true, notify: false }));
+      // Only preview the percentage label while dragging so changing
+      // document.documentElement.style.zoom doesn't shift the slider under the cursor.
+      inpRange.addEventListener("input", () => {
+        const preview = clampZoom(inpRange.value);
+        const label = `${preview}%`;
+        if (badgeText) badgeText.textContent = label;
+        if (popVal) popVal.textContent = label;
+      });
+      inpRange.addEventListener("change", () => applyZoom(inpRange.value, { persist: true, notify: false }));
     }
     if (btnOut) {
       btnOut.addEventListener("click", () => applyZoom(currentZoom - WHEEL_STEP, { persist: true, notify: false }));

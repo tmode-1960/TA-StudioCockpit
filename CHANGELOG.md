@@ -2,6 +2,12 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v5.19] – 2027-01-01
+### UI — Smoother UI Zoom Slider (`web/index.html`, `web/app.js`)
+- **Prevent Slider Jumping While Dragging (`web/index.html`, `web/app.js`):**
+  - Changed `#inpZoomRange` from `step="5"` to `step="1"` for finer control.
+  - Only preview the percentage label during `input` while dragging so changing `document.documentElement.style.zoom` no longer resizes/shifts the slider under the cursor, and apply + persist the zoom level on `change` (release).
+
 ## [v5.18] – 2027-01-01
 ### Bugfix — Defer Startup Video Model Check Until ComfyUI Is Online & Harden `extra_model_paths.yaml` Parsing
 - **Avoid False Offline Model-Download Prompt (`web/video_module.js`):**

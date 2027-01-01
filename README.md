@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v5.18 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v5.19 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -200,6 +200,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v5.19:**
+  * **UI — Smoother UI Zoom Slider (`web/index.html`, `web/app.js`):** Changed `#inpZoomRange` to `step="1"` and now only previews the percentage while dragging (applying `style.zoom` on release) so the slider no longer shifts or jumps under the cursor.
+
 * **v5.18:**
   * **Bugfix — Defer Startup Video Model Check Until ComfyUI Is Online (`web/video_module.js`, `modules/video_comfy.py`):** Only run the automatic startup `checkModels(true)` prompt once ComfyUI is actually online (no false missing-models / download modal when launching StudioCockpit before ComfyUI), and extend `_get_all_model_search_roots()` to convert WSL paths and parse explicit per-category subkeys in `extra_model_paths.yaml`.
 
@@ -212,11 +215,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v5.15:**
   * **Bugfix — Automatic `PDD Acc` Trunk-Mismatch Retry (`modules/video_comfy.py`, `tests/test_h3_twopass.py`):** Added `prefer_family` (`fl2va` / `ref2va`) to `resolve_obvpm_pdd_acc()` and `_execute_with_pdd_acc_retry()` in `render_h3_twopass_draft()` and `render_h3_scene_draft()` to automatically swap to the matching `PDD-Acc` file and retry once if ComfyUI reports a trunk mismatch.
 
+<details>
+<summary>Older releases (v1.21 – v5.14)</summary>
+
 * **v5.14:**
   * **VideoMaker — Fix H3 Finalize Validation Error (`modules/video_comfy.py`):** Only remove `tp_concat_av` in the chunked Pass-2 path when `tp_add_guide_audio` is not present, fixing ComfyUI validation errors (`'tp_concat_av'`) during finalize with an audio reference.
-
-<details>
-<summary>Older releases (v1.21 – v5.13)</summary>
 
 * **v5.13:**
   * **VideoMaker — Auto-Reconnect Active H3 Scene Chain Render (`web/video_module.js`):** Added `_resumeH3SceneChainJobIfRunning()` so after a WebView2 crash, reload, or tab switch the UI automatically re-attaches to running `h3sc_draft` / `h3sc_finalize` jobs from `/api/video/jobs/active` (restoring status text, button progress, active scene card highlight, and live take refreshes via `h3sc_rev`).
