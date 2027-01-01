@@ -1050,3 +1050,100 @@ body.embedded .embedded-settings-btn { display: inline-flex; align-items: center
 .genre-ms-add-btn:hover {
   background: rgba(124, 92, 255, 0.45);
 }
+
+/* ============================================================
+   MusicMaker: Customizable Card Layout & Sticky Render Bar
+   ============================================================ */
+.layout-drag-handle,
+.layout-pin-btn {
+  display: none;
+}
+
+body.layout-edit-mode .layout-drag-handle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  float: left;
+  margin-right: 8px;
+  margin-top: -1px;
+  cursor: grab;
+  user-select: none;
+  color: var(--accent);
+  font-size: 14px;
+  line-height: 1;
+  letter-spacing: -1px;
+  padding: 2px 5px;
+  border-radius: 5px;
+  border: 1px dashed rgba(139, 92, 246, 0.55);
+  background: rgba(139, 92, 246, 0.14);
+  flex-shrink: 0;
+}
+body.layout-edit-mode .layout-drag-handle:hover {
+  background: rgba(139, 92, 246, 0.28);
+  border-color: var(--accent);
+}
+body.layout-edit-mode .layout-drag-handle:active {
+  cursor: grabbing;
+}
+
+body.layout-edit-mode .layout-pin-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 38px;
+  border-radius: 8px;
+  border: 1px dashed rgba(139, 92, 246, 0.55);
+  background: rgba(139, 92, 246, 0.12);
+  color: var(--text);
+  cursor: pointer;
+  font-size: 14px;
+  opacity: 0.78;
+}
+body.layout-edit-mode .layout-pin-btn:hover {
+  opacity: 1;
+  background: rgba(139, 92, 246, 0.26);
+}
+body.layout-edit-mode .layout-pin-btn.is-pinned {
+  opacity: 1;
+  border-style: solid;
+  border-color: var(--accent);
+  background: rgba(139, 92, 246, 0.34);
+}
+
+body.layout-edit-mode #mmColLeft > [data-layout-id] {
+  outline: 1px dashed rgba(139, 92, 246, 0.55);
+  outline-offset: 2px;
+  border-radius: 10px;
+}
+body.layout-edit-mode #mmColLeft {
+  outline: 1px dashed rgba(139, 92, 246, 0.25);
+  outline-offset: -4px;
+}
+body.layout-edit-mode #mmColLeft.is-drop-target {
+  outline-color: rgba(139, 92, 246, 0.75);
+}
+
+#mmColLeft > [data-layout-id].is-layout-dragging {
+  opacity: 0.4;
+}
+
+.layout-drop-indicator {
+  height: 3px;
+  border-radius: 999px;
+  background: var(--accent);
+  box-shadow: 0 0 10px var(--accent);
+  margin: 4px 0;
+  pointer-events: none;
+  flex-shrink: 0;
+}
+
+.actions-wrap.layout-pinned {
+  position: sticky;
+  bottom: 0;
+  z-index: 25;
+  background: var(--panel);
+  padding: 10px 0 8px;
+  border-top: 1px solid rgba(139, 92, 246, 0.4);
+  box-shadow: 0 -10px 24px -12px rgba(0, 0, 0, 0.8);
+}

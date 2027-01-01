@@ -2,6 +2,15 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v5.27] – 2027-01-01
+### UI — Extend Customizable Card Layout to MusicMaker & Models/Nodes
+- **MusicMaker (`web/music/index.html`, `web/music/style.css`, `web/music/app.js`, `web/app.js`):**
+  - Connected the embedded MusicMaker iframe (`#musicMakerFrame`) to the global header **🔒/🔓** layout toggle and `#layoutEditBar` via `postMessage` (`ta-layout-cmd`).
+  - Made the 4 left-column cards (`mmCardMode`, `plenio2Card`, `mmCardBrief`, `mmCardSeeds`) freely reorderable via `⋮⋮` drag handles with `localStorage` persistence (`tAStudio.layout.music`).
+  - Added an optional **`📌`** sticky pin button on the Sheet render action bar (`#sheetBox .actions-wrap`) so `#btnRender` / `#btnAuto` stay pinned to the bottom while scrolling.
+- **Models & Nodes (`web/style.css`, `web/app.js`):**
+  - Enabled dynamic drag-and-drop reordering of `.mm-card` cards inside `#mmContent` per sub-tab (`image`, `image-edit`, `video`, `music`, `nodes`) via a debounced `MutationObserver`, storing order independently under `tAStudio.layout.models.<tab>` and resetting only the active sub-tab on **↺ Default Layout**.
+
 ## [v5.26] – 2027-01-01
 ### UI — Global Customizable Card Layout & Sticky Render/Generate Bars Across Modules
 - **Shared Config-Driven Layout Engine (`web/index.html`, `web/style.css`, `web/app.js`):**

@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v5.26 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v5.27 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -200,6 +200,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v5.27:**
+  * **UI — Anpassbares Kachel-Layout in MusicMaker & Models/Nodes (`web/music/index.html`, `web/music/style.css`, `web/music/app.js`, `web/style.css`, `web/app.js`):** Erweitert den globalen **🔒/🔓**-Layout-Toggle auf **MusicMaker** (sortierbare linke Kacheln + **`📌`**-Sticky-Pin an `#sheetBox .actions-wrap` per `postMessage`) und **Models & Nodes** (dynamische `.mm-card`-Sortierung pro Sub-Tab: `image`, `image-edit`, `video`, `music`, `nodes`).
+
 * **v5.26:**
   * **UI — Globales anpassbares Kachel-Layout & Sticky Render/Generate-Leisten (`web/index.html`, `web/style.css`, `web/app.js`):** Erweitert den **🔒/🔓**-Layout-Toggle und die Bearbeitungsleiste über Image Studio hinaus auf **Image Edit** (spaltenübergreifend + Sticky-Generate), **DiscordGIF** (sortierbare Sidebar-Kacheln) und **VideoMaker** (sortierbare Kacheln links + synchronisierte **`📌`**-Sticky-Pins auf allen 5 Tab-Render/Cancel-Leisten), jeweils mit eigener `localStorage`-Speicherung und Reset nur für das aktive Modul.
 
@@ -212,11 +215,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v5.23:**
   * **Bugfix — Staging-Aufruf beim H3-Audio-Latent-Auto-Align-Retry behoben (`modules/video_comfy.py`, `tests/test_h3_scene_continuation.py`):** Ersetzt den fehlerhaften `_stage_latent_to_comfy_input()`-Aufruf in `render_h3_scene_draft()` durch `self.stage_latent_to_comfy(..., configured_comfy_dir=configured_comfy_dir)` und ergänzt den End-to-End-Test `test_render_h3_scene_draft_retries_with_aligned_audio_latent`.
 
+<details>
+<summary>Ältere Releases (v1.21 – v5.22)</summary>
+
 * **v5.22:**
   * **Bugfix — Automatisches Auto-Align für H3-Audio-Latents (`modules/video_comfy.py`, `tests/test_h3_scene_continuation.py`):** Kürzt oder polstert automatisch eine temporäre Kopie des `predecessor_audio_latent` und startet einmalig neu, wenn `MiniMaxH3GuidedContinuationWindow` eine kleine Längenabweichung meldet (z. B. `859` statt `858` bei `515` Frames) – auch bei bereits gespeicherten Vorgänger-Szenen.
-
-<details>
-<summary>Ältere Releases (v1.21 – v5.21)</summary>
 
 * **v5.21:**
   * **VideoMaker — SeedVR2-Performance, `H3 Causal`-Upsampler & optionales `ReCaVSR` (`modules/video_comfy.py`, `modules/video_maker.py`, `modules/video_models.py`, `web/models_module.js`, `web/video_module.js`):** Ergänzt VRAM-bewusstes SeedVR2-Batching + **`SeedVR2 (aus Latent)`**-Finalize, optionale Integration von `H3-Causal-Upsampler` und `ReCaVSR`, Pass-2-`latent_upscaler_engine`-Auswahl sowie Fixes im H3 Scene Manager Finalize und Models Hub.

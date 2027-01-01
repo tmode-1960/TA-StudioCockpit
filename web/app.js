@@ -2764,6 +2764,189 @@
       return null;
     }
 
+    // Models & Nodes dynamic .mm-card reordering (per sub-tab) + MusicMaker iframe bridge
+    const modelsRoot = document.getElementById("moduleModelsView");
+    const mmContent = document.getElementById("mmContent");
+    const musicRoot = document.getElementById("moduleMusicView");
+    const musicFrame = document.getElementById("musicMakerFrame");
+    let mmDraggingEl = null;
+    let mmAllowDragEl = null;
+    let mmApplying = false;
+
+    function getActiveModelsTab() {
+      const btn = document.querySelector("#mmSubTabs .mm-subtab-btn.active");
+      return (btn && btn.dataset && btn.dataset.mmTab) ? btn.dataset.mmTab : "image";
+    }
+
+    function getModelsStorageKey(tab) {
+      return `tAStudio.layout.models.${tab}`;
+    }
+
+    function makeModelsCardId(card, idx) {
+      if (card.id) return card.id;
+      if (card.dataset && card.dataset.group) return `grp:${card.dataset.group}`;
+      const hdr = card.querySelector(".mm-card-hdr");
+      const raw = hdr ? (hdr.textContent || "").trim() : "";
+      const slug = raw.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 48);
+      return slug ? `hdr:${slug}` : `idx:${idx}`;
+    }
+
+    function decorateAndApplyModelsCards() {
+      if (!mmContent || mmApplying) return;
+      mmApplying = true;
+      try {
+        const cards = Array.from(mmContent.querySelectorAll(".mm-card"));
+        if (!cards.length) return;
+        const tab = getActiveModelsTab();
+        let saved = null;
+        try {
+          const raw = localStorage.getItem(getModelsStorageKey(tab));
+          if (raw) saved = JSON.parse(raw);
+        } catch (_) {}
+
+        // Group cards by their immediate parent container so nested layouts stay intact
+        const groups = new Map();
+        cards.forEach((card, idx) => {
+          const cid = makeModelsCardId(card, idx);
+          card.setAttribute("data-mm-layout-id", cid);
+          const hdr = card.querySelector(".mm-card-hdr");
+          if (hdr && !hdr.querySelector(".layout-drag-handle")) {
+            hdr.insertBefore(createDragHandle(""), hdr.firstChild);
+          }
+          if (!card.dataset.mmLayoutBound) {
+            card.dataset.mmLayoutBound = "1";
+            card.addEventListener("pointerdown", (e) => {
+              const inEdit = !!(modelsRoot && modelsRoot.classList.contains("layout-edit-mode"));
+              mmAllowDragEl = inEdit && e.target.closest(".layout-drag-handle") ? card : null;
+            });
+            card.addEventListener("dragstart", (e) => {
+              const inEdit = !!(modelsRoot && modelsRoot.classList.contains("layout-edit-mode"));
+              if (!inEdit || mmAllowDragEl !== card) {
+                e.preventDefault();
+                return;
+              }
+              mmDraggingEl = card;
+              card.classList.add("is-layout-dragging");
+              if (e.dataTransfer) {
+                e.dataTransfer.effectAllowed = "move";
+                e.dataTransfer.setData("text/x-ta-models-layout", cid);
+              }
+            });
+            card.addEventListener("dragend", () => {
+              if (dropIndicator.parentNode) dropIndicator.parentNode.removeChild(dropIndicator);
+              if (mmDraggingEl) mmDraggingEl.classList.remove("is-layout-dragging");
+              mmDraggingEl = null;
+              mmAllowDragEl = null;
+            });
+          }
+          card.draggable = !!(modelsRoot && modelsRoot.classList.contains("layout-edit-mode"));
+          const parent = card.parentElement;
+          if (parent) {
+            if (!groups.has(parent)) groups.set(parent, []);
+            groups.get(parent).push(card);
+          }
+        });
+
+        // Bind drop & apply saved order per container
+        let containerIdx = 0;
+        groups.forEach((groupCards, parent) => {
+          const gKey = `g${containerIdx++}`;
+          if (!parent.dataset.mmDropBound) {
+            parent.dataset.mmDropBound = "1";
+            parent.addEventListener("dragover", (e) => {
+              if (!mmDraggingEl || mmDraggingEl.parentElement !== parent) return;
+              e.preventDefault();
+              if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
+              const siblings = Array.from(parent.children).filter(
+                (ch) => ch.classList && ch.classList.contains("mm-card") && ch !== mmDraggingEl
+              );
+              let beforeNode = null;
+              for (const s of siblings) {
+                const r = s.getBoundingClientRect();
+                if (e.clientY < r.top + r.height / 2) { beforeNode = s; break; }
+              }
+              if (beforeNode) parent.insertBefore(dropIndicator, beforeNode);
+              else parent.appendChild(dropIndicator);
+            });
+            parent.addEventListener("drop", (e) => {
+              if (!mmDraggingEl || mmDraggingEl.parentElement !== parent) return;
+              e.preventDefault();
+              const siblings = Array.from(parent.children).filter(
+                (ch) => ch.classList && ch.classList.contains("mm-card") && ch !== mmDraggingEl
+              );
+              let beforeNode = null;
+              for (const s of siblings) {
+                const r = s.getBoundingClientRect();
+                if (e.clientY < r.top + r.height / 2) { beforeNode = s; break; }
+              }
+              if (beforeNode) parent.insertBefore(mmDraggingEl, beforeNode);
+              else parent.appendChild(mmDraggingEl);
+              if (dropIndicator.parentNode) dropIndicator.parentNode.removeChild(dropIndicator);
+              mmDraggingEl.classList.remove("is-layout-dragging");
+              // Persist all container orders for active tab
+              const tName = getActiveModelsTab();
+              const payload = {};
+              let i = 0;
+              mmContent.querySelectorAll("[data-mm-drop-bound]").forEach((p) => {
+                const ordered = Array.from(p.children)
+                  .filter((c) => c.hasAttribute && c.hasAttribute("data-mm-layout-id"))
+                  .map((c) => c.getAttribute("data-mm-layout-id"));
+                if (ordered.length > 1) payload[`g${i}`] = ordered;
+                i++;
+              });
+              try { localStorage.setItem(getModelsStorageKey(tName), JSON.stringify(payload)); } catch (_) {}
+              mmDraggingEl = null;
+              mmAllowDragEl = null;
+            });
+          }
+
+          if (saved && Array.isArray(saved[gKey]) && groupCards.length > 1) {
+            const byId = new Map(groupCards.map((c) => [c.getAttribute("data-mm-layout-id"), c]));
+            const placed = new Set();
+            saved[gKey].forEach((id) => {
+              const el = byId.get(id);
+              if (el && !placed.has(id)) {
+                parent.appendChild(el);
+                placed.add(id);
+              }
+            });
+            groupCards.forEach((c) => {
+              const id = c.getAttribute("data-mm-layout-id");
+              if (!placed.has(id)) parent.appendChild(c);
+            });
+          }
+        });
+      } finally {
+        mmApplying = false;
+      }
+    }
+
+    if (mmContent && typeof MutationObserver === "function") {
+      let mmTimer = null;
+      const obs = new MutationObserver(() => {
+        if (mmApplying) return;
+        clearTimeout(mmTimer);
+        mmTimer = setTimeout(decorateAndApplyModelsCards, 60);
+      });
+      obs.observe(mmContent, { childList: true, subtree: true });
+    }
+
+    function postToMusic(action, flag) {
+      try {
+        if (musicFrame && musicFrame.contentWindow) {
+          musicFrame.contentWindow.postMessage({ type: "ta-layout-cmd", action, editMode: !!flag }, "*");
+        }
+      } catch (_) {}
+    }
+
+    function detectActiveSpecial() {
+      if (modelsRoot && modelsRoot.style.display !== "none") return "models";
+      if (musicRoot && musicRoot.style.display !== "none") return "music";
+      return null;
+    }
+
+    let activeSpecial = null;
+
     function updateEditButtonUI() {
       btnEdit.classList.toggle("is-active", editMode);
       btnEdit.setAttribute("aria-pressed", editMode ? "true" : "false");
@@ -2778,7 +2961,7 @@
     }
 
     function setEditMode(active) {
-      if (active && !activeMod) active = false;
+      if (active && !activeMod && !activeSpecial) active = false;
       // Clear previous edit state across all modules
       modStates.forEach((st) => {
         st.rootEl.classList.remove("layout-edit-mode");
@@ -2787,6 +2970,9 @@
           if (el) el.draggable = false;
         });
       });
+      if (modelsRoot) modelsRoot.classList.remove("layout-edit-mode");
+      postToMusic("setEdit", false);
+
       editMode = !!active;
       if (editMode && activeMod) {
         activeMod.rootEl.classList.add("layout-edit-mode");
@@ -2794,23 +2980,44 @@
           const el = document.getElementById(id);
           if (el) el.draggable = true;
         });
+      } else if (editMode && activeSpecial === "models" && modelsRoot) {
+        modelsRoot.classList.add("layout-edit-mode");
+        decorateAndApplyModelsCards();
+      } else if (editMode && activeSpecial === "music") {
+        postToMusic("setEdit", true);
       }
       editBar.hidden = !editMode;
       updateEditButtonUI();
-      if (!editMode) clearDropVisuals();
+      if (!editMode) {
+        clearDropVisuals();
+        if (modelsRoot) {
+          modelsRoot.querySelectorAll(".mm-card").forEach((c) => { c.draggable = false; });
+        }
+      }
     }
 
     btnEdit.addEventListener("click", () => {
       activeMod = detectActiveModule();
-      if (!activeMod) return;
+      activeSpecial = activeMod ? null : detectActiveSpecial();
+      if (!activeMod && !activeSpecial) return;
       setEditMode(!editMode);
     });
     if (btnDone) btnDone.addEventListener("click", () => setEditMode(false));
     if (btnReset) {
       btnReset.addEventListener("click", () => {
-        if (!activeMod) return;
-        try { localStorage.removeItem(activeMod.cfg.storageKey); } catch (_) {}
-        applyModuleLayout(activeMod, null);
+        if (activeMod) {
+          try { localStorage.removeItem(activeMod.cfg.storageKey); } catch (_) {}
+          applyModuleLayout(activeMod, null);
+        } else if (activeSpecial === "models") {
+          const tab = getActiveModelsTab();
+          try { localStorage.removeItem(getModelsStorageKey(tab)); } catch (_) {}
+          const activeTabBtn = document.querySelector("#mmSubTabs .mm-subtab-btn.active");
+          if (activeTabBtn) activeTabBtn.click();
+        } else if (activeSpecial === "music") {
+          postToMusic("reset", false);
+        } else {
+          return;
+        }
         if (typeof showToast === "function") {
           showToast(t("toast_layout_reset", "Standard-Layout wiederhergestellt."), "info", 2200);
         }
@@ -2819,11 +3026,16 @@
 
     function syncVisibility() {
       const nextMod = detectActiveModule();
-      if (editMode && nextMod !== activeMod) {
+      const nextSpecial = nextMod ? null : detectActiveSpecial();
+      if (editMode && (nextMod !== activeMod || nextSpecial !== activeSpecial)) {
         setEditMode(false);
       }
       activeMod = nextMod;
-      btnEdit.style.display = activeMod ? "" : "none";
+      activeSpecial = nextSpecial;
+      btnEdit.style.display = (activeMod || activeSpecial) ? "" : "none";
+      if (activeSpecial === "models") {
+        setTimeout(decorateAndApplyModelsCards, 80);
+      }
     }
     window.addEventListener("studio-module-changed", syncVisibility);
 

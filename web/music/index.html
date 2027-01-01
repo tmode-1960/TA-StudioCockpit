@@ -22,8 +22,8 @@
 </header>
 
 <main>
-  <section class="col left">
-    <div class="card">
+  <section class="col left" id="mmColLeft">
+    <div class="card" id="mmCardMode">
       <h2 data-i18n="mode"></h2>
       <div class="seg" id="modeSeg">
         <button data-mode="review" class="active" data-i18n="modeReview"></button>
@@ -61,7 +61,7 @@
       </div>
     </div>
 
-    <div class="card">
+    <div class="card" id="mmCardBrief">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:6px;flex-wrap:wrap">
         <h2 data-i18n="brief" style="margin:0"></h2>
         <div style="display:flex;gap:5px;flex-wrap:wrap">
@@ -75,7 +75,7 @@
       <div id="briefForm" class="form"></div>
     </div>
 
-    <div class="card">
+    <div class="card" id="mmCardSeeds">
       <h2 data-i18n="seeds"></h2>
       <label class="field"><span class="field-head"><span data-i18n="draftSeed"></span><span class="tip-icon" data-i18n-tip="tip_draft_seed">?</span></span>
         <div class="row"><input id="draftSeed" type="number"><label class="check small"><input type="checkbox" id="draftSeedRandom" checked> <span data-i18n="randomize"></span></label></div></label>

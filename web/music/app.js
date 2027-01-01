@@ -5608,4 +5608,180 @@ init();
       if (LANG !== d.lang) setLanguage(d.lang);
     }
   });
+
+  // Customizable Card Layout & Sticky Render Bar (synced with parent StudioCockpit toggle)
+  (function initMusicCustomLayout() {
+    const STORAGE_KEY = "tAStudio.layout.music";
+    const colEl = document.getElementById("mmColLeft");
+    const DEFAULT_IDS = ["mmCardMode", "plenio2Card", "mmCardBrief", "mmCardSeeds"];
+    if (!colEl) return;
+
+    const actionsWrap = document.querySelector("#sheetBox .actions-wrap");
+    const actionsRow = actionsWrap ? actionsWrap.querySelector(".actions-row") : null;
+    const dropIndicator = document.createElement("div");
+    dropIndicator.className = "layout-drop-indicator";
+
+    let editMode = false;
+    let pinRender = false;
+    let draggingId = null;
+    let allowDragId = null;
+    let pinBtn = null;
+
+    DEFAULT_IDS.forEach((id) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.setAttribute("data-layout-id", id);
+      if (!el.querySelector(":scope > .layout-drag-handle")) {
+        const h = document.createElement("span");
+        h.className = "layout-drag-handle";
+        h.setAttribute("role", "button");
+        h.setAttribute("tabindex", "-1");
+        h.title = "Zum Verschieben ziehen / Drag to reorder";
+        h.textContent = "⋮⋮";
+        el.insertBefore(h, el.firstChild);
+      }
+    });
+
+    if (actionsWrap && actionsRow && !actionsRow.querySelector(".layout-pin-btn")) {
+      pinBtn = document.createElement("button");
+      pinBtn.type = "button";
+      pinBtn.className = "layout-pin-btn";
+      pinBtn.title = "Render-Leiste unten anheften (Sticky) / Pin to bottom";
+      pinBtn.setAttribute("aria-pressed", "false");
+      pinBtn.textContent = "📌";
+      pinBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        applyPin(!pinRender);
+        saveLayout();
+      });
+      actionsRow.appendChild(pinBtn);
+    }
+
+    function applyPin(pinned) {
+      pinRender = !!pinned;
+      if (actionsWrap) actionsWrap.classList.toggle("layout-pinned", pinRender);
+      if (pinBtn) {
+        pinBtn.classList.toggle("is-pinned", pinRender);
+        pinBtn.setAttribute("aria-pressed", pinRender ? "true" : "false");
+      }
+    }
+
+    function saveLayout() {
+      const ids = Array.from(colEl.children)
+        .filter((ch) => ch.hasAttribute("data-layout-id"))
+        .map((ch) => ch.getAttribute("data-layout-id"));
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ mmColLeft: ids, pinRender }));
+      } catch (_) {}
+    }
+
+    function applyLayout(data) {
+      const ids = Array.isArray(data && data.mmColLeft) ? data.mmColLeft : DEFAULT_IDS;
+      const placed = new Set();
+      ids.forEach((id) => {
+        if (!DEFAULT_IDS.includes(id) || placed.has(id)) return;
+        const el = document.getElementById(id);
+        if (el) {
+          colEl.appendChild(el);
+          placed.add(id);
+        }
+      });
+      DEFAULT_IDS.forEach((id) => {
+        if (placed.has(id)) return;
+        const el = document.getElementById(id);
+        if (el) colEl.appendChild(el);
+      });
+      applyPin(data ? data.pinRender : false);
+    }
+
+    function clearDropVisuals() {
+      if (dropIndicator.parentNode) dropIndicator.parentNode.removeChild(dropIndicator);
+      colEl.classList.remove("is-drop-target");
+      colEl.querySelectorAll(".is-layout-dragging").forEach((el) => el.classList.remove("is-layout-dragging"));
+      draggingId = null;
+      allowDragId = null;
+    }
+
+    function getInsertBefore(clientY) {
+      const items = Array.from(colEl.children).filter(
+        (ch) => ch.hasAttribute("data-layout-id") && ch.getAttribute("data-layout-id") !== draggingId
+      );
+      for (const item of items) {
+        const r = item.getBoundingClientRect();
+        if (clientY < r.top + r.height / 2) return item;
+      }
+      return null;
+    }
+
+    function setEdit(active) {
+      editMode = !!active;
+      document.body.classList.toggle("layout-edit-mode", editMode);
+      DEFAULT_IDS.forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.draggable = editMode;
+      });
+      if (!editMode) clearDropVisuals();
+    }
+
+    DEFAULT_IDS.forEach((id) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener("pointerdown", (e) => {
+        allowDragId = editMode && e.target.closest(".layout-drag-handle") ? id : null;
+      });
+      el.addEventListener("dragstart", (e) => {
+        if (!editMode || allowDragId !== id) {
+          e.preventDefault();
+          return;
+        }
+        draggingId = id;
+        el.classList.add("is-layout-dragging");
+        if (e.dataTransfer) {
+          e.dataTransfer.effectAllowed = "move";
+          e.dataTransfer.setData("text/x-ta-music-layout", id);
+        }
+      });
+      el.addEventListener("dragend", clearDropVisuals);
+    });
+
+    colEl.addEventListener("dragover", (e) => {
+      if (!editMode || !draggingId) return;
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
+      colEl.classList.add("is-drop-target");
+      const beforeNode = getInsertBefore(e.clientY);
+      if (beforeNode) colEl.insertBefore(dropIndicator, beforeNode);
+      else colEl.appendChild(dropIndicator);
+    });
+
+    colEl.addEventListener("drop", (e) => {
+      if (!editMode || !draggingId) return;
+      e.preventDefault();
+      const draggedEl = document.getElementById(draggingId);
+      if (draggedEl) {
+        const beforeNode = getInsertBefore(e.clientY);
+        if (beforeNode) colEl.insertBefore(draggedEl, beforeNode);
+        else colEl.appendChild(draggedEl);
+        saveLayout();
+      }
+      clearDropVisuals();
+    });
+
+    window.addEventListener("message", (ev) => {
+      const d = ev && ev.data;
+      if (!d || d.type !== "ta-layout-cmd") return;
+      if (d.action === "setEdit") setEdit(!!d.editMode);
+      if (d.action === "reset") {
+        try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+        applyLayout(null);
+      }
+    });
+
+    let saved = null;
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) saved = JSON.parse(raw);
+    } catch (_) {}
+    applyLayout(saved);
+  })();
 })();

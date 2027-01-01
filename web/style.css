@@ -8844,3 +8844,15 @@ button.btn-launch-comfy.is-offline:hover {
   border-top: 1px solid rgba(var(--accent-rgb), 0.35);
   box-shadow: 0 -10px 24px -12px rgba(0, 0, 0, 0.8);
 }
+
+/* Models & Nodes dynamic .mm-card reordering */
+#moduleModelsView.layout-edit-mode .mm-card[data-mm-layout-id] {
+  outline: 1px dashed rgba(var(--accent-rgb), 0.55);
+  outline-offset: 2px;
+}
+#moduleModelsView .mm-card.is-layout-dragging {
+  opacity: 0.4;
+}
+#moduleModelsView.layout-edit-mode .mm-card-hdr .layout-drag-handle {
+  margin-right: 8px;
+}
