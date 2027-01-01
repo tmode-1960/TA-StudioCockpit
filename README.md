@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v5.23 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v5.24 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -200,6 +200,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v5.24:**
+  * **Gallery / Library — Natural Alphabetical Folder Sorting (`modules/gallery_indexer.py`, `web/gallery_module.js`):** Sorts mounted root folders in the Library dropdown naturally and case-insensitively by name (e.g. `2025`, `2026`, `Musik`, `Videos`) while keeping **All Folders** and the primary ComfyUI Output folder pinned at the top.
+
 * **v5.23:**
   * **Bugfix — Fix H3 Audio-Latent Auto-Align Retry Staging (`modules/video_comfy.py`, `tests/test_h3_scene_continuation.py`):** Replaced the invalid `_stage_latent_to_comfy_input()` call in `render_h3_scene_draft()` with `self.stage_latent_to_comfy(..., configured_comfy_dir=configured_comfy_dir)` and added end-to-end test `test_render_h3_scene_draft_retries_with_aligned_audio_latent`.
 
@@ -213,11 +216,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
   * **UI — Compact Topbar Buttons (`web/index.html`, `web/app.js`):** Shortened header button labels (DE & EN) to **`✓ ComfyUI ON`** / **`⚡ ComfyUI OFF`**, **`🔄 Restart`**, and **`🔄 Reload`** (keeping descriptive tooltips) so the **`⚙️` Settings** button stays visible instead of getting clipped.
   * **VideoMaker — Storage Paths Info Modal (`ℹ️`) (`web/index.html`, `web/video_module.js`, `modules/video_maker.py`):** Added an **`ℹ️`** button beside **`Browse…`** in the H3 Scene Manager Project Folder bar that shows all live storage paths (Project Folder, Drafts & Draft Film, Finals & Final Film, AV-Latents, Metadata) with a **📂 Open** button for each folder (`GET /api/video/h3_scenes/paths`, `POST /api/video/h3_scenes/open_path`).
 
+<details>
+<summary>Older releases (v1.21 – v5.19)</summary>
+
 * **v5.19:**
   * **UI — Smoother UI Zoom Slider (`web/index.html`, `web/app.js`):** Changed `#inpZoomRange` to `step="1"` and now only previews the percentage while dragging (applying `style.zoom` on release) so the slider no longer shifts or jumps under the cursor.
-
-<details>
-<summary>Older releases (v1.21 – v5.18)</summary>
 
 * **v5.18:**
   * **Bugfix — Defer Startup Video Model Check Until ComfyUI Is Online (`web/video_module.js`, `modules/video_comfy.py`):** Only run the automatic startup `checkModels(true)` prompt once ComfyUI is actually online (no false missing-models / download modal when launching StudioCockpit before ComfyUI), and extend `_get_all_model_search_roots()` to convert WSL paths and parse explicit per-category subkeys in `extra_model_paths.yaml`.

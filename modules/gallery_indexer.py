@@ -226,15 +226,23 @@ def get_all_roots() -> List[Dict[str, Any]]:
             "primary": True,
             "exists": os.path.isdir(primary_dir),
         })
+    mounted: List[Dict[str, Any]] = []
     for r in _load_mounted_roots():
         p = os.path.abspath(r["path"])
-        roots.append({
+        mounted.append({
             "id": r["id"],
             "name": r["name"] or os.path.basename(p.rstrip(os.sep)) or p,
             "path": p,
             "primary": False,
             "exists": os.path.isdir(p),
         })
+    mounted.sort(
+        key=lambda item: [
+            (0, int(part)) if part.isdigit() else (1, part.casefold())
+            for part in re.split(r"(\d+)", str(item.get("name", "")))
+        ]
+    )
+    roots.extend(mounted)
     return roots
 
 

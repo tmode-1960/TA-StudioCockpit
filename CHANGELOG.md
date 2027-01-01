@@ -2,6 +2,12 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v5.24] – 2027-01-01
+### Gallery / Library — Alphabetical Natural Sorting for Root Folders Dropdown
+- **Natural Alphabetical Sort (`modules/gallery_indexer.py`, `web/gallery_module.js`):**
+  - Sorted mounted root folders naturally and case-insensitively by name in `get_all_roots()` (keeping the primary ComfyUI Output folder first) so entries like `2025`, `2026`, `Musik`, `Videos` appear in predictable order.
+  - Added locale-aware natural sorting (`localeCompare(..., { numeric: true, sensitivity: "base" })`) in `renderRootsSelect()` while keeping **All Folders** and the primary output folder pinned at the top.
+
 ## [v5.23] – 2027-01-01
 ### Bugfix — Fix Method Name in H3 Audio-Latent Auto-Align Retry (`stage_latent_to_comfy`)
 - **Fix Retry Staging Call (`modules/video_comfy.py`, `tests/test_h3_scene_continuation.py`):**

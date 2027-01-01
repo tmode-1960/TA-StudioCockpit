@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v5.23 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v5.24 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -200,6 +200,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v5.24:**
+  * **Gallery / Library — Natürliche alphabetische Ordnersortierung (`modules/gallery_indexer.py`, `web/gallery_module.js`):** Sortiert eingebundene Root-Ordner im Library-Dropdown natürlich und unabhängig von Groß-/Kleinschreibung nach Name (z. B. `2025`, `2026`, `Musik`, `Videos`), während **All Folders** und der primäre ComfyUI-Ausgabeordner oben angeheftet bleiben.
+
 * **v5.23:**
   * **Bugfix — Staging-Aufruf beim H3-Audio-Latent-Auto-Align-Retry behoben (`modules/video_comfy.py`, `tests/test_h3_scene_continuation.py`):** Ersetzt den fehlerhaften `_stage_latent_to_comfy_input()`-Aufruf in `render_h3_scene_draft()` durch `self.stage_latent_to_comfy(..., configured_comfy_dir=configured_comfy_dir)` und ergänzt den End-to-End-Test `test_render_h3_scene_draft_retries_with_aligned_audio_latent`.
 
@@ -213,11 +216,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
   * **UI — Kompaktere Topbar-Buttons (`web/index.html`, `web/app.js`):** Verkürzt die Header-Button-Beschriftungen (DE & EN) auf **`✓ ComfyUI ON`** / **`⚡ ComfyUI OFF`**, **`🔄 Restart`** und **`🔄 Reload`** (mit aussagekräftigen Tooltips), damit der **`⚙️` Einstellungen**-Button rechts nicht mehr abgeschnitten wird.
   * **VideoMaker — Speicherorte-Info-Modal (`ℹ️`) (`web/index.html`, `web/video_module.js`, `modules/video_maker.py`):** Ergänzt einen **`ℹ️`**-Button neben **`Browse…`** in der Projektordner-Leiste des H3 Scene Managers, der alle aktuellen Speicherorte (Projektordner, Drafts & Draft-Film, Finals & Final-Film, AV-Latents, Metadaten) jeweils mit einem **📂 Öffnen**-Button anzeigt (`GET /api/video/h3_scenes/paths`, `POST /api/video/h3_scenes/open_path`).
 
+<details>
+<summary>Ältere Releases (v1.21 – v5.19)</summary>
+
 * **v5.19:**
   * **UI — Sanfterer UI-Zoom-Schieberegler (`web/index.html`, `web/app.js`):** Setzt `#inpZoomRange` auf `step="1"` und zeigt beim Ziehen nur eine Vorschau des Prozentwerts an (erst beim Loslassen wird `style.zoom` angewendet), sodass der Regler unter dem Mauszeiger nicht mehr springt.
-
-<details>
-<summary>Ältere Releases (v1.21 – v5.18)</summary>
 
 * **v5.18:**
   * **Bugfix — Video-Modellprüfung erst bei laufendem ComfyUI (`web/video_module.js`, `modules/video_comfy.py`):** Führt den automatischen `checkModels(true)`-Check beim Start erst aus, sobald ComfyUI tatsächlich online ist (kein falsches Download-Modal mehr, wenn StudioCockpit vor ComfyUI gestartet wird), und erweitert `_get_all_model_search_roots()` um WSL-Pfadkonvertierung sowie explizite Kategorie-Subkeys in `extra_model_paths.yaml`.

@@ -892,7 +892,14 @@
       allOpt.textContent = gt("all_roots");
       sel.appendChild(allOpt);
     }
-    state.roots.forEach((r) => {
+    const sortedRoots = [...state.roots].sort((a, b) => {
+      if (!!a.primary !== !!b.primary) return a.primary ? -1 : 1;
+      return String(a.name || "").localeCompare(String(b.name || ""), undefined, {
+        numeric: true,
+        sensitivity: "base",
+      });
+    });
+    sortedRoots.forEach((r) => {
       const opt = document.createElement("option");
       opt.value = r.id;
       const displayName = r.primary
