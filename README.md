@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v5.27 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v5.28 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -200,6 +200,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v5.28:**
+  * **VideoMaker / H3 Scene Manager — `Ctrl+Click` Multi-Select & Flexible Scene List Input (`web/index.html`, `web/video_module.js`):** Replaced the `From`/`to` fields in the compact Scene Selection bar with a single input (`#vm_scRangeInput`, supporting `3`, `1-3`, `1,5,9`, or `1, 3-5, 9` plus `Enter` to apply), and added **`Ctrl+Click` / `Cmd+Click`** multi-selection on H3 Scene Manager tiles (highlighted in violet) wired directly into Pass 2 **Finalize** (`Selected (N)`).
+
 * **v5.27:**
   * **UI — Customizable Card Layout in MusicMaker & Models/Nodes (`web/music/index.html`, `web/music/style.css`, `web/music/app.js`, `web/style.css`, `web/app.js`):** Extended the global **🔒/🔓** layout toggle to **MusicMaker** (reorderable left-column cards + **`📌`** sticky pin on `#sheetBox .actions-wrap` via `postMessage`) and **Models & Nodes** (dynamic per-tab `.mm-card` reordering across `image`, `image-edit`, `video`, `music`, `nodes`).
 
@@ -212,11 +215,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v5.24:**
   * **Gallery / Library — Natural Alphabetical Folder Sorting (`modules/gallery_indexer.py`, `web/gallery_module.js`):** Sorts mounted root folders in the Library dropdown naturally and case-insensitively by name (e.g. `2025`, `2026`, `Musik`, `Videos`) while keeping **All Folders** and the primary ComfyUI Output folder pinned at the top.
 
+<details>
+<summary>Older releases (v1.21 – v5.23)</summary>
+
 * **v5.23:**
   * **Bugfix — Fix H3 Audio-Latent Auto-Align Retry Staging (`modules/video_comfy.py`, `tests/test_h3_scene_continuation.py`):** Replaced the invalid `_stage_latent_to_comfy_input()` call in `render_h3_scene_draft()` with `self.stage_latent_to_comfy(..., configured_comfy_dir=configured_comfy_dir)` and added end-to-end test `test_render_h3_scene_draft_retries_with_aligned_audio_latent`.
-
-<details>
-<summary>Older releases (v1.21 – v5.22)</summary>
 
 * **v5.22:**
   * **Bugfix — Auto-Align H3 Audio Latent Mismatch (`modules/video_comfy.py`, `tests/test_h3_scene_continuation.py`):** Automatically trims or edge-pads a temporary copy of `predecessor_audio_latent` and retries once when `MiniMaxH3GuidedContinuationWindow` reports a small temporal length mismatch (e.g. `got 859` instead of `858` for `515` frames), including for already-saved predecessor scenes.

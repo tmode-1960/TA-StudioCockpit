@@ -2,6 +2,17 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v5.28] – 2027-01-01
+### VideoMaker / H3 Scene Manager — Multi-Select (`Ctrl+Click`) & Flexible Scene Selection Input
+- **Single Scene List Input (`web/index.html`, `web/video_module.js`):**
+  - Replaced the `From` / `to` numeric fields in the compact Scene Selection bar (`#vm_sceneCompactOverview`) with a single text input (`#vm_scRangeInput`, supports pressing `Enter`).
+  - Accepts single scenes (`3`), ranges (`1-3`), comma/semicolon-separated lists (`1,5,9`), or combinations (`1, 3-5, 9`), parsed by `_parseSceneSelectionSpec()`.
+  - **Apply** updates only the scene active selection (`sc.enabled`) and mirrors the selection highlight in the H3 Scene Manager without starting a render.
+- **Multi-Select via `Ctrl+Click` / `Cmd+Click` (`web/video_module.js`):**
+  - Added `_h3ScSelectedScenes` multi-selection support to H3 Scene Manager tiles (`[data-h3sc-card]`) via `handleH3SceneCardClick()`.
+  - Holding `Ctrl` (or `Cmd`) while clicking toggles scenes in/out with a violet highlight border (without reloading the preview video); clicking normally clears multi-selection and loads the preview as before.
+  - Pass 2 **Finalize** (`scope === "selected"`) now sends all multi-selected scene indices to `/api/video/h3_scenes/finalize`, and updates the dropdown label dynamically (`Selected (N)` / `Ausgewählte (N)`).
+
 ## [v5.27] – 2027-01-01
 ### UI — Extend Customizable Card Layout to MusicMaker & Models/Nodes
 - **MusicMaker (`web/music/index.html`, `web/music/style.css`, `web/music/app.js`, `web/app.js`):**

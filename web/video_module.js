@@ -10195,8 +10195,14 @@ async function renderMorphClip() {
     setTxt("btnScBulkAll", en ? "All" : "Alle");
     setTxt("btnScBulkNone", en ? "None" : "Keine");
     setTxt("btnScBulkOpen", en ? "Open only" : "Nur offene");
-    setTxt("scRangeFromLabel", en ? "From" : "Von");
-    setTxt("scRangeToLabel", en ? "to" : "bis");
+    setTxt("scRangeLabel", en ? "Scenes" : "Szenen");
+    const scRangeInp = vmGetEl("scRangeInput");
+    if (scRangeInp) {
+      scRangeInp.placeholder = en ? "e.g. 3, 1-3, 1,5,9" : "z. B. 3, 1-3, 1,5,9";
+      scRangeInp.title = en
+        ? "Single number (3), range (1-3), or comma-separated list (1,5,9)"
+        : "Einzelne Zahl (3), Bereich (1-3) oder Liste (1,5,9)";
+    }
     setTxt("btnScRangeApply", en ? "Apply" : "Übernehmen");
     setTxt("h3ScApproveBarLabel", en ? "Approve:" : "Freigabe:");
     setTxt("btnH3ScApproveAll", en ? "All" : "Alle");
@@ -10223,12 +10229,22 @@ async function renderMorphClip() {
     const draftList = list.filter((m) => !!m.pass1_latent);
     const appCnt = draftList.filter((m) => !!m.approved).length;
     const allCnt = draftList.length;
+    const multiIds = _h3ScSelectedScenes.size
+      ? Array.from(_h3ScSelectedScenes).filter((n) => n > 0).sort((a, b) => a - b)
+      : [];
+    const multiDraftCnt = multiIds.filter((id) => draftList.some((m) => Number(m.scene_index || 0) === id)).length;
     const actIdx = Number(_h3ScActivePreviewScene || 0);
     const hasAct = actIdx > 0 && draftList.some((m) => Number(m.scene_index || 0) === actIdx);
     sel.options[0].textContent = en ? `Approved (${appCnt} ✅)` : `Freigegebene (${appCnt} ✅)`;
-    sel.options[1].textContent = en
-      ? (hasAct ? `Active scene (#${actIdx})` : "Active scene")
-      : (hasAct ? `Aktive Szene (#${actIdx})` : "Aktive Szene");
+    if (multiIds.length > 0) {
+      sel.options[1].textContent = en
+        ? `Selected (${multiDraftCnt})`
+        : `Ausgewählte (${multiDraftCnt})`;
+    } else {
+      sel.options[1].textContent = en
+        ? (hasAct ? `Active scene (#${actIdx})` : "Active scene")
+        : (hasAct ? `Aktive Szene (#${actIdx})` : "Aktive Szene");
+    }
     sel.options[2].textContent = en ? `All drafts (${allCnt})` : `Alle Drafts (${allCnt})`;
   }
 
@@ -10598,23 +10614,42 @@ async function renderMorphClip() {
 
   let _h3ScActiveRenderingScene = 0;
 
-  function _highlightH3RenderingCard(sceneIndex) {
-    const idx = Math.max(0, parseInt(sceneIndex, 10) || 0);
-    _h3ScActiveRenderingScene = idx;
+  function _applyH3CardSelectionStyles() {
     const box = vmGetEl("h3ScListBox");
     if (!box) return;
     box.querySelectorAll("[data-h3sc-card]").forEach((el) => {
       const cid = parseInt(el.getAttribute("data-h3sc-card"), 10) || 0;
-      if (idx > 0 && cid === idx) {
+      const isRendering = _h3ScActiveRenderingScene > 0 && cid === _h3ScActiveRenderingScene;
+      const isMulti = cid > 0 && _h3ScSelectedScenes.has(cid);
+      const isAct = cid === _h3ScActivePreviewScene;
+      if (isRendering) {
         el.style.borderColor = "var(--accent)";
         el.style.boxShadow = "0 0 0 1px var(--accent), 0 0 14px color-mix(in srgb, var(--accent) 45%, transparent)";
         el.style.background = "color-mix(in srgb, var(--accent) 14%, transparent)";
+      } else if (isMulti) {
+        el.style.borderColor = "#a855f7";
+        el.style.boxShadow = "0 0 0 1px rgba(168,85,247,0.75)";
+        el.style.background = "rgba(168,85,247,0.16)";
+      } else if (isAct) {
+        el.style.borderColor = "var(--accent2)";
+        el.style.boxShadow = "";
+        el.style.background = "rgba(74,222,128,0.08)";
       } else if (el.dataset.h3scBaseBorder) {
         el.style.borderColor = el.dataset.h3scBaseBorder;
         el.style.boxShadow = "";
         el.style.background = el.dataset.h3scBaseBg || "";
+      } else {
+        el.style.borderColor = "rgba(255,255,255,0.09)";
+        el.style.boxShadow = "";
+        el.style.background = "rgba(255,255,255,0.03)";
       }
     });
+  }
+
+  function _highlightH3RenderingCard(sceneIndex) {
+    const idx = Math.max(0, parseInt(sceneIndex, 10) || 0);
+    _h3ScActiveRenderingScene = idx;
+    _applyH3CardSelectionStyles();
   }
 
   function _processNextH3RerollQueueItem() {
@@ -10906,18 +10941,32 @@ async function renderMorphClip() {
         return;
       }
     } else if (scope === "selected") {
-      const actIdx = Number(_h3ScActivePreviewScene || 0);
-      const exists = actIdx > 0 && draftScenes.some((m) => Number(m.scene_index || 0) === actIdx);
-      if (!exists) {
-        showToast(
-          en
-            ? "Click a scene card first to select the active scene for Pass 2."
-            : "Klicke zuerst eine Szenen-Karte an, um die aktive Szene für Pass 2 auszuwählen.",
-          "warning"
-        );
-        return;
+      if (_h3ScSelectedScenes.size > 0) {
+        const wanted = Array.from(_h3ScSelectedScenes).filter((n) => n > 0).sort((a, b) => a - b);
+        sceneIndices = wanted.filter((id) => draftScenes.some((m) => Number(m.scene_index || 0) === id));
+        if (!sceneIndices.length) {
+          showToast(
+            en
+              ? "None of the selected scenes have a Pass-1 latent yet."
+              : "Keine der ausgewählten Szenen hat bereits ein Pass-1-Latent.",
+            "warning"
+          );
+          return;
+        }
+      } else {
+        const actIdx = Number(_h3ScActivePreviewScene || 0);
+        const exists = actIdx > 0 && draftScenes.some((m) => Number(m.scene_index || 0) === actIdx);
+        if (!exists) {
+          showToast(
+            en
+              ? "Click a scene card first (or Ctrl+Click multiple) to select scenes for Pass 2."
+              : "Klicke zuerst eine Szenen-Karte an (oder STRG+Klick für mehrere), um Szenen für Pass 2 auszuwählen.",
+            "warning"
+          );
+          return;
+        }
+        sceneIndices = [actIdx];
       }
-      sceneIndices = [actIdx];
     }
 
     try {
@@ -10974,6 +11023,35 @@ async function renderMorphClip() {
   }
 
   let _h3ScActivePreviewScene = 0;
+  const _h3ScSelectedScenes = new Set();
+
+  function handleH3SceneCardClick(event, sceneIndex, url, label) {
+    const idx = Number(sceneIndex || 0);
+    if (idx > 0 && event && (event.ctrlKey || event.metaKey)) {
+      event.preventDefault();
+      event.stopPropagation();
+      if (_h3ScSelectedScenes.size === 0 && _h3ScActivePreviewScene > 0) {
+        _h3ScSelectedScenes.add(_h3ScActivePreviewScene);
+      }
+      if (_h3ScSelectedScenes.has(idx)) {
+        _h3ScSelectedScenes.delete(idx);
+      } else {
+        _h3ScSelectedScenes.add(idx);
+      }
+      _applyH3CardSelectionStyles();
+      _updateH3ScFinalizeScopeLabels();
+      return;
+    }
+    if (_h3ScSelectedScenes.size > 0) {
+      _h3ScSelectedScenes.clear();
+    }
+    if (url) {
+      previewH3SceneInline(idx, url, label, false);
+    } else {
+      _applyH3CardSelectionStyles();
+      _updateH3ScFinalizeScopeLabels();
+    }
+  }
 
   function openH3SceneLightbox() {
     const inlineVid = vmGetEl("h3ScInlineVideo");
@@ -11039,14 +11117,7 @@ async function renderMorphClip() {
     if (autoplay) {
       vid.play().catch(() => {});
     }
-    const box = vmGetEl("h3ScListBox");
-    if (box) {
-      box.querySelectorAll("[data-h3sc-card]").forEach((el) => {
-        const isAct = Number(el.getAttribute("data-h3sc-card") || 0) === _h3ScActivePreviewScene;
-        el.style.borderColor = isAct ? "var(--accent2)" : "rgba(255,255,255,0.09)";
-        el.style.background = isAct ? "rgba(74,222,128,0.08)" : "rgba(255,255,255,0.03)";
-      });
-    }
+    _applyH3CardSelectionStyles();
   }
 
   async function toggleH3SceneApproved(sceneIndex, nextApproved) {
@@ -11583,13 +11654,13 @@ async function renderMorphClip() {
               ? "color:var(--accent2);text-decoration:none;white-space:nowrap;"
               : "color:var(--mute);text-decoration:none;white-space:nowrap;opacity:0.7;";
             const finLink = m.final_url ? `<a href="#" onclick="event.stopPropagation(); previewH3SceneInline(${idx}, ${escapeHtml(JSON.stringify(m.final_url))}, ${escapeHtml(JSON.stringify(finLbl))}, false); return false;" style="${finLinkStyle}" title="${escapeHtml(finLinkTitle)}">Final</a>` : "";
-            const cardClick = primaryUrl ? ` onclick="previewH3SceneInline(${idx}, ${escapeHtml(JSON.stringify(primaryUrl))}, ${escapeHtml(JSON.stringify(primaryLbl))}, false)"` : "";
+            const cardClick = ` onclick="handleH3SceneCardClick(event, ${idx}, ${escapeHtml(JSON.stringify(primaryUrl || ""))}, ${escapeHtml(JSON.stringify(primaryLbl || ""))})"`;
             const err = ok ? "" : `<div style="width:100%;font-size:10px;color:#fbbf24;margin-top:2px;">${escapeHtml(m.predecessor_error || (en ? "predecessor missing" : "Vorgänger fehlt"))}</div>`;
             const statusCol = m.status === "finalized" ? "#4ade80" : (approved ? "#86efac" : "var(--mute)");
             const durNum = Number(m.duration || 0);
             const durLbl = durNum > 0 ? `${Number.isInteger(durNum) ? durNum : durNum.toFixed(1)}s` : "";
             const durSpan = durLbl ? ` <span style="color:var(--mute);font-size:11px;font-variant-numeric:tabular-nums;">${durLbl}</span>` : "";
-            return `<div data-h3sc-card="${idx}" data-h3sc-base-border="${escapeHtml(borderCol)}" data-h3sc-base-bg="${escapeHtml(bgCol)}"${cardClick} style="display:flex;flex-direction:column;justify-content:space-between;gap:6px;padding:7px 9px;border-radius:6px;border:1px solid ${borderCol};background:${bgCol};min-width:0;cursor:${primaryUrl ? "pointer" : "default"};">` +
+            return `<div data-h3sc-card="${idx}" data-h3sc-base-border="${escapeHtml(borderCol)}" data-h3sc-base-bg="${escapeHtml(bgCol)}"${cardClick} style="display:flex;flex-direction:column;justify-content:space-between;gap:6px;padding:7px 9px;border-radius:6px;border:1px solid ${borderCol};background:${bgCol};min-width:0;cursor:pointer;">` +
               `<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0;">` +
                 `<span style="display:flex;align-items:center;gap:5px;white-space:nowrap;min-width:0;">${approveBtn}<span style="width:16px;flex:0 0 16px;display:inline-flex;align-items:center;justify-content:center;">${icon}</span><b style="color:var(--text);min-width:24px;">#${idx}</b> <span style="color:var(--mute);font-size:11px;">${escapeHtml(m.resolution || "?")}</span>${durSpan} <span style="color:${statusCol};font-size:11px;">${escapeHtml(m.status || "draft")}</span></span>` +
                 `<span style="display:flex;align-items:center;gap:8px;white-space:nowrap;font-size:11px;">${draftLink}${finLink}</span>` +
@@ -11635,6 +11706,7 @@ async function renderMorphClip() {
           `</div>`;
 
           box.innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(260px, 1fr));gap:6px;padding-right:4px;">${fullCard}${cards}</div>`;
+          _applyH3CardSelectionStyles();
 
           // Force-load newly rerolled scene, or auto-load first available clip on initial open
           const vid = vmGetEl("h3ScInlineVideo");
@@ -11953,19 +12025,57 @@ async function renderMorphClip() {
     renderScenes();
   }
 
+  function _parseSceneSelectionSpec(rawText, maxCount) {
+    const cleaned = String(rawText || "").trim();
+    if (!cleaned) return [];
+    const selected = new Set();
+    const parts = cleaned.split(/[,;]+/).map((p) => p.trim()).filter(Boolean);
+    for (const part of parts) {
+      const rangeMatch = part.match(/^(\d+)\s*(?:-|\u2013|\u2014|\.\.)\s*(\d+)$/);
+      if (rangeMatch) {
+        const a = parseInt(rangeMatch[1], 10);
+        const b = parseInt(rangeMatch[2], 10);
+        if (!Number.isFinite(a) || !Number.isFinite(b)) continue;
+        const start = Math.max(1, Math.min(a, b));
+        const end = maxCount > 0 ? Math.min(maxCount, Math.max(a, b)) : Math.max(a, b);
+        for (let n = start; n <= end; n++) selected.add(n);
+      } else if (/^\d+$/.test(part)) {
+        const n = parseInt(part, 10);
+        if (n >= 1 && (maxCount === 0 || n <= maxCount)) selected.add(n);
+      }
+    }
+    return Array.from(selected).sort((a, b) => a - b);
+  }
+
   function applySceneRangeSelection() {
-    const fromVal = Math.max(1, parseInt(vmGetEl("scRangeFrom")?.value || "1", 10) || 1);
-    const toVal = Math.max(fromVal, parseInt(vmGetEl("scRangeTo")?.value || String(fromVal), 10) || fromVal);
     const scenes = Array.isArray(state.scenes) ? state.scenes : [];
+    const raw = String(vmGetEl("scRangeInput")?.value || "").trim();
+    const chosen = _parseSceneSelectionSpec(raw, scenes.length);
+    if (!chosen.length) {
+      showToast(
+        _h3ScIsEn()
+          ? `Invalid scene selection "${raw}". Examples: 3, 1-3, 1,5,9`
+          : `Ungültige Szenen-Auswahl „${raw}“. Beispiele: 3, 1-3, 1,5,9`,
+        "warning"
+      );
+      return;
+    }
+    const chosenSet = new Set(chosen);
     scenes.forEach((sc, idx) => {
-      const pos = idx + 1;
-      sc.enabled = pos >= fromVal && pos <= toVal;
+      sc.enabled = chosenSet.has(idx + 1);
     });
+    _h3ScSelectedScenes.clear();
+    chosen.forEach((n) => _h3ScSelectedScenes.add(n));
     renderScenes();
+    _applyH3CardSelectionStyles();
+    _updateH3ScFinalizeScopeLabels();
+    const label = chosen.length <= 8
+      ? chosen.map((n) => `#${n}`).join(", ")
+      : `${chosen.length} ${_h3ScIsEn() ? "scenes" : "Szenen"}`;
     showToast(
       _h3ScIsEn()
-        ? `Render selection set to scenes #${fromVal}–#${toVal}.`
-        : `Render-Auswahl auf Szenen #${fromVal}–#${toVal} gesetzt.`,
+        ? `Render selection set to: ${label}.`
+        : `Render-Auswahl gesetzt auf: ${label}.`,
       "info"
     );
   }
@@ -12170,6 +12280,7 @@ async function renderMorphClip() {
     startH3SceneChainDraft,
     startH3SceneChainFinalize,
     previewH3SceneInline,
+    handleH3SceneCardClick,
     openH3SceneLightbox,
     closeH3SceneLightbox,
     selectH3SceneTake,

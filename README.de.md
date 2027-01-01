@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v5.27 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v5.28 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -200,6 +200,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v5.28:**
+  * **VideoMaker / H3 Scene Manager — Mehrfachauswahl (`STRG+Klick`) & flexibles Szenen-Eingabefeld (`web/index.html`, `web/video_module.js`):** Ersetzt die `Von`/`bis`-Felder in der kompakten Szenen-Auswahl durch ein einzelnes Eingabefeld (`#vm_scRangeInput`, unterstützt `3`, `1-3`, `1,5,9` sowie `1, 3-5, 9` und `Enter` zum Übernehmen) und ergänzt **`STRG+Klick` / `Cmd+Klick`**-Mehrfachauswahl auf den H3-Scene-Manager-Kacheln (violett markiert) inkl. Anbindung an Pass 2 **Finalize** (`Ausgewählte (N)`).
+
 * **v5.27:**
   * **UI — Anpassbares Kachel-Layout in MusicMaker & Models/Nodes (`web/music/index.html`, `web/music/style.css`, `web/music/app.js`, `web/style.css`, `web/app.js`):** Erweitert den globalen **🔒/🔓**-Layout-Toggle auf **MusicMaker** (sortierbare linke Kacheln + **`📌`**-Sticky-Pin an `#sheetBox .actions-wrap` per `postMessage`) und **Models & Nodes** (dynamische `.mm-card`-Sortierung pro Sub-Tab: `image`, `image-edit`, `video`, `music`, `nodes`).
 
@@ -212,11 +215,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v5.24:**
   * **Gallery / Library — Natürliche alphabetische Ordnersortierung (`modules/gallery_indexer.py`, `web/gallery_module.js`):** Sortiert eingebundene Root-Ordner im Library-Dropdown natürlich und unabhängig von Groß-/Kleinschreibung nach Name (z. B. `2025`, `2026`, `Musik`, `Videos`), während **All Folders** und der primäre ComfyUI-Ausgabeordner oben angeheftet bleiben.
 
+<details>
+<summary>Ältere Releases (v1.21 – v5.23)</summary>
+
 * **v5.23:**
   * **Bugfix — Staging-Aufruf beim H3-Audio-Latent-Auto-Align-Retry behoben (`modules/video_comfy.py`, `tests/test_h3_scene_continuation.py`):** Ersetzt den fehlerhaften `_stage_latent_to_comfy_input()`-Aufruf in `render_h3_scene_draft()` durch `self.stage_latent_to_comfy(..., configured_comfy_dir=configured_comfy_dir)` und ergänzt den End-to-End-Test `test_render_h3_scene_draft_retries_with_aligned_audio_latent`.
-
-<details>
-<summary>Ältere Releases (v1.21 – v5.22)</summary>
 
 * **v5.22:**
   * **Bugfix — Automatisches Auto-Align für H3-Audio-Latents (`modules/video_comfy.py`, `tests/test_h3_scene_continuation.py`):** Kürzt oder polstert automatisch eine temporäre Kopie des `predecessor_audio_latent` und startet einmalig neu, wenn `MiniMaxH3GuidedContinuationWindow` eine kleine Längenabweichung meldet (z. B. `859` statt `858` bei `515` Frames) – auch bei bereits gespeicherten Vorgänger-Szenen.
