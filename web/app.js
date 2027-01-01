@@ -2571,7 +2571,11 @@
       const label = editMode
         ? t("btn_layout_edit_done", "Fertig")
         : t("btn_layout_edit", "Layout");
-      btnEdit.innerHTML = `${editMode ? "🔓" : "🔒"} <span data-i18n="${editMode ? "btn_layout_edit_done" : "btn_layout_edit"}">${label}</span>`;
+      btnEdit.textContent = editMode ? "🔓" : "🔒";
+      btnEdit.setAttribute("aria-label", label);
+      btnEdit.title = editMode
+        ? t("btn_layout_edit_done", "Fertig")
+        : t("btn_layout_edit_title", "Kachel-Layout bearbeiten / sperren");
     }
 
     function setEditMode(active) {
