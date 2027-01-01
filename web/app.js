@@ -91,6 +91,15 @@
       btn_launch_comfy_title: "ComfyUI im Terminal-Fenster starten",
       btn_launch_comfy_running_title: "ComfyUI ist verbunden und läuft",
       btn_settings_title: "ComfyUI Verbindungseinstellungen",
+      btn_layout_edit: "Layout",
+      btn_layout_edit_done: "Fertig",
+      btn_layout_edit_title: "Kachel-Layout bearbeiten / sperren",
+      layout_edit_hint: "Ziehe Kacheln am ⋮⋮-Griff (auch zwischen den Spalten) · 📌 klebt Generate/Cancel unten fest",
+      layout_reset_btn: "↺ Standard-Layout",
+      layout_done_btn: "✓ Fertig",
+      layout_drag_title: "Zum Verschieben ziehen",
+      layout_pin_title: "Generate/Cancel unten in der Spalte anheften (Sticky)",
+      toast_layout_reset: "Standard-Layout wiederhergestellt.",
       btn_reload_title: "Oberfläche neu laden (F5)",
       btn_reload_app: "🔄 Reload",
 
@@ -870,6 +879,15 @@
       btn_launch_comfy_title: "Launch ComfyUI in a terminal window",
       btn_launch_comfy_running_title: "ComfyUI is connected and running",
       btn_settings_title: "ComfyUI Connection Settings",
+      btn_layout_edit: "Layout",
+      btn_layout_edit_done: "Done",
+      btn_layout_edit_title: "Edit / lock card layout",
+      layout_edit_hint: "Drag cards by the ⋮⋮ handle (across columns too) · 📌 pins Generate/Cancel to bottom",
+      layout_reset_btn: "↺ Default Layout",
+      layout_done_btn: "✓ Done",
+      layout_drag_title: "Drag to reorder",
+      layout_pin_title: "Pin Generate/Cancel to bottom of column (sticky)",
+      toast_layout_reset: "Default layout restored.",
       btn_reload_title: "Reload UI (F5)",
       btn_reload_app: "🔄 Reload",
 
@@ -2430,6 +2448,267 @@
     bindResizer("prompt");
     restoreColWidths();
     window.addEventListener("resize", restoreColWidths);
+  })();
+
+  // Customizable Image Module Card Layout & Sticky Generate Bar
+  (function initImageCustomLayout() {
+    const STORAGE_KEY = "tAStudio.imageLayout";
+    const layoutEl = document.getElementById("moduleImageView");
+    const colSetup = document.getElementById("colSetup");
+    const colPrompt = document.getElementById("colPrompt");
+    const btnEdit = document.getElementById("btnLayoutEdit");
+    const editBar = document.getElementById("layoutEditBar");
+    const btnReset = document.getElementById("btnLayoutReset");
+    const btnDone = document.getElementById("btnLayoutDone");
+    const genWrap = document.getElementById("cardGenerateActions");
+    const btnPin = document.getElementById("btnPinGenerate");
+    if (!layoutEl || !colSetup || !colPrompt || !btnEdit || !editBar) return;
+
+    const DEFAULT_LAYOUT = {
+      colSetup: ["cardModel", "cardSampler", "cardLora", "cardTuning"],
+      colPrompt: ["cardPrompt", "cardGenerateActions", "cardPromptController", "cardLLM"],
+      pinGenerate: false,
+    };
+    const ALL_IDS = [...DEFAULT_LAYOUT.colSetup, ...DEFAULT_LAYOUT.colPrompt];
+    const COLUMNS = { colSetup, colPrompt };
+
+    let editMode = false;
+    let pinGenerate = false;
+    let draggingId = null;
+    let allowDragId = null;
+
+    const dropIndicator = document.createElement("div");
+    dropIndicator.className = "layout-drop-indicator";
+
+    // Attach data-layout-id and inject drag handles into card headers
+    ALL_IDS.forEach((id) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.setAttribute("data-layout-id", id);
+      if (id !== "cardGenerateActions") {
+        const header = el.querySelector(".card-header");
+        if (header && !header.querySelector(".layout-drag-handle")) {
+          const handle = document.createElement("span");
+          handle.className = "layout-drag-handle";
+          handle.setAttribute("role", "button");
+          handle.setAttribute("tabindex", "-1");
+          handle.setAttribute("data-i18n-title", "layout_drag_title");
+          handle.setAttribute("aria-label", "Drag to reorder");
+          handle.title = t("layout_drag_title", "Zum Verschieben ziehen");
+          handle.textContent = "⋮⋮";
+          header.insertBefore(handle, header.firstChild);
+        }
+      }
+    });
+
+    function getColumnIds(colEl) {
+      return Array.from(colEl.children)
+        .filter((ch) => ch.hasAttribute("data-layout-id"))
+        .map((ch) => ch.getAttribute("data-layout-id"));
+    }
+
+    function applyPinState(pinned) {
+      pinGenerate = !!pinned;
+      if (genWrap) genWrap.classList.toggle("layout-pinned", pinGenerate);
+      if (btnPin) {
+        btnPin.classList.toggle("is-pinned", pinGenerate);
+        btnPin.setAttribute("aria-pressed", pinGenerate ? "true" : "false");
+      }
+    }
+
+    function saveLayout() {
+      const data = {
+        colSetup: getColumnIds(colSetup),
+        colPrompt: getColumnIds(colPrompt),
+        pinGenerate,
+      };
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      } catch (_) {}
+    }
+
+    function applyLayout(data) {
+      const placed = new Set();
+      ["colSetup", "colPrompt"].forEach((colKey) => {
+        const colEl = COLUMNS[colKey];
+        const ids = Array.isArray(data && data[colKey]) ? data[colKey] : DEFAULT_LAYOUT[colKey];
+        ids.forEach((id) => {
+          if (!ALL_IDS.includes(id) || placed.has(id)) return;
+          const el = document.getElementById(id);
+          if (el) {
+            colEl.appendChild(el);
+            placed.add(id);
+          }
+        });
+      });
+      // Append any missing known cards to their default column
+      ["colSetup", "colPrompt"].forEach((colKey) => {
+        const colEl = COLUMNS[colKey];
+        DEFAULT_LAYOUT[colKey].forEach((id) => {
+          if (placed.has(id)) return;
+          const el = document.getElementById(id);
+          if (el) {
+            colEl.appendChild(el);
+            placed.add(id);
+          }
+        });
+      });
+      applyPinState(data ? data.pinGenerate : false);
+    }
+
+    function loadLayout() {
+      let saved = null;
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) saved = JSON.parse(raw);
+      } catch (_) {}
+      applyLayout(saved || DEFAULT_LAYOUT);
+    }
+
+    function updateEditButtonUI() {
+      btnEdit.classList.toggle("is-active", editMode);
+      btnEdit.setAttribute("aria-pressed", editMode ? "true" : "false");
+      const label = editMode
+        ? t("btn_layout_edit_done", "Fertig")
+        : t("btn_layout_edit", "Layout");
+      btnEdit.textContent = editMode ? "🔓" : "🔒";
+      btnEdit.setAttribute("aria-label", label);
+      btnEdit.title = editMode
+        ? t("btn_layout_edit_done", "Fertig")
+        : t("btn_layout_edit_title", "Kachel-Layout bearbeiten / sperren");
+    }
+
+    function setEditMode(active) {
+      editMode = !!active;
+      layoutEl.classList.toggle("layout-edit-mode", editMode);
+      editBar.hidden = !editMode;
+      updateEditButtonUI();
+      ALL_IDS.forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.draggable = editMode;
+      });
+      if (!editMode) {
+        clearDropVisuals();
+      }
+    }
+
+    function clearDropVisuals() {
+      if (dropIndicator.parentNode) dropIndicator.parentNode.removeChild(dropIndicator);
+      colSetup.classList.remove("is-drop-target");
+      colPrompt.classList.remove("is-drop-target");
+      document.querySelectorAll(".is-layout-dragging").forEach((el) => el.classList.remove("is-layout-dragging"));
+      draggingId = null;
+      allowDragId = null;
+    }
+
+    function getInsertBeforeNode(colEl, clientY) {
+      const items = Array.from(colEl.children).filter(
+        (ch) => ch.hasAttribute("data-layout-id") && ch.getAttribute("data-layout-id") !== draggingId
+      );
+      for (const item of items) {
+        const rect = item.getBoundingClientRect();
+        if (clientY < rect.top + rect.height / 2) {
+          return item;
+        }
+      }
+      return null;
+    }
+
+    // Toggle edit mode & actions
+    btnEdit.addEventListener("click", () => setEditMode(!editMode));
+    if (btnDone) btnDone.addEventListener("click", () => setEditMode(false));
+    if (btnReset) {
+      btnReset.addEventListener("click", () => {
+        try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+        applyLayout(DEFAULT_LAYOUT);
+        if (typeof showToast === "function") {
+          showToast(t("toast_layout_reset", "Standard-Layout wiederhergestellt."), "info", 2200);
+        }
+      });
+    }
+    if (btnPin) {
+      btnPin.addEventListener("click", (e) => {
+        e.stopPropagation();
+        applyPinState(!pinGenerate);
+        saveLayout();
+      });
+    }
+
+    // Only allow dragging when started from a .layout-drag-handle
+    ALL_IDS.forEach((id) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+
+      el.addEventListener("pointerdown", (e) => {
+        if (!editMode) {
+          allowDragId = null;
+          return;
+        }
+        allowDragId = e.target.closest(".layout-drag-handle") ? id : null;
+      });
+
+      el.addEventListener("dragstart", (e) => {
+        if (!editMode || allowDragId !== id) {
+          e.preventDefault();
+          return;
+        }
+        draggingId = id;
+        el.classList.add("is-layout-dragging");
+        if (e.dataTransfer) {
+          e.dataTransfer.effectAllowed = "move";
+          e.dataTransfer.setData("text/x-ta-layout", id);
+        }
+      });
+
+      el.addEventListener("dragend", () => {
+        clearDropVisuals();
+      });
+    });
+
+    [colSetup, colPrompt].forEach((colEl) => {
+      colEl.addEventListener("dragover", (e) => {
+        if (!editMode || !draggingId) return;
+        e.preventDefault();
+        if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
+        colEl.classList.add("is-drop-target");
+        const other = colEl === colSetup ? colPrompt : colSetup;
+        other.classList.remove("is-drop-target");
+        const beforeNode = getInsertBeforeNode(colEl, e.clientY);
+        if (beforeNode) {
+          colEl.insertBefore(dropIndicator, beforeNode);
+        } else {
+          colEl.appendChild(dropIndicator);
+        }
+      });
+
+      colEl.addEventListener("drop", (e) => {
+        if (!editMode || !draggingId) return;
+        e.preventDefault();
+        const draggedEl = document.getElementById(draggingId);
+        if (draggedEl) {
+          const beforeNode = getInsertBeforeNode(colEl, e.clientY);
+          if (beforeNode) {
+            colEl.insertBefore(draggedEl, beforeNode);
+          } else {
+            colEl.appendChild(draggedEl);
+          }
+          saveLayout();
+        }
+        clearDropVisuals();
+      });
+    });
+
+    // Sync button visibility with active module
+    function syncVisibility() {
+      const imgActive = !layoutEl || layoutEl.style.display !== "none";
+      btnEdit.style.display = imgActive ? "" : "none";
+      if (!imgActive && editMode) setEditMode(false);
+    }
+    window.addEventListener("studio-module-changed", syncVisibility);
+
+    // Initialize
+    loadLayout();
+    syncVisibility();
   })();
   const brandVersion = document.getElementById("brandVersion");
   const brandWf = document.getElementById("brandWf");
@@ -10730,7 +11009,7 @@
   // Collapsible cards & fields support (e.g. LoRA Stack, Feintuning, Prompt Controller Delimiter)
   document.querySelectorAll(".card.collapsible .card-header").forEach(hdr => {
     hdr.addEventListener("click", (e) => {
-      if (e.target.closest("button") || e.target.closest("select") || e.target.closest("input")) return;
+      if (e.target.closest("button") || e.target.closest("select") || e.target.closest("input") || e.target.closest(".layout-drag-handle")) return;
       const card = hdr.closest(".card");
       if (card) card.classList.toggle("collapsed");
     });
