@@ -2108,7 +2108,23 @@ class ComfyClient:
                 if parent_parent and os.path.isdir(parent_parent):
                     _add_if_dir(os.path.join(parent_parent, "models"))
 
-            # Check extra_model_paths.yaml
+            # Check extra_model_paths.yaml (supports Windows paths, WSL paths, and per-category subkeys)
+            try:
+                from modules.video_models import _wsl_to_win_path as _yaml_wsl_to_win
+            except Exception:
+                _yaml_wsl_to_win = lambda p: p
+
+            yaml_cat_keys = {
+                "diffusion_models",
+                "unet",
+                "text_encoders",
+                "clip",
+                "vae",
+                "loras",
+                "lora",
+                "audio_encoders",
+                "checkpoints",
+            }
             for yaml_cand in [
                 os.path.join(base_dir, "extra_model_paths.yaml"),
                 os.path.join(base_dir, "extra_model_paths.yaml.example"),
@@ -2116,16 +2132,42 @@ class ComfyClient:
             ]:
                 if yaml_cand and os.path.isfile(yaml_cand):
                     try:
+                        current_base = ""
                         with open(yaml_cand, "r", encoding="utf-8", errors="ignore") as yf:
-                            for y_line in yf:
-                                y_line = y_line.strip()
-                                if y_line.startswith("base_path:") or "base_path" in y_line:
-                                    parts = y_line.split(":", 1)
-                                    if len(parts) > 1:
-                                        p_val = parts[1].strip().strip("'\"")
-                                        if os.path.isdir(p_val):
-                                            _add_if_dir(p_val)
-                                            _add_if_dir(os.path.join(p_val, "models"))
+                            for raw_line in yf:
+                                stripped = raw_line.strip()
+                                if not stripped or stripped.startswith("#"):
+                                    continue
+                                indent = len(raw_line) - len(raw_line.lstrip(" \t"))
+                                if indent == 0 and stripped.endswith(":"):
+                                    current_base = ""
+                                    continue
+                                if ":" not in stripped:
+                                    continue
+                                key_raw, val_raw = stripped.split(":", 1)
+                                key_low = key_raw.strip().lower()
+                                p_val = val_raw.strip().strip("'\"")
+                                if not p_val or p_val == "|":
+                                    continue
+                                if key_low == "base_path":
+                                    resolved_bp = _yaml_wsl_to_win(p_val) if p_val.startswith("/") else p_val
+                                    current_base = resolved_bp
+                                    if resolved_bp and os.path.isdir(resolved_bp):
+                                        _add_if_dir(resolved_bp)
+                                        _add_if_dir(os.path.join(resolved_bp, "models"))
+                                elif key_low in yaml_cat_keys:
+                                    resolved_p = (
+                                        _yaml_wsl_to_win(p_val)
+                                        if p_val.startswith("/")
+                                        else (
+                                            os.path.normpath(os.path.join(current_base, p_val))
+                                            if (current_base and not os.path.isabs(p_val))
+                                            else p_val
+                                        )
+                                    )
+                                    if resolved_p and os.path.isdir(resolved_p):
+                                        _add_if_dir(resolved_p)
+                                        _add_if_dir(os.path.dirname(resolved_p))
                     except Exception:
                         pass
 

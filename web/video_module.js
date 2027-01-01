@@ -2885,8 +2885,6 @@ async function pollStatus() {
       }
 
       if (!state.modelsCheckedOnStartup) {
-        state.modelsCheckedOnStartup = true;
-
         const hasPathsConfigured = Boolean(
           (state.config.models_dir && state.config.models_dir.trim()) ||
           (state.config.comfy_dir && state.config.comfy_dir.trim()) ||
@@ -2894,8 +2892,13 @@ async function pollStatus() {
         );
 
         if (!hasPathsConfigured) {
+          state.modelsCheckedOnStartup = true;
           openSettingsModal(true);
-        } else {
+        } else if (data.comfy_alive) {
+          // Only run the automatic model check once ComfyUI is actually online,
+          // so users who open StudioCockpit before ComfyUI never get a false
+          // missing-models / download prompt while offline.
+          state.modelsCheckedOnStartup = true;
           checkModels(true);
         }
       }

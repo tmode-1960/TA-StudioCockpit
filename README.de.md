@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v5.17 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v5.18 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -200,6 +200,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v5.18:**
+  * **Bugfix — Video-Modellprüfung erst bei laufendem ComfyUI (`web/video_module.js`, `modules/video_comfy.py`):** Führt den automatischen `checkModels(true)`-Check beim Start erst aus, sobald ComfyUI tatsächlich online ist (kein falsches Download-Modal mehr, wenn StudioCockpit vor ComfyUI gestartet wird), und erweitert `_get_all_model_search_roots()` um WSL-Pfadkonvertierung sowie explizite Kategorie-Subkeys in `extra_model_paths.yaml`.
+
 * **v5.17:**
   * **Bugfix — `MiniMaxH3LatentTailGuide`-Konflikt mit Opening Guide behoben (`modules/video_comfy.py`, `tests/test_h3_scene_continuation.py`):** Entfernt kollidierende `first_frame`-Opening-Guides in `build_h3_scene_continuation_workflow()`, sobald `latent_tail_guide` den Overlap übernimmt (sowohl `MiniMaxH3ImageToVideo.first_frame` im I2V-Modus als auch `MiniMaxH3AddGuide` bei `frame_idx=0` mit RefPacks), während `ref_images.*` im `reference`-Modus erhalten bleiben.
 
@@ -212,11 +215,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v5.14:**
   * **VideoMaker — H3-Finalize-Validierungsfehler behoben (`modules/video_comfy.py`):** Entfernt `tp_concat_av` im chunked Pass-2-Pfad nur noch dann, wenn `tp_add_guide_audio` nicht im Workflow enthalten ist. Behebt ComfyUI-Validierungsfehler (`'tp_concat_av'`) beim Finalize mit Audio-Referenz.
 
+<details>
+<summary>Ältere Releases (v1.21 – v5.13)</summary>
+
 * **v5.13:**
   * **VideoMaker — Auto-Reconnect für laufende H3-Scene-Chain-Renders (`web/video_module.js`):** Ergänzt `_resumeH3SceneChainJobIfRunning()`, sodass sich die UI nach einem WebView2-Crash, Reload oder Tab-Wechsel automatisch wieder an laufende `h3sc_draft`- / `h3sc_finalize`-Jobs aus `/api/video/jobs/active` hängt (inkl. Statuszeile, Button-Fortschritt, Hervorhebung der aktiven Szenenkarte und Live-Aktualisierung fertiger Takes über `h3sc_rev`).
-
-<details>
-<summary>Ältere Releases (v1.21 – v5.12)</summary>
 
 * **v5.12:**
   * **VideoMaker — RefPack-Vorschaubilder & On-Demand-VAE-Decode (`modules/video_comfy.py`, `modules/video_maker.py`, `web/video_module.js`, `web/style.css`):** Speichert automatisch `.preview.jpg`-Sidecar-Thumbnails (Einzelbild oder seitenverhältnistreues Contact-Sheet) für neue RefPacks in `models/refpacks/`, zieht sie beim **Umbenennen** und **Löschen** automatisch mit, zeigt `44×44 px`-Thumbnails mit **Lightbox**-Vergrößerung (inkl. **Neu erzeugen**-Button und `no-cache`-Header) in der vollständig sichtbaren **Gespeicherte RefPacks**-Liste und ergänzt die nachträgliche Vorschau-Erzeugung (`BExplainsInspectRefPacks` + H3-VAE) einzeln oder gesammelt für bestehende Packs.

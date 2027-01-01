@@ -2,6 +2,14 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v5.18] – 2027-01-01
+### Bugfix — Defer Startup Video Model Check Until ComfyUI Is Online & Harden `extra_model_paths.yaml` Parsing
+- **Avoid False Offline Model-Download Prompt (`web/video_module.js`):**
+  - Updated `pollStatus()` so the automatic startup `checkModels(true)` check runs only once `data.comfy_alive` is `true` (instead of firing while ComfyUI is still offline and showing a false "Check Required AI Models" download modal when StudioCockpit is launched before ComfyUI).
+  - Keeps `state.modelsCheckedOnStartup` false until ComfyUI actually connects, so the check runs automatically once ComfyUI is ready.
+- **WSL & Subkey Support in Video Model Search Roots (`modules/video_comfy.py`):**
+  - Updated `_get_all_model_search_roots()` to convert WSL paths in `extra_model_paths.yaml` via `_wsl_to_win_path` and to parse explicit per-category subkeys (`diffusion_models`, `unet`, `text_encoders`, `clip`, `vae`, `loras`, `lora`, `audio_encoders`, `checkpoints`).
+
 ## [v5.17] – 2026-12-31
 ### Bugfix — Fix `MiniMaxH3LatentTailGuide` Opening-Guide Conflict in H3 Scene Continuation
 - **Drop Conflicting `first_frame` Opening Guides When `latent_tail_guide` Is Active (`modules/video_comfy.py`, `tests/test_h3_scene_continuation.py`):**
