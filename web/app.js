@@ -94,7 +94,7 @@
       btn_layout_edit: "Layout",
       btn_layout_edit_done: "Fertig",
       btn_layout_edit_title: "Kachel-Layout bearbeiten / sperren",
-      layout_edit_hint: "Ziehe Kacheln am ⋮⋮-Griff (auch zwischen den Spalten) · 📌 klebt Generate/Cancel unten fest",
+      layout_edit_hint: "Ziehe Kacheln am ⋮⋮-Griff (in Image/Edit auch zwischen Spalten) · 📌 klebt Generate/Render unten fest",
       layout_reset_btn: "↺ Standard-Layout",
       layout_done_btn: "✓ Fertig",
       layout_drag_title: "Zum Verschieben ziehen",
@@ -882,7 +882,7 @@
       btn_layout_edit: "Layout",
       btn_layout_edit_done: "Done",
       btn_layout_edit_title: "Edit / lock card layout",
-      layout_edit_hint: "Drag cards by the ⋮⋮ handle (across columns too) · 📌 pins Generate/Cancel to bottom",
+      layout_edit_hint: "Drag cards by the ⋮⋮ handle (across columns in Image/Edit) · 📌 pins Generate/Render to bottom",
       layout_reset_btn: "↺ Default Layout",
       layout_done_btn: "✓ Done",
       layout_drag_title: "Drag to reorder",
@@ -2450,90 +2450,126 @@
     window.addEventListener("resize", restoreColWidths);
   })();
 
-  // Customizable Image Module Card Layout & Sticky Generate Bar
-  (function initImageCustomLayout() {
-    const STORAGE_KEY = "tAStudio.imageLayout";
-    const layoutEl = document.getElementById("moduleImageView");
-    const colSetup = document.getElementById("colSetup");
-    const colPrompt = document.getElementById("colPrompt");
+  // Global Customizable Card Layout & Sticky Generate/Render Bars
+  // Supports: Image Studio, Image Edit, DiscordGIF, VideoMaker
+  (function initGlobalCustomLayout() {
     const btnEdit = document.getElementById("btnLayoutEdit");
     const editBar = document.getElementById("layoutEditBar");
     const btnReset = document.getElementById("btnLayoutReset");
     const btnDone = document.getElementById("btnLayoutDone");
-    const genWrap = document.getElementById("cardGenerateActions");
-    const btnPin = document.getElementById("btnPinGenerate");
-    if (!layoutEl || !colSetup || !colPrompt || !btnEdit || !editBar) return;
+    if (!btnEdit || !editBar) return;
 
-    const DEFAULT_LAYOUT = {
-      colSetup: ["cardModel", "cardSampler", "cardLora", "cardTuning"],
-      colPrompt: ["cardPrompt", "cardGenerateActions", "cardPromptController", "cardLLM"],
-      pinGenerate: false,
-    };
-    const ALL_IDS = [...DEFAULT_LAYOUT.colSetup, ...DEFAULT_LAYOUT.colPrompt];
-    const COLUMNS = { colSetup, colPrompt };
-
-    let editMode = false;
-    let pinGenerate = false;
-    let draggingId = null;
-    let allowDragId = null;
+    const MODULE_CONFIGS = [
+      {
+        key: "image",
+        rootId: "moduleImageView",
+        storageKey: "tAStudio.imageLayout",
+        columns: {
+          colSetup: ["cardModel", "cardSampler", "cardLora", "cardTuning"],
+          colPrompt: ["cardPrompt", "cardGenerateActions", "cardPromptController", "cardLLM"],
+        },
+        pinSelector: "#cardGenerateActions",
+        existingPinBtnId: "btnPinGenerate",
+      },
+      {
+        key: "imageEdit",
+        rootId: "moduleImageEditView",
+        storageKey: "tAStudio.layout.imageEdit",
+        columns: {
+          ieColSetup: ["ieCardModel", "ieCardSampling"],
+          ieColPrompt: ["ieCardInput", "ieCardPrompt"],
+        },
+        pinSelector: ".generate-action-wrap",
+      },
+      {
+        key: "gif",
+        rootId: "moduleGifView",
+        storageKey: "tAStudio.layout.gif",
+        columns: {
+          gifColSetup: ["gifSourceCard", "gifBehaviorCard", "gifAddCard", "gifAiSettingsCard"],
+        },
+        pinSelector: null,
+      },
+      {
+        key: "video",
+        rootId: "moduleVideoView",
+        storageKey: "tAStudio.layout.video",
+        columns: {
+          vmColLeft: ["vmCardMode", "vmCardResolution", "vmCardSeeds", "vm_cardEcoNotice"],
+        },
+        pinSelector: ".vm-render-action-wrap",
+        isVideo: true,
+      },
+    ];
 
     const dropIndicator = document.createElement("div");
     dropIndicator.className = "layout-drop-indicator";
 
-    // Attach data-layout-id and inject drag handles into card headers
-    ALL_IDS.forEach((id) => {
-      const el = document.getElementById(id);
-      if (!el) return;
-      el.setAttribute("data-layout-id", id);
-      if (id !== "cardGenerateActions") {
-        const header = el.querySelector(".card-header");
-        if (header && !header.querySelector(".layout-drag-handle")) {
-          const handle = document.createElement("span");
-          handle.className = "layout-drag-handle";
-          handle.setAttribute("role", "button");
-          handle.setAttribute("tabindex", "-1");
-          handle.setAttribute("data-i18n-title", "layout_drag_title");
-          handle.setAttribute("aria-label", "Drag to reorder");
-          handle.title = t("layout_drag_title", "Zum Verschieben ziehen");
-          handle.textContent = "⋮⋮";
-          header.insertBefore(handle, header.firstChild);
-        }
-      }
-    });
+    let activeMod = null;
+    let editMode = false;
+    let draggingId = null;
+    let draggingModKey = null;
+    let allowDragId = null;
 
-    function getColumnIds(colEl) {
+    const modStates = new Map();
+
+    function createDragHandle(extraClass) {
+      const handle = document.createElement("span");
+      handle.className = extraClass ? `layout-drag-handle ${extraClass}` : "layout-drag-handle";
+      handle.setAttribute("role", "button");
+      handle.setAttribute("tabindex", "-1");
+      handle.setAttribute("data-i18n-title", "layout_drag_title");
+      handle.setAttribute("aria-label", "Drag to reorder");
+      handle.title = t("layout_drag_title", "Zum Verschieben ziehen");
+      handle.textContent = "⋮⋮";
+      return handle;
+    }
+
+    function createPinButton() {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "layout-pin-btn";
+      btn.setAttribute("data-i18n-title", "layout_pin_title");
+      btn.setAttribute("aria-pressed", "false");
+      btn.setAttribute("aria-label", "Pin to bottom");
+      btn.title = t("layout_pin_title", "Generate/Render unten anheften (Sticky)");
+      btn.textContent = "📌";
+      return btn;
+    }
+
+    function getColumnIds(colEl, allowedSet) {
       return Array.from(colEl.children)
-        .filter((ch) => ch.hasAttribute("data-layout-id"))
+        .filter((ch) => ch.hasAttribute("data-layout-id") && allowedSet.has(ch.getAttribute("data-layout-id")))
         .map((ch) => ch.getAttribute("data-layout-id"));
     }
 
-    function applyPinState(pinned) {
-      pinGenerate = !!pinned;
-      if (genWrap) genWrap.classList.toggle("layout-pinned", pinGenerate);
-      if (btnPin) {
-        btnPin.classList.toggle("is-pinned", pinGenerate);
-        btnPin.setAttribute("aria-pressed", pinGenerate ? "true" : "false");
-      }
+    function applyPinState(state, pinned) {
+      state.pinGenerate = !!pinned;
+      state.pinWraps.forEach((wrap) => wrap.classList.toggle("layout-pinned", state.pinGenerate));
+      state.pinBtns.forEach((btn) => {
+        btn.classList.toggle("is-pinned", state.pinGenerate);
+        btn.setAttribute("aria-pressed", state.pinGenerate ? "true" : "false");
+      });
     }
 
-    function saveLayout() {
-      const data = {
-        colSetup: getColumnIds(colSetup),
-        colPrompt: getColumnIds(colPrompt),
-        pinGenerate,
-      };
+    function saveModuleLayout(state) {
+      const data = { pinGenerate: state.pinGenerate };
+      Object.keys(state.colEls).forEach((colKey) => {
+        data[colKey] = getColumnIds(state.colEls[colKey], state.allIdSet);
+      });
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        localStorage.setItem(state.cfg.storageKey, JSON.stringify(data));
       } catch (_) {}
     }
 
-    function applyLayout(data) {
+    function applyModuleLayout(state, data) {
       const placed = new Set();
-      ["colSetup", "colPrompt"].forEach((colKey) => {
-        const colEl = COLUMNS[colKey];
-        const ids = Array.isArray(data && data[colKey]) ? data[colKey] : DEFAULT_LAYOUT[colKey];
+      Object.keys(state.cfg.columns).forEach((colKey) => {
+        const colEl = state.colEls[colKey];
+        if (!colEl) return;
+        const ids = Array.isArray(data && data[colKey]) ? data[colKey] : state.cfg.columns[colKey];
         ids.forEach((id) => {
-          if (!ALL_IDS.includes(id) || placed.has(id)) return;
+          if (!state.allIdSet.has(id) || placed.has(id)) return;
           const el = document.getElementById(id);
           if (el) {
             colEl.appendChild(el);
@@ -2541,10 +2577,11 @@
           }
         });
       });
-      // Append any missing known cards to their default column
-      ["colSetup", "colPrompt"].forEach((colKey) => {
-        const colEl = COLUMNS[colKey];
-        DEFAULT_LAYOUT[colKey].forEach((id) => {
+      // Forward-compatible: append any missing known cards to their default column
+      Object.keys(state.cfg.columns).forEach((colKey) => {
+        const colEl = state.colEls[colKey];
+        if (!colEl) return;
+        state.cfg.columns[colKey].forEach((id) => {
           if (placed.has(id)) return;
           const el = document.getElementById(id);
           if (el) {
@@ -2553,16 +2590,178 @@
           }
         });
       });
-      applyPinState(data ? data.pinGenerate : false);
+      applyPinState(state, data ? data.pinGenerate : false);
     }
 
-    function loadLayout() {
+    function clearDropVisuals() {
+      if (dropIndicator.parentNode) dropIndicator.parentNode.removeChild(dropIndicator);
+      document.querySelectorAll("[data-layout-col].is-drop-target").forEach((el) => el.classList.remove("is-drop-target"));
+      document.querySelectorAll(".is-layout-dragging").forEach((el) => el.classList.remove("is-layout-dragging"));
+      draggingId = null;
+      draggingModKey = null;
+      allowDragId = null;
+    }
+
+    function getInsertBeforeNode(colEl, allowedSet, clientY) {
+      const items = Array.from(colEl.children).filter(
+        (ch) =>
+          ch.hasAttribute("data-layout-id") &&
+          allowedSet.has(ch.getAttribute("data-layout-id")) &&
+          ch.getAttribute("data-layout-id") !== draggingId
+      );
+      for (const item of items) {
+        const rect = item.getBoundingClientRect();
+        if (clientY < rect.top + rect.height / 2) return item;
+      }
+      return null;
+    }
+
+    // Initialize every configured module
+    MODULE_CONFIGS.forEach((cfg) => {
+      const rootEl = document.getElementById(cfg.rootId);
+      if (!rootEl) return;
+
+      const colEls = {};
+      const allIds = [];
+      let valid = true;
+      Object.keys(cfg.columns).forEach((colKey) => {
+        const colEl = document.getElementById(colKey);
+        if (!colEl) {
+          valid = false;
+          return;
+        }
+        colEl.setAttribute("data-layout-col", cfg.key);
+        colEls[colKey] = colEl;
+        cfg.columns[colKey].forEach((id) => allIds.push(id));
+      });
+      if (!valid) return;
+
+      const state = {
+        cfg,
+        rootEl,
+        colEls,
+        allIds,
+        allIdSet: new Set(allIds),
+        pinGenerate: false,
+        pinWraps: [],
+        pinBtns: [],
+      };
+
+      // Inject drag handles on cards (if not already present)
+      allIds.forEach((id) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.setAttribute("data-layout-id", id);
+        if (id !== "cardGenerateActions") {
+          const header = el.querySelector(".card-header");
+          if (header && !header.querySelector(".layout-drag-handle")) {
+            header.insertBefore(createDragHandle(""), header.firstChild);
+          } else if (!header && cfg.isVideo && !el.querySelector(":scope > .layout-drag-handle")) {
+            el.insertBefore(createDragHandle("layout-drag-handle-vm"), el.firstChild);
+          }
+        }
+      });
+
+      // Setup sticky pin buttons for Generate/Render action wraps
+      if (cfg.pinSelector) {
+        state.pinWraps = Array.from(rootEl.querySelectorAll(cfg.pinSelector));
+        state.pinWraps.forEach((wrap) => {
+          let pinBtn = cfg.existingPinBtnId
+            ? wrap.querySelector(`#${cfg.existingPinBtnId}`)
+            : wrap.querySelector(".layout-pin-btn");
+          if (!pinBtn) {
+            pinBtn = createPinButton();
+            wrap.appendChild(pinBtn);
+          }
+          pinBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            applyPinState(state, !state.pinGenerate);
+            saveModuleLayout(state);
+          });
+          state.pinBtns.push(pinBtn);
+        });
+      }
+
+      // Bind drag events on each card
+      allIds.forEach((id) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+
+        el.addEventListener("pointerdown", (e) => {
+          if (!editMode || activeMod !== state) {
+            allowDragId = null;
+            return;
+          }
+          allowDragId = e.target.closest(".layout-drag-handle") ? id : null;
+        });
+
+        el.addEventListener("dragstart", (e) => {
+          if (!editMode || activeMod !== state || allowDragId !== id) {
+            e.preventDefault();
+            return;
+          }
+          draggingId = id;
+          draggingModKey = cfg.key;
+          el.classList.add("is-layout-dragging");
+          if (e.dataTransfer) {
+            e.dataTransfer.effectAllowed = "move";
+            e.dataTransfer.setData("text/x-ta-layout", `${cfg.key}:${id}`);
+          }
+        });
+
+        el.addEventListener("dragend", clearDropVisuals);
+      });
+
+      // Bind drop events on each column of this module
+      Object.values(colEls).forEach((colEl) => {
+        colEl.addEventListener("dragover", (e) => {
+          if (!editMode || !draggingId || draggingModKey !== cfg.key) return;
+          e.preventDefault();
+          if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
+          Object.values(colEls).forEach((other) => other.classList.toggle("is-drop-target", other === colEl));
+          const beforeNode = getInsertBeforeNode(colEl, state.allIdSet, e.clientY);
+          if (beforeNode) {
+            colEl.insertBefore(dropIndicator, beforeNode);
+          } else {
+            colEl.appendChild(dropIndicator);
+          }
+        });
+
+        colEl.addEventListener("drop", (e) => {
+          if (!editMode || !draggingId || draggingModKey !== cfg.key) return;
+          e.preventDefault();
+          const draggedEl = document.getElementById(draggingId);
+          if (draggedEl) {
+            const beforeNode = getInsertBeforeNode(colEl, state.allIdSet, e.clientY);
+            if (beforeNode) {
+              colEl.insertBefore(draggedEl, beforeNode);
+            } else {
+              colEl.appendChild(draggedEl);
+            }
+            saveModuleLayout(state);
+          }
+          clearDropVisuals();
+        });
+      });
+
+      // Load persisted layout
       let saved = null;
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        const raw = localStorage.getItem(cfg.storageKey);
         if (raw) saved = JSON.parse(raw);
       } catch (_) {}
-      applyLayout(saved || DEFAULT_LAYOUT);
+      applyModuleLayout(state, saved);
+
+      modStates.set(cfg.key, state);
+    });
+
+    function detectActiveModule() {
+      for (const state of modStates.values()) {
+        if (state.rootEl && state.rootEl.style.display !== "none") {
+          return state;
+        }
+      }
+      return null;
     }
 
     function updateEditButtonUI() {
@@ -2579,135 +2778,55 @@
     }
 
     function setEditMode(active) {
+      if (active && !activeMod) active = false;
+      // Clear previous edit state across all modules
+      modStates.forEach((st) => {
+        st.rootEl.classList.remove("layout-edit-mode");
+        st.allIds.forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) el.draggable = false;
+        });
+      });
       editMode = !!active;
-      layoutEl.classList.toggle("layout-edit-mode", editMode);
+      if (editMode && activeMod) {
+        activeMod.rootEl.classList.add("layout-edit-mode");
+        activeMod.allIds.forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) el.draggable = true;
+        });
+      }
       editBar.hidden = !editMode;
       updateEditButtonUI();
-      ALL_IDS.forEach((id) => {
-        const el = document.getElementById(id);
-        if (el) el.draggable = editMode;
-      });
-      if (!editMode) {
-        clearDropVisuals();
-      }
+      if (!editMode) clearDropVisuals();
     }
 
-    function clearDropVisuals() {
-      if (dropIndicator.parentNode) dropIndicator.parentNode.removeChild(dropIndicator);
-      colSetup.classList.remove("is-drop-target");
-      colPrompt.classList.remove("is-drop-target");
-      document.querySelectorAll(".is-layout-dragging").forEach((el) => el.classList.remove("is-layout-dragging"));
-      draggingId = null;
-      allowDragId = null;
-    }
-
-    function getInsertBeforeNode(colEl, clientY) {
-      const items = Array.from(colEl.children).filter(
-        (ch) => ch.hasAttribute("data-layout-id") && ch.getAttribute("data-layout-id") !== draggingId
-      );
-      for (const item of items) {
-        const rect = item.getBoundingClientRect();
-        if (clientY < rect.top + rect.height / 2) {
-          return item;
-        }
-      }
-      return null;
-    }
-
-    // Toggle edit mode & actions
-    btnEdit.addEventListener("click", () => setEditMode(!editMode));
+    btnEdit.addEventListener("click", () => {
+      activeMod = detectActiveModule();
+      if (!activeMod) return;
+      setEditMode(!editMode);
+    });
     if (btnDone) btnDone.addEventListener("click", () => setEditMode(false));
     if (btnReset) {
       btnReset.addEventListener("click", () => {
-        try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
-        applyLayout(DEFAULT_LAYOUT);
+        if (!activeMod) return;
+        try { localStorage.removeItem(activeMod.cfg.storageKey); } catch (_) {}
+        applyModuleLayout(activeMod, null);
         if (typeof showToast === "function") {
           showToast(t("toast_layout_reset", "Standard-Layout wiederhergestellt."), "info", 2200);
         }
       });
     }
-    if (btnPin) {
-      btnPin.addEventListener("click", (e) => {
-        e.stopPropagation();
-        applyPinState(!pinGenerate);
-        saveLayout();
-      });
-    }
 
-    // Only allow dragging when started from a .layout-drag-handle
-    ALL_IDS.forEach((id) => {
-      const el = document.getElementById(id);
-      if (!el) return;
-
-      el.addEventListener("pointerdown", (e) => {
-        if (!editMode) {
-          allowDragId = null;
-          return;
-        }
-        allowDragId = e.target.closest(".layout-drag-handle") ? id : null;
-      });
-
-      el.addEventListener("dragstart", (e) => {
-        if (!editMode || allowDragId !== id) {
-          e.preventDefault();
-          return;
-        }
-        draggingId = id;
-        el.classList.add("is-layout-dragging");
-        if (e.dataTransfer) {
-          e.dataTransfer.effectAllowed = "move";
-          e.dataTransfer.setData("text/x-ta-layout", id);
-        }
-      });
-
-      el.addEventListener("dragend", () => {
-        clearDropVisuals();
-      });
-    });
-
-    [colSetup, colPrompt].forEach((colEl) => {
-      colEl.addEventListener("dragover", (e) => {
-        if (!editMode || !draggingId) return;
-        e.preventDefault();
-        if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
-        colEl.classList.add("is-drop-target");
-        const other = colEl === colSetup ? colPrompt : colSetup;
-        other.classList.remove("is-drop-target");
-        const beforeNode = getInsertBeforeNode(colEl, e.clientY);
-        if (beforeNode) {
-          colEl.insertBefore(dropIndicator, beforeNode);
-        } else {
-          colEl.appendChild(dropIndicator);
-        }
-      });
-
-      colEl.addEventListener("drop", (e) => {
-        if (!editMode || !draggingId) return;
-        e.preventDefault();
-        const draggedEl = document.getElementById(draggingId);
-        if (draggedEl) {
-          const beforeNode = getInsertBeforeNode(colEl, e.clientY);
-          if (beforeNode) {
-            colEl.insertBefore(draggedEl, beforeNode);
-          } else {
-            colEl.appendChild(draggedEl);
-          }
-          saveLayout();
-        }
-        clearDropVisuals();
-      });
-    });
-
-    // Sync button visibility with active module
     function syncVisibility() {
-      const imgActive = !layoutEl || layoutEl.style.display !== "none";
-      btnEdit.style.display = imgActive ? "" : "none";
-      if (!imgActive && editMode) setEditMode(false);
+      const nextMod = detectActiveModule();
+      if (editMode && nextMod !== activeMod) {
+        setEditMode(false);
+      }
+      activeMod = nextMod;
+      btnEdit.style.display = activeMod ? "" : "none";
     }
     window.addEventListener("studio-module-changed", syncVisibility);
 
-    // Initialize
-    loadLayout();
     syncVisibility();
   })();
   const brandVersion = document.getElementById("brandVersion");

@@ -2,6 +2,17 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v5.26] – 2027-01-01
+### UI — Global Customizable Card Layout & Sticky Render/Generate Bars Across Modules
+- **Shared Config-Driven Layout Engine (`web/index.html`, `web/style.css`, `web/app.js`):**
+  - Generalized `initImageCustomLayout()` into `initGlobalCustomLayout()` so the compact **🔒/🔓** header toggle and `#layoutEditBar` now work across **Image Studio**, **Image Edit**, **DiscordGIF**, and **VideoMaker**.
+  - **Image Studio (`#moduleImageView`):** Keeps full cross-column dragging and `tAStudio.imageLayout` storage (100% backwards-compatible with v5.25).
+  - **Image Edit (`#moduleImageEditView`):** Reorderable cards (`ieCardModel`, `ieCardSampling`, `ieCardInput`, `ieCardPrompt`) within and across `#ieColSetup` / `#ieColPrompt` plus an optional **`📌`** sticky pin for `#ieBtnGenerate`.
+  - **DiscordGIF (`#moduleGifView`):** Reorderable cards (`gifSourceCard`, `gifBehaviorCard`, `gifAddCard`, `gifAiSettingsCard`) inside `#gifColSetup`.
+  - **VideoMaker (`#moduleVideoView`):** Reorderable left-column cards (`vmCardMode`, `vmCardResolution`, `vmCardSeeds`, `vm_cardEcoNotice`) inside `#vmColLeft` plus synchronized optional **`📌`** sticky pins on all 5 `.vm-render-action-wrap` bars (Storyboard, Quick Clip, Morph, Long Clip, Lipsync).
+  - Saves each module's layout independently in `localStorage` (`tAStudio.layout.<module>`), resets only the active module on **↺ Default Layout**, and automatically exits Edit Mode when switching modules.
+  - Hidden automatically on non-card views (`Gallery`, `MusicMaker`, `Models`).
+
 ## [v5.25] – 2027-01-01
 ### Image Studio — Customizable Drag-and-Drop Card Layout & Sticky Generate/Cancel Bar
 *(Merged from `feat/custom-layout`)*

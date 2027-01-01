@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>thomo.ART StudioCockpit v5.25 (FLEXMOD Edition)</title>
+  <title>thomo.ART StudioCockpit v5.26 (FLEXMOD Edition)</title>
   <link rel="icon" type="image/png" href="/logo.png?v=1.45">
   <link rel="icon" href="/favicon.ico?v=1.45">
   <script>
@@ -1595,8 +1595,8 @@
   <div class="studio-layout studio-layout-video" id="moduleVideoView" style="display:none;">
 
   <!-- Left Controls Column -->
-  <section class="col left">
-    <div class="card">
+  <section class="col left" id="vmColLeft">
+    <div class="card" id="vmCardMode">
       <h2 data-video-i18n="mode"></h2>
       <div class="seg" id="vm_modeSeg">
         <button data-mode="director" class="active" data-video-i18n="modeDirector"></button>
@@ -1607,7 +1607,7 @@
       </div>
     </div>
 
-    <div class="card">
+    <div class="card" id="vmCardResolution">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
         <h2 style="margin:0;" data-video-i18n="resolution"></h2>
         <span class="help-badge-wrap" id="vm_resFormatHelpWrap">
@@ -1722,7 +1722,7 @@
       </div>
     </div>
 
-    <div class="card">
+    <div class="card" id="vmCardSeeds">
       <h2 data-video-i18n="seeds"></h2>
       <div class="field">
         <span data-video-i18n="videoSeed"></span>
@@ -3331,9 +3331,9 @@
 
   <!-- Module: DiscordGIF (hidden by default, styled identically to StudioCockpit) -->
   <div class="studio-layout studio-layout-gif" id="moduleGifView" style="display:none;">
-    <aside class="controls-col col-setup">
+    <aside class="controls-col col-setup" id="gifColSetup">
       <!-- Source & Search Card -->
-      <section class="card">
+      <section class="card" id="gifSourceCard">
         <div class="card-header">
           <span class="card-title"><span class="icon">👾</span> DiscordGIF</span>
           <span class="value-badge" id="gifDiscordStatusBadge" data-gif-i18n="discord_checking">Discord: Prüfe...</span>
@@ -4173,8 +4173,8 @@
   <!-- Module: Gallery (hidden by default) -->
   <div class="studio-layout" id="moduleImageEditView" style="display:none;">
     <!-- Column 1: Setup & Workflow -->
-    <aside class="controls-col col-setup">
-      <section class="card">
+    <aside class="controls-col col-setup" id="ieColSetup">
+      <section class="card" id="ieCardModel">
         <div class="card-header">
           <span class="card-title"><span class="icon">🧠</span> <span data-i18n="ie_card_model">Edit-Modell</span></span>
           <span class="value-badge" id="ieWorkflowBadge">2511</span>
@@ -4198,7 +4198,7 @@
         </div>
       </section>
 
-      <section class="card">
+      <section class="card" id="ieCardSampling">
         <div class="card-header">
           <span class="card-title"><span class="icon">⚙️</span> <span data-i18n="ie_card_sampling">Sampling &amp; Seed</span></span>
         </div>
@@ -4246,8 +4246,8 @@
     </aside>
 
     <!-- Column 2: Input Image & Edit Prompt -->
-    <aside class="controls-col col-prompt">
-      <section class="card">
+    <aside class="controls-col col-prompt" id="ieColPrompt">
+      <section class="card" id="ieCardInput">
         <div class="card-header">
           <span class="card-title"><span class="icon">🖼️</span> <span data-i18n="ie_card_input">Eingabebild</span></span>
         </div>
@@ -4362,7 +4362,7 @@
         </div>
       </section>
 
-      <section class="card">
+      <section class="card" id="ieCardPrompt">
         <div class="card-header">
           <span class="card-title"><span class="icon">✏️</span> <span data-i18n="ie_card_prompt">Edit-Anweisung</span></span>
         </div>
@@ -5376,7 +5376,7 @@
   <!-- Toast Notification Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="/app.js?v=5.25"></script>
+  <script src="/app.js?v=5.26"></script>
   <script src="/gif_module.js?v=0.79"></script>
   <script src="/gallery_module.js?v=6"></script>
   <script src="/video_module.js?v=5.01"></script>

@@ -8723,7 +8723,7 @@ button.btn-launch-comfy.is-offline:hover {
   display: none;
 }
 
-#moduleImageView.layout-edit-mode .layout-drag-handle {
+.layout-edit-mode .layout-drag-handle {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -8740,19 +8740,19 @@ button.btn-launch-comfy.is-offline:hover {
   flex-shrink: 0;
   transition: background 0.15s ease, border-color 0.15s ease;
 }
-#moduleImageView.layout-edit-mode .layout-drag-handle:hover {
+.layout-edit-mode .layout-drag-handle:hover {
   background: rgba(var(--accent-rgb), 0.28);
   border-color: var(--accent);
 }
-#moduleImageView.layout-edit-mode .layout-drag-handle:active {
+.layout-edit-mode .layout-drag-handle:active {
   cursor: grabbing;
 }
-#moduleImageView.layout-edit-mode .layout-drag-handle-gen {
+.layout-edit-mode .layout-drag-handle-gen {
   align-self: stretch;
   padding: 0 7px;
 }
 
-#moduleImageView.layout-edit-mode .layout-pin-btn {
+.layout-edit-mode .layout-pin-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -8767,12 +8767,12 @@ button.btn-launch-comfy.is-offline:hover {
   opacity: 0.72;
   transition: background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
 }
-#moduleImageView.layout-edit-mode .layout-pin-btn:hover {
+.layout-edit-mode .layout-pin-btn:hover {
   opacity: 1;
   background: rgba(var(--accent-rgb), 0.24);
   border-color: var(--accent);
 }
-#moduleImageView.layout-edit-mode .layout-pin-btn.is-pinned {
+.layout-edit-mode .layout-pin-btn.is-pinned {
   opacity: 1;
   border-style: solid;
   border-color: var(--accent);
@@ -8780,21 +8780,28 @@ button.btn-launch-comfy.is-offline:hover {
   box-shadow: 0 0 0 1px rgba(var(--accent-rgb), 0.4);
 }
 
-#moduleImageView.layout-edit-mode .controls-col > [data-layout-id] {
+.layout-edit-mode [data-layout-col] > [data-layout-id] {
   outline: 1px dashed rgba(var(--accent-rgb), 0.55);
   outline-offset: 2px;
   border-radius: 10px;
 }
-#moduleImageView.layout-edit-mode .controls-col {
+.layout-edit-mode [data-layout-col] {
   outline: 1px dashed rgba(var(--accent-rgb), 0.25);
   outline-offset: -4px;
 }
-#moduleImageView.layout-edit-mode .controls-col.is-drop-target {
+.layout-edit-mode [data-layout-col].is-drop-target {
   background: linear-gradient(rgba(var(--accent-rgb), 0.05), rgba(var(--accent-rgb), 0.05)), var(--panel);
   outline-color: rgba(var(--accent-rgb), 0.65);
 }
 
-.controls-col > [data-layout-id].is-layout-dragging {
+/* VideoMaker card header inline handle alignment */
+.studio-layout-video .card > .layout-drag-handle-vm {
+  float: left;
+  margin-right: 8px;
+  margin-top: -1px;
+}
+
+[data-layout-col] > [data-layout-id].is-layout-dragging {
   opacity: 0.4;
 }
 
@@ -8808,7 +8815,7 @@ button.btn-launch-comfy.is-offline:hover {
   flex-shrink: 0;
 }
 
-/* Optional sticky pin for Generate/Cancel block */
+/* Optional sticky pin for Generate/Cancel / Render bars across modules */
 #moduleImageView .controls-col > #cardGenerateActions.layout-pinned {
   position: sticky;
   bottom: -20px;
@@ -8816,6 +8823,24 @@ button.btn-launch-comfy.is-offline:hover {
   background: var(--panel);
   padding: 10px 0 14px;
   margin: 0 !important;
+  border-top: 1px solid rgba(var(--accent-rgb), 0.35);
+  box-shadow: 0 -10px 24px -12px rgba(0, 0, 0, 0.8);
+}
+#moduleImageEditView .layout-pinned {
+  position: sticky;
+  bottom: -20px;
+  z-index: 25;
+  background: var(--panel);
+  padding: 10px 0 12px;
+  border-top: 1px solid rgba(var(--accent-rgb), 0.35);
+  box-shadow: 0 -10px 24px -12px rgba(0, 0, 0, 0.8);
+}
+#moduleVideoView .vm-render-action-wrap.layout-pinned {
+  position: sticky;
+  bottom: 0;
+  z-index: 25;
+  background: var(--panel);
+  padding: 10px 0 10px;
   border-top: 1px solid rgba(var(--accent-rgb), 0.35);
   box-shadow: 0 -10px 24px -12px rgba(0, 0, 0, 0.8);
 }
