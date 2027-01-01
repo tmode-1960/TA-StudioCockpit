@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v5.22 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v5.23 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -200,6 +200,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v5.23:**
+  * **Bugfix — Staging-Aufruf beim H3-Audio-Latent-Auto-Align-Retry behoben (`modules/video_comfy.py`, `tests/test_h3_scene_continuation.py`):** Ersetzt den fehlerhaften `_stage_latent_to_comfy_input()`-Aufruf in `render_h3_scene_draft()` durch `self.stage_latent_to_comfy(..., configured_comfy_dir=configured_comfy_dir)` und ergänzt den End-to-End-Test `test_render_h3_scene_draft_retries_with_aligned_audio_latent`.
+
 * **v5.22:**
   * **Bugfix — Automatisches Auto-Align für H3-Audio-Latents (`modules/video_comfy.py`, `tests/test_h3_scene_continuation.py`):** Kürzt oder polstert automatisch eine temporäre Kopie des `predecessor_audio_latent` und startet einmalig neu, wenn `MiniMaxH3GuidedContinuationWindow` eine kleine Längenabweichung meldet (z. B. `859` statt `858` bei `515` Frames) – auch bei bereits gespeicherten Vorgänger-Szenen.
 
@@ -213,11 +216,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v5.19:**
   * **UI — Sanfterer UI-Zoom-Schieberegler (`web/index.html`, `web/app.js`):** Setzt `#inpZoomRange` auf `step="1"` und zeigt beim Ziehen nur eine Vorschau des Prozentwerts an (erst beim Loslassen wird `style.zoom` angewendet), sodass der Regler unter dem Mauszeiger nicht mehr springt.
 
+<details>
+<summary>Ältere Releases (v1.21 – v5.18)</summary>
+
 * **v5.18:**
   * **Bugfix — Video-Modellprüfung erst bei laufendem ComfyUI (`web/video_module.js`, `modules/video_comfy.py`):** Führt den automatischen `checkModels(true)`-Check beim Start erst aus, sobald ComfyUI tatsächlich online ist (kein falsches Download-Modal mehr, wenn StudioCockpit vor ComfyUI gestartet wird), und erweitert `_get_all_model_search_roots()` um WSL-Pfadkonvertierung sowie explizite Kategorie-Subkeys in `extra_model_paths.yaml`.
-
-<details>
-<summary>Ältere Releases (v1.21 – v5.17)</summary>
 
 * **v5.17:**
   * **Bugfix — `MiniMaxH3LatentTailGuide`-Konflikt mit Opening Guide behoben (`modules/video_comfy.py`, `tests/test_h3_scene_continuation.py`):** Entfernt kollidierende `first_frame`-Opening-Guides in `build_h3_scene_continuation_workflow()`, sobald `latent_tail_guide` den Overlap übernimmt (sowohl `MiniMaxH3ImageToVideo.first_frame` im I2V-Modus als auch `MiniMaxH3AddGuide` bei `frame_idx=0` mit RefPacks), während `ref_images.*` im `reference`-Modus erhalten bleiben.

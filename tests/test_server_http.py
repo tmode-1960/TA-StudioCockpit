@@ -37,8 +37,10 @@ class TestServerHttpAndSecurity(unittest.TestCase):
             f.write(b"\x89PNG\r\n\x1a\n")
 
         cls._orig_output_dir = server.OUTPUT_DIR
+        cls._orig_get_output_dir = server.get_output_dir
         cls._orig_port = server.PORT
         server.OUTPUT_DIR = cls._out_dir
+        server.get_output_dir = lambda: cls._out_dir
 
         cls._httpd = _ReusableServer(("127.0.0.1", 0), _QuietHandler)
         cls._port = cls._httpd.server_address[1]
@@ -51,6 +53,7 @@ class TestServerHttpAndSecurity(unittest.TestCase):
         cls._httpd.shutdown()
         cls._httpd.server_close()
         server.OUTPUT_DIR = cls._orig_output_dir
+        server.get_output_dir = cls._orig_get_output_dir
         server.PORT = cls._orig_port
         cls._tmpdir.cleanup()
 

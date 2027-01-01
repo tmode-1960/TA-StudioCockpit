@@ -2,6 +2,12 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v5.23] – 2027-01-01
+### Bugfix — Fix Method Name in H3 Audio-Latent Auto-Align Retry (`stage_latent_to_comfy`)
+- **Fix Retry Staging Call (`modules/video_comfy.py`, `tests/test_h3_scene_continuation.py`):**
+  - Fixed `render_h3_scene_draft()` calling the nonexistent `_stage_latent_to_comfy_input()` during the `previous_av_latent audio temporal length` auto-align retry; now calls `self.stage_latent_to_comfy(..., configured_comfy_dir=configured_comfy_dir)` with a flat `tA_h3sc_..._aligned_<T>.audio.latent` filename.
+  - Added end-to-end unit test `test_render_h3_scene_draft_retries_with_aligned_audio_latent` verifying the retry trims `859 -> 858` and stages the aligned latent.
+
 ## [v5.22] – 2027-01-01
 ### Bugfix — Auto-Align Predecessor H3 Audio Latent on Temporal Length Mismatch
 - **Automatic Self-Heal & Retry for `MiniMaxH3GuidedContinuationWindow` (`modules/video_comfy.py`, `tests/test_h3_scene_continuation.py`):**

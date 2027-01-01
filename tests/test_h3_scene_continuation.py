@@ -208,6 +208,96 @@ class TestSceneContinuationWorkflow(unittest.TestCase):
             self.assertEqual(shape2, [1, 2, 2, 292])
             self.assertEqual(vals2[290], vals2[291])
 
+    def test_render_h3_scene_draft_retries_with_aligned_audio_latent(self):
+        import json
+        import struct
+
+        client = _FakeSceneComfy(
+            self.BASE_NODES
+            | {
+                "MiniMaxH3GuidedContinuationWindow",
+                "MiniMaxH3LatentTailGuide",
+            }
+        )
+        with tempfile.TemporaryDirectory() as td:
+            prev_vid = os.path.join(td, "scene_001.pass1.latent")
+            prev_aud = os.path.join(td, "scene_001.pass1.audio.latent")
+            dest_vid = os.path.join(td, "scene_002.pass1.latent")
+            dest_aud = os.path.join(td, "scene_002.pass1.audio.latent")
+            dest_mp4 = os.path.join(td, "scene_002.draft.mp4")
+
+            with open(prev_vid, "wb") as f:
+                f.write(b"fake-vid")
+
+            shape = [1, 2, 2, 859]
+            payload = struct.pack(f"<{4 * 859}f", *([0.5] * (4 * 859)))
+            hdr = {
+                "__metadata__": {"prompt": "test"},
+                "latent_format_version_0": {"dtype": "F32", "shape": [0], "data_offsets": [0, 0]},
+                "latent_tensor": {"dtype": "F32", "shape": shape, "data_offsets": [0, len(payload)]},
+            }
+            hb = json.dumps(hdr, separators=(",", ":")).encode("utf-8")
+            with open(prev_aud, "wb") as f:
+                f.write(struct.pack("<Q", len(hb)))
+                f.write(hb)
+                f.write(payload)
+
+            staged_calls = []
+            aligned_shapes = []
+
+            def _fake_stage(src_path, target_name, configured_comfy_dir=""):
+                staged_calls.append((src_path, target_name, configured_comfy_dir))
+                if "_aligned_858.audio.latent" in target_name:
+                    with open(src_path, "rb") as rf:
+                        hl = struct.unpack("<Q", rf.read(8))[0]
+                        rh = json.loads(rf.read(hl).decode("utf-8"))
+                    aligned_shapes.append(rh["latent_tensor"]["shape"])
+                return True, target_name
+
+            exec_calls = []
+
+            def _fake_exec(wf, **_kwargs):
+                exec_calls.append(wf["sc_load_prev_audio"]["inputs"]["latent"])
+                if len(exec_calls) == 1:
+                    raise RuntimeError(
+                        "ComfyUI Ausführungsfehler in Node 'MiniMaxH3GuidedContinuationWindow' "
+                        "(#sc_cont_window): ValueError previous_av_latent audio temporal length "
+                        "must be 858 for 515 frames, got 859"
+                    )
+                return {}
+
+            with (
+                patch.object(client, "is_alive", return_value=True),
+                patch.object(client, "_get_node_spec", return_value={}),
+                patch.object(client, "stage_latent_to_comfy", side_effect=_fake_stage),
+                patch.object(client, "_execute_with_pdd_acc_retry", side_effect=_fake_exec),
+            ):
+                ok, res = client.render_h3_scene_draft(
+                    prompt="Continue shot",
+                    duration=4.0,
+                    fps=24,
+                    width=832,
+                    height=480,
+                    seed=12345,
+                    preview_dest_path=dest_mp4,
+                    latent_dest_path=dest_vid,
+                    audio_latent_dest_path=dest_aud,
+                    predecessor_latent_path=prev_vid,
+                    predecessor_audio_latent_path=prev_aud,
+                    scene_index=2,
+                    project_id="wotan_test",
+                    configured_comfy_dir=r"Z:\ComfyUI",
+                )
+
+            self.assertEqual(len(exec_calls), 2)
+            self.assertIn("_aligned_858.audio.latent", exec_calls[1])
+            self.assertEqual(aligned_shapes, [[1, 2, 2, 858]])
+            self.assertEqual(staged_calls[-1][2], r"Z:\ComfyUI")
+            # No video artifact returned from empty mock {}, so ok is False at artifact download step, NOT AttributeError
+            self.assertIsInstance(ok, bool)
+            self.assertNotIn("AttributeError", str(res))
+            self.assertNotIn("_stage_latent_to_comfy_input", str(res))
+
     def test_tail_guide_drops_first_frame_opening_guide_in_i2v_mode(self):
         client = _FakeSceneComfy(
             self.BASE_NODES

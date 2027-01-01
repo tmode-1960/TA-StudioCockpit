@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v5.22 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v5.23 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -200,6 +200,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v5.23:**
+  * **Bugfix — Fix H3 Audio-Latent Auto-Align Retry Staging (`modules/video_comfy.py`, `tests/test_h3_scene_continuation.py`):** Replaced the invalid `_stage_latent_to_comfy_input()` call in `render_h3_scene_draft()` with `self.stage_latent_to_comfy(..., configured_comfy_dir=configured_comfy_dir)` and added end-to-end test `test_render_h3_scene_draft_retries_with_aligned_audio_latent`.
+
 * **v5.22:**
   * **Bugfix — Auto-Align H3 Audio Latent Mismatch (`modules/video_comfy.py`, `tests/test_h3_scene_continuation.py`):** Automatically trims or edge-pads a temporary copy of `predecessor_audio_latent` and retries once when `MiniMaxH3GuidedContinuationWindow` reports a small temporal length mismatch (e.g. `got 859` instead of `858` for `515` frames), including for already-saved predecessor scenes.
 
@@ -213,11 +216,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v5.19:**
   * **UI — Smoother UI Zoom Slider (`web/index.html`, `web/app.js`):** Changed `#inpZoomRange` to `step="1"` and now only previews the percentage while dragging (applying `style.zoom` on release) so the slider no longer shifts or jumps under the cursor.
 
+<details>
+<summary>Older releases (v1.21 – v5.18)</summary>
+
 * **v5.18:**
   * **Bugfix — Defer Startup Video Model Check Until ComfyUI Is Online (`web/video_module.js`, `modules/video_comfy.py`):** Only run the automatic startup `checkModels(true)` prompt once ComfyUI is actually online (no false missing-models / download modal when launching StudioCockpit before ComfyUI), and extend `_get_all_model_search_roots()` to convert WSL paths and parse explicit per-category subkeys in `extra_model_paths.yaml`.
-
-<details>
-<summary>Older releases (v1.21 – v5.17)</summary>
 
 * **v5.17:**
   * **Bugfix — Fix `MiniMaxH3LatentTailGuide` Opening-Guide Conflict (`modules/video_comfy.py`, `tests/test_h3_scene_continuation.py`):** Drops conflicting `first_frame` opening guides in `build_h3_scene_continuation_workflow()` when `latent_tail_guide` owns the overlap (both `MiniMaxH3ImageToVideo.first_frame` in I2V mode and `MiniMaxH3AddGuide` at `frame_idx=0` for RefPacks), while preserving `ref_images.*` in `reference` mode.

@@ -11390,12 +11390,13 @@ class ComfyClient:
                 )
                 if not ok_al:
                     return False, f"ComfyUI H3 Scene Manager Draft fehlgeschlagen: {ex} (Auto-Align: {msg_al})"
-                aligned_name = self._stage_latent_to_comfy_input(
+                ok_st_aud, aligned_name = self.stage_latent_to_comfy(
                     tmp_aud,
-                    f"tA_H3Scenes/{safe_proj}/scene_{max(1, idx - 1):03d}.aligned_{exp_t}.audio.latent",
+                    f"tA_h3sc_{safe_proj}_s{max(1, idx - 1):03d}_aligned_{exp_t}.audio.latent",
+                    configured_comfy_dir=configured_comfy_dir,
                 )
-                if not aligned_name:
-                    return False, f"ComfyUI H3 Scene Manager Draft fehlgeschlagen: {ex} (Staging fehlgeschlagen)"
+                if not ok_st_aud or not aligned_name:
+                    return False, f"ComfyUI H3 Scene Manager Draft fehlgeschlagen: {ex} (Auto-Align Staging: {aligned_name})"
                 wf["sc_load_prev_audio"]["inputs"]["latent"] = aligned_name
                 print(
                     f"[H3SC] {safe_proj}/scene_{idx:03d}: auto-aligned predecessor audio latent "
