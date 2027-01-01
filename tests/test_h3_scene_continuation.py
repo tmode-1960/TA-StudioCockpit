@@ -159,6 +159,55 @@ class TestSceneContinuationWorkflow(unittest.TestCase):
         self.assertEqual(wf["9"]["inputs"]["positive"], ["sc_tail_guide", 0])
         self.assertEqual(wf["sc_cont_window"]["inputs"]["previous_av_latent"], ["sc_concat_av", 0])
 
+    def test_align_h3_audio_latent_safetensors_trim_and_pad(self):
+        import json
+        import struct
+
+        def _write_fake_audio_latent(path: str, t_len: int):
+            shape = [1, 2, 2, t_len]
+            values = [float(r * 1000 + i) for r in range(4) for i in range(t_len)]
+            payload = struct.pack(f"<{len(values)}f", *values)
+            hdr = {
+                "__metadata__": {"prompt": "test"},
+                "latent_format_version_0": {"dtype": "F32", "shape": [0], "data_offsets": [0, 0]},
+                "latent_tensor": {"dtype": "F32", "shape": shape, "data_offsets": [0, len(payload)]},
+            }
+            hb = json.dumps(hdr, separators=(",", ":")).encode("utf-8")
+            with open(path, "wb") as f:
+                f.write(struct.pack("<Q", len(hb)))
+                f.write(hb)
+                f.write(payload)
+
+        def _read_fake_audio_latent(path: str):
+            with open(path, "rb") as f:
+                hl = struct.unpack("<Q", f.read(8))[0]
+                hdr = json.loads(f.read(hl).decode("utf-8"))
+                raw = f.read()
+            shape = hdr["latent_tensor"]["shape"]
+            s0, e0 = hdr["latent_tensor"]["data_offsets"]
+            vals = list(struct.unpack(f"<{(e0 - s0) // 4}f", raw[s0:e0]))
+            return hdr, shape, vals
+
+        with tempfile.TemporaryDirectory() as td:
+            src_long = os.path.join(td, "long.latent")
+            dst_trim = os.path.join(td, "trim.latent")
+            _write_fake_audio_latent(src_long, 859)
+            ok, msg = ComfyClient._align_h3_audio_latent_safetensors(src_long, dst_trim, 858)
+            self.assertTrue(ok, msg)
+            hdr, shape, vals = _read_fake_audio_latent(dst_trim)
+            self.assertEqual(shape, [1, 2, 2, 858])
+            self.assertEqual(hdr["__metadata__"]["prompt"], "test")
+            self.assertEqual(vals[:858], [float(i) for i in range(858)])
+            self.assertEqual(vals[858 : 858 * 2], [float(1000 + i) for i in range(858)])
+
+            dst_pad = os.path.join(td, "pad.latent")
+            _write_fake_audio_latent(dst_trim, 291)
+            ok2, msg2 = ComfyClient._align_h3_audio_latent_safetensors(dst_trim, dst_pad, 292)
+            self.assertTrue(ok2, msg2)
+            _, shape2, vals2 = _read_fake_audio_latent(dst_pad)
+            self.assertEqual(shape2, [1, 2, 2, 292])
+            self.assertEqual(vals2[290], vals2[291])
+
     def test_tail_guide_drops_first_frame_opening_guide_in_i2v_mode(self):
         client = _FakeSceneComfy(
             self.BASE_NODES

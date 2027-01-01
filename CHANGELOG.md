@@ -2,6 +2,13 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v5.22] – 2027-01-01
+### Bugfix — Auto-Align Predecessor H3 Audio Latent on Temporal Length Mismatch
+- **Automatic Self-Heal & Retry for `MiniMaxH3GuidedContinuationWindow` (`modules/video_comfy.py`, `tests/test_h3_scene_continuation.py`):**
+  - Added pure-stdlib helper `ComfyClient._align_h3_audio_latent_safetensors()` (`struct` + `json`, supports `F32` / `F16` / `BF16` / `F64`, preserves `__metadata__`) to trim or edge-pad the temporal axis of a saved `.audio.latent` safetensors file.
+  - Updated `render_h3_scene_draft()` so when ComfyUI fails with `previous_av_latent audio temporal length must be <expected> for <frames> frames, got <got>` (delta `<= 8`, e.g. `859` vs `858` for `515` frames), the app automatically aligns a temporary copy, stages it into ComfyUI's input folder, and retries once — working even for already-saved predecessor scenes on disk.
+  - Added unit test `test_align_h3_audio_latent_safetensors_trim_and_pad`.
+
 ## [v5.21] – 2027-01-01
 ### VideoMaker — SeedVR2 Performance, `H3 Causal` Upsampler & Optional `ReCaVSR`
 *(Merged from `feature/seedvr2-perf`)*

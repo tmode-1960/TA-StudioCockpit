@@ -10555,6 +10555,119 @@ class ComfyClient:
             return ext
         return 17 * math.ceil(ext / 17.0)
 
+    @staticmethod
+    def _align_h3_audio_latent_safetensors(src_path: str, dst_path: str, target_t: int) -> Tuple[bool, str]:
+        """Trims or edge-pads the temporal (last) axis of a ComfyUI H3 audio .latent safetensors file.
+
+        Pure stdlib (struct + json) so it works for F32/F16/BF16 with no torch/safetensors dependency.
+        """
+        import struct
+
+        target_t = int(target_t or 0)
+        if target_t <= 0 or not src_path or not os.path.isfile(src_path):
+            return False, "invalid input"
+        elem_sizes = {"F32": 4, "F16": 2, "BF16": 2, "F64": 8}
+        try:
+            with open(src_path, "rb") as f:
+                len_bytes = f.read(8)
+                if len(len_bytes) != 8:
+                    return False, "truncated header length"
+                hdr_len = struct.unpack("<Q", len_bytes)[0]
+                hdr_raw = f.read(hdr_len)
+                if len(hdr_raw) != hdr_len:
+                    return False, "truncated header"
+                hdr = json.loads(hdr_raw.decode("utf-8"))
+                payload = f.read()
+        except Exception as ex:
+            return False, f"read failed: {ex}"
+
+        t_info = hdr.get("latent_tensor")
+        if not isinstance(t_info, dict):
+            return False, "missing latent_tensor"
+        dtype = str(t_info.get("dtype") or "")
+        if dtype not in elem_sizes:
+            return False, f"unsupported dtype: {dtype}"
+        shape = t_info.get("shape")
+        offsets = t_info.get("data_offsets")
+        if (
+            not isinstance(shape, list)
+            or len(shape) < 2
+            or not isinstance(offsets, list)
+            or len(offsets) != 2
+        ):
+            return False, "invalid tensor metadata"
+
+        cur_t = int(shape[-1])
+        if cur_t <= 0:
+            return False, "invalid temporal length"
+        if cur_t == target_t:
+            return True, f"already {target_t}"
+
+        elem_sz = elem_sizes[dtype]
+        start_off, end_off = int(offsets[0]), int(offsets[1])
+        raw_tensor = payload[start_off:end_off]
+        rows = 1
+        for dim in shape[:-1]:
+            rows *= int(dim)
+        if len(raw_tensor) != rows * cur_t * elem_sz:
+            return False, "tensor byte size mismatch"
+
+        src_row_bytes = cur_t * elem_sz
+        out_chunks = []
+        if target_t < cur_t:
+            keep_bytes = target_t * elem_sz
+            for r in range(rows):
+                off = r * src_row_bytes
+                out_chunks.append(raw_tensor[off : off + keep_bytes])
+        else:
+            pad_count = target_t - cur_t
+            for r in range(rows):
+                off = r * src_row_bytes
+                row_data = raw_tensor[off : off + src_row_bytes]
+                last_elem = row_data[-elem_sz:]
+                out_chunks.append(row_data + last_elem * pad_count)
+        new_tensor = b"".join(out_chunks)
+
+        # Rebuild safetensors payload preserving any other entries (e.g. latent_format_version_0)
+        new_hdr = {}
+        new_payload_parts = []
+        cursor = 0
+        for key, val in hdr.items():
+            if key == "__metadata__":
+                new_hdr[key] = val
+                continue
+            if key == "latent_tensor":
+                new_shape = list(shape[:-1]) + [target_t]
+                new_hdr[key] = {
+                    "dtype": dtype,
+                    "shape": new_shape,
+                    "data_offsets": [cursor, cursor + len(new_tensor)],
+                }
+                new_payload_parts.append(new_tensor)
+                cursor += len(new_tensor)
+            elif isinstance(val, dict) and "data_offsets" in val:
+                s0, e0 = int(val["data_offsets"][0]), int(val["data_offsets"][1])
+                chunk = payload[s0:e0]
+                new_hdr[key] = {
+                    **val,
+                    "data_offsets": [cursor, cursor + len(chunk)],
+                }
+                new_payload_parts.append(chunk)
+                cursor += len(chunk)
+            else:
+                new_hdr[key] = val
+
+        hdr_bytes = json.dumps(new_hdr, separators=(",", ":")).encode("utf-8")
+        try:
+            with open(dst_path, "wb") as out_f:
+                out_f.write(struct.pack("<Q", len(hdr_bytes)))
+                out_f.write(hdr_bytes)
+                for part in new_payload_parts:
+                    out_f.write(part)
+            return True, f"{cur_t} -> {target_t}"
+        except Exception as ex:
+            return False, f"write failed: {ex}"
+
     def _build_h3_tail_guide_graph(
         self,
         wf: dict,
@@ -11247,7 +11360,66 @@ class ComfyClient:
                 cancel_check=cancel_check,
             )
         except Exception as ex:
-            return False, f"ComfyUI H3 Scene Manager Draft fehlgeschlagen: {ex}"
+            ex_text = str(ex)
+            aud_match = re.search(
+                r"previous_av_latent audio temporal length must be\s+(\d+)\s+for\s+(\d+)\s+frames,\s+got\s+(\d+)",
+                ex_text,
+                re.IGNORECASE,
+            )
+            can_retry_aud = bool(
+                aud_match
+                and predecessor_audio_latent_path
+                and os.path.isfile(predecessor_audio_latent_path)
+                and "sc_load_prev_audio" in wf
+                and abs(int(aud_match.group(1)) - int(aud_match.group(3))) <= 8
+            )
+            if not can_retry_aud:
+                return False, f"ComfyUI H3 Scene Manager Draft fehlgeschlagen: {ex}"
+
+            import tempfile
+
+            exp_t = int(aud_match.group(1))
+            vid_fr = int(aud_match.group(2))
+            got_t = int(aud_match.group(3))
+            tmp_aud = ""
+            try:
+                fd, tmp_aud = tempfile.mkstemp(prefix="h3sc_aud_align_", suffix=".latent")
+                os.close(fd)
+                ok_al, msg_al = self._align_h3_audio_latent_safetensors(
+                    predecessor_audio_latent_path, tmp_aud, exp_t
+                )
+                if not ok_al:
+                    return False, f"ComfyUI H3 Scene Manager Draft fehlgeschlagen: {ex} (Auto-Align: {msg_al})"
+                aligned_name = self._stage_latent_to_comfy_input(
+                    tmp_aud,
+                    f"tA_H3Scenes/{safe_proj}/scene_{max(1, idx - 1):03d}.aligned_{exp_t}.audio.latent",
+                )
+                if not aligned_name:
+                    return False, f"ComfyUI H3 Scene Manager Draft fehlgeschlagen: {ex} (Staging fehlgeschlagen)"
+                wf["sc_load_prev_audio"]["inputs"]["latent"] = aligned_name
+                print(
+                    f"[H3SC] {safe_proj}/scene_{idx:03d}: auto-aligned predecessor audio latent "
+                    f"{got_t} -> {exp_t} for {vid_fr} frames; retrying once."
+                )
+                if progress_callback:
+                    progress_callback(
+                        12,
+                        f"Szene #{idx}: Audio-Latent ({got_t} → {exp_t}) automatisch angepasst, starte erneut...",
+                    )
+                outputs = self._execute_with_pdd_acc_retry(
+                    wf,
+                    timeout=2400,
+                    progress_callback=progress_callback,
+                    cancel_check=cancel_check,
+                )
+            except Exception as ex_retry:
+                return False, f"ComfyUI H3 Scene Manager Draft fehlgeschlagen: {ex_retry}"
+            finally:
+                if tmp_aud and os.path.isfile(tmp_aud):
+                    try:
+                        os.remove(tmp_aud)
+                    except Exception:
+                        pass
 
         video_item = None
         latent_item = None

@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v5.21 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v5.22 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -200,6 +200,12 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v5.22:**
+  * **Bugfix — Automatisches Auto-Align für H3-Audio-Latents (`modules/video_comfy.py`, `tests/test_h3_scene_continuation.py`):** Kürzt oder polstert automatisch eine temporäre Kopie des `predecessor_audio_latent` und startet einmalig neu, wenn `MiniMaxH3GuidedContinuationWindow` eine kleine Längenabweichung meldet (z. B. `859` statt `858` bei `515` Frames) – auch bei bereits gespeicherten Vorgänger-Szenen.
+
+* **v5.21:**
+  * **VideoMaker — SeedVR2-Performance, `H3 Causal`-Upsampler & optionales `ReCaVSR` (`modules/video_comfy.py`, `modules/video_maker.py`, `modules/video_models.py`, `web/models_module.js`, `web/video_module.js`):** Ergänzt VRAM-bewusstes SeedVR2-Batching + **`SeedVR2 (aus Latent)`**-Finalize, optionale Integration von `H3-Causal-Upsampler` und `ReCaVSR`, Pass-2-`latent_upscaler_engine`-Auswahl sowie Fixes im H3 Scene Manager Finalize und Models Hub.
+
 * **v5.20:**
   * **UI — Kompaktere Topbar-Buttons (`web/index.html`, `web/app.js`):** Verkürzt die Header-Button-Beschriftungen (DE & EN) auf **`✓ ComfyUI ON`** / **`⚡ ComfyUI OFF`**, **`🔄 Restart`** und **`🔄 Reload`** (mit aussagekräftigen Tooltips), damit der **`⚙️` Einstellungen**-Button rechts nicht mehr abgeschnitten wird.
   * **VideoMaker — Speicherorte-Info-Modal (`ℹ️`) (`web/index.html`, `web/video_module.js`, `modules/video_maker.py`):** Ergänzt einen **`ℹ️`**-Button neben **`Browse…`** in der Projektordner-Leiste des H3 Scene Managers, der alle aktuellen Speicherorte (Projektordner, Drafts & Draft-Film, Finals & Final-Film, AV-Latents, Metadaten) jeweils mit einem **📂 Öffnen**-Button anzeigt (`GET /api/video/h3_scenes/paths`, `POST /api/video/h3_scenes/open_path`).
@@ -210,14 +216,14 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v5.18:**
   * **Bugfix — Video-Modellprüfung erst bei laufendem ComfyUI (`web/video_module.js`, `modules/video_comfy.py`):** Führt den automatischen `checkModels(true)`-Check beim Start erst aus, sobald ComfyUI tatsächlich online ist (kein falsches Download-Modal mehr, wenn StudioCockpit vor ComfyUI gestartet wird), und erweitert `_get_all_model_search_roots()` um WSL-Pfadkonvertierung sowie explizite Kategorie-Subkeys in `extra_model_paths.yaml`.
 
+<details>
+<summary>Ältere Releases (v1.21 – v5.17)</summary>
+
 * **v5.17:**
   * **Bugfix — `MiniMaxH3LatentTailGuide`-Konflikt mit Opening Guide behoben (`modules/video_comfy.py`, `tests/test_h3_scene_continuation.py`):** Entfernt kollidierende `first_frame`-Opening-Guides in `build_h3_scene_continuation_workflow()`, sobald `latent_tail_guide` den Overlap übernimmt (sowohl `MiniMaxH3ImageToVideo.first_frame` im I2V-Modus als auch `MiniMaxH3AddGuide` bei `frame_idx=0` mit RefPacks), während `ref_images.*` im `reference`-Modus erhalten bleiben.
 
 * **v5.16:**
   * **UI — Direkte UI-Zoom-Steuerung (`web/index.html`, `web/style.css`, `web/app.js`):** Ergänzt ein kompaktes `100%`-Zoom-Badge mit Popover-Regler (`70 %–150 %`, `−` / `+`, **Zurücksetzen**, Doppelklick für `100 %`) in der Topbar neben dem Theme-Picker sowie globale Shortcuts `Strg + / − / 0` (`±10 %` / Reset) und `Strg + Mausrad` (`±5 %`). Der Zoom-Wert wird in `localStorage` (`ta_ui_zoom`) gespeichert (inkl. DE/EN-Tooltips und Toast-Feedback).
-
-<details>
-<summary>Ältere Releases (v1.21 – v5.15)</summary>
 
 * **v5.15:**
   * **Bugfix — Automatischer `PDD Acc`-Trunk-Mismatch-Retry (`modules/video_comfy.py`, `tests/test_h3_twopass.py`):** Ergänzt `prefer_family` (`fl2va` / `ref2va`) in `resolve_obvpm_pdd_acc()` sowie `_execute_with_pdd_acc_retry()` in `render_h3_twopass_draft()` und `render_h3_scene_draft()`, um bei einem Trunk-Mismatch in ComfyUI automatisch auf die passende `PDD-Acc`-Datei zu wechseln und einmalig erneut zu versuchen.

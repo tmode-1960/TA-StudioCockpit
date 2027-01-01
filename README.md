@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v5.21 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v5.22 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -200,6 +200,12 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v5.22:**
+  * **Bugfix — Auto-Align H3 Audio Latent Mismatch (`modules/video_comfy.py`, `tests/test_h3_scene_continuation.py`):** Automatically trims or edge-pads a temporary copy of `predecessor_audio_latent` and retries once when `MiniMaxH3GuidedContinuationWindow` reports a small temporal length mismatch (e.g. `got 859` instead of `858` for `515` frames), including for already-saved predecessor scenes.
+
+* **v5.21:**
+  * **VideoMaker — SeedVR2 Performance, `H3 Causal` Upsampler & Optional `ReCaVSR` (`modules/video_comfy.py`, `modules/video_maker.py`, `modules/video_models.py`, `web/models_module.js`, `web/video_module.js`):** Added VRAM-aware SeedVR2 batching + **`SeedVR2 (from Latent)`** finalize mode, optional `H3-Causal-Upsampler` and `ReCaVSR` integrations, Pass-2 `latent_upscaler_engine` selector, and H3 Scene Manager finalize/Models Hub fixes.
+
 * **v5.20:**
   * **UI — Compact Topbar Buttons (`web/index.html`, `web/app.js`):** Shortened header button labels (DE & EN) to **`✓ ComfyUI ON`** / **`⚡ ComfyUI OFF`**, **`🔄 Restart`**, and **`🔄 Reload`** (keeping descriptive tooltips) so the **`⚙️` Settings** button stays visible instead of getting clipped.
   * **VideoMaker — Storage Paths Info Modal (`ℹ️`) (`web/index.html`, `web/video_module.js`, `modules/video_maker.py`):** Added an **`ℹ️`** button beside **`Browse…`** in the H3 Scene Manager Project Folder bar that shows all live storage paths (Project Folder, Drafts & Draft Film, Finals & Final Film, AV-Latents, Metadata) with a **📂 Open** button for each folder (`GET /api/video/h3_scenes/paths`, `POST /api/video/h3_scenes/open_path`).
@@ -210,14 +216,14 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v5.18:**
   * **Bugfix — Defer Startup Video Model Check Until ComfyUI Is Online (`web/video_module.js`, `modules/video_comfy.py`):** Only run the automatic startup `checkModels(true)` prompt once ComfyUI is actually online (no false missing-models / download modal when launching StudioCockpit before ComfyUI), and extend `_get_all_model_search_roots()` to convert WSL paths and parse explicit per-category subkeys in `extra_model_paths.yaml`.
 
+<details>
+<summary>Older releases (v1.21 – v5.17)</summary>
+
 * **v5.17:**
   * **Bugfix — Fix `MiniMaxH3LatentTailGuide` Opening-Guide Conflict (`modules/video_comfy.py`, `tests/test_h3_scene_continuation.py`):** Drops conflicting `first_frame` opening guides in `build_h3_scene_continuation_workflow()` when `latent_tail_guide` owns the overlap (both `MiniMaxH3ImageToVideo.first_frame` in I2V mode and `MiniMaxH3AddGuide` at `frame_idx=0` for RefPacks), while preserving `ref_images.*` in `reference` mode.
 
 * **v5.16:**
   * **UI — Direct UI Zoom Control (`web/index.html`, `web/style.css`, `web/app.js`):** Added a compact `100%` zoom badge with popover slider (`70%–150%`, `−` / `+`, **Reset**, double-click to reset) in the topbar next to the Theme picker, plus global `Ctrl + / − / 0` (`±10%` / reset) and `Ctrl + mouse wheel` (`±5%`) shortcuts persisted in `localStorage` (`ta_ui_zoom`) with DE/EN tooltips and toast feedback.
-
-<details>
-<summary>Older releases (v1.21 – v5.15)</summary>
 
 * **v5.15:**
   * **Bugfix — Automatic `PDD Acc` Trunk-Mismatch Retry (`modules/video_comfy.py`, `tests/test_h3_twopass.py`):** Added `prefer_family` (`fl2va` / `ref2va`) to `resolve_obvpm_pdd_acc()` and `_execute_with_pdd_acc_retry()` in `render_h3_twopass_draft()` and `render_h3_scene_draft()` to automatically swap to the matching `PDD-Acc` file and retry once if ComfyUI reports a trunk mismatch.
