@@ -1152,7 +1152,43 @@ def handle_get(handler, path: str, parsed) -> bool:
             "tail_guide_ready": tail_guide_ready,
             "draft_chain_url": draft_chain_url,
             "final_chain_url": final_chain_url,
+            "paths": {
+                "custom": use_custom,
+                "root": paths["root"],
+                "drafts": paths["drafts"],
+                "finals": paths["finals"],
+                "latents": paths["latents"],
+                "meta": _h3sc_project_dir(safe_pid, create=False),
+                "draft_chain_name": draft_chain_name,
+                "final_chain_name": final_chain_name,
+            },
             "scenes": scenes,
+        })
+        return True
+
+    elif path == "/api/video/h3_scenes/paths":
+        qs = urllib.parse.parse_qs(parsed.query or "")
+        project_id = str((qs.get("project") or ["default"])[0] or "default").strip()
+        raw_dir = str((qs.get("project_dir") or [""])[0] or "").strip()
+        safe_pid = _sanitize_h3sc_id(project_id)
+        p_cfg = _load_h3sc_project_config(safe_pid)
+        effective_dir = raw_dir if raw_dir else str(p_cfg.get("project_dir") or "").strip()
+        paths = _h3sc_paths(safe_pid, project_dir=effective_dir, create=False)
+        draft_chain_name = sanitize_video_title(f"{project_id}_draft_chain", default_prefix="h3sc_draft_chain")
+        final_chain_name = sanitize_video_title(f"{project_id}_final_chain", default_prefix="h3sc_final_chain")
+        _send_json(handler, {
+            "ok": True,
+            "project": safe_pid,
+            "paths": {
+                "custom": bool(paths.get("custom")),
+                "root": paths["root"],
+                "drafts": paths["drafts"],
+                "finals": paths["finals"],
+                "latents": paths["latents"],
+                "meta": _h3sc_project_dir(safe_pid, create=False),
+                "draft_chain_name": draft_chain_name,
+                "final_chain_name": final_chain_name,
+            },
         })
         return True
 
@@ -3383,6 +3419,38 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
             "discovered_project": discovered,
             "synced_scenes": synced_scenes,
         })
+        return True
+
+    elif path == "/api/video/h3_scenes/open_path":
+        raw_proj = str(body.get("project") or "default").strip()
+        raw_dir = str(body.get("project_dir") or "").strip()
+        kind = str(body.get("kind") or "root").strip().lower()
+        if kind not in ("root", "drafts", "finals", "latents", "meta"):
+            _send_json(handler, {"ok": False, "error": "Ungültiger Ordner-Typ."}, status=400)
+            return True
+        safe_pid = _sanitize_h3sc_id(raw_proj)
+        p_cfg = _load_h3sc_project_config(safe_pid)
+        effective_dir = raw_dir if raw_dir else str(p_cfg.get("project_dir") or "").strip()
+        paths = _h3sc_paths(safe_pid, project_dir=effective_dir, create=False)
+        target = _h3sc_project_dir(safe_pid, create=False) if kind == "meta" else str(paths.get(kind) or "")
+        if not target:
+            _send_json(handler, {"ok": False, "error": "Pfad konnte nicht ermittelt werden."}, status=400)
+            return True
+        try:
+            if not os.path.isdir(target):
+                # Only auto-create if parent exists (avoid silently creating bogus drives)
+                parent = os.path.dirname(os.path.abspath(target))
+                if not os.path.isdir(parent) and kind != "meta":
+                    _send_json(handler, {"ok": False, "error": f"Ordner existiert noch nicht: {target}"}, status=404)
+                    return True
+                os.makedirs(target, exist_ok=True)
+            if sys.platform == "win32":
+                os.startfile(os.path.realpath(target))
+            else:
+                subprocess.Popen(["xdg-open", os.path.realpath(target)])
+            _send_json(handler, {"ok": True, "path": os.path.realpath(target)})
+        except Exception as ex:
+            _send_json(handler, {"ok": False, "error": str(ex)}, status=500)
         return True
 
     elif path == "/api/video/h3_scenes/delete_project":

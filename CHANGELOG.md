@@ -2,6 +2,12 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v5.20] – 2027-01-01
+### VideoMaker — Storage Paths Info Modal (`ℹ️`) in H3 Scene Manager
+- **Inspect & Open All Project Folders (`web/index.html`, `web/video_module.js`, `modules/video_maker.py`):**
+  - Added an **`ℹ️`** button next to **`Browse…`** in the H3 Scene Manager Project Folder bar that opens a compact modal listing all resolved storage paths for the current project: Project Folder (when configured), Draft Scenes & Draft Film (`<draft_chain_name>`), Final Scenes & Final Film (`<final_chain_name>`), AV-Latents, and Project Metadata.
+  - Added a **📂 Open** button for each row backed by the new server-side `POST /api/video/h3_scenes/open_path` endpoint (resolving strictly via `_h3sc_paths` / `_h3sc_project_dir`) plus `GET /api/video/h3_scenes/paths` and `paths` included in `GET /api/video/h3_scenes/list`.
+
 ## [v5.19] – 2027-01-01
 ### UI — Smoother UI Zoom Slider (`web/index.html`, `web/app.js`)
 - **Prevent Slider Jumping While Dragging (`web/index.html`, `web/app.js`):**

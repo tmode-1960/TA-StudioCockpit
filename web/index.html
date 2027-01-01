@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>thomo.ART StudioCockpit v5.19 (FLEXMOD Edition)</title>
+  <title>thomo.ART StudioCockpit v5.20 (FLEXMOD Edition)</title>
   <link rel="icon" type="image/png" href="/logo.png?v=1.45">
   <link rel="icon" href="/favicon.ico?v=1.45">
   <script>
@@ -1835,7 +1835,18 @@
         <span id="vm_h3ScProjectDirLabel" style="font-size:12px; color:var(--accent2); font-weight:600; white-space:nowrap;">📁 Project Folder:</span>
         <input type="text" id="vm_h3ScProjectDir" oninput="state.h3ScProjectDir=this.value;" onchange="state.h3ScProjectDir=this.value;if(typeof saveUiState==='function')saveUiState();" placeholder="Optional — stores scenes/, drafts/, finals/ & latents/ here" style="flex:1; min-width:180px; padding:5px 10px; font-size:11.5px; border-radius:6px; background:var(--bg); border:1px solid var(--line); color:var(--text);">
         <button type="button" class="btn-mini" id="vm_btnH3ScBrowseDir" onclick="browseH3ScProjectDir()" style="padding:4px 10px; font-size:11.5px; white-space:nowrap;">📂 Browse…</button>
+        <button type="button" class="btn-mini" id="vm_btnH3ScPathsInfo" onclick="openH3ScPathsModal()" style="padding:4px 8px; font-size:11.5px; white-space:nowrap;" title="Speicherorte anzeigen">ℹ️</button>
         <button type="button" class="btn-mini" id="vm_btnH3ScClearDir" onclick="clearH3ScProjectDir()" style="padding:4px 8px; font-size:11.5px; color:var(--danger); white-space:nowrap;" title="Reset to global output folder">✕</button>
+      </div>
+
+      <div id="vm_h3ScPathsModal" onclick="if(event.target===this)closeH3ScPathsModal()" style="display:none; position:fixed; inset:0; background:rgba(8,10,16,0.72); backdrop-filter:blur(4px); z-index:9990; align-items:center; justify-content:center; padding:16px;">
+        <div style="width:min(640px, 96vw); background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:16px 18px; box-shadow:0 18px 48px rgba(0,0,0,0.45);">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px;">
+            <div id="vm_h3ScPathsModalTitle" style="font-size:14px; font-weight:700; color:var(--text);">📁 Speicherorte dieses Projekts</div>
+            <button type="button" class="btn-mini" onclick="closeH3ScPathsModal()" style="padding:3px 9px; font-size:12px;">✕</button>
+          </div>
+          <div id="vm_h3ScPathsModalBody" style="display:flex; flex-direction:column; gap:8px; font-size:12px;"></div>
+        </div>
       </div>
 
       <div class="generate-action-wrap vm-storyboard-action-wrap vm-render-action-wrap">
@@ -5290,7 +5301,7 @@
   <!-- Toast Notification Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="/app.js?v=5.19"></script>
+  <script src="/app.js?v=5.20"></script>
   <script src="/gif_module.js?v=0.79"></script>
   <script src="/gallery_module.js?v=6"></script>
   <script src="/video_module.js?v=5.01"></script>

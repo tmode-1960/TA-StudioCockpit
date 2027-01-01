@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v5.19 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v5.20 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -200,6 +200,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v5.20:**
+  * **VideoMaker — Storage Paths Info Modal (`ℹ️`) (`web/index.html`, `web/video_module.js`, `modules/video_maker.py`):** Added an **`ℹ️`** button beside **`Browse…`** in the H3 Scene Manager Project Folder bar that shows all live storage paths (Project Folder, Drafts & Draft Film, Finals & Final Film, AV-Latents, Metadata) with a **📂 Open** button for each folder (`GET /api/video/h3_scenes/paths`, `POST /api/video/h3_scenes/open_path`).
+
 * **v5.19:**
   * **UI — Smoother UI Zoom Slider (`web/index.html`, `web/app.js`):** Changed `#inpZoomRange` to `step="1"` and now only previews the percentage while dragging (applying `style.zoom` on release) so the slider no longer shifts or jumps under the cursor.
 
@@ -212,11 +215,11 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v5.16:**
   * **UI — Direct UI Zoom Control (`web/index.html`, `web/style.css`, `web/app.js`):** Added a compact `100%` zoom badge with popover slider (`70%–150%`, `−` / `+`, **Reset**, double-click to reset) in the topbar next to the Theme picker, plus global `Ctrl + / − / 0` (`±10%` / reset) and `Ctrl + mouse wheel` (`±5%`) shortcuts persisted in `localStorage` (`ta_ui_zoom`) with DE/EN tooltips and toast feedback.
 
+<details>
+<summary>Older releases (v1.21 – v5.15)</summary>
+
 * **v5.15:**
   * **Bugfix — Automatic `PDD Acc` Trunk-Mismatch Retry (`modules/video_comfy.py`, `tests/test_h3_twopass.py`):** Added `prefer_family` (`fl2va` / `ref2va`) to `resolve_obvpm_pdd_acc()` and `_execute_with_pdd_acc_retry()` in `render_h3_twopass_draft()` and `render_h3_scene_draft()` to automatically swap to the matching `PDD-Acc` file and retry once if ComfyUI reports a trunk mismatch.
-
-<details>
-<summary>Older releases (v1.21 – v5.14)</summary>
 
 * **v5.14:**
   * **VideoMaker — Fix H3 Finalize Validation Error (`modules/video_comfy.py`):** Only remove `tp_concat_av` in the chunked Pass-2 path when `tp_add_guide_audio` is not present, fixing ComfyUI validation errors (`'tp_concat_av'`) during finalize with an audio reference.

@@ -10260,6 +10260,108 @@ async function renderMorphClip() {
     saveUiState();
   }
 
+  function closeH3ScPathsModal() {
+    const modal = vmGetEl("h3ScPathsModal");
+    if (modal) modal.style.display = "none";
+  }
+
+  async function openH3ScFolder(kind) {
+    const en = _h3ScIsEn();
+    try {
+      const resp = await fetch("/api/video/h3_scenes/open_path", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          project: _getH3ScProjectId(),
+          project_dir: _getH3ScProjectDir(),
+          kind: String(kind || "root"),
+        }),
+      });
+      const res = await resp.json();
+      if (!resp.ok || !res?.ok) {
+        showToast(res?.error || (en ? "Could not open folder." : "Ordner konnte nicht geöffnet werden."), "error");
+      }
+    } catch (err) {
+      showToast((en ? "Open folder error: " : "Fehler beim Öffnen: ") + String(err), "error");
+    }
+  }
+
+  async function openH3ScPathsModal() {
+    const modal = vmGetEl("vm_h3ScPathsModal") || document.getElementById("vm_h3ScPathsModal");
+    const body = document.getElementById("vm_h3ScPathsModalBody");
+    const titleEl = document.getElementById("vm_h3ScPathsModalTitle");
+    if (!modal || !body) return;
+    const en = _h3ScIsEn();
+    const projectId = _getH3ScProjectId();
+    const projectDir = _getH3ScProjectDir();
+    if (titleEl) {
+      titleEl.textContent = en
+        ? `📁 Storage paths — ${projectId}`
+        : `📁 Speicherorte — ${projectId}`;
+    }
+    body.innerHTML = `<div style="color:var(--mute); padding:6px 0;">${en ? "Loading paths…" : "Lade Pfade…"}</div>`;
+    modal.style.display = "flex";
+    try {
+      const qs = new URLSearchParams({ project: projectId });
+      if (projectDir) qs.set("project_dir", projectDir);
+      const resp = await fetch(`/api/video/h3_scenes/paths?${qs.toString()}`);
+      const res = await resp.json();
+      if (!resp.ok || !res?.ok || !res.paths) {
+        throw new Error(res?.error || "Failed to load paths");
+      }
+      const p = res.paths;
+      const rows = [];
+      if (p.custom) {
+        rows.push({
+          kind: "root",
+          label: en ? "Project Folder" : "Projektordner",
+          hint: en ? "Base folder for this project" : "Hauptordner dieses Projekts",
+          path: p.root,
+        });
+      }
+      rows.push(
+        {
+          kind: "drafts",
+          label: en ? "Draft Scenes & Draft Film" : "Draft-Szenen & Draft-Film",
+          hint: p.draft_chain_name ? `${en ? "Full film:" : "Ganzer Film:"} ${p.draft_chain_name}` : "",
+          path: p.drafts,
+        },
+        {
+          kind: "finals",
+          label: en ? "Final Scenes & Final Film" : "Finale Szenen & Final-Film",
+          hint: p.final_chain_name ? `${en ? "Full film:" : "Ganzer Film:"} ${p.final_chain_name}` : "",
+          path: p.finals,
+        },
+        {
+          kind: "latents",
+          label: en ? "AV-Latents" : "AV-Latents",
+          hint: en ? "Used for seamless scene continuation" : "Für nahtlose Szenen-Fortsetzung",
+          path: p.latents,
+        },
+        {
+          kind: "meta",
+          label: en ? "Project Metadata" : "Projekt-Metadaten",
+          hint: en ? "scene_XXX.meta.json & project config" : "scene_XXX.meta.json & Projekt-Konfiguration",
+          path: p.meta,
+        }
+      );
+      const esc = (s) => String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+      const openLbl = en ? "📂 Open" : "📂 Öffnen";
+      body.innerHTML = rows.map((r) => `
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 10px; border-radius:8px; background:var(--bg); border:1px solid var(--line);">
+          <div style="min-width:0; flex:1;">
+            <div style="font-weight:600; color:var(--text);">${esc(r.label)}</div>
+            <div style="font-family:ui-monospace,Consolas,monospace; font-size:11px; color:var(--accent2); word-break:break-all; margin-top:2px;">${esc(r.path)}</div>
+            ${r.hint ? `<div style="font-size:10.5px; color:var(--mute); margin-top:2px;">${esc(r.hint)}</div>` : ""}
+          </div>
+          <button type="button" class="btn-mini" onclick="openH3ScFolder('${esc(r.kind)}')" style="padding:5px 10px; font-size:11.5px; white-space:nowrap; flex-shrink:0;">${openLbl}</button>
+        </div>
+      `).join("");
+    } catch (err) {
+      body.innerHTML = `<div style="color:var(--danger);">${en ? "Error loading paths:" : "Fehler beim Laden der Pfade:"} ${String(err)}</div>`;
+    }
+  }
+
   function _getH3ScProjectDir() {
     return String(vmGetEl("h3ScProjectDir")?.value || state.h3ScProjectDir || "").trim();
   }
@@ -11889,6 +11991,9 @@ async function renderMorphClip() {
     deleteH3ScProject,
     browseH3ScProjectDir,
     clearH3ScProjectDir,
+    openH3ScPathsModal,
+    closeH3ScPathsModal,
+    openH3ScFolder,
     updateH3ScUpscaleLabels,
     applyH3ScAndCompactI18n,
     startH3SceneChainDraft,
