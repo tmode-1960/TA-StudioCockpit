@@ -2,6 +2,18 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v5.25] – 2027-01-01
+### Image Studio — Customizable Drag-and-Drop Card Layout & Sticky Generate/Cancel Bar
+*(Merged from `feat/custom-layout`)*
+- **Lockable Layout Edit Mode (`web/index.html`, `web/style.css`, `web/app.js`):**
+  - Added a compact icon-only **Layout lock/unlock toggle** (`🔒` / `🔓`) in the top header next to Settings (visible only in the Image module) that reveals `#layoutEditBar` with **↺ Default Layout** and **✓ Done** controls.
+  - When locked (default), the UI stays identical to before with no drag handles or accidental moves.
+- **Free Cross-Column Reordering & Drag Handles (`web/index.html`, `web/style.css`, `web/app.js`):**
+  - Made all 7 Image Studio cards (`cardModel`, `cardSampler`, `cardLora`, `cardTuning`, `cardPrompt`, `cardPromptController`, `cardLLM`) and the Generate/Cancel bar (`#cardGenerateActions`) freely draggable within and across `#colSetup` and `#colPrompt` via dedicated `⋮⋮` drag handles (avoiding conflicts with sliders, inputs, or collapsible card headers).
+- **Optional Sticky Pin (`📌`) for Generate/Cancel & Persistence (`web/index.html`, `web/style.css`, `web/app.js`):**
+  - Added a **`📌`** pin button inside `#cardGenerateActions` (in Edit Mode) to stick Generate/Cancel to the bottom of its column via `position: sticky` — ideal for smaller displays like `1680×1050` while remaining inline by default for larger monitors.
+  - Persists column order and pin state in `localStorage` (`tAStudio.imageLayout`) with forward-compatible fallback for future cards and full DE/EN localization.
+
 ## [v5.24] – 2027-01-01
 ### Gallery / Library — Alphabetical Natural Sorting for Root Folders Dropdown
 - **Natural Alphabetical Sort (`modules/gallery_indexer.py`, `web/gallery_module.js`):**

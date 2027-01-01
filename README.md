@@ -1,6 +1,6 @@
 🌐 **Language:** **English** | [Deutsch](README.de.md)
 
-# thomo.ART StudioCockpit (v5.24 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v5.25 - FLEXMOD Edition)
 
 An all-in-one Windows desktop & web studio for AI image generation, media management, animated Discord GIFs, AI video production, and AI music creation — powered by **ComfyUI** and **TA-FLEXMOD-LLM** in the signature **thomo.ART** Studio UI design.
 
@@ -200,6 +200,9 @@ Nothing is written into your media directories unless you explicitly trigger an 
 
 ## 📝 Recent Changes (Changelog)
 
+* **v5.25:**
+  * **Image Studio — Customizable Card Layout & Sticky Generate/Cancel Bar (`web/index.html`, `web/style.css`, `web/app.js`):** Added a compact icon-only **🔒/🔓** layout toggle in the header (Image module only) with an edit bar (**↺ Default Layout** / **✓ Done**), dedicated `⋮⋮` drag handles to freely reorder all 7 cards and the Generate/Cancel block within and across columns, an optional **`📌`** sticky pin for Generate/Cancel (great for `1680×1050` screens), and `localStorage` persistence (`tAStudio.imageLayout`, DE/EN).
+
 * **v5.24:**
   * **Gallery / Library — Natural Alphabetical Folder Sorting (`modules/gallery_indexer.py`, `web/gallery_module.js`):** Sorts mounted root folders in the Library dropdown naturally and case-insensitively by name (e.g. `2025`, `2026`, `Musik`, `Videos`) while keeping **All Folders** and the primary ComfyUI Output folder pinned at the top.
 
@@ -212,12 +215,12 @@ Nothing is written into your media directories unless you explicitly trigger an 
 * **v5.21:**
   * **VideoMaker — SeedVR2 Performance, `H3 Causal` Upsampler & Optional `ReCaVSR` (`modules/video_comfy.py`, `modules/video_maker.py`, `modules/video_models.py`, `web/models_module.js`, `web/video_module.js`):** Added VRAM-aware SeedVR2 batching + **`SeedVR2 (from Latent)`** finalize mode, optional `H3-Causal-Upsampler` and `ReCaVSR` integrations, Pass-2 `latent_upscaler_engine` selector, and H3 Scene Manager finalize/Models Hub fixes.
 
+<details>
+<summary>Older releases (v1.21 – v5.20)</summary>
+
 * **v5.20:**
   * **UI — Compact Topbar Buttons (`web/index.html`, `web/app.js`):** Shortened header button labels (DE & EN) to **`✓ ComfyUI ON`** / **`⚡ ComfyUI OFF`**, **`🔄 Restart`**, and **`🔄 Reload`** (keeping descriptive tooltips) so the **`⚙️` Settings** button stays visible instead of getting clipped.
   * **VideoMaker — Storage Paths Info Modal (`ℹ️`) (`web/index.html`, `web/video_module.js`, `modules/video_maker.py`):** Added an **`ℹ️`** button beside **`Browse…`** in the H3 Scene Manager Project Folder bar that shows all live storage paths (Project Folder, Drafts & Draft Film, Finals & Final Film, AV-Latents, Metadata) with a **📂 Open** button for each folder (`GET /api/video/h3_scenes/paths`, `POST /api/video/h3_scenes/open_path`).
-
-<details>
-<summary>Older releases (v1.21 – v5.19)</summary>
 
 * **v5.19:**
   * **UI — Smoother UI Zoom Slider (`web/index.html`, `web/app.js`):** Changed `#inpZoomRange` to `step="1"` and now only previews the percentage while dragging (applying `style.zoom` on release) so the slider no longer shifts or jumps under the cursor.

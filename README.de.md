@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v5.24 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v5.25 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -200,6 +200,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v5.25:**
+  * **Image Studio — Anpassbares Kachel-Layout & Sticky Generate/Cancel-Leiste (`web/index.html`, `web/style.css`, `web/app.js`):** Ergänzt einen kompakten **🔒/🔓**-Layout-Toggle als Icon im Header (nur Image-Modul) mit Bearbeitungsleiste (**↺ Standard-Layout** / **✓ Fertig**), `⋮⋮`-Griffen zum freien Umsortieren aller 7 Kacheln und des Generate/Cancel-Blocks innerhalb und zwischen den Spalten, optionalem **`📌`**-Sticky-Pin für Generate/Cancel (ideal für `1680×1050`-Monitore) sowie `localStorage`-Speicherung (`tAStudio.imageLayout`, DE/EN).
+
 * **v5.24:**
   * **Gallery / Library — Natürliche alphabetische Ordnersortierung (`modules/gallery_indexer.py`, `web/gallery_module.js`):** Sortiert eingebundene Root-Ordner im Library-Dropdown natürlich und unabhängig von Groß-/Kleinschreibung nach Name (z. B. `2025`, `2026`, `Musik`, `Videos`), während **All Folders** und der primäre ComfyUI-Ausgabeordner oben angeheftet bleiben.
 
@@ -212,12 +215,12 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v5.21:**
   * **VideoMaker — SeedVR2-Performance, `H3 Causal`-Upsampler & optionales `ReCaVSR` (`modules/video_comfy.py`, `modules/video_maker.py`, `modules/video_models.py`, `web/models_module.js`, `web/video_module.js`):** Ergänzt VRAM-bewusstes SeedVR2-Batching + **`SeedVR2 (aus Latent)`**-Finalize, optionale Integration von `H3-Causal-Upsampler` und `ReCaVSR`, Pass-2-`latent_upscaler_engine`-Auswahl sowie Fixes im H3 Scene Manager Finalize und Models Hub.
 
+<details>
+<summary>Ältere Releases (v1.21 – v5.20)</summary>
+
 * **v5.20:**
   * **UI — Kompaktere Topbar-Buttons (`web/index.html`, `web/app.js`):** Verkürzt die Header-Button-Beschriftungen (DE & EN) auf **`✓ ComfyUI ON`** / **`⚡ ComfyUI OFF`**, **`🔄 Restart`** und **`🔄 Reload`** (mit aussagekräftigen Tooltips), damit der **`⚙️` Einstellungen**-Button rechts nicht mehr abgeschnitten wird.
   * **VideoMaker — Speicherorte-Info-Modal (`ℹ️`) (`web/index.html`, `web/video_module.js`, `modules/video_maker.py`):** Ergänzt einen **`ℹ️`**-Button neben **`Browse…`** in der Projektordner-Leiste des H3 Scene Managers, der alle aktuellen Speicherorte (Projektordner, Drafts & Draft-Film, Finals & Final-Film, AV-Latents, Metadaten) jeweils mit einem **📂 Öffnen**-Button anzeigt (`GET /api/video/h3_scenes/paths`, `POST /api/video/h3_scenes/open_path`).
-
-<details>
-<summary>Ältere Releases (v1.21 – v5.19)</summary>
 
 * **v5.19:**
   * **UI — Sanfterer UI-Zoom-Schieberegler (`web/index.html`, `web/app.js`):** Setzt `#inpZoomRange` auf `step="1"` und zeigt beim Ziehen nur eine Vorschau des Prozentwerts an (erst beim Loslassen wird `style.zoom` angewendet), sodass der Regler unter dem Mauszeiger nicht mehr springt.
