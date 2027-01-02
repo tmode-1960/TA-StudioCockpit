@@ -1535,7 +1535,51 @@ def handle_post(handler, path: str, parsed, post_body: bytes | None) -> bool:
             overwrite=overwrite,
             use_image_vae=use_image_vae,
         )
+        group_name = str(body.get("group") or "").strip()
+        if ok and group_name and res:
+            try:
+                _get_comfy().assign_refpack_group(res, group_name, configured_comfy_dir=load_config().get("comfy_dir", ""))
+            except Exception:
+                pass
         _send_json(handler, {"ok": ok, "filename": res if ok else None, "error": None if ok else res}, status=200 if ok else 400)
+        return True
+
+    elif path == "/api/video/refpacks/groups/create":
+        name = str(body.get("name") or "").strip()
+        ok, res = _get_comfy().create_refpack_group(name, configured_comfy_dir=load_config().get("comfy_dir", ""))
+        if ok:
+            _send_json(handler, {"ok": True, **res})
+        else:
+            _send_json(handler, {"ok": False, "error": res.get("error") or "Fehler beim Erstellen der Gruppe."}, status=400)
+        return True
+
+    elif path == "/api/video/refpacks/groups/rename":
+        old_name = str(body.get("old_name") or "").strip()
+        new_name = str(body.get("new_name") or "").strip()
+        ok, res = _get_comfy().rename_refpack_group(old_name, new_name, configured_comfy_dir=load_config().get("comfy_dir", ""))
+        if ok:
+            _send_json(handler, {"ok": True, **res})
+        else:
+            _send_json(handler, {"ok": False, "error": res.get("error") or "Fehler beim Umbenennen der Gruppe."}, status=400)
+        return True
+
+    elif path == "/api/video/refpacks/groups/delete":
+        name = str(body.get("name") or "").strip()
+        ok, res = _get_comfy().delete_refpack_group(name, configured_comfy_dir=load_config().get("comfy_dir", ""))
+        if ok:
+            _send_json(handler, {"ok": True, **res})
+        else:
+            _send_json(handler, {"ok": False, "error": res.get("error") or "Fehler beim Löschen der Gruppe."}, status=400)
+        return True
+
+    elif path == "/api/video/refpacks/groups/assign":
+        fname = str(body.get("filename") or "").strip()
+        gname = str(body.get("group") or "").strip()
+        ok, res = _get_comfy().assign_refpack_group(fname, gname, configured_comfy_dir=load_config().get("comfy_dir", ""))
+        if ok:
+            _send_json(handler, {"ok": True, **res})
+        else:
+            _send_json(handler, {"ok": False, "error": res.get("error") or "Fehler beim Zuordnen der Gruppe."}, status=400)
         return True
 
     elif path == "/api/video/refpacks/delete":

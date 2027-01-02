@@ -7483,10 +7483,29 @@ async function renderMorphClip() {
     installed: false,
     refpacks: [],
     bundles: [],
+    previews: {},
+    groups: [],
+    group_assignments: {},
     supported_roles: [],
     supports_picture_role: false,
     loaded: false,
   };
+
+  const REFPACK_COLLAPSED_KEY = "vm_refpack_collapsed_groups";
+  function _getCollapsedRefPackGroups() {
+    try {
+      const raw = localStorage.getItem(REFPACK_COLLAPSED_KEY);
+      const arr = raw ? JSON.parse(raw) : [];
+      return new Set(Array.isArray(arr) ? arr.map(String) : []);
+    } catch (_) {
+      return new Set();
+    }
+  }
+  function _saveCollapsedRefPackGroups(setObj) {
+    try {
+      localStorage.setItem(REFPACK_COLLAPSED_KEY, JSON.stringify(Array.from(setObj)));
+    } catch (_) {}
+  }
 
   function _refPacksSupportsPicture() {
     return !!_refPacksCatalog.supports_picture_role;
@@ -7505,6 +7524,8 @@ async function renderMorphClip() {
           refpacks: Array.isArray(data.refpacks) ? data.refpacks : [],
           bundles: Array.isArray(data.bundles) ? data.bundles : [],
           previews: data.previews && typeof data.previews === "object" ? data.previews : {},
+          groups: Array.isArray(data.groups) ? data.groups : [],
+          group_assignments: data.group_assignments && typeof data.group_assignments === "object" ? data.group_assignments : {},
           supported_roles: supportedRoles,
           supports_picture_role: Boolean(data.supports_picture_role) || supportedRoles.includes("picture"),
           loaded: true,
@@ -7678,6 +7699,7 @@ async function renderMorphClip() {
     detailUrl: "",
     detailName: "",
     name: "",
+    group: "",
     overwrite: false,
   };
 
@@ -7759,36 +7781,120 @@ async function renderMorphClip() {
       </div>`;
 
     const previewsMap = _refPacksCatalog.previews || {};
+    const groups = Array.isArray(_refPacksCatalog.groups) ? _refPacksCatalog.groups : [];
+    const assignments = _refPacksCatalog.group_assignments && typeof _refPacksCatalog.group_assignments === "object"
+      ? _refPacksCatalog.group_assignments
+      : {};
+    if (_refPackManagerState.group && !groups.includes(_refPackManagerState.group)) {
+      _refPackManagerState.group = "";
+    }
+    const collapsedGroups = _getCollapsedRefPackGroups();
+    const ungroupedLabel = currentLang === "de" ? "Ohne Gruppe" : "Ungrouped";
     const missingPreviews = _refPacksCatalog.refpacks.filter((fn) => !previewsMap[fn]);
-    const libRowsHtml = _refPacksCatalog.refpacks.length > 0
-      ? _refPacksCatalog.refpacks.map((fname) => {
-          const used = _getRefPackUsageLabels(fname);
-          const usageHtml = used.map((u) => `<span class="refpacks-lib-usage">${escapeHtml(u)}</span>`).join("");
-          const encoded = escapeHtml(fname).replace(/'/g, "&#39;");
-          const previewVer = previewsMap[fname];
-          const previewUrl = previewVer
-            ? `/api/video/refpacks/preview?filename=${encodeURIComponent(fname)}&v=${encodeURIComponent(previewVer)}`
-            : "";
-          const thumbHtml = previewUrl
-            ? `<img src="${escapeHtml(previewUrl)}" class="refpack-thumb" alt="${escapeHtml(fname)}" onclick="window._vmOpenRefPackPreview('${encoded}', '${escapeHtml(previewUrl).replace(/'/g, "&#39;")}')" title="${currentLang === "de" ? "Vorschau vergrößern" : "Enlarge preview"}">`
-            : `<button type="button" class="refpack-thumb refpack-thumb-empty" onclick="window._vmGenerateRefPackPreview('${encoded}')" title="${currentLang === "de" ? "Vorschau aus RefPack via ComfyUI erzeugen" : "Generate preview from RefPack via ComfyUI"}">🖼</button>`;
-          return `
-            <div class="refpacks-lib-row">
-              <div style="display:flex; align-items:center; gap:10px; min-width:0; flex:1;">
-                ${thumbHtml}
-                <div style="display:flex; align-items:center; gap:6px; min-width:0; flex:1; flex-wrap:wrap;">
-                  <span style="font-family:Consolas, monospace; color:var(--text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(fname)}</span>
-                  ${usageHtml}
-                </div>
-              </div>
+
+    const buildRefPackRow = (fname) => {
+      const used = _getRefPackUsageLabels(fname);
+      const usageHtml = used.map((u) => `<span class="refpacks-lib-usage">${escapeHtml(u)}</span>`).join("");
+      const encoded = escapeHtml(fname).replace(/'/g, "&#39;");
+      const previewVer = previewsMap[fname];
+      const previewUrl = previewVer
+        ? `/api/video/refpacks/preview?filename=${encodeURIComponent(fname)}&v=${encodeURIComponent(previewVer)}`
+        : "";
+      const thumbHtml = previewUrl
+        ? `<img src="${escapeHtml(previewUrl)}" class="refpack-thumb" alt="${escapeHtml(fname)}" onclick="window._vmOpenRefPackPreview('${encoded}', '${escapeHtml(previewUrl).replace(/'/g, "&#39;")}')" title="${currentLang === "de" ? "Vorschau vergrößern" : "Enlarge preview"}">`
+        : `<button type="button" class="refpack-thumb refpack-thumb-empty" onclick="window._vmGenerateRefPackPreview('${encoded}')" title="${currentLang === "de" ? "Vorschau aus RefPack via ComfyUI erzeugen" : "Generate preview from RefPack via ComfyUI"}">🖼</button>`;
+      const currentGroup = (assignments[fname] && groups.includes(assignments[fname])) ? assignments[fname] : "";
+      const groupSelectHtml = groups.length > 0
+        ? `<select class="refpacks-group-select" data-filename="${escapeHtml(fname)}" onchange="window._vmAssignRefPackGroup('${encoded}', this.value)" title="${currentLang === "de" ? "Gruppe zuordnen" : "Assign group"}">
+            <option value=""${currentGroup === "" ? " selected" : ""}>${escapeHtml(ungroupedLabel)}</option>
+            ${groups.map((g) => `<option value="${escapeHtml(g)}"${currentGroup === g ? " selected" : ""}>${escapeHtml(g)}</option>`).join("")}
+          </select>`
+        : "";
+      return `
+        <div class="refpacks-lib-row">
+          <div style="display:flex; align-items:center; gap:10px; min-width:0; flex:1;">
+            ${thumbHtml}
+            <div style="display:flex; align-items:center; gap:6px; min-width:0; flex:1; flex-wrap:wrap;">
+              <span style="font-family:Consolas, monospace; color:var(--text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(fname)}</span>
+              ${usageHtml}
+            </div>
+          </div>
+          <div style="display:flex; align-items:center; gap:4px; flex-shrink:0;">
+            ${groupSelectHtml}
+            <button type="button" class="btn-mini" onclick="window._vmRenameRefPackByName('${encoded}')" title="${currentLang === "de" ? "RefPack umbenennen" : "Rename RefPack"}">✏️</button>
+            <button type="button" class="btn-mini" style="color:var(--danger);" onclick="window._vmDeleteRefPackByName('${encoded}')" title="${currentLang === "de" ? "Dauerhaft von der Festplatte löschen" : "Permanently delete from disk"}">🗑️</button>
+          </div>
+        </div>
+      `;
+    };
+
+    let libRowsHtml = "";
+    if (_refPacksCatalog.refpacks.length === 0 && groups.length === 0) {
+      libRowsHtml = `<div style="font-size:11.5px; color:var(--mute); padding:10px 0;">${currentLang === "de" ? "Noch keine RefPacks in models/refpacks gespeichert." : "No RefPacks saved in models/refpacks yet."}</div>`;
+    } else if (groups.length === 0) {
+      libRowsHtml = _refPacksCatalog.refpacks.map(buildRefPackRow).join("");
+    } else {
+      const groupedMap = new Map();
+      groups.forEach((g) => groupedMap.set(g, []));
+      const ungrouped = [];
+      _refPacksCatalog.refpacks.forEach((fname) => {
+        const g = assignments[fname];
+        if (g && groupedMap.has(g)) {
+          groupedMap.get(g).push(fname);
+        } else {
+          ungrouped.push(fname);
+        }
+      });
+
+      const sections = groups.map((g) => {
+        const items = groupedMap.get(g) || [];
+        const isCollapsed = collapsedGroups.has(g);
+        const encG = escapeHtml(g).replace(/'/g, "&#39;");
+        const itemsHtml = items.length > 0
+          ? items.map(buildRefPackRow).join("")
+          : `<div class="refpacks-group-empty">${currentLang === "de" ? "Keine RefPacks in dieser Gruppe." : "No RefPacks in this group."}</div>`;
+        return `
+          <div class="refpacks-group">
+            <div class="refpacks-group-header">
+              <button type="button" class="refpacks-group-toggle" onclick="window._vmToggleRefPackGroup('${encG}')">
+                <span class="refpacks-group-chevron">${isCollapsed ? "▸" : "▾"}</span>
+                <span class="refpacks-group-name">${escapeHtml(g)}</span>
+                <span class="refpacks-group-count">${items.length}</span>
+              </button>
               <div style="display:flex; align-items:center; gap:4px; flex-shrink:0;">
-                <button type="button" class="btn-mini" onclick="window._vmRenameRefPackByName('${encoded}')" title="${currentLang === "de" ? "RefPack umbenennen" : "Rename RefPack"}">✏️</button>
-                <button type="button" class="btn-mini" style="color:var(--danger);" onclick="window._vmDeleteRefPackByName('${encoded}')" title="${currentLang === "de" ? "Dauerhaft von der Festplatte löschen" : "Permanently delete from disk"}">🗑️</button>
+                <button type="button" class="btn-mini" onclick="window._vmRenameRefPackGroup('${encG}')" title="${currentLang === "de" ? "Gruppe umbenennen" : "Rename group"}">✏️</button>
+                <button type="button" class="btn-mini" style="color:var(--danger);" onclick="window._vmDeleteRefPackGroup('${encG}')" title="${currentLang === "de" ? "Gruppe entfernen (RefPacks bleiben erhalten)" : "Delete group (RefPacks are kept)"}">🗑️</button>
               </div>
             </div>
-          `;
-        }).join("")
-      : `<div style="font-size:11.5px; color:var(--mute); padding:10px 0;">${currentLang === "de" ? "Noch keine RefPacks in models/refpacks gespeichert." : "No RefPacks saved in models/refpacks yet."}</div>`;
+            ${isCollapsed ? "" : `<div class="refpacks-group-list">${itemsHtml}</div>`}
+          </div>
+        `;
+      });
+
+      if (ungrouped.length > 0) {
+        const isCollapsed = collapsedGroups.has("__ungrouped__");
+        sections.push(`
+          <div class="refpacks-group refpacks-group-ungrouped">
+            <div class="refpacks-group-header">
+              <button type="button" class="refpacks-group-toggle" onclick="window._vmToggleRefPackGroup('__ungrouped__')">
+                <span class="refpacks-group-chevron">${isCollapsed ? "▸" : "▾"}</span>
+                <span class="refpacks-group-name">${escapeHtml(ungroupedLabel)}</span>
+                <span class="refpacks-group-count">${ungrouped.length}</span>
+              </button>
+            </div>
+            ${isCollapsed ? "" : `<div class="refpacks-group-list">${ungrouped.map(buildRefPackRow).join("")}</div>`}
+          </div>
+        `);
+      }
+      libRowsHtml = sections.join("");
+    }
+
+    const createGroupSelectHtml = groups.length > 0
+      ? `<select id="vm_refpacksNewGroup" style="flex:1; min-width:130px; font-size:12px; padding:6px 8px;" title="${currentLang === "de" ? "Gruppe für neues RefPack (optional)" : "Group for new RefPack (optional)"}">
+          <option value=""${_refPackManagerState.group === "" ? " selected" : ""}>${escapeHtml(ungroupedLabel)}</option>
+          ${groups.map((g) => `<option value="${escapeHtml(g)}"${_refPackManagerState.group === g ? " selected" : ""}>${escapeHtml(g)}</option>`).join("")}
+        </select>`
+      : "";
 
     body.innerHTML = `
       <div class="refpacks-mgr-grid">
@@ -7803,6 +7909,7 @@ async function renderMorphClip() {
           <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
             <input type="text" id="vm_refpacksNewName" value="${escapeHtml(_refPackManagerState.name)}" placeholder="${currentLang === "de" ? "Pack-Name (z.B. elena_look)" : "Pack name (e.g. elena_look)"}" style="flex:2; min-width:150px; font-size:12px; padding:6px 10px;">
             <select id="vm_refpacksMp" style="flex:0 0 auto; font-size:12px; padding:6px 8px;" title="${currentLang === "de" ? "Encoding-Auflösung (reference_megapixels)" : "Encoding resolution (reference_megapixels)"}">${mpOptions}</select>
+            ${createGroupSelectHtml}
           </div>
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
             <label style="display:inline-flex; align-items:center; gap:6px; font-size:11.5px; color:var(--mute); cursor:pointer;">
@@ -7818,14 +7925,15 @@ async function renderMorphClip() {
         <div class="refpacks-mgr-section">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
             <span style="font-size:12px; font-weight:700; color:var(--text);">${currentLang === "de" ? "Gespeicherte RefPacks" : "Saved RefPacks"}</span>
-            <div style="display:flex; align-items:center; gap:8px;">
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="btn-mini" onclick="window._vmCreateRefPackGroup()" title="${currentLang === "de" ? "Neue virtuelle Gruppe zum Sortieren anlegen" : "Create a new virtual group for sorting"}">+ ${currentLang === "de" ? "Gruppe" : "Group"}</button>
               ${missingPreviews.length > 0
                 ? `<button type="button" class="btn-mini" onclick="window._vmGenerateMissingRefPackPreviews()" title="${currentLang === "de" ? "Fehlende Vorschauen über ComfyUI VAE-Decode erzeugen" : "Generate missing previews via ComfyUI VAE decode"}">🖼 ${currentLang === "de" ? `Vorschauen (${missingPreviews.length})` : `Previews (${missingPreviews.length})`}</button>`
                 : ""}
               <span style="font-size:11px; color:var(--mute);">models/refpacks</span>
             </div>
           </div>
-          <div style="display:flex; flex-direction:column; gap:6px;">
+          <div style="display:flex; flex-direction:column; gap:8px;">
             ${libRowsHtml}
           </div>
           <div style="font-size:11px; color:var(--mute); line-height:1.4; margin-top:2px;">
@@ -7844,6 +7952,10 @@ async function renderMorphClip() {
     const mpEl = vmGetEl("refpacksMp");
     if (mpEl) {
       mpEl.addEventListener("change", () => { _refPackManagerState.mp = parseFloat(mpEl.value) || 1.0; });
+    }
+    const newGroupEl = vmGetEl("refpacksNewGroup");
+    if (newGroupEl) {
+      newGroupEl.addEventListener("change", () => { _refPackManagerState.group = newGroupEl.value; });
     }
     const owEl = vmGetEl("refpacksOverwrite");
     if (owEl) {
@@ -8164,6 +8276,176 @@ async function renderMorphClip() {
     }
   };
 
+  window._vmToggleRefPackGroup = function (groupKey) {
+    const collapsed = _getCollapsedRefPackGroups();
+    if (collapsed.has(groupKey)) collapsed.delete(groupKey);
+    else collapsed.add(groupKey);
+    _saveCollapsedRefPackGroups(collapsed);
+    renderRefPacksManagerTab();
+  };
+
+  window._vmCreateRefPackGroup = async function () {
+    const entered = window.prompt(
+      currentLang === "de"
+        ? "Name der neuen Gruppe (z. B. Runa Realistisch, Runa Woodcut):"
+        : "Name of the new group (e.g. Runa Realistic, Runa Woodcut):",
+      ""
+    );
+    if (entered === null) return;
+    const name = entered.trim();
+    if (!name) return;
+    try {
+      const res = await fetch("/api/video/refpacks/groups/create", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        _refPacksCatalog.groups = Array.isArray(data.groups) ? data.groups : _refPacksCatalog.groups;
+        _refPacksCatalog.group_assignments = data.group_assignments && typeof data.group_assignments === "object"
+          ? data.group_assignments : _refPacksCatalog.group_assignments;
+        showToast(
+          currentLang === "de" ? `Gruppe erstellt: ${name}` : `Group created: ${name}`,
+          "success",
+          3500,
+          { center: true }
+        );
+        renderRefPacksManagerTab();
+        renderRefPacksPanel("quick");
+        renderRefPacksPanel("long");
+        renderRefPacksPanel("storyboard");
+      } else {
+        showToast(data.error || (currentLang === "de" ? "Gruppe konnte nicht erstellt werden." : "Failed to create group."), "error", 5000, { center: true });
+      }
+    } catch (err) {
+      showToast(String(err), "error", 5000, { center: true });
+    }
+  };
+
+  window._vmRenameRefPackGroup = async function (oldName) {
+    const cleanOld = String(oldName || "").trim();
+    if (!cleanOld) return;
+    const entered = window.prompt(
+      currentLang === "de"
+        ? `Neuen Namen für Gruppe '${cleanOld}' eingeben:`
+        : `Enter a new name for group '${cleanOld}':`,
+      cleanOld
+    );
+    if (entered === null) return;
+    const newName = entered.trim();
+    if (!newName || newName === cleanOld) return;
+    try {
+      const res = await fetch("/api/video/refpacks/groups/rename", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ old_name: cleanOld, new_name: newName }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        const collapsed = _getCollapsedRefPackGroups();
+        if (collapsed.has(cleanOld)) {
+          collapsed.delete(cleanOld);
+          collapsed.add(newName);
+          _saveCollapsedRefPackGroups(collapsed);
+        }
+        if (_refPackManagerState.group === cleanOld) _refPackManagerState.group = newName;
+        _refPacksCatalog.groups = Array.isArray(data.groups) ? data.groups : _refPacksCatalog.groups;
+        _refPacksCatalog.group_assignments = data.group_assignments && typeof data.group_assignments === "object"
+          ? data.group_assignments : _refPacksCatalog.group_assignments;
+        showToast(
+          currentLang === "de" ? `Gruppe umbenannt: ${cleanOld} → ${newName}` : `Group renamed: ${cleanOld} → ${newName}`,
+          "success",
+          3500,
+          { center: true }
+        );
+        renderRefPacksManagerTab();
+        renderRefPacksPanel("quick");
+        renderRefPacksPanel("long");
+        renderRefPacksPanel("storyboard");
+      } else {
+        showToast(data.error || (currentLang === "de" ? "Gruppe konnte nicht umbenannt werden." : "Failed to rename group."), "error", 5000, { center: true });
+      }
+    } catch (err) {
+      showToast(String(err), "error", 5000, { center: true });
+    }
+  };
+
+  window._vmDeleteRefPackGroup = async function (groupName) {
+    const clean = String(groupName || "").trim();
+    if (!clean) return;
+    const confirmed = await showConfirm({
+      title: currentLang === "de" ? "Gruppe entfernen" : "Delete Group",
+      message: currentLang === "de"
+        ? `Gruppe '${clean}' entfernen? Die RefPacks selbst bleiben erhalten und landen unter 'Ohne Gruppe'.`
+        : `Delete group '${clean}'? The RefPacks themselves are kept and moved to 'Ungrouped'.`,
+      confirmText: currentLang === "de" ? "Entfernen" : "Delete",
+      cancelText: currentLang === "de" ? "Abbrechen" : "Cancel",
+      danger: true,
+      icon: "🗑️",
+    });
+    if (!confirmed) return;
+    try {
+      const res = await fetch("/api/video/refpacks/groups/delete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: clean }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        const collapsed = _getCollapsedRefPackGroups();
+        if (collapsed.delete(clean)) _saveCollapsedRefPackGroups(collapsed);
+        if (_refPackManagerState.group === clean) _refPackManagerState.group = "";
+        _refPacksCatalog.groups = Array.isArray(data.groups) ? data.groups : _refPacksCatalog.groups;
+        _refPacksCatalog.group_assignments = data.group_assignments && typeof data.group_assignments === "object"
+          ? data.group_assignments : _refPacksCatalog.group_assignments;
+        showToast(
+          currentLang === "de" ? `Gruppe entfernt: ${clean}` : `Group removed: ${clean}`,
+          "success",
+          3500,
+          { center: true }
+        );
+        renderRefPacksManagerTab();
+        renderRefPacksPanel("quick");
+        renderRefPacksPanel("long");
+        renderRefPacksPanel("storyboard");
+      } else {
+        showToast(data.error || (currentLang === "de" ? "Gruppe konnte nicht entfernt werden." : "Failed to remove group."), "error", 5000, { center: true });
+      }
+    } catch (err) {
+      showToast(String(err), "error", 5000, { center: true });
+    }
+  };
+
+  window._vmAssignRefPackGroup = async function (fname, groupName) {
+    const cleanFile = String(fname || "").trim();
+    const cleanGroup = String(groupName || "").trim();
+    if (!cleanFile) return;
+    try {
+      const res = await fetch("/api/video/refpacks/groups/assign", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ filename: cleanFile, group: cleanGroup }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        _refPacksCatalog.groups = Array.isArray(data.groups) ? data.groups : _refPacksCatalog.groups;
+        _refPacksCatalog.group_assignments = data.group_assignments && typeof data.group_assignments === "object"
+          ? data.group_assignments : _refPacksCatalog.group_assignments;
+        renderRefPacksManagerTab();
+        renderRefPacksPanel("quick");
+        renderRefPacksPanel("long");
+        renderRefPacksPanel("storyboard");
+      } else {
+        showToast(data.error || (currentLang === "de" ? "Zuordnung fehlgeschlagen." : "Failed to assign group."), "error", 5000, { center: true });
+        renderRefPacksManagerTab();
+      }
+    } catch (err) {
+      showToast(String(err), "error", 5000, { center: true });
+      renderRefPacksManagerTab();
+    }
+  };
+
   window._vmCreateRefPackStandalone = async function () {
     const imgUrl = _refPackManagerState.mainUrl;
     if (!imgUrl) {
@@ -8174,6 +8456,7 @@ async function renderMorphClip() {
     const images = [imgUrl];
     if (_refPackManagerState.detailUrl) images.push(_refPackManagerState.detailUrl);
     const name = (_refPackManagerState.name || "").trim() || `refpack_${Date.now()}`;
+    const group = (_refPackManagerState.group || "").trim();
     showToast(
       currentLang === "de"
         ? `Erstelle RefPack '${name}' (${mp} MP${images.length > 1 ? `, ${images.length} Bilder` : ""})...`
@@ -8186,7 +8469,7 @@ async function renderMorphClip() {
       const res = await fetch("/api/video/refpacks/create", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, image: imgUrl, images, reference_megapixels: mp, overwrite: !!_refPackManagerState.overwrite }),
+        body: JSON.stringify({ name, image: imgUrl, images, reference_megapixels: mp, overwrite: !!_refPackManagerState.overwrite, group }),
       });
       const data = await res.json();
       if (data.ok && data.filename) {
@@ -8237,9 +8520,37 @@ async function renderMorphClip() {
       return;
     }
 
-    const packOptions = _refPacksCatalog.refpacks.length > 0
-      ? _refPacksCatalog.refpacks.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join("")
-      : `<option value="">${currentLang === "de" ? "(Noch keine RefPacks)" : "(No RefPacks yet)"}</option>`;
+    let packOptions = `<option value="">${currentLang === "de" ? "(Noch keine RefPacks)" : "(No RefPacks yet)"}</option>`;
+    if (_refPacksCatalog.refpacks.length > 0) {
+      const groups = Array.isArray(_refPacksCatalog.groups) ? _refPacksCatalog.groups : [];
+      const assignments = _refPacksCatalog.group_assignments && typeof _refPacksCatalog.group_assignments === "object"
+        ? _refPacksCatalog.group_assignments
+        : {};
+      if (groups.length > 0) {
+        const grouped = new Map();
+        groups.forEach((g) => grouped.set(g, []));
+        const ungrouped = [];
+        _refPacksCatalog.refpacks.forEach((p) => {
+          const g = assignments[p];
+          if (g && grouped.has(g)) grouped.get(g).push(p);
+          else ungrouped.push(p);
+        });
+        const optgroups = [];
+        groups.forEach((g) => {
+          const list = grouped.get(g) || [];
+          if (list.length > 0) {
+            optgroups.push(`<optgroup label="${escapeHtml(g)}">${list.map((p) => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join("")}</optgroup>`);
+          }
+        });
+        if (ungrouped.length > 0) {
+          const lbl = currentLang === "de" ? "Ohne Gruppe" : "Ungrouped";
+          optgroups.push(`<optgroup label="${escapeHtml(lbl)}">${ungrouped.map((p) => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join("")}</optgroup>`);
+        }
+        packOptions = optgroups.join("");
+      } else {
+        packOptions = _refPacksCatalog.refpacks.map((p) => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join("");
+      }
+    }
 
     const supportsPic = _refPacksSupportsPicture();
     const roleOptions = REFPACK_ROLES

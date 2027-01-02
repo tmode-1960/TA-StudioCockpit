@@ -3246,6 +3246,7 @@ class ComfyClient:
 
         rp_dir = self.get_refpacks_dir(configured_comfy_dir)
         previews: Dict[str, int] = {}
+        groups_data = self._load_refpack_groups(rp_dir) if rp_dir else {"groups": [], "assignments": {}}
         if rp_dir and os.path.isdir(rp_dir):
             disk_packs: List[str] = []
             disk_bundles: List[str] = []
@@ -3286,15 +3287,157 @@ class ComfyClient:
             else:
                 bundles = sorted(disk_bundles_set)
 
+        valid_groups = list(groups_data.get("groups") or [])
+        valid_group_set = set(valid_groups)
+        raw_assignments = groups_data.get("assignments") or {}
+        clean_assignments = {
+            k: v for k, v in raw_assignments.items()
+            if isinstance(k, str) and isinstance(v, str) and v in valid_group_set
+        }
+
         return {
             "installed": installed,
             "refpacks_dir": rp_dir,
             "refpacks": packs,
             "bundles": bundles,
             "previews": previews,
+            "groups": valid_groups,
+            "group_assignments": clean_assignments,
             "supported_roles": supported_roles,
             "supports_picture_role": "picture" in supported_roles,
         }
+
+    @staticmethod
+    def _refpack_groups_path(rp_dir: Optional[str]) -> Optional[str]:
+        if not rp_dir:
+            return None
+        return os.path.join(rp_dir, "refpack_groups.json")
+
+    def _load_refpack_groups(self, rp_dir: Optional[str]) -> dict:
+        fp = self._refpack_groups_path(rp_dir)
+        if not fp or not os.path.isfile(fp):
+            return {"groups": [], "assignments": {}}
+        try:
+            with open(fp, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            if not isinstance(data, dict):
+                return {"groups": [], "assignments": {}}
+            groups_raw = data.get("groups") or []
+            seen = set()
+            groups: List[str] = []
+            for g in groups_raw:
+                name = str(g or "").strip()
+                if name and name not in seen:
+                    seen.add(name)
+                    groups.append(name)
+            assign_raw = data.get("assignments") or {}
+            assignments: Dict[str, str] = {}
+            if isinstance(assign_raw, dict):
+                for k, v in assign_raw.items():
+                    fk = str(k or "").strip().replace("\\", "/")
+                    gv = str(v or "").strip()
+                    if fk and gv and gv in seen:
+                        assignments[fk] = gv
+            return {"groups": groups, "assignments": assignments}
+        except Exception:
+            return {"groups": [], "assignments": {}}
+
+    def _save_refpack_groups(self, rp_dir: str, data: dict) -> Tuple[bool, str]:
+        fp = self._refpack_groups_path(rp_dir)
+        if not fp:
+            return False, "RefPacks-Ordner (models/refpacks) nicht gefunden."
+        try:
+            os.makedirs(rp_dir, exist_ok=True)
+            tmp_fp = fp + ".tmp"
+            with open(tmp_fp, "w", encoding="utf-8") as f:
+                json.dump(
+                    {
+                        "groups": list(data.get("groups") or []),
+                        "assignments": dict(data.get("assignments") or {}),
+                    },
+                    f,
+                    ensure_ascii=False,
+                    indent=2,
+                )
+            os.replace(tmp_fp, fp)
+            return True, ""
+        except Exception as ex:
+            return False, f"Gruppen konnten nicht gespeichert werden: {ex}"
+
+    def create_refpack_group(self, name: str, configured_comfy_dir: str = "") -> Tuple[bool, dict]:
+        clean = str(name or "").strip()
+        if not clean:
+            return False, {"error": "Bitte einen Gruppennamen eingeben."}
+        rp_dir = self.get_refpacks_dir(configured_comfy_dir)
+        if not rp_dir:
+            return False, {"error": "RefPacks-Ordner (models/refpacks) nicht gefunden."}
+        data = self._load_refpack_groups(rp_dir)
+        if any(g.casefold() == clean.casefold() for g in data["groups"]):
+            return False, {"error": f"Gruppe '{clean}' existiert bereits."}
+        data["groups"].append(clean)
+        ok, err = self._save_refpack_groups(rp_dir, data)
+        if not ok:
+            return False, {"error": err}
+        return True, {"group": clean, "groups": data["groups"], "group_assignments": data["assignments"]}
+
+    def rename_refpack_group(self, old_name: str, new_name: str, configured_comfy_dir: str = "") -> Tuple[bool, dict]:
+        old_clean = str(old_name or "").strip()
+        new_clean = str(new_name or "").strip()
+        if not old_clean or not new_clean:
+            return False, {"error": "Bitte alten und neuen Gruppennamen angeben."}
+        rp_dir = self.get_refpacks_dir(configured_comfy_dir)
+        if not rp_dir:
+            return False, {"error": "RefPacks-Ordner (models/refpacks) nicht gefunden."}
+        data = self._load_refpack_groups(rp_dir)
+        if old_clean not in data["groups"]:
+            return False, {"error": f"Gruppe '{old_clean}' nicht gefunden."}
+        if old_clean.casefold() != new_clean.casefold() and any(g.casefold() == new_clean.casefold() for g in data["groups"]):
+            return False, {"error": f"Gruppe '{new_clean}' existiert bereits."}
+        data["groups"] = [new_clean if g == old_clean else g for g in data["groups"]]
+        data["assignments"] = {
+            k: (new_clean if v == old_clean else v) for k, v in data["assignments"].items()
+        }
+        ok, err = self._save_refpack_groups(rp_dir, data)
+        if not ok:
+            return False, {"error": err}
+        return True, {"old_name": old_clean, "group": new_clean, "groups": data["groups"], "group_assignments": data["assignments"]}
+
+    def delete_refpack_group(self, name: str, configured_comfy_dir: str = "") -> Tuple[bool, dict]:
+        clean = str(name or "").strip()
+        if not clean:
+            return False, {"error": "Keine Gruppe ausgewählt."}
+        rp_dir = self.get_refpacks_dir(configured_comfy_dir)
+        if not rp_dir:
+            return False, {"error": "RefPacks-Ordner (models/refpacks) nicht gefunden."}
+        data = self._load_refpack_groups(rp_dir)
+        if clean not in data["groups"]:
+            return False, {"error": f"Gruppe '{clean}' nicht gefunden."}
+        data["groups"] = [g for g in data["groups"] if g != clean]
+        data["assignments"] = {k: v for k, v in data["assignments"].items() if v != clean}
+        ok, err = self._save_refpack_groups(rp_dir, data)
+        if not ok:
+            return False, {"error": err}
+        return True, {"deleted": clean, "groups": data["groups"], "group_assignments": data["assignments"]}
+
+    def assign_refpack_group(self, filename: str, group_name: str = "", configured_comfy_dir: str = "") -> Tuple[bool, dict]:
+        fname = str(filename or "").strip().replace("\\", "/")
+        gname = str(group_name or "").strip()
+        if not fname:
+            return False, {"error": "Kein RefPack ausgewählt."}
+        rp_dir = self.get_refpacks_dir(configured_comfy_dir)
+        if not rp_dir:
+            return False, {"error": "RefPacks-Ordner (models/refpacks) nicht gefunden."}
+        data = self._load_refpack_groups(rp_dir)
+        if gname:
+            if gname not in data["groups"]:
+                return False, {"error": f"Gruppe '{gname}' existiert nicht."}
+            data["assignments"][fname] = gname
+        else:
+            data["assignments"].pop(fname, None)
+        ok, err = self._save_refpack_groups(rp_dir, data)
+        if not ok:
+            return False, {"error": err}
+        return True, {"filename": fname, "group": gname, "groups": data["groups"], "group_assignments": data["assignments"]}
 
     def encode_image_refpack(
         self,
@@ -3465,6 +3608,13 @@ class ComfyClient:
                 deleted = set()
                 self._deleted_refpacks = deleted
             deleted.add(raw_name)
+            try:
+                gdata = self._load_refpack_groups(rp_dir)
+                if raw_name in gdata["assignments"]:
+                    gdata["assignments"].pop(raw_name, None)
+                    self._save_refpack_groups(rp_dir, gdata)
+            except Exception:
+                pass
             return True, raw_name
         except Exception as ex:
             return False, f"Löschen fehlgeschlagen: {ex}"
@@ -3531,6 +3681,13 @@ class ComfyClient:
                 self._deleted_refpacks = deleted
             deleted.add(old_raw)
             deleted.discard(new_rel)
+            try:
+                gdata = self._load_refpack_groups(rp_dir)
+                if old_raw in gdata["assignments"]:
+                    gdata["assignments"][new_rel] = gdata["assignments"].pop(old_raw)
+                    self._save_refpack_groups(rp_dir, gdata)
+            except Exception:
+                pass
             return True, new_rel
         except Exception as ex:
             return False, f"Umbenennen fehlgeschlagen: {ex}"

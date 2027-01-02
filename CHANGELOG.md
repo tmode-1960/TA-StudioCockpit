@@ -2,6 +2,16 @@
 
 All notable changes to **thomo.ART StudioCockpit** are documented in this file.
 
+## [v5.29] – 2027-01-02
+### VideoMaker / RefPacks — Virtual Groups for Organizing Saved RefPacks
+- **Backend & Storage (`modules/video_comfy.py`, `modules/video_maker.py`):**
+  - Added virtual RefPack groups stored in `models/refpacks/refpack_groups.json` so `.safetensors` files stay in place and existing project references remain intact.
+  - Extended `list_refpacks()` to return `groups` and `group_assignments`, migrated assignments automatically on rename, and cleaned them up on delete.
+  - Added endpoints `POST /api/video/refpacks/groups/create`, `/rename`, `/delete`, and `/assign`, plus optional `group` assignment in `/api/video/refpacks/create`.
+- **UI & Styling (`web/video_module.js`, `web/style.css`):**
+  - Added a **`+ Group`** button, collapsible group sections with counters (`localStorage`-persisted), inline rename/delete controls, and a per-row group selector dropdown in *Saved RefPacks*.
+  - Added an optional group selector when creating a new RefPack and `<optgroup>` grouping inside Storyboard, Quick, and Long RefPack dropdowns.
+
 ## [v5.28] – 2027-01-01
 ### VideoMaker / H3 Scene Manager — Multi-Select (`Ctrl+Click`) & Flexible Scene Selection Input
 - **Single Scene List Input (`web/index.html`, `web/video_module.js`):**

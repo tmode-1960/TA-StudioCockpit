@@ -1,6 +1,6 @@
 🌐 **Sprache:** [English](README.md) | **Deutsch**
 
-# thomo.ART StudioCockpit (v5.28 - FLEXMOD Edition)
+# thomo.ART StudioCockpit (v5.29 - FLEXMOD Edition)
 
 Ein All-in-One Windows-Desktop- & Web-Studio für KI-Bildgenerierung, Medienverwaltung, animierte Discord-GIFs, KI-Videoproduktion und KI-Musikerstellung — angetrieben von **ComfyUI** und **TA-FLEXMOD-LLM** im charakteristischen **thomo.ART** Studio-UI-Design.
 
@@ -200,6 +200,9 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 
 ## 📝 Letzte Änderungen (Changelog)
 
+* **v5.29:**
+  * **VideoMaker / RefPacks — Virtuelle Gruppen zum Sortieren gespeicherter RefPacks (`modules/video_comfy.py`, `modules/video_maker.py`, `web/video_module.js`, `web/style.css`):** Ergänzt virtuelle Gruppen in `models/refpacks/refpack_groups.json` (keine `.safetensors`-Dateien werden verschoben, bestehende Projekt-Referenzen bleiben intakt) mit einklappbaren Gruppen-Abschnitten, Umbenennen-/Löschen-/Zuordnen-Steuerung, optionaler Gruppenzuordnung beim Erstellen sowie `<optgroup>`-Gliederung in den Dropdowns von Storyboard, Quick und Long.
+
 * **v5.28:**
   * **VideoMaker / H3 Scene Manager — Mehrfachauswahl (`STRG+Klick`) & flexibles Szenen-Eingabefeld (`web/index.html`, `web/video_module.js`):** Ersetzt die `Von`/`bis`-Felder in der kompakten Szenen-Auswahl durch ein einzelnes Eingabefeld (`#vm_scRangeInput`, unterstützt `3`, `1-3`, `1,5,9` sowie `1, 3-5, 9` und `Enter` zum Übernehmen) und ergänzt **`STRG+Klick` / `Cmd+Klick`**-Mehrfachauswahl auf den H3-Scene-Manager-Kacheln (violett markiert) inkl. Anbindung an Pass 2 **Finalize** (`Ausgewählte (N)`).
 
@@ -212,11 +215,11 @@ In deine Medienverzeichnisse wird nichts geschrieben, solange du nicht ausdrück
 * **v5.25:**
   * **Image Studio — Anpassbares Kachel-Layout & Sticky Generate/Cancel-Leiste (`web/index.html`, `web/style.css`, `web/app.js`):** Ergänzt einen kompakten **🔒/🔓**-Layout-Toggle als Icon im Header (nur Image-Modul) mit Bearbeitungsleiste (**↺ Standard-Layout** / **✓ Fertig**), `⋮⋮`-Griffen zum freien Umsortieren aller 7 Kacheln und des Generate/Cancel-Blocks innerhalb und zwischen den Spalten, optionalem **`📌`**-Sticky-Pin für Generate/Cancel (ideal für `1680×1050`-Monitore) sowie `localStorage`-Speicherung (`tAStudio.imageLayout`, DE/EN).
 
+<details>
+<summary>Ältere Releases (v1.21 – v5.24)</summary>
+
 * **v5.24:**
   * **Gallery / Library — Natürliche alphabetische Ordnersortierung (`modules/gallery_indexer.py`, `web/gallery_module.js`):** Sortiert eingebundene Root-Ordner im Library-Dropdown natürlich und unabhängig von Groß-/Kleinschreibung nach Name (z. B. `2025`, `2026`, `Musik`, `Videos`), während **All Folders** und der primäre ComfyUI-Ausgabeordner oben angeheftet bleiben.
-
-<details>
-<summary>Ältere Releases (v1.21 – v5.23)</summary>
 
 * **v5.23:**
   * **Bugfix — Staging-Aufruf beim H3-Audio-Latent-Auto-Align-Retry behoben (`modules/video_comfy.py`, `tests/test_h3_scene_continuation.py`):** Ersetzt den fehlerhaften `_stage_latent_to_comfy_input()`-Aufruf in `render_h3_scene_draft()` durch `self.stage_latent_to_comfy(..., configured_comfy_dir=configured_comfy_dir)` und ergänzt den End-to-End-Test `test_render_h3_scene_draft_retries_with_aligned_audio_latent`.
